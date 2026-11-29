@@ -22,7 +22,7 @@
  "admin.rejected": "Erklärung abgelehnt.",
  "admin.rep": "Erklärter Vertreter",
  "admin.scope": "Die Entscheidung betrifft",
- "admin.special": "Ohne Enddatum: die Verbindung gilt {{days}} Tage, danach ist eine neue Prüfung nötig (vorgeschlagene Dauer, zu genehmigen).",
+ "admin.special": "Ohne Enddatum: die Verbindung gilt {{days}} Tage, danach ist eine neue Prüfung nötig.",
  "admin.state": "Stand",
  "admin.title": "Rechtlicher Schutz: Prüfung der Entscheidungen",
  "admin.uphold": "Verbindung beenden (Meldung begründet)",

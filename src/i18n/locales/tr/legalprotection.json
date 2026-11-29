@@ -22,7 +22,7 @@
  "admin.rejected": "Bildirim reddedildi.",
  "admin.rep": "Bildirilen temsilci",
  "admin.scope": "Kararın kapsamı",
- "admin.special": "Bitiş tarihi yok: bağlantı {{days}} gün geçerli olacak, sonra yeni bir doğrulama gerekecek (önerilen süre, onaya tabi).",
+ "admin.special": "Bitiş tarihi yok: bağlantı {{days}} gün geçerli olacak, sonra yeni bir doğrulama gerekecek.",
  "admin.state": "Durum",
  "admin.title": "Hukuki koruma: kararların doğrulanması",
  "admin.uphold": "Bağlantıyı sonlandır (bildirim yerinde)",

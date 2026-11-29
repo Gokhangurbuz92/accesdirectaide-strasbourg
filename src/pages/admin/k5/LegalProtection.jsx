@@ -74,7 +74,7 @@ export default function AdminLegalProtection() {
             {m.measure !== 'HABILITATION_FAMILIALE_SPECIALE' ? (<>
               <label htmlFor={id('end')} className="block font-medium">{t('legalprotection:admin.end', 'Fin de la mesure')}</label>
               <input id={id('end')} type="date" value={v.measureEndsOn} onChange={(e) => setF(m, 'measureEndsOn', e.target.value)} className="min-h-11 rounded border border-slate-300 px-2" />
-            </>) : <p>{t('legalprotection:admin.special', 'Sans date de fin : le lien vaudra {{days}} jours, puis une nouvelle vérification sera nécessaire (durée proposée, à approuver).', { days: data?.limits?.specialReviewDays || 365 })}</p>}
+            </>) : <p>{t('legalprotection:admin.special', 'Sans date de fin : le lien vaudra {{days}} jours, puis une nouvelle vérification sera nécessaire.', { days: data?.limits?.specialReviewDays || 365 })}</p>}
             <label htmlFor={id('vnote')} className="block font-medium">{t('legalprotection:admin.note', 'Note (10 à 500 caractères, sans recopier la décision) — la personne la lit')}</label>
             <textarea id={id('vnote')} rows={3} value={v.note} onChange={(e) => setF(m, 'note', e.target.value)} className="w-full rounded border border-slate-300 p-2" />
             <div className="flex flex-wrap gap-2">

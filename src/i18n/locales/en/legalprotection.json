@@ -22,7 +22,7 @@
  "admin.rejected": "Declaration refused.",
  "admin.rep": "Declared representative",
  "admin.scope": "The decision concerns",
- "admin.special": "No end date: the link will be valid for {{days}} days, then a new verification will be needed (proposed duration, to be approved).",
+ "admin.special": "No end date: the link will be valid for {{days}} days, then a new verification will be needed.",
  "admin.state": "State",
  "admin.title": "Legal protection: verification of decisions",
  "admin.uphold": "End the link (report upheld)",
