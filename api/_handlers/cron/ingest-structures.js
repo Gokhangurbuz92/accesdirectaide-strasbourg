@@ -281,7 +281,9 @@ export async function runIngestStructures({ limit, runId }) {
                         // A07: the exact prior row is kept (same version store as every other change: listed in /admin/versions, restorable)
                         await db.transaction(async (tx) => {
                             await snapshotRow(tx, 'structure', existing.id, `SOURCE_UPDATE ${dataset.id}: ${change.changed.join(', ')}`, 'ingestion');
-                            await tx.update(Structure).set({ ...factValues(val), raw_data_hash: hash, source_document_id: sourceDocumentId, last_sync: new Date(), last_checked_at: new Date(), import_batch: runId, import_status: 'active' })
+                            // A6: new facts from the source: an unconfirmed draft is searched again at the next veille (not after its weekly wait)
+                            await tx.update(Structure).set({ ...factValues(val), raw_data_hash: hash, source_document_id: sourceDocumentId, last_sync: new Date(), last_checked_at: new Date(), import_batch: runId, import_status: 'active',
+                                auto_check: sql`CASE WHEN ${Structure.auto_check}->>'origin' = 'UNCONFIRMED' THEN NULL ELSE ${Structure.auto_check} END` })
                                 .where(eq(Structure.id, existing.id));
                         });
                         stats.updated++;

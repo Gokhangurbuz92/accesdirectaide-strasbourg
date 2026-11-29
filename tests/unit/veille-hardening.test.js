@@ -21,7 +21,7 @@ vi.mock('../../src/db/index.js', () => ({ db: {} }));
 const { nominativeEmail, publicEmail } = await import('../../api/_services/verification/contacts.js');
 const { allowed, parseSwap, modelOptions, QA_PROCESS } = await import('../../api/_services/verification/resources.js');
 const { dueNow, lastSlot, nextNightly } = await import('../../api/_services/verification/schedule.js');
-const { matchOffice, authorityFor, rankCandidates, isPublicOfficeName } = await import('../../api/_services/verification/chain.js');
+const { matchOffice, authorityFor, rankCandidates, isPublicOfficeName, currentOfficeName, registryName } = await import('../../api/_services/verification/chain.js');
 const { contradictions, writeTexts } = await import('../../api/_services/verification/texts.js');
 const { loadArchive, ficheMeta } = await import('../../api/_services/verification/dila.js');
 const { onlineServiceHosts, rejectedSites, onlineLevel, levelOf } = await import('../../api/_services/verification/sources.js');
@@ -129,6 +129,21 @@ describe('identity of a public office: a name is not an identity', () => {
     expect(matchOffice(ctx, { slug: 'x', nom: 'MISSION LOCALE POUR L’EMPLOI STRASBOURG EUROMETROPOLE', adresse: '13 Rue Martin Bucer 67000 Strasbourg', code_postal: '67000' })?.annuaireId).toBe('c429a728');
     expect(matchOffice(ctx, { slug: 'x', nom: 'Autre nom', source_annuaire: '15f2b0ca', code_postal: '67000' })?.annuaireId).toBe('15f2b0ca');
     expect(matchOffice(ctx, { slug: 'x', nom: 'Agence', siret: '13000548120117', code_postal: '67000' })?.annuaireId).toBe('15f2b0ca');
+  });
+  it('A6: an old listing’s « Agence Pôle emploi » is matched as the France Travail agency of the same street, and is a public office', () => {
+    expect(currentOfficeName('Agence Pôle emploi Strasbourg Danube')).toBe('Agence France Travail Strasbourg Danube');
+    expect(currentOfficeName('Agence Pole-Emploi de Lingolsheim')).toBe('Agence France Travail de Lingolsheim');
+    expect(matchOffice(ctx, { slug: 'x', nom: 'Agence Pôle emploi Strasbourg Danube', adresse: '31 avenue du Rhin', code_postal: '67100' })?.annuaireId).toBe('44f93065');
+    expect(matchOffice(ctx, { slug: 'x', nom: 'Agence Pôle emploi Strasbourg Seyboth', adresse: '8 rue Adolphe Seyboth', code_postal: '67000' })).toBeNull();
+    expect(isPublicOfficeName('Agence Pôle emploi Strasbourg Seyboth')).toBe(true);
+  });
+  it('A6: the name a registry knows an association by (the record’s own name is unchanged)', () => {
+    expect(registryName("Siège de l'association CDAFAL 67")).toBe('CDAFAL 67');
+    expect(registryName("Siège de la Ligue de l'Enseignement 67")).toBe("Ligue de l'Enseignement 67");
+    expect(registryName('Association Ithaque')).toBe('Ithaque');
+    expect(registryName('Association  Calima\nMaison du Projet')).toBe('Calima Maison du Projet');
+    expect(registryName('Hackstub')).toBe('Hackstub');
+    expect(registryName('Associations réunies du Neuhof')).toBe('Associations réunies du Neuhof');
   });
   it('a distinctive word missing and no address to compare: not matched', () => {
     expect(matchOffice(ctx, { slug: 'x', nom: 'Agence France Travail STRASBOURG SEYBOTH', adresse: null, code_postal: '67000' })).toBeNull();

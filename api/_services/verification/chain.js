@@ -413,6 +413,8 @@ function isDue(ctx, kind, row) {
   const a = row.auto_check || {};
   const next = a.nextCheckAt; if (!next) return true;
   const shown = row.verification_status === 'VERIFIED' && row.statut === PUBLISHED[kind] && !row.publication_hold;
+  // A6: a never-verified draft no official registry confirmed is searched again weekly, not every night (same draft, same registries, same answer)
+  if (kind === 'structure' && a.origin === UNCONFIRMED && !shown) return new Date(next).getTime() <= ctx.now().getTime();
   if (!shown) return true;
   if (a.origin === 'DILA' && a.sourceId && ctx.archive) {
     const meta = ctx.metaById?.get(resolveId(a.sourceId, ctx.archive.redirections));
@@ -923,6 +925,17 @@ async function checkContent(ctx, kind, row) {
 // ------------------------------------------------------------------------------------------------------------------------------- structures
 const annuaireIdOf = (u) => { const m = String(u || '').match(/lannuaire\.service-public\.gouv\.fr\/[^?#]*\/([0-9a-f-]{36})/i); return m ? m[1] : null; };
 const siretOf = (u) => { const m = String(u || '').match(/annuaire-entreprises\.data\.gouv\.fr\/etablissement\/(\d{14})/); return m ? m[1] : null; };
+/** A6: an old listing's « Pôle emploi » is today's France Travail (renamed on 1 January 2024): its agencies are matched and treated under their current name */
+export const currentOfficeName = (name) => String(name || '').replace(/p[ôo]le[\s-]+emploi/giu, 'France Travail');
+/**
+ * A6: the name a registry knows an association by — not « Siège de l'association X » nor « Association X » (SIRENE: « X »). The record's own name is unchanged.
+ * @param {string} name
+ */
+export const registryName = (name) => String(name || '').replace(/\s+/g, ' ').trim()
+  .replace(/^si[èe]ge(?: social)? (?:de l['’]association |de la |du |des |de l['’])/iu, '').replace(/^association /iu, '').trim();
+/** A6: auto_check.origin of a never-verified draft no registry confirmed (re-searched weekly) */
+export const UNCONFIRMED = 'UNCONFIRMED';
+const UNCONFIRMED_RETRY_HOURS = 7 * 24;
 /**
  * The Annuaire office of a structure record: its recorded id, a hint, the same SIRET, or — by name in the same postal code — only when every distinctive word of
  * the record's name is in the office's, or most of them and the same street (« Agence France Travail Strasbourg Seyboth » is not « … Pont Matthis »: the
@@ -936,7 +949,7 @@ export function matchOffice(ctx, row) {
   const cp = digits(row.code_postal).slice(0, 5);
   const siret = digits(row.siret);
   if (siret) { const o = all.find((x) => x.siret === siret && x.code_postal === cp); if (o) return o; }
-  const want = titleTokens(row.nom).filter((w) => !GENERIC.has(w));
+  const want = titleTokens(currentOfficeName(row.nom)).filter((w) => !GENERIC.has(w));
   let best = null;
   for (const o of all) {
     if (o.code_postal !== cp || !want.length) continue;
@@ -956,7 +969,7 @@ const asOffice = (o) => ({ postalCode: o.code_postal, address: o.adresse, city: 
  * département, it is not published on SIRENE's word alone (an establishment number can stay « open » after the agency closed or moved — France Travail Seyboth).
  */
 const PUBLIC_OFFICE_NAME = /^(agence )?france travail\b|\bcaf\b|caisse d.allocations familiales|\bcpam\b|caisse primaire d.assurance maladie|\bmairie\b|\bccas\b|centre communal d.action sociale|\bfrance services\b|maison des solidarit|espace solidarit|\bmdph\b|maison d[ée]partementale des personnes handicap|pr[ée]fecture|service des imp[ôo]ts/i;
-export const isPublicOfficeName = (name) => PUBLIC_OFFICE_NAME.test(norm(name).replace(/[’']/g, "'")) || PUBLIC_OFFICE_NAME.test(String(name || ''));
+export const isPublicOfficeName = (name) => [String(name || ''), currentOfficeName(name)].some((n) => PUBLIC_OFFICE_NAME.test(norm(n).replace(/[’']/g, "'")) || PUBLIC_OFFICE_NAME.test(n));
 /** a structure not checked tonight (not due) still counts for the duplicates: the identity a previous run established */
 function rememberIdentity(ctx, row) {
   if (row.verification_status !== 'VERIFIED' || String(row.publication_hold || '').startsWith(DUPLICATE_HOLD)) return;
@@ -1001,6 +1014,7 @@ async function checkStructureRecord(ctx, kind, row) {
   if (!ctx.annuaireOk && row.source_annuaire) { await note(ctx, { ...base, kind: 'IDENTITY', outcome: 'RETRY', summary: "Annuaire de l'administration indisponible cette fois : fiche gardée en l’état, nouvel essai à la prochaine veille." }); return; }
   const hints = ctx.hints.get(row.slug) || [];
   const office = matchOffice(ctx, row);
+  if (office && row.verification_status !== 'VERIFIED' && await asideAsKnownOffice(ctx, row, office, base)) return;
   let siret = digits(row.siret) || hints.map(siretOf).find(Boolean) || office?.siret || null;
   let sirene = null; let candidate = null; let obsolete = null;
   // a public office already tied to its Annuaire entry: the Annuaire is the authority (address, telephones, hours) — no SIRENE request every night for ~1 000 offices
@@ -1012,9 +1026,9 @@ async function checkStructureRecord(ctx, kind, row) {
       // a public office listed by the Annuaire is open whatever an old SIRET says (offices change SIRET when they move or merge): the old number is not kept
       if (office && sirene?.found && !sirene.open) { obsolete = { siret, closedAt: sirene.closedAt }; sirene = null; siret = null; }
     } else {
-      const c = await searchEstablishments(row.nom, { postalCode: row.code_postal }, ctx.net); sireneStat(ctx, true);
+      const c = await searchEstablishments(registryName(row.nom), { postalCode: row.code_postal }, ctx.net); sireneStat(ctx, true);
       // by name only with one open establishment of the same name AND, when the record has an address, on the same street
-      const close = (c.candidates || []).filter((x) => x.open && titleScore(row.nom, `${x.name || ''} ${x.sign || ''}`) >= 0.75
+      const close = (c.candidates || []).filter((x) => x.open && titleScore(registryName(row.nom), `${x.name || ''} ${x.sign || ''}`) >= 0.75
         && sameStreet(row.adresse, x.address, x.postalCode, x.city) !== false);
       if (close.length === 1) { candidate = close[0]; sirene = { found: true, ...candidate }; siret = candidate.siret; }
     }
@@ -1032,12 +1046,14 @@ async function checkStructureRecord(ctx, kind, row) {
   // a public office the complete Annuaire of the département no longer lists: not published on a registry number alone (see PUBLIC_OFFICE_NAME)
   if (!office && ctx.annuaireOk && isPublicOfficeName(row.nom)) {
     const why = "service public absent de l'Annuaire de l'administration, qui liste tous les lieux d'accueil de ce type dans le département (le répertoire SIRENE ne dit pas s'il reçoit encore le public)";
+    if (await unconfirmedDraft(ctx, row, why)) return;
     const out = await withdraw(ctx, 'structure', row, why);
     await note(ctx, { ...base, kind: 'IDENTITY', outcome: outcomeOf(out), summary: out.deferred ? deferredLine(why) : `Pas publiée : ${why}. La recherche reprendra à chaque veille.`,
       details: { sirene: sirene ? { siret: sirene.siret, open: sirene.open } : null } });
     return;
   }
   if (!office && !(check.identity === 'OPEN')) {
+    if (await unconfirmedDraft(ctx, row, 'identité non confirmée par un registre officiel', check.reasons)) return;
     const out = await withdraw(ctx, 'structure', row, 'identité non confirmée par un registre officiel');
     await note(ctx, { ...base, kind: 'IDENTITY', outcome: outcomeOf(out), summary: out.deferred ? deferredLine('identité non confirmée') : `Pas publiée : ni le répertoire SIRENE ni l'Annuaire de l'administration ne confirment cette structure${check.reasons.length ? ` (${check.reasons.join(' ')})` : ''}. La recherche reprendra à chaque veille.` });
     return;
@@ -1096,6 +1112,45 @@ async function checkStructureRecord(ctx, kind, row) {
   else if (corrected.length) await note(ctx, { ...base, kind: 'CHANGE', outcome: 'CORRECTED', summary: `Corrigée automatiquement d'après les sources officielles : ${corrected.join(', ')}${di ? ` ; ${di}` : ''}.`, details });
   else if (di) await note(ctx, { ...base, kind: 'CHANGE', outcome: 'CORRECTED', summary: `Mise à jour : ${di}.`, details });
   else count(ctx, 'structure:unchanged');
+}
+
+/**
+ * A6: a draft never verified nor published (an imported listing: no SIRET, an old name) that no registry confirms stays a draft — nothing to withdraw — and is
+ * searched again in a week, not every night; its journal line is written once per reason, not each night. A published or verified record goes the usual way.
+ * @returns {Promise<boolean>} true when the draft was handled here
+ */
+async function unconfirmedDraft(ctx, row, why, reasons = []) {
+  if (row.verification_status === 'VERIFIED' || row.statut !== 'brouillon' || row.published_at || row.publication_hold) return false;
+  const before = row.auto_check && typeof row.auto_check === 'object' ? row.auto_check : null;
+  const again = before?.origin === UNCONFIRMED && before.reason === why;
+  const auto = { origin: UNCONFIRMED, reason: why, checkedAt: ctx.now().toISOString(), runId: ctx.runId, firstAt: again ? before.firstAt || before.checkedAt : ctx.now().toISOString(),
+    nextCheckAt: new Date(ctx.now().getTime() + UNCONFIRMED_RETRY_HOURS * HOUR).toISOString() };
+  await ctx.db.update(Structure).set({ auto_check: auto, last_checked_at: ctx.now() }).where(eq(Structure.id, row.id));
+  if (again) { count(ctx, 'structure:unconfirmed'); return true; }
+  await note(ctx, { entityType: 'structure', entityId: row.id, title: row.nom, kind: 'IDENTITY', outcome: 'UNRESOLVED',
+    summary: `Brouillon non publié : ${why}${reasons.length ? ` (${reasons.join(' ')})` : ''}. Nouvelle recherche chaque semaine ; publiée seulement si un registre officiel la confirme.` });
+  return true;
+}
+
+/**
+ * A6: a draft that IS an office already published from its Annuaire entry (the same place under an old listing's name: « Agence Pôle emploi Strasbourg Danube »)
+ * is not published a second time: the duplicate register puts it aside, the published record is kept. A person's decision on the pair stays as it is.
+ * @returns {Promise<boolean>} true when the draft was put aside
+ */
+async function asideAsKnownOffice(ctx, row, office, base) {
+  if (!office.annuaireId || row.statut !== 'brouillon' || row.published_at) return false;
+  const [holder] = (await ctx.db.execute(sql`SELECT id, nom FROM "Structure" WHERE source_annuaire = ${office.annuaireId} AND id <> ${row.id} AND verification_status = 'VERIFIED'
+    AND statut = 'actif' AND (publication_hold IS NULL OR publication_hold NOT LIKE ${`${DUPLICATE_HOLD}%`}) ORDER BY "createdAt" LIMIT 1`)).rows;
+  if (!holder) return false;
+  const [a, b] = [holder.id, row.id].sort();
+  const active = (await ctx.db.select({ id: StructureDuplicateDecision.id }).from(StructureDuplicateDecision).where(and(eq(StructureDuplicateDecision.structureA, a), eq(StructureDuplicateDecision.structureB, b), sql`"supersededAt" IS NULL`)))[0];
+  if (active) return false;
+  const json = { [holder.id]: await rowJson(ctx.db, 'structure', holder.id), [row.id]: await rowJson(ctx.db, 'structure', row.id) };
+  const r = await decideDuplicate({ a, b, decision: 'SAME_ENTITY', primaryId: holder.id, versionA: contentVersion(json[a]), versionB: contentVersion(json[b]), evidenceUrl: office.evidenceUrl,
+    note: `Même lieu d'accueil selon l'Annuaire de l'administration (${office.annuaireId}) : la fiche déjà publiée « ${holder.nom} » est conservée.` }, SYSTEM_REVIEWER.id, { db: ctx.db, env: ctx.env, role: SYSTEM_REVIEWER.role, trustedDomains: ctx.trusted });
+  await note(ctx, { ...base, kind: 'DUPLICATE', outcome: r.ok ? 'WITHDRAWN' : 'UNRESOLVED', details: { primaryId: holder.id, key: `a:${office.annuaireId}` },
+    summary: r.ok ? `Non publiée : même lieu que « ${holder.nom} », déjà publiée d'après l'Annuaire de l'administration ; mise de côté automatiquement.` : `Doublon probable de « ${holder.nom} » non traité (${r.message || r.code}).` });
+  return true;
 }
 
 /** the SIRENE requests of the night, for the registry's health of the feed */

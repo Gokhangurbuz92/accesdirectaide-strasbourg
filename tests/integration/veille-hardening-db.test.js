@@ -17,7 +17,7 @@ import { zipSync, strToU8 } from 'fflate';
 const hasDatabase = !!process.env.DATABASE_URL;
 const TS = `h${Date.now().toString(36)}`;
 const FA = `F7${Date.now().toString().slice(-6)}`; const FB = `F6${Date.now().toString().slice(-6)}`; const FM = `F5${Date.now().toString().slice(-6)}`; const FD = `F4${Date.now().toString().slice(-6)}`;
-const ID = { a: `${TS}-a`, b: `${TS}-b`, synth: `${TS}-synth`, mayotte: `${TS}-may`, page: `${TS}-page`, dem: `${TS}-dem`, fake: `${TS}-fake`, bypass: `${TS}-bypass`, st1: `${TS}-st1`, st2: `${TS}-st2`, st3: `${TS}-st3`, priv: `${TS}-priv`, gone: `${TS}-gone`, caps: `${TS}-caps` };
+const ID = { a: `${TS}-a`, b: `${TS}-b`, synth: `${TS}-synth`, mayotte: `${TS}-may`, page: `${TS}-page`, dem: `${TS}-dem`, fake: `${TS}-fake`, bypass: `${TS}-bypass`, st1: `${TS}-st1`, st2: `${TS}-st2`, st3: `${TS}-st3`, priv: `${TS}-priv`, gone: `${TS}-gone`, caps: `${TS}-caps`, dupPe: `${TS}-duppe`, unc: `${TS}-unc` };
 const GONE_SIRET = `4${String(Date.now()).slice(-13)}`.slice(0, 14);
 const ONLINE = `service-en-ligne-${TS}.fr`; const OLDSITE = `ancien-site-${TS}.fr`; const NEWSITE = `nouveau-site-${TS}.fr`; const PARIS = `apa-${TS}.paris.fr`; const SITE = `www.mairie-${TS}.fr`;
 
@@ -287,6 +287,51 @@ describe.skipIf(!hasDatabase)('automatic verification chain — hardening (real 
     expect((await events(ID.priv)).at(-1)).toMatchObject({ outcome: 'RETRY' });
     const [feed] = (await db.execute(sql`SELECT health FROM "SourceRegistryEntry" WHERE source_id = 'annuaire-administration'`)).rows;
     expect(feed.health.ok).toBe(false);
+  }, 60000);
+
+  it('A6: a draft that is an office already published from the Annuaire (an old listing’s name) is put aside, never published twice', async () => {
+    await run(sources({ archive: ARCH() }), { only: ['structure'], select: (k, x) => x.id === ID.priv, force: true });
+    expect(await row('Structure', ID.priv)).toMatchObject({ statut: 'actif', verification_status: 'VERIFIED', source_annuaire: office.id });
+    await db.execute(sql`INSERT INTO "Structure" (id, nom, slug, adresse, code_postal, ville, services, publics_accueillis, categories_aidees, statut, "updatedAt")
+      VALUES (${ID.dupPe}, ${`Caf du Bas-Rhin Accueil ${TS}`}, ${ID.dupPe}, '22 Route de l''Hôpital', '67100', 'Strasbourg', ARRAY[]::text[], ARRAY[]::text[], ARRAY[]::text[], 'brouillon', NOW())`);
+    const r = await run(sources({ archive: ARCH() }), { only: ['structure'], select: (k, x) => x.id === ID.dupPe, force: true });
+    expect(r.ok).toBe(true);
+    const d = await row('Structure', ID.dupPe);
+    expect(d.statut).toBe('brouillon');
+    expect(d.verification_status).not.toBe('VERIFIED');
+    expect(d.publication_hold).toMatch(/^Doublon/);
+    expect((await events(ID.dupPe)).at(-1)).toMatchObject({ kind: 'DUPLICATE', outcome: 'WITHDRAWN' });
+    expect((await events(ID.dupPe)).at(-1).summary).toMatch(/déjà publiée d'après l'Annuaire/);
+    const [dec] = (await db.execute(sql`SELECT decision, "primaryId" FROM "StructureDuplicateDecision" WHERE ${ID.dupPe} IN ("structureA", "structureB") AND "supersededAt" IS NULL`)).rows;
+    expect(dec).toEqual({ decision: 'SAME_ENTITY', primaryId: ID.priv });
+    expect(await row('Structure', ID.priv)).toMatchObject({ statut: 'actif', verification_status: 'VERIFIED', publication_hold: null });
+    await db.execute(sql`DELETE FROM "StructureDuplicateDecision" WHERE ${ID.dupPe} IN ("structureA", "structureB")`);
+  }, 60000);
+
+  it('A6: a never-verified draft no registry confirms stays a draft, is journaled once and searched again weekly, not every night; new source facts bring it back', async () => {
+    await db.execute(sql`INSERT INTO "Structure" (id, nom, slug, adresse, code_postal, ville, services, publics_accueillis, categories_aidees, statut, "updatedAt")
+      VALUES (${ID.unc}, ${`Médiathèque Imaginaire ${TS}`}, ${ID.unc}, '9 rue Inconnue', '67100', 'Strasbourg', ARRAY[]::text[], ARRAY[]::text[], ARRAY[]::text[], 'brouillon', NOW())`);
+    const calls = { n: 0 }; const src = () => sources({ archive: ARCH(), onSirene: () => { calls.n += 1; } });
+    await run(src(), { only: ['structure'], select: (k, x) => x.id === ID.unc });
+    const first = await row('Structure', ID.unc);
+    expect(first).toMatchObject({ statut: 'brouillon', publication_hold: null });
+    expect(first.auto_check).toMatchObject({ origin: 'UNCONFIRMED', reason: 'identité non confirmée par un registre officiel' });
+    expect(new Date(first.auto_check.nextCheckAt).getTime() - new Date(first.auto_check.checkedAt).getTime()).toBe(7 * 24 * 3600000);
+    expect(await events(ID.unc)).toHaveLength(1);
+    expect((await events(ID.unc))[0]).toMatchObject({ kind: 'IDENTITY', outcome: 'UNRESOLVED' });
+    expect((await events(ID.unc))[0].summary).toMatch(/Nouvelle recherche chaque semaine/);
+    const n1 = calls.n;
+    await run(src(), { only: ['structure'], select: (k, x) => x.id === ID.unc });
+    expect(calls.n).toBe(n1);                                           // not due: no registry request
+    await run(src(), { only: ['structure'], select: (k, x) => x.id === ID.unc, force: true });
+    expect(calls.n).toBeGreaterThan(n1);                                // searched again when forced …
+    expect(await events(ID.unc)).toHaveLength(1);                       // … and the same reason is not journaled again
+    expect((await row('Structure', ID.unc)).auto_check.firstAt).toBe(first.auto_check.firstAt);
+    // the ingestion's reset (new facts from the source): due at the next run
+    await db.execute(sql`UPDATE "Structure" SET auto_check = CASE WHEN auto_check->>'origin' = 'UNCONFIRMED' THEN NULL ELSE auto_check END WHERE id = ${ID.unc}`);
+    const n2 = calls.n;
+    await run(src(), { only: ['structure'], select: (k, x) => x.id === ID.unc });
+    expect(calls.n).toBeGreaterThan(n2);
   }, 60000);
 
   it('a public reception office the Annuaire no longer lists is not published on its SIRET alone (France Travail Seyboth: SIRENE still « open »)', async () => {

@@ -99,7 +99,7 @@ describe.skipIf(!hasDatabase)('automatic verification chain (real DB, doubles of
   it('run 1: finds, writes, checks and publishes by itself, with the evidence', async () => {
     const archive = zip({ [`${FID}.xml`]: fiche(FID, TITLE, { date: '2026-07-01', amount: '30 000 €' }) });
     const sirene = { [SIRET.asso]: etab(SIRET.asso, { name: `ASSOCIATION ENTRAIDE ${TS}` }), [SIRET.closing]: etab(SIRET.closing, { name: `ASSOCIATION FERMETURE ${TS}` }),
-      [SIRET.dup]: etab(SIRET.dup, { name: `ASSOCIATION DOUBLON ${TS}` }), [`Association Doublon ${TS}`]: etab(SIRET.dup, { name: `ASSOCIATION DOUBLON ${TS}`, cp: '67000' }) };
+      [SIRET.dup]: etab(SIRET.dup, { name: `ASSOCIATION DOUBLON ${TS}` }), /* A6: searched by its own name (registryName) */ [`Doublon ${TS}`]: etab(SIRET.dup, { name: `ASSOCIATION DOUBLON ${TS}`, cp: '67000' }) };
     const r = await run(sources({ archive, sirene }), { forceRegistry: true, only: ['aide', 'demarche', 'structure', 'offices'] });
     expect(r.ok).toBe(true);
 
