@@ -122,3 +122,14 @@ describe('erasure ledger v2 (R45)', () => {
     expect(await replayWithdrawals({ inspected: await inspectWithdrawals(client, list), query })).toEqual({ messagesErased: 0, absent: 3, failed: 0 });
   });
 });
+
+describe('A7: Mon Parcours step deletions in the tombstones', () => {
+  it('the replay and the tombstone service use the same prefix; steps are split from erasures', async () => {
+    const R = await import('../../scripts/db-erasure-replay.mjs');
+    const T = await import('../../api/_services/erasure-tombstones.js');
+    expect(R.PARCOURS_ITEM_PREFIX).toBe(T.PARCOURS_ITEM_PREFIX);
+    const { erasures, items } = R.splitParcoursItems([{ requestId: 'dsr-1', subjectId: 'u1', domains: ['all'] }, { requestId: 'parcours-item:step-9', subjectId: 'u2', domains: ['parcours-item'] }]);
+    expect(erasures.map((e) => e.requestId)).toEqual(['dsr-1']);
+    expect(items).toEqual([{ requestId: 'parcours-item:step-9', subjectId: 'u2', domains: ['parcours-item'], itemId: 'step-9' }]);
+  });
+});

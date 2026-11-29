@@ -33,6 +33,13 @@ export const TOMBSTONE_TTL_SECONDS = 40 * 86400;
 export const TOMBSTONE_MAX = 10000;
 export const TOMBSTONE_KIND = 'ada-erasure-tombstone';
 export const PHASES = Object.freeze(['intent', 'done', 'aborted']);
+/**
+ * A7 (29/11/2026) — Mon Parcours: a step the person deletes would come back with a backup older than the deletion (35-day rotation). Each deletion is
+ * recorded like an erasure, in the same two stores, with the same phases and coverage: requestId « parcours-item:<step id> », subjectId the person's
+ * account id, domain « parcours-item » — no title, no content. The restore deletes that step again (scripts/db-erasure-replay.mjs, same prefix).
+ */
+export const PARCOURS_ITEM_PREFIX = 'parcours-item:';
+export const PARCOURS_ITEM_DOMAIN = 'parcours-item';
 /** D5 b: set in Upstash when a write to the second copy failed (time + phase only); read and cleared by the health check */
 export const TOMBSTONE_COPY_FAILED_KEY = 'ada:erasure-tombstones:v1:copy-failed';
 

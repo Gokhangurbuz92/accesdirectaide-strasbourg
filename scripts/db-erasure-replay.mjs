@@ -185,6 +185,38 @@ export async function replayErasures({ entries, privacy, recordRequest }) {
   return result;
 }
 
+/**
+ * A7 (29/11/2026): a Mon Parcours step the person deleted after the backup comes back with it. Its deletion is in the tombstones (requestId « parcours-item:<step id> »,
+ * api/_services/erasure-tombstones.js PARCOURS_ITEM_PREFIX — a unit test keeps them equal); it is not a rights request: it is replayed by deleting that step of
+ * that account again, never through the DSR engine and never recorded as a request.
+ */
+export const PARCOURS_ITEM_PREFIX = 'parcours-item:';
+/** @param {any[]} entries @returns {{ erasures: any[], items: any[] }} */
+export function splitParcoursItems(entries) {
+  const items = []; const erasures = [];
+  for (const e of entries) (String(e.requestId).startsWith(PARCOURS_ITEM_PREFIX) ? items : erasures).push(e);
+  return { erasures, items: items.map((e) => ({ ...e, itemId: String(e.requestId).slice(PARCOURS_ITEM_PREFIX.length) })) };
+}
+/** which deleted steps the target holds again @param {{ query: Function }} client @param {any[]} items */
+export async function inspectParcoursItems(client, items) {
+  const out = [];
+  for (const i of items) {
+    const { rows: [r] } = await client.query(`SELECT count(*)::int AS n FROM "ParcoursItem" WHERE id = $1 AND "userId" = $2`, [i.itemId, i.subjectId]);
+    out.push({ ...i, present: Number(r.n) > 0 });
+  }
+  return out;
+}
+/** deletes them again (its history goes with it: ON DELETE CASCADE); idempotent @param {{ inspected: any[], query: Function }} deps */
+export async function replayParcoursItems({ inspected, query }) {
+  const result = { deleted: 0, absent: 0, failed: 0 };
+  for (const i of inspected) {
+    if (!i.present) { result.absent += 1; continue; }
+    try { const r = await query(`DELETE FROM "ParcoursItem" WHERE id = $1 AND "userId" = $2`, [i.itemId, i.subjectId]); if (r.rowCount > 0) result.deleted += 1; else result.absent += 1; }
+    catch { result.failed += 1; }
+  }
+  return result;
+}
+
 /** R45: which withdrawn messages the target holds again (the appointment of that person still has a message) @param {{ query: Function }} client @param {any[]} list */
 export async function inspectWithdrawals(client, list) {
   const out = [];
@@ -341,16 +373,18 @@ async function replayMain() {
       die(`${plan.tombstonesUnconfirmed} effacement(s) non confirmé(s) (intention sans fin) : vérifiez-les, puis --include-unconfirmed ou --skip-unconfirmed (UNCONFIRMED_TOMBSTONES ; rien n’est rejoué).`);
     }
   }
-  const { entries } = plan;
+  const { erasures: entries, items } = splitParcoursItems(plan.entries);
   const pool = new pg.Pool({ connectionString: url, max: 2 });
   try {
     const inspected = await inspectTarget(pool, entries);
+    const parcoursItems = await inspectParcoursItems(pool, items);
     const present = inspected.filter((e) => e.present).length;
     const prot = await inspectProtections(pool, plan.protections);
     const withdrawals = await inspectWithdrawals(pool, plan.withdrawals);
     const summary = { ledgerVersion: ledger.version ?? 1, since, ledgerEntries: entries.length, tombstoneSource, ...(acceptSingle ? { acceptedSingleCopy: acceptSingle } : {}), tombstonesAdded: plan.tombstonesAdded ?? 0, tombstonesUnconfirmed: plan.tombstonesUnconfirmed ?? 0, tombstonesAborted: plan.tombstonesAborted ?? 0, tombstoneProblems, presentAgain: present, withdrawalsSince: withdrawals.length,
       messagesPresentAgain: withdrawals.filter((w) => w.present).length, holdsMissing: prot.legalHolds.filter((h) => h.state === 'missing').length,
-      holdsNotActive: prot.legalHolds.filter((h) => h.state === 'not_active').length, requestsMissing: prot.requests.filter((q) => q.state !== 'present').length };
+      holdsNotActive: prot.legalHolds.filter((h) => h.state === 'not_active').length, requestsMissing: prot.requests.filter((q) => q.state !== 'present').length,
+      parcoursItemsSince: parcoursItems.length, parcoursItemsPresentAgain: parcoursItems.filter((i) => i.present).length };
     if (!execute) { console.log(JSON.stringify({ mode: 'dry-run', ...summary })); return; }
     const query = (/** @type {string} */ q, /** @type {any[]} */ p) => pool.query(q, p);
     const protections = await reinstateProtections({ inspected: prot, query });   // FIRST: what protects data is back before anything is erased
@@ -359,8 +393,9 @@ async function replayMain() {
     const privacy = createPrivacyRightsService({ db: drizzle(pool, { schema }), cryptoLib: crypto, tombstones: NO_TOMBSTONES });
     const out = await replayErasures({ entries: inspected, privacy, recordRequest: (e) => pool.query(recordRequestSql, [e.requestId, e.subjectId, JSON.stringify(e.domains), e.completedAt]) });
     const messages = await replayWithdrawals({ inspected: withdrawals, query });
-    console.log(JSON.stringify({ mode: 'execute', ...summary, ...out, protections, messages }));
-    if (out.failed > 0 || protections.failed > 0 || messages.failed > 0) process.exitCode = 1;
+    const steps = await replayParcoursItems({ inspected: parcoursItems, query });   // A7: after the erasures (an erased account took its steps already)
+    console.log(JSON.stringify({ mode: 'execute', ...summary, ...out, protections, messages, parcoursItems: steps }));
+    if (out.failed > 0 || protections.failed > 0 || messages.failed > 0 || steps.failed > 0) process.exitCode = 1;
   } finally { await pool.end(); }
 }
 

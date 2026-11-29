@@ -24,6 +24,7 @@ import { PLAN_CLOSURES, PLAN_DONE_STATUSES, closureOf, dependencyCycle } from '.
 import { classifyParcoursStep, parcoursNotesOpen, parcoursSensitiveMode } from '../lib/parcours-sensitivity.js';
 import { STEP_TYPE_PREFIX, allowedTypeStructures, deadlineSourceOf, stepTypeOf, stepTypeOfItem, structureFitsStepType } from '../lib/parcours-step-types.js';
 import { recordParcoursAdded, recordParcoursClosed } from './demand-signals.js';
+import { PARCOURS_ITEM_DOMAIN, PARCOURS_ITEM_PREFIX, createErasureTombstones } from './erasure-tombstones.js';
 /** G14-OBS: the states that end a step (a count of « closed » steps per type) */
 const FINAL_STATUSES = ['CLOSED', 'DECISION_POSITIVE', 'DECISION_NEGATIVE'];
 
@@ -475,9 +476,22 @@ export async function setNote(userId, id, note, db = defaultDb, opts = {}) {
   return { ok: true, status: 200, item: itemView(up) };
 }
 
-export async function removeItem(userId, id, db = defaultDb) {
-  const rows = await db.delete(ParcoursItem).where(and(eq(ParcoursItem.id, String(id || '')), eq(ParcoursItem.userId, userId))).returning({ id: ParcoursItem.id });
-  return rows.length ? { ok: true, status: 200 } : notFound();
+/**
+ * A7: the deletion is recorded outside the database first (erasure tombstones: step id + account id only), so a restored backup can delete the step again.
+ * As for an erasure: no record, no deletion (Production: the remote store is required); the record is closed (`done`) or withdrawn (`aborted`) after.
+ * @param {{ tombstones?: { record: Function, complete: Function, abort: Function } }} [opts]
+ */
+export async function removeItem(userId, id, db = defaultDb, { tombstones = createErasureTombstones() } = {}) {
+  const where = and(eq(ParcoursItem.id, String(id || '')), eq(ParcoursItem.userId, userId));
+  const [own] = await db.select({ id: ParcoursItem.id }).from(ParcoursItem).where(where).limit(1);
+  if (!own) return notFound();
+  const t = { requestId: `${PARCOURS_ITEM_PREFIX}${own.id}`, subjectId: String(userId), domains: [PARCOURS_ITEM_DOMAIN] };
+  try { await tombstones.record(t); } catch { return bad('DELETION_UNAVAILABLE', 'La suppression est momentanément indisponible. Réessayez dans quelques minutes.', 503); }
+  let rows;
+  try { rows = await db.delete(ParcoursItem).where(where).returning({ id: ParcoursItem.id }); } catch (e) { await tombstones.abort(t); throw e; }
+  if (!rows.length) { await tombstones.abort(t); return notFound(); }
+  await tombstones.complete(t);
+  return { ok: true, status: 200 };
 }
 
 export async function itemHistory(userId, id, db = defaultDb) {

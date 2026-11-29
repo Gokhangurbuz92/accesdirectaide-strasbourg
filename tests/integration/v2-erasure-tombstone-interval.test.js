@@ -21,6 +21,7 @@ import * as schema from '../../src/db/schema.js';
 import { createPrivacyRightsService } from '../../api/_services/privacy.js';
 import { createErasureTombstones, TOMBSTONE_TTL_SECONDS } from '../../api/_services/erasure-tombstones.js';
 import { approvalEnv, approvedTestPolicy } from '../helpers/gdpr-purge-approval.js';
+import { removeItem } from '../../api/_services/mon-espace.js';
 
 const ADMIN = process.env.CLOUD_BACKUP_E2E_ADMIN_URL || process.env.DATABASE_URL;
 const SOURCE_DB = process.env.CLOUD_BACKUP_E2E_SOURCE_DB || (process.env.DATABASE_URL ? decodeURIComponent(new URL(process.env.DATABASE_URL).pathname.slice(1)) : '');
@@ -69,6 +70,9 @@ run('V2 erasure tombstones and restoration (LAB, synthetic)', () => {
     pool = new pg.Pool({ connectionString: dbUrl(SOURCE_DB), max: 3 }); db = drizzle(pool, { schema });
     for (const n of ['erasedAfter', 'failedErasure', 'unconfirmed', 'kvDiesAfterCommit', 'kvDown']) await addPerson(n);
     await addPerson('neverConfirmed', { verified: false, ageDays: 8 });
+    // A7: one person with three Mon Parcours steps in the backup
+    await addPerson('stepper');
+    for (const k of ['deleted', 'kept', 'kvDown']) await pool.query(`INSERT INTO "ParcoursItem" (id, "userId", origin, "stepKind", title, "updatedAt") VALUES ($1, $2, 'MANUAL', 'custom', 'Étape synthétique', now())`, [`${people.stepper}-${k}`, people.stepper]);
     const d1 = fs.mkdtempSync(path.join(work, 'b1-'));
     B = backup(d1); await new Promise((r) => setTimeout(r, 1100)); L = ledger(d1);
     main = await restore(B);   // restored once more per scenario below where needed
@@ -148,6 +152,32 @@ run('V2 erasure tombstones and restoration (LAB, synthetic)', () => {
     // missing altogether: --execute without any tombstone source refuses
     const none = replay(n, B, L, ['--execute'], true);
     expect(none.status).not.toBe(0); expect(none.all).toMatch(/--execute exige --kv ou --tombstones-file/);
+  }, 180000);
+
+  it('H (A7): a Mon Parcours step deleted after the backup comes back with it — the restore deletes it again; the other steps stay; no store, no deletion', async () => {
+    const kv = memoryKv(true); const tombstones = createErasureTombstones({ kv, requireRemote: true, copy: null });
+    const steps = async (n) => { const c = new pg.Client({ connectionString: dbUrl(n) }); await c.connect(); try { return (await c.query(`SELECT id FROM "ParcoursItem" WHERE "userId" = $1 ORDER BY id`, [people.stepper])).rows.map((r) => r.id.slice(people.stepper.length + 1)); } finally { await c.end(); } };
+    expect(await removeItem(people.stepper, `${people.stepper}-deleted`, db, { tombstones })).toEqual({ ok: true, status: 200 });
+    expect(await removeItem('someone-else', `${people.stepper}-kept`, db, { tombstones })).toMatchObject({ status: 404 });   // not that person's step
+    kv.fail = true;
+    expect(await removeItem(people.stepper, `${people.stepper}-kvDown`, db, { tombstones })).toMatchObject({ status: 503, code: 'DELETION_UNAVAILABLE' });
+    kv.heal();
+    expect(await steps(SOURCE_DB)).toEqual(['kept', 'kvDown']);
+    const n = await restore(B);
+    expect(await steps(n)).toEqual(['deleted', 'kept', 'kvDown']);
+    const tf = await snapFile(kv, 'snapH');
+    const dry = replay(n, B, L, ['--tombstones-file', tf]);
+    expect(dry.status, dry.all).toBe(0);
+    expect(dry.out).toMatchObject({ mode: 'dry-run', parcoursItemsSince: 1, parcoursItemsPresentAgain: 1 });
+    expect(await steps(n)).toEqual(['deleted', 'kept', 'kvDown']);   // a dry run changes nothing
+    const ex = replay(n, B, L, ['--tombstones-file', tf, '--execute'], true);
+    expect(ex.status, ex.all).toBe(0);
+    expect(ex.out.parcoursItems).toEqual({ deleted: 1, absent: 0, failed: 0 });
+    expect(ex.out.replayed ?? 0).toBe(0);                              // never treated as an account erasure
+    expect(await steps(n)).toEqual(['kept', 'kvDown']);
+    expect(await count(n, people.stepper)).toBe(1);
+    const again = replay(n, B, L, ['--tombstones-file', tf, '--execute'], true);   // idempotent
+    expect(again.out.parcoursItems).toEqual({ deleted: 0, absent: 1, failed: 0 });
   }, 180000);
 
   it('G: automatic step 6c between two backups — the restored copy holds the account again; the purge re-run erases it again', async () => {
