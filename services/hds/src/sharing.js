@@ -761,6 +761,15 @@ export async function exportOwn(ctx, p) {
 /** @param {import('pg').Pool} pool @param {{ graceDays?: number }} [o] */
 export async function purgeExpired(pool, o = {}) {
   const grace = Math.max(0, Math.min(365, o.graceDays ?? 30));
+  // R4 approval (24/11/2026): a deletion step opens only after its dry run was read — the same selection, counted, nothing written
+  if (o.dryRun) {
+    const one = async (/** @type {string} */ q, /** @type {any[]} */ p = []) => Number((await pool.query(q, p)).rows[0].n);
+    const sel = 'SELECT id FROM hds.dossier WHERE expires_at IS NOT NULL AND expires_at < now() - make_interval(days => $1)';
+    return { dryRun: true, graceDays: grace, dossiersErased: await one(`SELECT count(*)::int AS n FROM (${sel}) d`, [grace]),
+      blobs: await one(`SELECT count(*)::int AS n FROM hds.dossier_file WHERE dossier_id IN (${sel})`, [grace]),
+      grantsExpired: await one("SELECT count(*)::int AS n FROM hds.dossier_grant WHERE status = 'active' AND expires_at IS NOT NULL AND expires_at < now()"),
+      ticketsPurged: await one('SELECT count(*)::int AS n FROM hds.ticket_use WHERE exp < now()') };
+  }
   return tx(pool, async (c) => {
     const ids = (await c.query(`SELECT id FROM hds.dossier WHERE expires_at IS NOT NULL AND expires_at < now() - make_interval(days => $1)`, [grace])).rows.map((r) => r.id);
     const blobs = ids.length ? (await c.query('SELECT blob_id FROM hds.dossier_file WHERE dossier_id = ANY($1::uuid[])', [ids])).rows.map((r) => r.blob_id) : [];

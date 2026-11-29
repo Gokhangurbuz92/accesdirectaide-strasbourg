@@ -249,6 +249,9 @@ describe.skipIf(!reachable)('G14-R4 HDS sharing on the LAB test cluster', () => 
     await svc.pool.query("UPDATE hds.dossier SET expires_at = now() - interval '40 days' WHERE id = $1", [c.body.id]);
     await svc.pool.query("UPDATE hds.dossier_grant SET expires_at = now() - interval '1 day' WHERE dossier_id = $1 AND structure_id = $2", [dossierId, S2]);
     expect((await call(svc.base, 'GET', `/v1/dossiers/${dossierId}`, { t: pro(ADMIN2, S2) })).status).toBe(404);
+    const dry = await purgeExpired(svc.pool, { graceDays: 30, dryRun: true });   // counts only, nothing written
+    expect(dry).toMatchObject({ dryRun: true, dossiersErased: 1, grantsExpired: 1 });
+    expect((await svc.pool.query('SELECT count(*)::int AS n FROM hds.dossier WHERE id = $1', [c.body.id])).rows[0].n).toBe(1);   // still there after the dry run
     const out = await purgeExpired(svc.pool, { graceDays: 30 });
     expect(out).toMatchObject({ dossiersErased: 1, grantsExpired: 1 });
     expect((await call(svc.base, 'GET', `/v1/dossiers/${c.body.id}`, { t: cit(P) })).status).toBe(404);
