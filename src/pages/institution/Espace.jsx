@@ -128,7 +128,7 @@ export default function InstitutionEspace() {
   };
   return (
     <div className="mx-auto max-w-4xl space-y-4 p-4" data-testid="institution-space">
-      <SEO title={t('institution:space.espace_institutionnel', 'Espace institutionnel')} description={t('institution:space.statistiques_territoriales_agregees', 'Statistiques territoriales agrégées')} path="/institution" noindex={true} />
+      <SEO title={logged ? t('institution:space.espace_institutionnel', 'Espace institutionnel') : t('institution:space.login_title', 'Connexion à l’espace institutionnel')} description={t('institution:space.statistiques_territoriales_agregees', 'Statistiques territoriales agrégées')} path="/institution" noindex={true} />
       <h1 className="text-2xl font-bold">{t('institution:space.espace_institutionnel', 'Espace institutionnel')}</h1>
       {problem ? <p role="alert" className="text-red-800" data-testid="institution-problem">{problem}</p> : null}
       <p role="status" data-testid="institution-notice">{notice}</p>

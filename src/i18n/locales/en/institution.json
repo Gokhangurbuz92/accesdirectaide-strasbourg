@@ -34,6 +34,7 @@
  "space.contact": "Contact",
  "space.deconnecter": "Sign out",
  "space.espace_institutionnel": "Institutional space",
+ "space.login_title": "Sign in to the institutional space",
  "space.export_failed": "Export not possible.",
  "space.export_territorial": "Local export",
  "space.load_failed": "Loading not possible.",
