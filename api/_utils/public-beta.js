@@ -235,6 +235,9 @@ export const ACCOUNTS_EXTRAS = Object.freeze({
   // TG (owner 24/11/2026): the optional Telegram reminders (GET / POST / DELETE citizen/telegram) — capability citizen.telegram, outside the AIPD until its
   // line is signed (ADA_CAPABILITIES_OPEN), and the bot's TELEGRAM_* variables; without them the card says « pas encore proposé »
   telegram: Object.freeze({ routes: Object.freeze(['citizen/telegram']), capabilities: Object.freeze(['citizen.telegram']) }),
+  // B4 (owner 30/11/2026: open referrals): « Mes orientations », the person's answer to a referral proposal (GET / POST citizen/referrals) — capability
+  // citizen.orientation_records (HDS: ported module, attested host), which still needs its name in ADA_CAPABILITIES_OPEN and notice v17 approved
+  orientations: Object.freeze({ routes: Object.freeze(['citizen/referrals']), capabilities: Object.freeze(['citizen.orientation_records']) }),
 });
 /** the additions to the narrow accounts scope named in this environment (empty in the full scope) @param {Record<string, string | undefined>} [envVars] @returns {Set<string>} */
 export function accountsExtras(envVars = process.env) {

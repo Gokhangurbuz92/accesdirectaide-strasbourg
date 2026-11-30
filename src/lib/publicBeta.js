@@ -82,7 +82,9 @@ export const ACCOUNTS_EXTRA_SCREENS = Object.freeze({ parcours: Object.freeze(['
   // G14-R3G: the representative of a protected adult and the protected person
   legal_protection: Object.freeze(['/compte/protection-juridique']),
   // TG: the optional Telegram card lives on /compte/profil (already a narrow-scope screen)
-  telegram: Object.freeze([]) });
+  telegram: Object.freeze([]),
+  // B4: « Mes orientations »
+  orientations: Object.freeze(['/compte/orientations']) });
 /** @param {unknown} v @returns {string[]} */
 const extrasOf = (v) => String(v || '').split(',').map((x) => x.trim().toLowerCase()).filter((x) => Object.prototype.hasOwnProperty.call(ACCOUNTS_EXTRA_SCREENS, x));
 /** @returns {BetaSubSwitches} */
