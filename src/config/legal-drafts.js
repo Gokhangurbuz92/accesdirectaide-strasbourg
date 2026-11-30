@@ -1338,19 +1338,36 @@ export const LEGAL_DRAFTS_TG_NOTICE_CHANGES = Object.freeze({
 export const LEGAL_DRAFT_DOCUMENTS_TG_NOTICE = [withSections(LEGAL_DRAFTS_TG_NOTICE_CHANGES, LEGAL_DRAFTS_TG_NOTICE)(docOf(LEGAL_DRAFT_DOCUMENTS_R4_NOTICE, 'notice-confidentialite'))];
 
 /**
+ * B21 (proposed 30/11/2026, NOT approved): notice-confidentialite v17-2026-12-01 = v16-2026-11-25 (approved 25/11/2026) with ONE change: § 4, the shared-file
+ * retention line no longer says « (durée proposée, à approuver) » — the 30 days were approved by the controller on 24/11/2026 (R4_OWNER_APPROVAL_2026-11-24:
+ * « bitiş tarihi geçen paylaşılan dosya 30 gün sonra silinir »). No other word changes; no new processing, duration, recipient or right. In force only once
+ * the owner approves it and VITE_LEGAL_DOCS_APPROVED_VERSION names notice-confidentialite@v17-2026-12-01.
+ */
+export const LEGAL_DRAFTS_V17_NOTICE = 'v17-2026-12-01';
+export const LEGAL_DRAFTS_V17_NOTICE_STATUS = 'PROPOSED — à approuver par le responsable : notice v16-2026-11-25 sans la mention « durée proposée, à approuver » (30 jours approuvés le 24/11/2026)';
+export const LEGAL_DRAFTS_V17_DOSSIERS_RETENTION = LEGAL_DRAFTS_R4_RETENTION[0][0].replace(' (durée proposée, à approuver)', '');
+/** index 36 = the dossiers_v15 line of notice v16 (a unit test checks the index and that it is the only change) */
+export const LEGAL_DRAFTS_V17_NOTICE_CHANGES = Object.freeze({
+  'notice-confidentialite': { sections: { retention: { items: { replace: { 36: [LEGAL_DRAFTS_V17_DOSSIERS_RETENTION, 'dossiers_v17'] } } } } },
+});
+/** @type {DraftDocument[]} */
+export const LEGAL_DRAFT_DOCUMENTS_V17_NOTICE = [withSections(LEGAL_DRAFTS_V17_NOTICE_CHANGES, LEGAL_DRAFTS_V17_NOTICE)(docOf(LEGAL_DRAFT_DOCUMENTS_TG_NOTICE, 'notice-confidentialite'))];
+
+/**
  * The versions, oldest first. Since v8 a version need not cover every document: LEGAL_DRAFTS_VERSION is the version shared by the citizen terms and the
  * A-I / A-II variant (v7); the structure conditions are at LEGAL_DRAFTS_V8, the privacy notice at LEGAL_DRAFTS_V9, the professional terms at LEGAL_DRAFTS_V9_PRO
  * (draft; v8 stays approvable); G14: the citizen terms and the notice at LEGAL_DRAFTS_V10 (Mon Parcours opening), the notice also at LEGAL_DRAFTS_V11 (K8); G14 expansion: the citizen terms and the notice at LEGAL_DRAFTS_V12 (X04 / X01 / X02 opening), the notice also at LEGAL_DRAFTS_V13 (ADA Pro opening, with appointments, video and Outlook), the structure conditions at LEGAL_DRAFTS_STRUCTURES_V9 and the professional terms at LEGAL_DRAFTS_PRO_V10 (same opening). LEGAL_DRAFT_DOCUMENTS = the newest draft
  * of each document (LAB preview, tests); latestDraftVersionOf(id) = its version.
  */
 export const LEGAL_DRAFTS_VERSION = LEGAL_DRAFTS_V7;
-export const LEGAL_DRAFT_DOCUMENTS = LEGAL_DRAFT_DOCUMENTS_V7.map((d) => LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9_PRO.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V8.find((x) => x.id === d.id) || d);
+export const LEGAL_DRAFT_DOCUMENTS = LEGAL_DRAFT_DOCUMENTS_V7.map((d) => LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9_PRO.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V8.find((x) => x.id === d.id) || d);
 export const LEGAL_NOTICE_VARIANT_DOCUMENT = LEGAL_NOTICE_VARIANT_DOCUMENT_V7;
 export const LEGAL_DRAFT_VERSIONS = Object.freeze([LEGAL_DRAFTS_V6, LEGAL_DRAFTS_V7, LEGAL_DRAFTS_V8, LEGAL_DRAFTS_V9, LEGAL_DRAFTS_V9_PRO, LEGAL_DRAFTS_V10, LEGAL_DRAFTS_V11, LEGAL_DRAFTS_V12, LEGAL_DRAFTS_V13, LEGAL_DRAFTS_STRUCTURES_V9, LEGAL_DRAFTS_PRO_V10,
   LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_PRO_V11,   // G14-R3 (approved by the owner 24/11/2026)
   LEGAL_DRAFTS_R4_NOTICE,   // G14-R4 (proposed 24/11/2026): notice v15; cgu-citoyen v14-2026-11-24 shares the version string of the R3 notice (one entry, see SETS)
   LEGAL_DRAFTS_PRO_V12,   // R5 (proposed 25/11/2026): cgu-professionnel v12 — encryption keys of shared dossiers, job offers
-  LEGAL_DRAFTS_TG_NOTICE]);   // TG (approved 25/11/2026): notice v16 — optional Telegram reminders, each passage « lorsque cette fonction est ouverte »
+  LEGAL_DRAFTS_TG_NOTICE,   // TG (approved 25/11/2026): notice v16 — optional Telegram reminders, each passage « lorsque cette fonction est ouverte »
+  LEGAL_DRAFTS_V17_NOTICE]);   // B21 (proposed 30/11/2026): notice v17 — v16 without the stale « durée proposée, à approuver »
 /** @type {Readonly<Record<string, ReadonlyArray<{ id: string, version: string, path?: string | null }>>>} */
 const SETS = Object.freeze({ [LEGAL_DRAFTS_V6]: [...LEGAL_DRAFT_DOCUMENTS_V6, LEGAL_NOTICE_VARIANT_DOCUMENT_V6], [LEGAL_DRAFTS_V7]: [...LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_NOTICE_VARIANT_DOCUMENT_V7],
   [LEGAL_DRAFTS_V8]: [...LEGAL_DRAFT_DOCUMENTS_V8], [LEGAL_DRAFTS_V9]: [...LEGAL_DRAFT_DOCUMENTS_V9], [LEGAL_DRAFTS_V9_PRO]: [...LEGAL_DRAFT_DOCUMENTS_V9_PRO],
@@ -1359,7 +1376,7 @@ const SETS = Object.freeze({ [LEGAL_DRAFTS_V6]: [...LEGAL_DRAFT_DOCUMENTS_V6, LE
   [LEGAL_DRAFTS_STRUCTURES_V9]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9], [LEGAL_DRAFTS_PRO_V10]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V10],
   [LEGAL_DRAFTS_R3_CGU]: [...LEGAL_DRAFT_DOCUMENTS_R3_CGU], [LEGAL_DRAFTS_R3_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_R3_NOTICE, ...LEGAL_DRAFT_DOCUMENTS_R4_CGU], /* G14-R4: cgu-citoyen v14 shares this version string */ [LEGAL_DRAFTS_PRO_V11]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V11],
   [LEGAL_DRAFTS_R4_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_R4_NOTICE], [LEGAL_DRAFTS_PRO_V12]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V12],
-  [LEGAL_DRAFTS_TG_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_TG_NOTICE] });
+  [LEGAL_DRAFTS_TG_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_TG_NOTICE], [LEGAL_DRAFTS_V17_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V17_NOTICE] });
 
 /** the newest draft of a document (whatever is approved), or null @param {string} id */
 const latestDraftOf = (id) => {

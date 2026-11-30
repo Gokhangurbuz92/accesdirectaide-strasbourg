@@ -64,8 +64,9 @@ describe('notice-confidentialite v16-2026-11-25 — v15 + the Telegram reminders
   });
 
   it('the newest notice draft; v15 stays in force under the Production value, v16 once named; other documents unchanged', () => {
-    expect(L.latestDraftVersionOf('notice-confidentialite')).toBe('v16-2026-11-25');
-    expect([...L.LEGAL_DRAFT_VERSIONS].at(-1)).toBe('v16-2026-11-25');
+    // B21 (30/11/2026): v17 (proposed) is now the newest notice draft; v16 is the version before it
+    expect(L.latestDraftVersionOf('notice-confidentialite')).toBe('v17-2026-12-01');
+    expect([...L.LEGAL_DRAFT_VERSIONS].slice(-2)).toEqual(['v16-2026-11-25', 'v17-2026-12-01']);
     expect(L.knownApprovalToken('notice-confidentialite@v16-2026-11-25')).toBe(true);
     expect(L.knownApprovalToken('cgu-citoyen@v16-2026-11-25')).toBe(false);
     expect(L.approvedVersionOf('notice-confidentialite', PRODUCTION_R5)).toBe('v15-2026-11-24');
