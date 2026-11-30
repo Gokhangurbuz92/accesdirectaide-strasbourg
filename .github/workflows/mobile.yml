@@ -1,0 +1,58 @@
+# B14 — Android and iOS shells (mobile/, Capacitor). Builds both apps when mobile/ or this file changes; never signs, never uploads to a store.
+# Android: debug APK on Ubuntu (JDK 21, Android SDK of the runner). iOS: simulator build on macOS without code signing (no Apple account needed).
+name: Mobile
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'public/offline.html', 'public/logo.svg', '.github/workflows/mobile.yml']
+  pull_request:
+    branches: [main]
+    paths: ['mobile/**', 'public/offline.html', 'public/logo.svg', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    name: Android debug build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit --no-fund
+        working-directory: mobile
+      - run: npm run android:debug
+        working-directory: mobile
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ada-android-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+  ios:
+    name: iOS simulator build (unsigned)
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+        working-directory: mobile
+      - name: Select Xcode 26 or later (Capacitor 8 and App Store uploads require it)
+        run: |
+          XC=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$XC" ]; then echo "no Xcode 26+ on this runner"; ls -d /Applications/Xcode*.app; exit 1; fi
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+      - run: npm run ios:sim
+        working-directory: mobile

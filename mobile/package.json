@@ -1,0 +1,28 @@
+{
+  "name": "@ada/mobile",
+  "private": true,
+  "license": "UNLICENSED",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "AccesDirectAide Android and iOS shells (Capacitor). The web app at https://www.accesdirectaide.fr stays the single source.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  },
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.mjs",
+    "assets": "node scripts/generate-assets.mjs",
+    "sync": "node scripts/prepare-www.mjs && cap sync",
+    "android:debug": "node scripts/prepare-www.mjs && cap sync android && cd android && ./gradlew --no-daemon assembleDebug",
+    "android:release": "node scripts/prepare-www.mjs && cap sync android && cd android && ./gradlew --no-daemon bundleRelease",
+    "ios:sim": "node scripts/prepare-www.mjs && cap sync ios && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/App/build CODE_SIGNING_ALLOWED=NO build",
+    "store:screenshots": "node scripts/store-screenshots.mjs"
+  }
+}

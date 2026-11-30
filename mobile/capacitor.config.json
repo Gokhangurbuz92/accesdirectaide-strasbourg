@@ -1,0 +1,21 @@
+{
+  "appId": "fr.accesdirectaide.app",
+  "appName": "AccesDirectAide",
+  "webDir": "www",
+  "server": {
+    "url": "https://www.accesdirectaide.fr",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "path": "android",
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "path": "ios",
+    "limitsNavigationsToAppBoundDomains": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

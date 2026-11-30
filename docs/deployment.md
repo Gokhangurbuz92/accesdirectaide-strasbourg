@@ -20,7 +20,7 @@ Un administrateur connecté voit la même liste de contrôles manquants dans `/a
 
 ## 2. Chaîne de déploiement
 
-1. **CI GitHub** (`.github/workflows/ci.yml` ; l'autre flux, `healthcheck.yml`, est la surveillance externe du § 11) à chaque push et pull request sur `main` : lint, typecheck, bases de référence strictes
+1. **CI GitHub** (`.github/workflows/ci.yml` ; l'autre flux, `healthcheck.yml`, est la surveillance externe du § 11 ; `.github/workflows/mobile.yml` (B14) construit les applications Android et iOS de `mobile/` quand ce dossier change, sans signer ni publier) à chaque push et pull request sur `main` : lint, typecheck, bases de référence strictes
    (TypeScript et ESLint), porte unitaire (`scripts/unit-gate.mjs`), audit des dépendances de production, configuration de l'éditeur légal, build ; et une
    analyse des secrets (gitleaks, version et SHA-256 épinglés, tâche `secret-scan`). Le CI ne déploie jamais. Les suites d'intégration, de migration et de
    bout en bout n'y tournent pas : elles sont couvertes par le QA natif exigé à l'étape 2.

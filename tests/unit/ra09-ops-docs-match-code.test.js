@@ -58,6 +58,6 @@ describe('RA-09 operations documents match the code', () => {
     expect(crons.find((c) => c.path === '/api/cron/veille').schedule).toBe('37 0-5 * * *'); expect(dep).toContain('`37 0-5 * * *`');
     expect(crons.find((c) => c.path === '/api/cron/health-alert').schedule).toBe('7 * * * *');
     expect(crons).toHaveLength(12); expect(dep).toMatch(/douze entrées/);   // R3: + partner-outbox (hourly, closed)
-    expect(fs.readdirSync('.github/workflows').sort()).toEqual(['ci.yml', 'healthcheck.yml']);   // C1: the external watchdog (tests/unit/c1-external-watchdog.test.js)
+    expect(fs.readdirSync('.github/workflows').sort()).toEqual(['ci.yml', 'healthcheck.yml', 'mobile.yml']);   // C1: the external watchdog (tests/unit/c1-external-watchdog.test.js); B14: Android/iOS builds
   });
 });
