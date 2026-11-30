@@ -236,6 +236,8 @@
  "cases.reopened": "File reopened.",
  "cases.search": "Search",
  "cases.search_failed": "Search not possible.",
+ "cases.no_receiver": "No verified organisation matches and receives referrals on AccesDirectAide yet. You can give the person the organisation's public contact details; nothing is transmitted that way.",
+ "cases.message_in_hds": "A free-text message travels with the encrypted dossier at the certified host, not here.",
  "cases.status": "Status",
  "cases.status_updated": "Status updated.",
  "cases.structure_search": "Organisation (verified only)",

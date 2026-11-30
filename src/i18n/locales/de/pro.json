@@ -236,6 +236,8 @@
  "cases.reopened": "Akte wieder eröffnet.",
  "cases.search": "Suchen",
  "cases.search_failed": "Suche nicht möglich.",
+ "cases.no_receiver": "Noch keine verifizierte Einrichtung passt und nimmt Weiterleitungen über AccesDirectAide an. Sie können der Person die öffentlichen Kontaktdaten der Einrichtung geben; auf diesem Weg wird nichts übermittelt.",
+ "cases.message_in_hds": "Eine Freitextnachricht wird mit dem verschlüsselten Dossier beim zertifizierten Hoster übermittelt, nicht hier.",
  "cases.status": "Status",
  "cases.status_updated": "Status aktualisiert.",
  "cases.structure_search": "Einrichtung (nur verifizierte)",

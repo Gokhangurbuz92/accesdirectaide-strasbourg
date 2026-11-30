@@ -236,6 +236,8 @@
  "cases.reopened": "Dosya yeniden açıldı.",
  "cases.search": "Ara",
  "cases.search_failed": "Arama yapılamadı.",
+ "cases.no_receiver": "Eşleşen ve AccesDirectAide üzerinden yönlendirme alan doğrulanmış bir kurum henüz yok. Kişiye kurumun herkese açık iletişim bilgilerini verebilirsiniz; bu yolla hiçbir şey iletilmez.",
+ "cases.message_in_hds": "Serbest metin mesajı burada değil, sertifikalı barındırıcıdaki şifreli dosyayla birlikte iletilir.",
  "cases.status": "Durum",
  "cases.status_updated": "Durum güncellendi.",
  "cases.structure_search": "Kuruluş (yalnızca doğrulanmış)",

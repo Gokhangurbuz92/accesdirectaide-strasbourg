@@ -244,6 +244,8 @@
  "cases.reopened": "أُعيد فتح الملف.",
  "cases.search": "بحث",
  "cases.search_failed": "تعذّر البحث.",
+ "cases.no_receiver": "لا توجد بعد مؤسسة موثّقة مطابقة تستقبل التوجيهات عبر AccesDirectAide. يمكنك إعطاء الشخص بيانات الاتصال العامة للمؤسسة؛ لا يُنقل أي شيء بهذه الطريقة.",
+ "cases.message_in_hds": "تُرسل الرسالة الحرة مع الملف المشفّر لدى المضيف المعتمد، وليس هنا.",
  "cases.status": "الحالة",
  "cases.status_updated": "تم تحديث الحالة.",
  "cases.structure_search": "الجهة (الموثّقة فقط)",

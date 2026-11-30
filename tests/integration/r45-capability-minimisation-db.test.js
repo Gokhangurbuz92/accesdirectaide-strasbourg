@@ -29,7 +29,7 @@ describe.skipIf(!hasDatabase)('R45 capability minimisation (real DB)', () => {
 
   it('LAB (enforcement off): every part is returned, as before', async () => {
     const { summary } = await espaceSummary(ID('u'));
-    expect(Object.keys(summary).sort()).toEqual(['documents', 'dossiers', 'favorites', 'messages', 'nextAppointment', 'parcours']);
+    expect(Object.keys(summary).sort()).toEqual(['documents', 'dossiers', 'favorites', 'messages', 'nextAppointment', 'orientations', 'parcours']);   // B4: + orientations (pending proposals)
     expect(summary.favorites).toBe(1);
     expect((await getAccount(ID('u'))).household).toHaveLength(1);
   });
@@ -38,7 +38,7 @@ describe.skipIf(!hasDatabase)('R45 capability minimisation (real DB)', () => {
     vi.stubEnv('VERCEL_ENV', 'production');
     const { summary } = await espaceSummary(ID('u'));
     expect(Object.keys(summary).sort()).toEqual(['messages', 'nextAppointment']);
-    expect(JSON.stringify(summary)).not.toMatch(/favorites|parcours|documents|dossiers/);
+    expect(JSON.stringify(summary)).not.toMatch(/favorites|parcours|documents|dossiers|orientations/);
     expect((await getAccount(ID('u'))).household).toEqual([]);
     const [{ n }] = (await db.execute(sql`SELECT count(*)::int AS n FROM "HouseholdMember" WHERE "userId" = ${ID('u')}`)).rows;
     expect(n).toBe(1);   // closed is not deleted

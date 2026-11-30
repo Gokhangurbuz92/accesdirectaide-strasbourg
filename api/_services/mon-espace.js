@@ -708,6 +708,12 @@ export async function espaceSummary(userId, db = defaultDb, opts = {}) {
     const [{ s }] = (await db.execute(sql`SELECT count(*)::int AS s FROM "SharedDiagnostic" WHERE "ownerCitizenId" = ${userId}`)).rows;
     summary.dossiers = s;
   }
+  // B4: the « Mes orientations » tile only where citizen.orientation_records is open; the count of proposals waiting for the person's answer
+  if (isOpen('citizen.orientation_records')) {
+    const [{ o }] = (await db.execute(sql`SELECT count(*)::int AS o FROM "Referral" r JOIN "SharedDiagnostic" d ON d.id = r."sharedDiagnosticId"
+      WHERE d."ownerCitizenId" = ${userId} AND r.status = 'PENDING_CITIZEN'`)).rows;
+    summary.orientations = { pending: o };
+  }
   if (isOpen('citizen.booking')) {
     const appts = await db.select({ id: ProAppointment.id, startAt: ProAppointment.startAt, status: ProAppointment.status }).from(ProAppointment)
       .where(and(eq(ProAppointment.citizenUserId, userId), sql`${ProAppointment.startAt} > NOW()`, sql`${ProAppointment.status} <> 'cancelled'`)).orderBy(asc(ProAppointment.startAt)).limit(1);

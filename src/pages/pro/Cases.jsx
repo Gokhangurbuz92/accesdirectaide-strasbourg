@@ -91,7 +91,7 @@ function CaseDetail({ id }) {
     finally { setBusy(false); }
   };
   const searchReceivers = async () => {
-    try { const out = await proRdvRequest('/api/pro/referrals', { query: { receivers: referral.q } }); setReferral((r) => ({ ...r, receivers: out.receivers || [] })); }
+    try { const out = await proRdvRequest('/api/pro/referrals', { query: { receivers: referral.q } }); setReferral((r) => ({ ...r, receivers: out.receivers || [], searched: true, freeText: out.freeText !== false, message: out.freeText === false ? '' : r.message })); }
     catch (e) { setProblem(msgOf(e, t('pro:cases.search_failed', 'Recherche impossible.'))); }
   };
   const propose = async (e) => {
@@ -104,7 +104,7 @@ function CaseDetail({ id }) {
     try {
       const out = await proRdvRequest('/api/pro/referrals', { method: 'POST', body: { action: 'propose', caseId: id, toStructureId: referral.toStructureId, reasonCode: referral.reasonCode, message: referral.message, idempotencyKey: crypto.randomUUID() } });
       // G2: « she is told » only when an e-mail really left; otherwise the sender is asked to tell the person (the proposal is in her space either way)
-      setMessage(out?.referral?.citizenNotified === false
+      setMessage(out?.referral?.citizenNotified !== true
         ? t('pro:cases.referral_proposed_no_mail', 'Orientation proposée. Rien n’est transmis avant l’accord de la personne. Aucun e-mail n’a pu lui être envoyé : la proposition l’attend dans son espace, pensez à la prévenir.')
         : t('pro:cases.referral_proposed', 'Orientation proposée. Rien n’est transmis avant l’accord de la personne (elle est prévenue).')); setReferral({ q: '', receivers: [], toStructureId: '', reasonCode: '', message: '' }); await load();
     } catch (err) {
@@ -215,12 +215,13 @@ function CaseDetail({ id }) {
                 <option value="">{t('pro:cases.choose_structure', 'Choisir la structure…')}</option>{referral.receivers.map((s) => <option key={s.id} value={s.id}>{s.name}{s.city ? ` (${s.city})` : ''}</option>)}
               </select>
             ) : null}
+            {referral.searched && !referral.receivers.length ? <p role="status" data-testid="pro-referral-no-receiver">{t('pro:cases.no_receiver', 'Aucune structure vérifiée ne correspond et ne reçoit encore d’orientations sur AccesDirectAide. Vous pouvez donner à la personne les coordonnées publiques de la structure ; rien n’est transmis par ce moyen.')}</p> : null}
             <FieldError field="case-referral-target" errors={referralErr.errors} />
             <select id="case-referral-reason" aria-label={t('pro:cases.reason', 'Motif de l’orientation')} data-testid="pro-referral-reason" aria-required="true" className="w-full rounded-md border border-slate-300 p-2" value={referral.reasonCode} {...fieldA11y('case-referral-reason', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, reasonCode: e.target.value }); referralErr.clear('case-referral-reason'); }}>
               <option value="">{t('pro:cases.reason_placeholder', 'Motif…')}</option>{Object.entries(REASON_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <FieldError field="case-referral-reason" errors={referralErr.errors} />
-            <label className="block">{t('pro:cases.message_to_structure', 'Message à la structure (la personne pourra le lire)')}<textarea data-testid="pro-referral-message" maxLength={1500} className="mt-1 w-full rounded-md border border-slate-300 p-2" value={referral.message} onChange={(e) => setReferral({ ...referral, message: e.target.value })} /></label>
+            {referral.freeText !== false ? <label className="block">{t('pro:cases.message_to_structure', 'Message à la structure (la personne pourra le lire)')}<textarea data-testid="pro-referral-message" maxLength={1500} className="mt-1 w-full rounded-md border border-slate-300 p-2" value={referral.message} onChange={(e) => setReferral({ ...referral, message: e.target.value })} /></label> : <p data-testid="pro-referral-no-free-text">{t('pro:cases.message_in_hds', 'Le message libre se transmet avec le dossier chiffré chez l’hébergeur certifié, pas ici.')}</p>}
             <Button type="submit" size="sm" disabled={busy} data-testid="pro-referral-propose">{t('pro:cases.propose', 'Proposer l’orientation')}</Button>
           </form>
           {referralsProblem ? <p role="alert" className="text-sm text-red-800">{t('pro:cases.referrals_failed', 'Les orientations envoyées n’ont pas pu être chargées.')}</p> : null}

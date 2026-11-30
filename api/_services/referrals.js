@@ -290,7 +290,7 @@ export async function tellCitizen(db, referral, sendMail, subject, text, kind) {
 export async function citizenList(userId, db = defaultDb) {
   const { f } = await tableOf(db);
   // M2: the organization a declining receiver suggested (a public directory name), the date of a linked appointment, the links of the chain
-  const rows = (await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName", a."startAt" AS "appointmentAt"${f.chain ? sql`, ss.nom AS "suggestedName"` : sql``}
+  const rows = (await db.execute(sql`SELECT r.*, d."subjectType" AS "dossierKind", sf.nom AS "fromName", st.nom AS "toName", a."startAt" AS "appointmentAt"${f.chain ? sql`, ss.nom AS "suggestedName"` : sql``}
     FROM "Referral" r JOIN "SharedDiagnostic" d ON d.id = r."sharedDiagnosticId"
     JOIN "Structure" sf ON sf.id = r."fromStructureId" JOIN "Structure" st ON st.id = r."toStructureId"
     LEFT JOIN "ProAppointment" a ON a.id = r."appointmentId" AND a.status IN ('booked', 'requested', 'confirmed')
@@ -299,7 +299,8 @@ export async function citizenList(userId, db = defaultDb) {
   // the person owns every referral of the chain: both directions are theirs to see. A referral that was cancelled does not count as « the next one ».
   const nextOf = new Map();
   for (const r of [...rows].reverse()) if (r.previousReferralId && r.status !== 'CANCELLED') nextOf.set(r.previousReferralId, r.id);
-  return { ok: true, status: 200, referrals: rows.map((r) => ({ id: r.id, dossierId: r.sharedDiagnosticId, ref: r.idempotencyKey || null, from: r.fromName, to: r.toName, status: r.status, reasonCode: r.reasonCode,
+  // B4: a dossier held by the certified host is answered where its key is opened (Mes dossiers chiffrés), never by a plain « accept » here
+  return { ok: true, status: 200, referrals: rows.map((r) => ({ id: r.id, dossierId: r.sharedDiagnosticId, ref: r.idempotencyKey || null, hdsDossier: r.dossierKind === HDS_POINTER_SUBJECT, from: r.fromName, to: r.toName, status: r.status, reasonCode: r.reasonCode,
     message: r.messageEncrypted ? openText(r.messageEncrypted, ctxOf(r.id)) : '', outcome: r.outcome, outcomeSummary: openSummary(r.id, r.outcomeCitizenSummary), createdAt: r.createdAt, sentAt: r.sentAt,
     // A09: what the e-mail promises (« détails dans Mon Espace »): the controlled motive of the answer — never the receiver's free text — and when it was given
     responseCode: r.responseCode || null, respondedAt: r.respondedAt || null, closedAt: r.closedAt || null,

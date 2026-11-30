@@ -80,10 +80,12 @@ export default function CompteOrientations() {
               {follows(r)}
               {r.message ? <p className="whitespace-pre-wrap">{t('compte:orientations.message_sent', 'Message qui sera transmis : « {{message}} »', { message: r.message })}</p> : null}
               <p>{t('compte:orientations.if_accept', 'Si vous acceptez, {{to}} pourra consulter votre dossier. Vous pourrez retirer cet accès à tout moment depuis la page du dossier.', { to: r.to })}</p>
-              <div className="flex gap-2">
+              {r.hdsDossier ? (
+                <p data-testid="orientation-hds-answer">{t('compte:orientations.hds_answer_there', 'Ce dossier est chiffré chez l’hébergeur certifié : répondez depuis')} <Link className="text-blue-800 underline" to="/compte/dossiers-chiffres">{t('compte:orientations.hds_answer_link', 'Mes dossiers chiffrés')}</Link>{t('compte:orientations.hds_answer_why', ', où votre clé ouvre le dossier pour la structure.')}</p>
+              ) : <div className="flex gap-2">
                 <Button type="button" size="sm" disabled={busy} data-testid="orientation-accept" onClick={() => decide(r, 'accept')}>{t('compte:orientations.accepte_transmission', 'J’accepte la transmission')}</Button>
                 <Button type="button" size="sm" variant="outline" disabled={busy} data-testid="orientation-refuse" onClick={() => decide(r, 'refuse')}>{t('compte:orientations.refuse', 'Je refuse')}</Button>
-              </div>
+              </div>}
             </div>
           ))}
         </CardContent></Card>
