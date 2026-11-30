@@ -14,6 +14,7 @@ import { randomUUID } from 'crypto';
 import { isPublicBetaRestricted, openJobs } from '../../_utils/public-beta.js';
 import { env } from '../../_utils/env.js';
 import { recentMailEventCounts } from '../../_services/mail-events.js';
+import { readMailVolume, evaluateMailVolume } from '../../_services/mail-volume.js';
 import { securitySignalCounts, evaluateSecuritySignals, nextSecurityCheckState } from '../../_services/security-signals.js';
 import { copyWriteConfig, createTombstoneCopy } from '../../_services/erasure-tombstone-copy.js';
 import { TOMBSTONE_COPY_FAILED_KEY, pruneTombstones } from '../../_services/erasure-tombstones.js';
@@ -400,6 +401,18 @@ export default async function handler(req, res) {
     } catch (err) {
         checks.mailEvents = { ok: false, error: err?.name || 'Error' };
         checkFailed('mailEvents', err);
+    }
+
+    // Check 6b (B6, owner 30/11/2026): e-mails the provider accepted today / this month and refused sends (KV counters, no address). Warns at 150 a day
+    // (Mailjet Free: 200 a day, 6,000 a month) and on any refused send, so a quota or provider refusal is never silent. No upgrade is ever triggered.
+    try {
+        const v = await readMailVolume();
+        const e = evaluateMailVolume(v);
+        checks.mailVolume = { ok: e.ok, day: v.day, today: v.today, monthAccepted: v.monthAccepted };
+        for (const a of e.alerts) await fireAlert(a.name, a.message, { day: v.day, today: v.today, monthAccepted: v.monthAccepted });
+    } catch (err) {
+        checks.mailVolume = { ok: false, error: err?.name || 'Error' };
+        checkFailed('mailVolume', err);
     }
 
     // Check 7 (R46 / Q07): security signals from the audit trail — bursts of refused sign-ins (every surface), of refused MFA codes, and unusual exports of

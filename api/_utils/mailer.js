@@ -215,7 +215,10 @@ export async function sendMail(payload) {
   // R41-E: every failure carries its class (retryable / permanent / not_configured) and, when a provider answered, its HTTP status and error code
   const failure = ['PROVIDER_ACCEPTED', 'TEST_RECORDED', 'SANDBOX_VALIDATED'].includes(outcome) ? undefined : invalid ? 'permanent' : outcome === 'NOT_SENT' ? 'not_configured' : out?.failure || 'permanent';
   if (outcome === 'PROVIDER_ACCEPTED' && provider === 'mailjet' && out?.providerMessageId) await recordProvenance(payload, out.providerMessageId);
-  return { ...out, outcome, ...(failure ? { failure } : {}) };
+  const result = { ...out, outcome, ...(failure ? { failure } : {}) };
+  // B6: address-free daily / monthly counters (accepted, refused by class) for the hourly health check — best effort, never changes the result
+  try { const { recordMailOutcome } = await import('../_services/mail-volume.js'); await recordMailOutcome(result); } catch { /* counting never blocks a send */ }
+  return result;
 }
 
 /**
