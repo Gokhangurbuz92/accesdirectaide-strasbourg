@@ -146,7 +146,8 @@ describe('R45 draft documents (src/config/legal-drafts.js)', () => {
     // G8 notice v9 (19/11/2026): P4p (professional accounts) moved from 3 bis to § 3 — ADA Pro opens to a pilot structure (tests/unit/g8-notice-v9.test.jsx)
     // G14 ADA Pro opening (notice v13, 23/11/2026): P4, P5, P7, P11 move from 3 bis to § 3 (appointments and Outlook open)
     // G14 consolidation (23/11/2026): P10c (browser notifications), P18 (indicative calculation), P19 (assistant), P20 (Observatoire), P21 (assisted mode), P23 (social referral)
-    expect((v2.items || []).map((x) => x.split(' — ')[0])).toEqual(['P1', 'P2', 'P2b', 'P3', 'P4p', 'P4', 'P5', 'P7', 'P11', 'P10c', 'P10d', 'P10a', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19', 'P20', 'P21', 'P23', 'P24', 'P25', 'P26', 'P27', 'P28', 'P29', 'P30', 'P31', 'P32']);   // G14-R4 (proposed): shared dossiers, attachments, job offers   // G14-R3 (proposed 24/11/2026): household, trusted persons, guardian link; G14-R3G: legal protection of an adult
+    // B21/B4 notice v17: P8 (referrals between professionals) moves to § 3
+    expect((v2.items || []).map((x) => x.split(' — ')[0])).toEqual(['P1', 'P2', 'P2b', 'P3', 'P4p', 'P4', 'P5', 'P7', 'P11', 'P10c', 'P10d', 'P10a', 'P12', 'P13', 'P14', 'P15', 'P16', 'P17', 'P18', 'P19', 'P20', 'P21', 'P23', 'P24', 'P25', 'P26', 'P27', 'P28', 'P29', 'P30', 'P31', 'P32', 'P8']);   // G14-R4 (proposed): shared dossiers, attachments, job offers   // G14-R3 (proposed 24/11/2026): household, trusted persons, guardian link; G14-R3G: legal protection of an adult
     expect(t).toContain('ne sont pas des consentements au sens du RGPD');
     expect(t).toContain('Aucun numéro de téléphone n\'est demandé');
     expect(t).toContain('aucune information de ce type n\'est demandée');

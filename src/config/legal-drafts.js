@@ -1338,17 +1338,31 @@ export const LEGAL_DRAFTS_TG_NOTICE_CHANGES = Object.freeze({
 export const LEGAL_DRAFT_DOCUMENTS_TG_NOTICE = [withSections(LEGAL_DRAFTS_TG_NOTICE_CHANGES, LEGAL_DRAFTS_TG_NOTICE)(docOf(LEGAL_DRAFT_DOCUMENTS_R4_NOTICE, 'notice-confidentialite'))];
 
 /**
- * B21 (proposed 30/11/2026, NOT approved): notice-confidentialite v17-2026-12-01 = v16-2026-11-25 (approved 25/11/2026) with ONE change: § 4, the shared-file
- * retention line no longer says « (durée proposée, à approuver) » — the 30 days were approved by the controller on 24/11/2026 (R4_OWNER_APPROVAL_2026-11-24:
- * « bitiş tarihi geçen paylaşılan dosya 30 gün sonra silinir »). No other word changes; no new processing, duration, recipient or right. In force only once
- * the owner approves it and VITE_LEGAL_DOCS_APPROVED_VERSION names notice-confidentialite@v17-2026-12-01.
+ * B21 + B4 (proposed 30/11/2026, NOT approved): notice-confidentialite v17-2026-12-01 = v16-2026-11-25 (approved 25/11/2026) with these changes only:
+ *  - § 4, the shared-file retention line no longer says « (durée proposée, à approuver) »: the 30 days were approved by the controller on 24/11/2026
+ *    (R4_OWNER_APPROVAL_2026-11-24: « bitiş tarihi geçen paylaşılan dosya 30 gün sonra silinir »);
+ *  - B4 (owner decision 30/11/2026: finish and open the referrals between professionals): P8 moves from « later » (« fonction fermée ») to section 3, described
+ *    as the code does it (api/_services/referrals.js) and conditioned like every other passage (« lorsque cette fonction est ouverte »), with the SAME legal basis
+ *    as the approved v16 line (consent, art. 6, 1, a; art. 9, 2, a); its retention line replaces « orientations de dossiers entre professionnels » in the list
+ *    of functions not yet open; the partner-tool paragraph is conditioned the same way. No other word changes.
+ * In force only once the owner approves it and VITE_LEGAL_DOCS_APPROVED_VERSION names notice-confidentialite@v17-2026-12-01.
  */
 export const LEGAL_DRAFTS_V17_NOTICE = 'v17-2026-12-01';
-export const LEGAL_DRAFTS_V17_NOTICE_STATUS = 'PROPOSED — à approuver par le responsable : notice v16-2026-11-25 sans la mention « durée proposée, à approuver » (30 jours approuvés le 24/11/2026)';
+export const LEGAL_DRAFTS_V17_NOTICE_STATUS = 'PROPOSED — à approuver par le responsable : notice v16-2026-11-25 sans la mention « durée proposée, à approuver » (30 jours approuvés le 24/11/2026) et P8 (orientations entre professionnels) décrit, « lorsque cette fonction est ouverte »';
 export const LEGAL_DRAFTS_V17_DOSSIERS_RETENTION = LEGAL_DRAFTS_R4_RETENTION[0][0].replace(' (durée proposée, à approuver)', '');
-/** index 36 = the dossiers_v15 line of notice v16 (a unit test checks the index and that it is the only change) */
+export const LEGAL_DRAFTS_V17_P8 = "P8 — Orientations de dossiers entre professionnels (lorsque cette fonction est ouverte) : un professionnel qui suit votre dossier peut vous proposer de le transmettre à une autre structure vérifiée par AccesDirectAide. Rien n'est transmis avant votre accord, donné dans Mon Espace pour cette structure-là : si vous acceptez, elle peut consulter le dossier ; si vous refusez ou ne répondez pas dans les 30 jours, rien ne lui est transmis. Sont traités les structures d'envoi et d'accueil, le professionnel qui propose, un motif pris dans une liste fermée, l'état et les dates de l'orientation (accusé de réception attendu dans les 5 jours), votre décision et, lorsqu'un message accompagne la proposition, ce message, que vous pouvez lire. Vous pouvez retirer l'accès à tout moment depuis la page du dossier. Base légale : votre consentement à chaque partage (art. 6, 1, a ; art. 9, 2, a, pour une information de santé).";
+export const LEGAL_DRAFTS_V17_P8_RETENTION = "Orientations de dossiers entre professionnels (lorsque cette fonction est ouverte) : gardées avec le dossier concerné et effacées avec lui ; une proposition sans réponse de votre part expire au bout de 30 jours et la structure n'a alors reçu aucun accès.";
+export const LEGAL_DRAFTS_V17_NOT_OPEN = "Fonctions pas encore ouvertes (notamment message facultatif, rappel la veille par e-mail, historique de consultation, favoris) : leurs durées seront annoncées dans cette notice avant leur ouverture.";
+export const LEGAL_DRAFTS_V17_PARTNER = "Outil d'un partenaire : lorsque les orientations entre professionnels sont ouvertes (section 3, P8), une structure partenaire peut recevoir dans son propre outil l'état d'une orientation qui lui est adressée (état, code de motif, échéance, avec un identifiant qui ne vous nomme pas), sans votre identité, ni dossier, ni document. Partenaires connectés de cette façon : aucun à ce jour ; leur liste sera publiée ici avant toute connexion.";
+/** indexes = those of notice v16: retention 36 = dossiers_v15, 39 = i14_v14 (not open); purposes 31 = P32 (last); purposes-later 2 = P8; recipients para 7 = partner tool */
 export const LEGAL_DRAFTS_V17_NOTICE_CHANGES = Object.freeze({
-  'notice-confidentialite': { sections: { retention: { items: { replace: { 36: [LEGAL_DRAFTS_V17_DOSSIERS_RETENTION, 'dossiers_v17'] } } } } },
+  'notice-confidentialite': { sections: {
+    purposes: { items: { insertAfter: { 31: [[LEGAL_DRAFTS_V17_P8, 'p8_v17']] } } },
+    'purposes-later': { items: { remove: [2] } },
+    retention: { items: { replace: { 36: [LEGAL_DRAFTS_V17_DOSSIERS_RETENTION, 'dossiers_v17'], 39: [LEGAL_DRAFTS_V17_NOT_OPEN, 'not_open_v17'] },
+      insertAfter: { 38: [[LEGAL_DRAFTS_V17_P8_RETENTION, 'p8_v17']] } } },
+    recipients: { paras: { replace: { 7: [LEGAL_DRAFTS_V17_PARTNER, 'partner_v17'] } } },
+  } },
 });
 /** @type {DraftDocument[]} */
 export const LEGAL_DRAFT_DOCUMENTS_V17_NOTICE = [withSections(LEGAL_DRAFTS_V17_NOTICE_CHANGES, LEGAL_DRAFTS_V17_NOTICE)(docOf(LEGAL_DRAFT_DOCUMENTS_TG_NOTICE, 'notice-confidentialite'))];

@@ -86,9 +86,10 @@ describe('release preflight — Release-4 texts, X01 / X02 / X05 and the moderat
       const v11 = { ...hds, ADA_CAPABILITIES_OPEN: cap, VITE_LEGAL_DOCS_APPROVED_VERSION: `${R4},cgu-professionnel@v11-2026-11-24` };
       const r = r4LegalChecks(v11, { get: get(v11) }).find((x) => x[0] === 'legal.r4_texts');
       expect(r?.[1], cap).toBe('FAIL');
-      expect(r?.[2], cap).toMatch(/cgu-professionnel@v12-2026-11-25 \(or later\)/);
-      expect(r?.[2], cap).not.toMatch(/notice-confidentialite@|cgu-citoyen@/);
-      const v12 = { ...v11, VITE_LEGAL_DOCS_APPROVED_VERSION: `${R4},cgu-professionnel@v12-2026-11-25` };
+      expect(r?.[2], cap).toMatch(/cgu-professionnel@v12-2026-11-25(, notice-confidentialite@v17-2026-12-01)? \(or later\)/);
+      // B4: pro.referrals also needs notice v17 (P8 described as open), the others none of the notices
+      if (cap === 'pro.referrals') expect(r?.[2], cap).toMatch(/notice-confidentialite@v17-2026-12-01/); else expect(r?.[2], cap).not.toMatch(/notice-confidentialite@|cgu-citoyen@/);
+      const v12 = { ...v11, VITE_LEGAL_DOCS_APPROVED_VERSION: `${R4},cgu-professionnel@v12-2026-11-25`.replace(cap === 'pro.referrals' ? /notice-confidentialite@[^,]+/ : /$^/, 'notice-confidentialite@v17-2026-12-01') };   // B4: referrals also need notice v17
       expect(r4LegalChecks(v12, { get: get(v12) }).find((x) => x[0] === 'legal.r4_texts')?.[1], cap).toBe('PASS');
       expect(evaluateReleasePreflight(v12).find((/** @type {any} */ x) => x.id === 'legal.r4_texts')?.status, cap).toBe('PASS');
     }
