@@ -120,11 +120,15 @@ describe.skipIf(!hasDatabase)('A-15 remainder — account notices in the person�
   it('ownership recovery (two administrators): the link to the new address and the notice to the former one in the stored language (German)', async () => {
     const pc = await import('../../api/_services/privacy-console.js');
     const next = `a15n-de-${TS}-moved@example.test`;
-    const p = await pc.proposeRecovery({ currentEmail: U.de.email, newEmail: next, evidenceNote: 'Identité vérifiée au guichet avec une pièce présentée.' }, 'admin-a');
+    const p = await pc.proposeRecovery({ currentEmail: U.de.email, newEmail: next, evidenceMethod: 'IN_PERSON_PARTNER_CALLBACK', evidenceNote: 'Identité vérifiée au guichet avec une pièce présentée.' }, 'admin-a', db, { sendMail });
     expect(p.ok).toBe(true);
-    const d = await pc.decideRecovery(p.id, { decision: 'APPROVE', note: 'Vérification conforme.' }, 'admin-b', db, { sendMail });
+    // B11-A: the CURRENT address is told at once, in the stored language too
+    const [pending] = to(U.de.email);
+    expect(pending.subject).toBe(subjectOf('account_recovery_pending', 'de')); expect(pending.html).toContain('lang="de"'); expect(pending.text).toMatch(/Ce n’est pas moi/);
+    await db.execute(sql`UPDATE "OwnershipRecoveryCase" SET "proposedAt" = NOW() - interval '73 hours' WHERE id = ${p.id}`);   // B11-A: after the hold
+    const d = await pc.decideRecovery(p.id, { decision: 'APPROVE', note: 'Vérification conforme.' }, 'admin-b', db, { sendMail, freshTotp: async () => ({ id: 'fresh' }) });
     expect(d.ok).toBe(true);
-    const [link] = to(next); const [notice] = to(U.de.email);
+    const [link] = to(next); const notice = to(U.de.email).at(-1);
     expect(link.subject).toBe(subjectOf('account_recovery', 'de'));
     expect(link.text).toMatch(/Notre équipe a rattaché votre compte à cette adresse/);
     expect(link.html).toContain('lang="de"'); expect(link.html).toContain('/api/auth/verify-email?token=');
@@ -136,12 +140,14 @@ describe.skipIf(!hasDatabase)('A-15 remainder — account notices in the person�
     const pc = await import('../../api/_services/privacy-console.js');
     const next = `a15n-fr-${TS}-moved2@example.test`;
     await db.execute(sql`UPDATE "CitizenUser" SET email = ${addr('fr2')} WHERE id = ${U.fr.id}`);
-    const p = await pc.proposeRecovery({ currentEmail: addr('fr2'), newEmail: next, evidenceNote: 'Identité vérifiée au guichet avec une pièce présentée.' }, 'admin-a');
-    await pc.decideRecovery(p.id, { decision: 'APPROVE', note: 'Vérification conforme.' }, 'admin-b', db, { sendMail });
+    const p = await pc.proposeRecovery({ currentEmail: addr('fr2'), newEmail: next, evidenceMethod: 'FRANCECONNECT_LINKED', evidenceNote: 'Identité vérifiée au guichet avec une pièce présentée.' }, 'admin-a', db, { sendMail });
+    expect(to(addr('fr2'))[0].subject).toBe('Demande de récupération de votre compte Accès Direct Aide'); expect(to(addr('fr2'))[0]).not.toHaveProperty('html');
+    await db.execute(sql`UPDATE "OwnershipRecoveryCase" SET "proposedAt" = NOW() - interval '73 hours' WHERE id = ${p.id}`);
+    await pc.decideRecovery(p.id, { decision: 'APPROVE', note: 'Vérification conforme.' }, 'admin-b', db, { sendMail, freshTotp: async () => ({ id: 'fresh' }) });
     expect(to(next)[0].subject).toBe('Récupération de votre compte Accès Direct Aide');
     expect(to(next)[0].text).toMatch(/^Notre équipe a rattaché votre compte/);
     expect(to(next)[0]).not.toHaveProperty('html');
-    expect(to(addr('fr2'))[0].subject).toBe('L’adresse de votre compte a été changée');
+    expect(to(addr('fr2')).at(-1).subject).toBe('L’adresse de votre compte a été changée');
     await db.execute(sql`DELETE FROM "CitizenUser" WHERE id = ${U.fr.id}`);
   });
 });

@@ -212,14 +212,29 @@ describe.skipIf(!hasDatabase)('PKG-5 batch 2 (K5) through the real API entry (re
     expect(ov.statusCode).toBe(200); expect(ov.body.retention.conflicts).toEqual([]); expect(ov.body.retention.pendingReview.map((x) => x.key)).toEqual(expect.arrayContaining(['AUDIT_LOG', 'CONSENT_LOG'])); expect(ov.body.retention.notImplemented).toEqual(['INACTIVE_ACCOUNT']);
   });
 
-  it('A12: assisted ownership recovery — proposed by one, decided by another; the old password stops working, the new address is unverified', async () => {
+  it('A12: assisted ownership recovery — proposed by one, decided by another after the hold with a fresh code; the old password stops working, the new address is unverified', async () => {
     const next = `k5-new-${TS}@example.test`;
-    const p = await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm, 'admin'), body: { action: 'recovery_propose', currentEmail: CIT.email, newEmail: next, evidenceNote: 'Synthetic QA: identity document checked in person, not copied.' } });
-    expect(p.statusCode).toBe(200);
-    expect((await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm, 'admin'), body: { action: 'recovery_decide', id: p.body.id, decision: 'APPROVE', note: 'Self approval attempt' } })).body.error).toBe('TWO_PERSON_RULE');
-    // R12 (C25): the new address gets the link that proves it (and lets the person choose a password); the former address is told; the answer says what happened
     const mailer = await import('../../api/_utils/mailer.js'); const savedMailer = process.env.MAILER_PROVIDER; process.env.MAILER_PROVIDER = 'test'; mailer.__clearTestOutbox();
-    const decided = await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm2, 'admin'), body: { action: 'recovery_decide', id: p.body.id, decision: 'APPROVE', note: 'Second reviewer: evidence consistent.' } });
+    const p = await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm, 'admin'), body: { action: 'recovery_propose', currentEmail: CIT.email, newEmail: next, evidenceMethod: 'IN_PERSON_PARTNER_CALLBACK', evidenceNote: 'Synthetic QA: identity checked in person at a partner organisation called back, nothing copied.' } });
+    expect(p.statusCode).toBe(200); expect(p.body).toMatchObject({ holdHours: 72, currentNotified: 'TEST_RECORDED' });
+    // B11-A: the CURRENT address is told at once with the « Ce n'est pas moi » link (never the new address)
+    expect(mailer.__getTestOutbox().find((m) => m.to === CIT.email)?.text).toMatch(/\/auth\/recovery-object\?token=/);
+    expect(mailer.__getTestOutbox().find((m) => m.to === CIT.email)?.text).not.toContain(next);
+    // B11-A: the overview (another administrator) shows the method and « décidable à partir du », never an address
+    const ov = await call('GET', '/api/admin/privacy', { bearer: mfaToken(A.adm2, 'admin') });
+    const row = ov.body.recoveryCases.find((c) => c.id === p.body.id);
+    expect(row).toMatchObject({ evidenceMethod: 'IN_PERSON_PARTNER_CALLBACK', decidableFrom: p.body.decidableFrom, decidable: false, proposedByYou: false });
+    expect(JSON.stringify(ov.body.recoveryCases)).not.toMatch(/@/);
+    expect((await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm, 'admin'), body: { action: 'recovery_decide', id: p.body.id, decision: 'APPROVE', note: 'Self approval attempt' } })).body.error).toBe('TWO_PERSON_RULE');
+    const early = await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm2, 'admin'), body: { action: 'recovery_decide', id: p.body.id, decision: 'APPROVE', note: 'Second reviewer: evidence consistent.', code: code(A.adm2) } });
+    expect([early.statusCode, early.body.error, early.body.decidableFrom]).toEqual([409, 'RECOVERY_HOLD', p.body.decidableFrom]);
+    await db.execute(sql`UPDATE "OwnershipRecoveryCase" SET "proposedAt" = NOW() - interval '73 hours' WHERE id = ${p.body.id}`);   // the hold has passed
+    const noCode = await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm2, 'admin'), body: { action: 'recovery_decide', id: p.body.id, decision: 'APPROVE', note: 'Second reviewer: evidence consistent.' } });
+    expect([noCode.statusCode, noCode.body.error]).toEqual([403, 'FRESH_MFA_CODE_REQUIRED']);
+    // R12 (C25): the new address gets the link that proves it (and lets the person choose a password); the former address is told; the answer says what happened
+    await db.execute(sql`UPDATE "AdminUser" SET "mfaLastTimeStep" = NULL WHERE email = ${A.adm2}`);   // the earlier tests spent A.adm2's current codes (a code is accepted once)
+    mailer.__clearTestOutbox();
+    const decided = await call('POST', '/api/admin/privacy', { bearer: mfaToken(A.adm2, 'admin'), body: { action: 'recovery_decide', id: p.body.id, decision: 'APPROVE', note: 'Second reviewer: evidence consistent.', code: code(A.adm2) } });
     if (savedMailer === undefined) delete process.env.MAILER_PROVIDER; else process.env.MAILER_PROVIDER = savedMailer;
     expect(decided.statusCode).toBe(200); expect(decided.body).toMatchObject({ linkSent: 'TEST_RECORDED', previousNotified: 'TEST_RECORDED' });
     const box = mailer.__getTestOutbox();

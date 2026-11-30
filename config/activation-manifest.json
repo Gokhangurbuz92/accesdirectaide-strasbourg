@@ -399,6 +399,15 @@
       "nature": "config",
       "note": "G14 (22/11/2026): test suites only (NODE_ENV=test, never VERCEL_ENV=production) — re-opens the former Mon Parcours contract (free titles, records, plan data, consent, import) for the earlier integration proofs. Must never be set on a deployment"
     },
+    "ADA_RECOVERY_HOLD_HOURS": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^([0-9]{1,4})?$",
+      "note": "B11-A (30/11/2026): hold, in hours, before an assisted recovery of a citizen account can be approved (the account holder's « Ce n'est pas moi » window), whoever decides. Unset or not a number = 72; any other value is clamped to 24–168 (api/_services/privacy-console.js recoveryHoldHours). The owner chooses the final value (B11A_SAHIP_PAKETI_TR.md)"
+    },
     "ADA_CAPABILITIES_OPEN": {
       "class": "decision",
       "nature": "config",
@@ -2610,7 +2619,8 @@
         "auth/forgot-password",
         "citizen/profile",
         "auth/delete-account",
-        "auth/export-data"
+        "auth/export-data",
+        "auth/recovery-object"
       ],
       "requires_module": [
         "core",

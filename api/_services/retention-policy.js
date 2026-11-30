@@ -207,6 +207,10 @@ export const RETENTION_POLICY = deepFreeze({
     RDV_CONVERSATION_DAYS: { days: 730, anchor: 'COALESCE(lastMessageAt, createdAt), or the anonymisation of the appointment', basis: R3_DECISION, ecode: 'E9', decidedOn: R3_DECIDED_ON },
     LEGAL_HOLD_RELEASED_DAYS: { days: 365, anchor: 'releasedAt', basis: PROOF, ecode: 'E9b' },
     SUPPORT_REQUEST_DAYS: { days: 365, anchor: 'closedAt', basis: OPS, ecode: 'E9b' },
+    // B11-A (30/11/2026) — a decided assisted-recovery case (approved, rejected, or rejected by the account holder's objection), 12 months after the
+    // decision, as the privacy notice already says. PROPOSAL « à approuver »: the step never executes while pendingApproval is set (dry-run count only).
+    OWNERSHIP_RECOVERY_DECIDED_DAYS: { days: 365, anchor: 'OwnershipRecoveryCase.decidedAt of a case APPROVED or REJECTED', basis: PROOF, ecode: 'B11',
+      pendingApproval: 'B11-A (30/11/2026): duration proposed to the owner (B11A_SAHIP_PAKETI_TR.md); the step then needs its approvedSteps record' },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },
     UNVERIFIED_ACCOUNT_DAYS: { days: 7, anchor: 'CitizenUser.createdAt of an account whose address was never confirmed (emailVerifiedAt IS NULL)', basis: OPS, ecode: 'D4-V2' },

@@ -144,6 +144,7 @@ const AuthRdvAccess = lazy(() => import("./AuthRdvAccess.jsx"));
 const AuthVerifyEmail = lazy(() => import("./AuthVerifyEmail.jsx"));
 const AuthForgotPassword = lazy(() => import("./AuthForgotPassword.jsx"));
 const AuthResetPassword = lazy(() => import("./AuthResetPassword.jsx"));
+const AuthRecoveryObject = lazy(() => import("./AuthRecoveryObject.jsx"));   // B11-A: « Ce n'est pas moi »
 const CompteMessages = lazy(() => import("./CompteMessages.jsx"));
 const CompteMessageThread = lazy(() => import("./CompteMessageThread.jsx"));
 const CompteParametres = lazy(() => import("./CompteParametres.jsx"));
@@ -576,6 +577,7 @@ function PagesContent() {
                                 <Route path="/auth/verify-email" element={<AuthVerifyEmail />} />
                                 <Route path="/auth/forgot" element={<AuthForgotPassword />} />
                                 <Route path="/auth/reset" element={<AuthResetPassword />} />
+                                <Route path="/auth/recovery-object" element={<AuthRecoveryObject />} />
                                 <Route path="/compte/messages" element={<CompteMessages />} />
                                 <Route path="/compte/messages/:conversationId" element={<CompteMessageThread />} />
                                 <Route path="/compte/parametres" element={<CompteParametres />} />

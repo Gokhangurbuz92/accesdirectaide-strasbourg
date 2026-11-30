@@ -218,21 +218,31 @@ export default function AdminPrivacy() {
       </section>
       <section className="space-y-2 rounded border p-3" aria-labelledby="pv-rec">
         <h2 id="pv-rec" className="font-semibold">{t('admin:k5.privacy.recovery_heading', 'Récupération assistée d’un compte')}</h2>
-        <p className="text-sm text-slate-700">{t('admin:k5.privacy.recovery_intro', 'Pour une personne qui n’a plus accès à son adresse e-mail, après vérification de son identité en personne. Une deuxième personne décide. Le compte prend la nouvelle adresse, l’ancien mot de passe ne fonctionne plus, et la personne choisit un mot de passe avec « mot de passe oublié ».')}</p>
+        <p className="text-sm text-slate-700">{t('admin:k5.privacy.recovery_intro_b11', 'Pour une personne qui n’a plus accès à son adresse e-mail. L’identité est vérifiée par FranceConnect lié au compte, ou en personne dans une structure partenaire que vous rappelez à son numéro publié ; connaître l’adresse ou des informations du compte ne suffit pas. L’adresse actuelle du compte est prévenue tout de suite et peut s’opposer (« Ce n’est pas moi ») pendant le délai d’opposition ; aucune approbation n’est possible avant sa fin. Une deuxième personne décide (ou vous seul après le délai si vous êtes le seul administrateur actif avec MFA), avec un code MFA récent. Le compte prend la nouvelle adresse, l’ancien mot de passe ne fonctionne plus, et la personne choisit un mot de passe depuis la nouvelle adresse.')}</p>
         <div className="grid gap-2 sm:grid-cols-2">
           <Field id="rec-cur" label={t('admin:k5.privacy.rec_cur', 'Adresse actuelle du compte')} value={v('recCur')} onChange={(x) => set('recCur', x)} />
           <Field id="rec-new" label={t('admin:k5.privacy.rec_new', 'Nouvelle adresse')} value={v('recNew')} onChange={(x) => set('recNew', x)} />
         </div>
-        <Field id="rec-ev" label={t('admin:k5.privacy.rec_ev', 'Vérification d’identité faite (sans copier de pièce)')} value={v('recEv')} onChange={(x) => set('recEv', x)} rows={2} />
-        <Button size="sm" disabled={k.busy} onClick={() => k.act({ action: 'recovery_propose', currentEmail: v('recCur'), newEmail: v('recNew'), evidenceNote: v('recEv') }, t('admin:k5.privacy.rec_proposed', 'Demande enregistrée : un autre administrateur décide. Si vous êtes le seul administrateur actif avec MFA, vous pourrez décider vous-même après 24 h.'))}>{t('admin:k5.privacy.propose', 'Proposer')}</Button>
+        <div className="space-y-1"><label htmlFor="rec-method" className="block text-sm">{t('admin:k5.privacy.rec_method', 'Comment l’identité a été vérifiée')}</label>
+          <select id="rec-method" className="w-full rounded border p-2" value={v('recMethod')} onChange={(e) => set('recMethod', e.target.value)} data-testid="admin-privacy-rec-method">
+            <option value="">{t('admin:k5.privacy.rec_method_choose', 'Choisir…')}</option>
+            <option value="FRANCECONNECT_LINKED">{t('admin:k5.privacy.rec_method.fc', 'FranceConnect lié au compte')}</option>
+            <option value="IN_PERSON_PARTNER_CALLBACK">{t('admin:k5.privacy.rec_method.partner', 'En personne dans une structure partenaire, rappelée à son numéro publié (aucune copie de pièce)')}</option>
+          </select></div>
+        <Field id="rec-ev" label={t('admin:k5.privacy.rec_ev_b11', 'Note : structure, date et déroulé de la vérification (aucun numéro de pièce, de sécurité sociale ou de compte, ni e-mail, ni téléphone)')} value={v('recEv')} onChange={(x) => set('recEv', x)} rows={2} />
+        <Button size="sm" disabled={k.busy} onClick={() => k.act({ action: 'recovery_propose', currentEmail: v('recCur'), newEmail: v('recNew'), evidenceMethod: v('recMethod'), evidenceNote: v('recEv') }, (out) => t('admin:k5.privacy.rec_proposed_b11', 'Demande enregistrée. L’adresse actuelle du compte est prévenue et peut s’opposer. Décidable à partir du {{date}}.', { date: out?.decidableFrom ? formatDateTime(out.decidableFrom) : '—' }))}>{t('admin:k5.privacy.propose', 'Proposer')}</Button>
         <ul className="space-y-2">
           {(d?.recoveryCases || []).map((c) => (
             <li key={c.id} className="space-y-1 rounded border p-2 text-sm" data-testid="admin-privacy-recovery">
-              <p>{t('admin:k5.privacy.rec_proposed_by', 'Proposée par {{by}} le {{date}}', { by: c.proposedBy, date: formatDate(c.proposedAt, DATE_SHORT) })} — {c.evidenceNote}</p>
+              <p>{c.proposedByYou ? t('admin:k5.privacy.rec_proposed_you', 'Proposée par vous le {{date}}', { date: formatDate(c.proposedAt, DATE_SHORT) }) : t('admin:k5.privacy.rec_proposed_other', 'Proposée par un autre administrateur le {{date}}', { date: formatDate(c.proposedAt, DATE_SHORT) })}
+                {' — '}{c.evidenceMethod === 'FRANCECONNECT_LINKED' ? t('admin:k5.privacy.rec_method.fc', 'FranceConnect lié au compte') : c.evidenceMethod === 'IN_PERSON_PARTNER_CALLBACK' ? t('admin:k5.privacy.rec_method.partner', 'En personne dans une structure partenaire, rappelée à son numéro publié (aucune copie de pièce)') : t('admin:k5.privacy.rec_method.unknown', 'méthode non enregistrée')}
+                {' — '}{c.evidenceNote}</p>
+              <p className={c.decidable ? 'text-slate-700' : 'font-semibold text-amber-900'} data-testid="admin-privacy-rec-decidable">{t('admin:k5.privacy.rec_decidable_from', 'Décidable à partir du {{date}}', { date: c.decidableFrom ? formatDateTime(c.decidableFrom) : '—' })}</p>
               <Field id={`dec-${c.id}`} label={t('admin:k5.privacy.decision_reason', 'Motif de la décision')} value={v(`dec-${c.id}`)} onChange={(x) => set(`dec-${c.id}`, x)} />
+              <Field id={`totp-${c.id}`} label={t('admin:k5.privacy.rec_fresh_code', 'Code MFA récent (6 chiffres, pas encore utilisé)')} value={v(`totp-${c.id}`)} onChange={(x) => set(`totp-${c.id}`, x)} />
               <div className="flex gap-2">
-                <Button size="sm" disabled={k.busy} onClick={() => k.act({ action: 'recovery_decide', id: c.id, decision: 'APPROVE', note: v(`dec-${c.id}`) }, t('admin:k5.privacy.rec_approved', 'Récupération approuvée.'))}>{t('admin:k5.privacy.approve', 'Approuver')}</Button>
-                <Button size="sm" variant="outline" disabled={k.busy} onClick={() => k.act({ action: 'recovery_decide', id: c.id, decision: 'REJECT', note: v(`dec-${c.id}`) }, t('admin:k5.privacy.rec_refused', 'Demande refusée.'))}>{t('admin:k5.privacy.refuse_btn', 'Refuser')}</Button>
+                <Button size="sm" disabled={k.busy || !c.decidable} onClick={() => k.act({ action: 'recovery_decide', id: c.id, decision: 'APPROVE', note: v(`dec-${c.id}`), code: v(`totp-${c.id}`) }, t('admin:k5.privacy.rec_approved', 'Récupération approuvée.'))}>{t('admin:k5.privacy.approve', 'Approuver')}</Button>
+                <Button size="sm" variant="outline" disabled={k.busy} onClick={() => k.act({ action: 'recovery_decide', id: c.id, decision: 'REJECT', note: v(`dec-${c.id}`), code: v(`totp-${c.id}`) }, t('admin:k5.privacy.rec_refused', 'Demande refusée.'))}>{t('admin:k5.privacy.refuse_btn', 'Refuser')}</Button>
               </div>
             </li>
           ))}

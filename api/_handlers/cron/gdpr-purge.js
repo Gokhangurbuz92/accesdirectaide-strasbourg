@@ -7,7 +7,7 @@ import {
     ProOutlookToken, ProAuditLog, ProAppointment,
     AppointmentNotice, ProNotification, PushSubscription, RdvConversation, RdvMessageAttachment,
     LegalHold, SupportRequest, DSRRequest, CitizenUser, ProUser, ParcoursItem, CitizenDelegation, GuardianRelationship,
-    ContentReport, PartnershipRequest, InstitutionAccount, PartnerAgreement
+    ContentReport, PartnershipRequest, InstitutionAccount, PartnerAgreement, OwnershipRecoveryCase
 } from '../../../src/db/schema.js';
 import { lt, and, or, ne, isNotNull, isNull, eq, sql, inArray } from 'drizzle-orm';
 import { LegalProtectionMandate } from '../../_services/legal-protection-table.js';
@@ -524,6 +524,15 @@ export const PURGE_STEPS = [
     // 18. R44 / E9b — a RELEASED legal hold, 12 months after its release (an ACTIVE one is never touched)
     { id: 'legalHoldsReleasedDeleted', summaryKey: 'legal_holds_released_deleted', ecode: 'E9b', kind: 'delete', table: 'LegalHold', durationKey: 'LEGAL_HOLD_RELEASED_DAYS', tables: ['LegalHold'],
         ...deleteStep(LegalHold, (ctx) => and(eq(LegalHold.status, 'RELEASED'), isNotNull(LegalHold.releasedAt), lt(LegalHold.releasedAt, ctx.cutoff('LEGAL_HOLD_RELEASED_DAYS')))) },
+
+    // 18b. B11-A — a decided assisted-recovery case (approved, rejected, objected), 12 months after the decision (the privacy notice's « 12 mois après la
+    //      décision »). Proposed duration (pendingApproval): dry-run count only until the owner decides it and approves the step. Kept under a legal hold
+    //      on the case or the person, and while the person is protected (restriction, open access request); an open case is never touched.
+    { id: 'ownershipRecoveryCasesDeleted', summaryKey: 'ownership_recovery_cases_deleted', ecode: 'B11', kind: 'delete', table: 'OwnershipRecoveryCase', durationKey: 'OWNERSHIP_RECOVERY_DECIDED_DAYS',
+        tables: ['OwnershipRecoveryCase', 'LegalHold', 'DSRRequest'],
+        ...deleteStep(OwnershipRecoveryCase, (ctx) => and(inArray(OwnershipRecoveryCase.status, ['APPROVED', 'REJECTED']), isNotNull(OwnershipRecoveryCase.decidedAt),
+            lt(OwnershipRecoveryCase.decidedAt, ctx.cutoff('OWNERSHIP_RECOVERY_DECIDED_DAYS')),
+            sql`NOT ${heldSql(OwnershipRecoveryCase.id, OwnershipRecoveryCase.citizenUserId)}`, sql`NOT ${personProtectedSql(OwnershipRecoveryCase.citizenUserId)}`)) },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],
