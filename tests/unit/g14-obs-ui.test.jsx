@@ -69,7 +69,7 @@ describe('G14-OBS A open', () => {
     expect(screen.getByTestId('obs-supply-domains')).toHaveTextContent('1 à 4');
     for (const bar of container.querySelectorAll('.bg-blue-700.h-2')) expect(bar.getAttribute('aria-hidden')).toBe('true');
     const links = [...screen.getByTestId('obs-open-data').querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/api/public/observatoire?format=csv', '/api/public/observatoire', '/api/docs/openapi.json', 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/']);
+    expect(links).toEqual(['/api/public/observatoire?format=csv', '/api/public/observatoire', '/api/docs/openapi.json', 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0']);
     expect(container.textContent).not.toMatch(/\d\s?%/);
     expect(container.textContent).not.toMatch(/personnes aidées|taux de non-recours/i);
     expect((await runAxe(container)).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

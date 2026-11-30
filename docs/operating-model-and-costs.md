@@ -1,5 +1,7 @@
 # Modèle d'exploitation et coûts (Q13, relevé du 31/10/2026)
 
+> **Remplacé le 30/11/2026 par [`docs/ops/Q13_OPERATIONS.md`](ops/Q13_OPERATIONS.md)** (Neon Launch, Sentry, HDS Scalingo, sauvegardes K3, prix relus sur les pages officielles). Ce relevé est gardé comme historique.
+
 Ce document dit qui fait quoi pour faire tourner AccesDirectAide Strasbourg pendant la bêta publique, à quel rythme, avec quels outils, et ce que
 cela coûte. Il est tiré de la configuration réelle (voir `production-hosting.md`) ; les montants sont mesurés, jamais estimés. Ce qui n'est pas
 mesurable depuis le dépôt (abonnement du domaine, temps passé par des personnes) est dit comme tel.

@@ -698,7 +698,7 @@ export function officialExcerpt(src, origin, url) {
  */
 export const OFFICIAL_TEXT_MAX = 40000;
 export const DILA_PUBLISHER = 'Service-Public.gouv.fr / DILA';
-export const DILA_LICENCE = Object.freeze({ name: 'Licence Ouverte 2.0 (Etalab)', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' });
+export const DILA_LICENCE = Object.freeze({ name: 'Licence Ouverte 2.0 (Etalab)', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0' });
 /** a date of the flux that can be true (the archive of 11/11/2026 holds « 2620-05-01 » and « 0002-03-22 »): none rather than a false one */
 export const plausibleDay = (d, now = new Date()) => { const m = String(d || '').match(/^(\d{4})-\d{2}-\d{2}/); if (!m) return null; const y = Number(m[1]); return y >= 1990 && y <= now.getUTCFullYear() + 1 ? String(d).slice(0, 10) : null; };
 /** @param {any} src the parsed fiche @param {string} id its number @param {{ builtAt?: string|null } | null} archive */

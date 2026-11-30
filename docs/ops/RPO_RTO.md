@@ -13,7 +13,7 @@ these are **objectives, not guarantees**, and they are validated **with evidence
 
 Two independent recovery points exist:
 
-1. **Neon's own history** (restore to a point in time / branch). Free plan: **6 hours** of history (stated in the privacy notice, source
+1. **Neon's own history** (restore to a point in time / branch). *30/11/2026: Production is on the **Launch** plan since 24/11 — history « Up to 7 days », billed « $0.20/GB-month » (https://neon.com/docs/introduction/plans, read 30/11/2026); the window configured on the project is an owner console check (`Q13_OPERATIONS.md` § 5). The Free-plan text below is the 17/11 record.* Free plan: **6 hours** of history (stated in the privacy notice, source
    https://neon.com/docs/introduction/plans as read for legal v5). It covers incidents noticed within 6 hours (bad migration, wrong mass update) with a
    loss of minutes. It does **not** cover a lost Neon project or an incident noticed later.
 2. **K3 independent backups** (`ops/cloud-backup/README.md`): a Scaleway Serverless Job dumps Production **twice a day** (cron `17 2,14 * * *` UTC in

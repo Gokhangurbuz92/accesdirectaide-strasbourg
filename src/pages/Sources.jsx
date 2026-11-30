@@ -7,7 +7,7 @@ import { useT } from '@/i18n';
 const ENGINE_SOURCE = 'https://github.com/openfisca/openfisca-france';
 /** R6: the data·inclusion dataset and the licence it is published under (data.gouv.fr « lov2 », read 25/11/2026) */
 const DATAINCLUSION_DATASET = 'https://www.data.gouv.fr/datasets/referentiel-de-loffre-dinsertion-sociale-et-professionnelle-data-inclusion';
-const LICENCE_OUVERTE = 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/';
+const LICENCE_OUVERTE = 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0';
 
 // R35: the page was French-only (owner decision update §7: the six-language interface); the names of the official sites stay as they are written
 export default function Sources() {

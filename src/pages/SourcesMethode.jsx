@@ -22,7 +22,8 @@ export default function SourcesMethode() {
     },
     {
       id: 'sirene',
-      name: 'Annuaire des entreprises (répertoire SIRENE)',
+      // B16 / Q09: the Licence Ouverte 2.0 asks a SIRENE reuse to name the Insee and its address (www.insee.fr) with the date of the data used
+      name: 'Annuaire des entreprises (répertoire SIRENE de l’Insee, www.insee.fr)',
       url: 'https://annuaire-entreprises.data.gouv.fr',
       notes: t('about:sources.list.sirene', "Existence, adresse et activité des associations et organismes (établissement ouvert ou fermé)"),
       trust_level: 'officiel'

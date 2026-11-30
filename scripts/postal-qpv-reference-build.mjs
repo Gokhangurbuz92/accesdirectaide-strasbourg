@@ -27,7 +27,7 @@ export const POSTAL_SOURCE = {
   page: 'https://www.data.gouv.fr/datasets/base-officielle-des-codes-postaux',
   url: 'https://data.laposte.fr/data-fair/api/v1/datasets/laposte-hexasmal/raw',
   licence: 'Licence Ouverte / Open Licence v2.0 (Etalab)',
-  licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+  licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
   publishedAt: '2026-10-08',
   retrievedAt: RETRIEVED_AT,
 };
@@ -37,7 +37,7 @@ export const QPV_SOURCE = {
   page: 'https://www.data.gouv.fr/datasets/quartiers-prioritaires-de-la-politique-de-la-ville-qpv',
   url: 'https://static.data.gouv.fr/resources/quartiers-prioritaires-de-la-politique-de-la-ville-qpv/20260721-095036/listeqp2024-cog2025.csv',
   licence: 'Licence Ouverte / Open Licence v1.0 (Etalab)',
-  licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+  licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
   legalBasis: 'Décret n° 2023-1314 du 28 décembre 2023 (France hexagonale, en vigueur au 1er janvier 2024 ; corrections au JO du 14 juillet 2024) ; décret n° 2024-1212 du 27 décembre 2024 modifié (outre-mer, au 1er janvier 2025)',
   legalBasisUrl: 'https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000048707389',
   officialAddressLookup: 'https://sig.ville.gouv.fr',

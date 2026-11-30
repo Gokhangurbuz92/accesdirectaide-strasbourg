@@ -2,6 +2,7 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema.js';
+import { poolMax } from './pool-size.js';
 
 // launch-readiness item 60: the codec of the encrypted columns (src/db/sealed-json.ts) needs the data key: loaded only where it exists — without it (or if
 // it cannot load) a write to such a column FAILS instead of storing it in clear, and the rest of the database keeps working
@@ -41,7 +42,7 @@ if (connectionString) {
   const pool = new pg.Pool({
     connectionString: finalConnectionString,
     ssl: isLocal ? false : { rejectUnauthorized: verifyTls },
-    max: 5,
+    max: poolMax(process.env),   // Q05 / B16: default 5, DB_POOL_MAX 1–20 (src/db/pool-size.js)
     idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 10000,
   });

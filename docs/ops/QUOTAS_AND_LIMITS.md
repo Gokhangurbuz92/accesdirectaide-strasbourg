@@ -5,6 +5,8 @@ provider usage: the provider consoles are the only source of real usage (owner c
 
 ## 1. Quotas against expected load
 
+> **Superseded on 30/11/2026** by `docs/ops/Q13_OPERATIONS.md` § 3 (prices and quotas re-read that day; Neon is on Launch since 24/11). Kept as the 18/11 record.
+
 | Provider (plan) | Official limit (source) | Expected use (basis) | Headroom / risk |
 |---|---|---|---|
 | Vercel (Pro, active since 21/01/2026) | $20 monthly usage credit; Flat Rate CDN tier: 1 million CDN requests and 1 TB transfer a month; spend notifications at 75 % of the credit, default spend alert $200 (https://vercel.com/docs/plans/pro-plan, « last_updated 2026-09-15 »). Cron jobs: 100 per project, per-minute precision on Pro (https://vercel.com/docs/cron-jobs/usage-and-pricing, « last_updated 2026-07-15 »). Runtime logs: 1 day without Observability Plus (CLI refusal « The pro plan does not retain runtime logs for the requested time range » for 24 h, 18/11/2026) | 11 cron entries (`vercel.json`), ≈ 1,100 cron invocations a month (health-alert 744, veille 186, actualites 124, daily jobs 31 each, weekly 4–5) + the watchdog's 9 GETs per run | cron count far inside; function / CDN usage: **not measured** (owner: Vercel → Usage). Logs older than 1 day are gone: incident evidence must be captured the same day |

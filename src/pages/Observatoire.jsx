@@ -59,7 +59,7 @@ export default function Observatoire({ load = loadObservatoire, opened = observa
               <li><a href={OBSERVATOIRE_CSV} download className="font-semibold text-blue-700 underline">{t('observatory:open_data.csv', 'Fichier CSV (tableur)')}</a></li>
               <li><a href={OBSERVATOIRE_API} className="font-semibold text-blue-700 underline">{t('observatory:open_data.json', 'Données JSON (pour les services informatiques)')}</a></li>
               <li><a href="/api/docs/openapi.json" className="font-semibold text-blue-700 underline">{t('observatory:open_data.api', 'Description de l’API (OpenAPI)')}</a></li>
-              <li><a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" rel="noopener noreferrer" target="_blank" className="font-semibold text-blue-700 underline">{t('observatory:open_data.licence', 'Licence Ouverte 2.0 (nouvelle fenêtre)')}</a></li>
+              <li><a href="https://www.data.gouv.fr/pages/legal/licences/etalab-2-0" rel="noopener noreferrer" target="_blank" className="font-semibold text-blue-700 underline">{t('observatory:open_data.licence', 'Licence Ouverte 2.0 (nouvelle fenêtre)')}</a></li>
             </ul>
           </section>
         )}

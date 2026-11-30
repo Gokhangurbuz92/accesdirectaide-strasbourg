@@ -130,7 +130,7 @@ async function main() {
   // the page carries only what it shows (the address, the service's own title, its operator, its kind and topic, its cerfa number, how many fiches cite it)
   const refined = refine(kept); kept = refined.items.map(slim);
   const doc = { schema: 'ada.official-services.v1', generatedAt: new Date().toISOString(), checkedAt: process.argv.includes('--check') ? at : null,
-    source: { publisher: 'Service-Public.gouv.fr / DILA', licence: 'Licence Ouverte 2.0 (Etalab)', licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/', url: DILA_ARCHIVE_URL, file: 'vosdroits-latest.zip', date: builtAt },
+    source: { publisher: 'Service-Public.gouv.fr / DILA', licence: 'Licence Ouverte 2.0 (Etalab)', licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0', url: DILA_ARCHIVE_URL, file: 'vosdroits-latest.zip', date: builtAt },
     counts: { read: items.length, kept: kept.length, skipped, failed, refined: refined.dropped, byKind: kept.reduce((m, x) => ({ ...m, [x.kind]: (m[x.kind] || 0) + 1 }), {}) }, items: kept };
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, `${JSON.stringify(doc, null, 1)}\n`);
