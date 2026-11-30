@@ -402,12 +402,12 @@
     "domain": "defenseurdesdroits.fr",
     "trustLevel": "OFFICIAL",
     "category": "general",
-    "enabled": true,
+    "enabled": false,
     "language": "fr",
     "territory": "FRANCE",
     "country": "FR",
     "scope": "FRANCE",
-    "status": "approved",
+    "status": "pending",
     "rights": {
       "headline": true,
       "excerpt": true,
@@ -427,7 +427,8 @@
     "attribution": "Source : Défenseur des droits – https://www.defenseurdesdroits.fr",
     "updateFrequency": "weekly",
     "reuse": "B18 (30/11/2026) : « informations publiques librement réutilisables au sens du code des relations entre le public et les administrations » (mentions légales, version du 05/10/2023) — reprise sans altération du sens, avec la source et la date (CRPA L322-1) : titre et chapeau du flux repris mot pour mot, sans résumé, sans FALC, sans traduction ; aucune image ni logo (photos de banques d’images, logos soumis à accord) ; les métadonnées techniques du flux (identifiant de l’auteur de la page, horodatage, mots-clés) ne sont pas reprises.",
-    "note_feed": "flux https://www.defenseurdesdroits.fr/rss/actualites vérifié le 01/12/2026 : HTTP 200, application/rss+xml, 10 éléments lisibles ; le flux /rss/presse (200, 10 éléments) n’est pas ajouté : ses communiqués recoupent les actualités."
+    "note_feed": "flux https://www.defenseurdesdroits.fr/rss/actualites vérifié le 01/12/2026 : HTTP 200, application/rss+xml, 10 éléments lisibles ; le flux /rss/presse (200, 10 éléments) n’est pas ajouté : ses communiqués recoupent les actualités.",
+    "disabledReason": "B18 (01/12/2026) : les mentions légales (https://www.defenseurdesdroits.fr/mentions-legales-367) excluent de la libre réutilisation « les contenus […] dans lesquels figurent des données personnelles », « sauf accord préalable des intéressés », et renvoient à l’administrateur du site pour les conditions ; des actualités nomment des personnes. En attente de décision : voie verbatim prête ; ouverture après réponse écrite du Défenseur des droits (demande préparée dans le paquet du responsable)."
   },
   {
     "id": "cnil",

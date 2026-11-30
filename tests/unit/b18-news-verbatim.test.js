@@ -39,17 +39,19 @@ const verbatimRow = (o = {}) => ({ id: 'v1', slug: 'pixels-v1', titre: TITLE, re
 
 describe('1. registry — verbatim sources', () => {
   const verbatim = registryList.filter((s) => s.verbatim === true);
-  it('exactly CNIL and the Défenseur des droits, enabled and approved, each with attribution, licence + link, evidence, date and no image or full-text right', () => {
+  it('exactly CNIL and the Défenseur des droits, each with attribution, licence + link, evidence, date and no image or full-text right; CNIL open, DDD held for its prior agreement', () => {
     expect(verbatim.map((s) => s.id).sort()).toEqual(['cnil', 'defenseur_droits']);
     for (const s of verbatim) {
       expect(verbatimSourceProblems(s), s.id).toEqual([]);
-      expect([s.enabled, s.status, s.verifiedAt], s.id).toEqual([true, 'approved', '2026-11-30']);
+      // 01/12/2026: the DDD legal notice excludes contents with personal data « sauf accord préalable des intéressés » — held until its written answer
+      expect([s.enabled, s.status, s.verifiedAt], s.id).toEqual(s.id === 'cnil' ? [true, 'approved', '2026-11-30'] : [false, 'pending', '2026-11-30']);
+      if (s.id === 'defenseur_droits') expect(s.disabledReason).toMatch(/accord préalable/);
       expect(s.rights, s.id).toEqual({ headline: true, excerpt: true, fullText: false, images: false });
       expect(s.licenceUrl, s.id).toMatch(/^https:\/\//);
       expect(s.evidenceUrl, s.id).toMatch(/^https:\/\//);
       expect(s.reuse, s.id).toMatch(/sans résumé, sans FALC, sans traduction/);
-      expect(s.disabledReason, s.id).toBeUndefined();
-      expect(sourceRights(s, NOW).lane, s.id).toBe('V');
+      if (s.id === 'cnil') expect(s.disabledReason, s.id).toBeUndefined();
+      expect(sourceRights(s, NOW).lane, s.id).toBe(s.enabled ? 'V' : 'BLOCKED');   // a held source shows nothing
     }
     expect(byId.cnil.attribution).toBe('Source : CNIL – https://www.cnil.fr');
     expect(byId.cnil.licence).toBe('CC BY-ND 4.0 FR');

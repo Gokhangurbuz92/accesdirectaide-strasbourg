@@ -65,7 +65,7 @@ describe('source registry after the licence review (11/11/2026)', () => {
       for (const h of s.hosts) expect(REUSE_BY_HOST[h]?.status, `${s.id} ${h}`).toBe('open');
       for (const h of s.hosts) expect(Boolean(REUSE_BY_HOST[h]?.verbatimOnly), `${s.id} ${h}`).toBe(s.verbatim === true);
     }
-    expect(registry.filter((s) => s.enabled !== false).map((s) => s.id)).toEqual(['service_public_particuliers', 'service_public_professionnels', 'insee_grand_est', 'defenseur_droits', 'cnil']);
+    expect(registry.filter((s) => s.enabled !== false).map((s) => s.id)).toEqual(['service_public_particuliers', 'service_public_professionnels', 'insee_grand_est', 'cnil']);   // B18 01/12: defenseur_droits ready but disabled (personal data need its prior agreement)
     expect(registry.filter((s) => s.rights?.images === true)).toEqual([]);
   });
   it('licensed publishers whose feeds or pages refuse automated readers stay off, with the reason (nothing is bypassed)', () => {
