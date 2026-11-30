@@ -36,7 +36,7 @@ export const REVIEW_REASON = 'DATA_INCLUSION_DOUBLON_POSSIBLE';
 export const BATCH_PREFIX = 'datainclusion-import:';
 /** the licence of the dataset as data.gouv.fr declares it (« lov2 », read 25/11/2026) and the attribution the licence asks for */
 export const LICENCE = Object.freeze({
-  id: 'lov2', name: 'Licence Ouverte 2.0', fullName: 'Licence Ouverte / Open Licence version 2.0 (Etalab)', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+  id: 'lov2', name: 'Licence Ouverte 2.0', fullName: 'Licence Ouverte / Open Licence version 2.0 (Etalab)', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
   attribution: 'data·inclusion — Référentiel de l’offre d’insertion sociale et professionnelle, publié par la Plateforme de l’inclusion (GIP) sur data.gouv.fr, Licence Ouverte 2.0',
 });
 /** the dataset's licence id must be this one: any other licence stops the import (a change of licence needs a person's reading) */

@@ -1,12 +1,11 @@
 {
- "generatedAt": "2026-11-06T14:13:23.986Z",
+ "generatedAt": "2026-11-30T16:43:04.410Z",
  "scope": "npm ls --omit=dev --all (production dependency tree)",
- "packages": 580,
+ "packages": 578,
  "byLicence": {
-  "(non déclarée)": 1,
-  "MIT": 407,
+  "UNLICENSED": 1,
+  "MIT": 406,
   "Apache-2.0": 120,
-  "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
   "ISC": 24,
   "MPL-2.0": 1,
   "BSD-3-Clause": 4,
@@ -19,31 +18,24 @@
   "0BSD": 2,
   "MIT AND ISC": 1
  },
+ "elections": {
+  "jszip": "MIT",
+  "dompurify": "Apache-2.0",
+  "rgbcolor": "MIT"
+ },
  "toReview": [
   {
-   "name": "@ada/shared",
-   "version": "0.0.1",
-   "licence": null,
-   "repository": null
-  },
-  {
-   "name": "@img/sharp-wasm32",
-   "version": "0.35.5",
-   "licence": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
-   "repository": "git+https://github.com/lovell/sharp.git"
-  },
-  {
-   "name": "jszip",
-   "version": "3.10.1",
-   "licence": "(MIT OR GPL-3.0-or-later)",
-   "repository": "https://github.com/Stuk/jszip.git"
+   "name": "@vercel/analytics",
+   "version": "1.6.1",
+   "licence": "MPL-2.0",
+   "repository": "github:vercel/analytics"
   }
  ],
  "items": [
   {
    "name": "@ada/shared",
    "version": "0.0.1",
-   "licence": null,
+   "licence": "UNLICENSED",
    "repository": null
   },
   {
@@ -311,12 +303,6 @@
    "repository": "https://github.com/babel/babel.git"
   },
   {
-   "name": "@emnapi/runtime",
-   "version": "1.11.3",
-   "licence": "MIT",
-   "repository": "git+https://github.com/toyobayashi/emnapi.git"
-  },
-  {
    "name": "@esbuild/darwin-arm64",
    "version": "0.27.3",
    "licence": "MIT",
@@ -351,12 +337,6 @@
    "version": "0.24.1",
    "licence": "Apache-2.0",
    "repository": "git+https://github.com/google/generative-ai-js.git"
-  },
-  {
-   "name": "@img/sharp-wasm32",
-   "version": "0.35.5",
-   "licence": "Apache-2.0 AND LGPL-3.0-or-later AND MIT",
-   "repository": "git+https://github.com/lovell/sharp.git"
   },
   {
    "name": "@jridgewell/gen-mapping",
@@ -900,13 +880,13 @@
   },
   {
    "name": "@sentry/core",
-   "version": "10.73.0",
+   "version": "10.38.0",
    "licence": "MIT",
    "repository": "git://github.com/getsentry/sentry-javascript.git"
   },
   {
    "name": "@sentry/core",
-   "version": "10.38.0",
+   "version": "10.73.0",
    "licence": "MIT",
    "repository": "git://github.com/getsentry/sentry-javascript.git"
   },
@@ -1428,13 +1408,13 @@
   },
   {
    "name": "@types/unist",
-   "version": "3.0.3",
+   "version": "2.0.11",
    "licence": "MIT",
    "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
   },
   {
    "name": "@types/unist",
-   "version": "2.0.11",
+   "version": "3.0.3",
    "licence": "MIT",
    "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git"
   },
@@ -1452,15 +1432,15 @@
   },
   {
    "name": "@upstash/ratelimit",
-   "version": "v2.0.8",
+   "version": "2.2.2",
    "licence": "MIT",
-   "repository": null
+   "repository": "git+https://github.com/upstash/ratelimit-js.git"
   },
   {
    "name": "@upstash/redis",
-   "version": "v1.36.2",
+   "version": "1.41.1",
    "licence": "MIT",
-   "repository": "git+https://github.com/upstash/upstash-redis.git"
+   "repository": "git@github.com:upstash/redis-js.git"
   },
   {
    "name": "@vercel/analytics",
@@ -1868,7 +1848,8 @@
    "name": "dompurify",
    "version": "3.4.17",
    "licence": "(MPL-2.0 OR Apache-2.0)",
-   "repository": "git://github.com/cure53/DOMPurify.git"
+   "repository": "git://github.com/cure53/DOMPurify.git",
+   "elected": "Apache-2.0"
   },
   {
    "name": "domutils",
@@ -1926,15 +1907,15 @@
   },
   {
    "name": "entities",
-   "version": "4.5.0",
+   "version": "2.2.0",
    "licence": "BSD-2-Clause",
    "repository": "git://github.com/fb55/entities.git"
   },
   {
    "name": "entities",
-   "version": "7.0.1",
+   "version": "4.5.0",
    "licence": "BSD-2-Clause",
-   "repository": "https://github.com/fb55/entities.git"
+   "repository": "git://github.com/fb55/entities.git"
   },
   {
    "name": "entities",
@@ -1944,9 +1925,9 @@
   },
   {
    "name": "entities",
-   "version": "2.2.0",
+   "version": "7.0.1",
    "licence": "BSD-2-Clause",
-   "repository": "git://github.com/fb55/entities.git"
+   "repository": "https://github.com/fb55/entities.git"
   },
   {
    "name": "es-module-lexer",
@@ -2270,7 +2251,8 @@
    "name": "jszip",
    "version": "3.10.1",
    "licence": "(MIT OR GPL-3.0-or-later)",
-   "repository": "https://github.com/Stuk/jszip.git"
+   "repository": "https://github.com/Stuk/jszip.git",
+   "elected": "MIT"
   },
   {
    "name": "jwa",
@@ -2646,13 +2628,13 @@
   },
   {
    "name": "pako",
-   "version": "2.1.0",
+   "version": "1.0.11",
    "licence": "(MIT AND Zlib)",
    "repository": "nodeca/pako"
   },
   {
    "name": "pako",
-   "version": "1.0.11",
+   "version": "2.1.0",
    "licence": "(MIT AND Zlib)",
    "repository": "nodeca/pako"
   },
@@ -3104,7 +3086,8 @@
    "name": "rgbcolor",
    "version": "1.0.1",
    "licence": "MIT OR SEE LICENSE IN FEEL-FREE.md",
-   "repository": "https://github.com/yetzt/node-rgbcolor.git"
+   "repository": "https://github.com/yetzt/node-rgbcolor.git",
+   "elected": "MIT"
   },
   {
    "name": "rss-parser",
@@ -3120,13 +3103,13 @@
   },
   {
    "name": "safe-buffer",
-   "version": "5.2.1",
+   "version": "5.1.2",
    "licence": "MIT",
    "repository": "git://github.com/feross/safe-buffer.git"
   },
   {
    "name": "safe-buffer",
-   "version": "5.1.2",
+   "version": "5.2.1",
    "licence": "MIT",
    "repository": "git://github.com/feross/safe-buffer.git"
   },
@@ -3342,13 +3325,13 @@
   },
   {
    "name": "tslib",
-   "version": "2.8.1",
+   "version": "1.14.1",
    "licence": "0BSD",
    "repository": "https://github.com/Microsoft/tslib.git"
   },
   {
    "name": "tslib",
-   "version": "1.14.1",
+   "version": "2.8.1",
    "licence": "0BSD",
    "repository": "https://github.com/Microsoft/tslib.git"
   },

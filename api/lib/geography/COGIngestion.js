@@ -65,7 +65,7 @@ export class COGConnector extends ConnectorContract {
       distributionPlatform: 'INSEE Open Data',
       organisation: 'Institut National de la Statistique et des Études Économiques',
       territory: 'FRANCE',
-      licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+      licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
       licenceName: 'Licence Ouverte / Open Licence v2.0'
     });
     logger.info('[COGConnector] Source registered in SourceRegistry');
@@ -235,7 +235,7 @@ export class BANATICConnector extends ConnectorContract {
       distributionPlatform: 'DGCL Open Data',
       organisation: 'Direction Générale des Collectivités Locales',
       territory: 'FRANCE',
-      licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+      licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
       licenceName: 'Licence Ouverte / Open Licence v2.0'
     });
     logger.info('[BANATICConnector] Source registered in SourceRegistry');
@@ -371,7 +371,7 @@ export class INSEEEPCIConnector extends ConnectorContract {
       distributionPlatform: 'INSEE Open Data',
       organisation: 'Institut National de la Statistique et des Études Économiques',
       territory: 'FRANCE',
-      licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+      licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
       licenceName: 'Licence Ouverte / Open Licence v2.0'
     });
   }

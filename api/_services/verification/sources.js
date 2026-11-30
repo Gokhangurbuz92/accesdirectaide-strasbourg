@@ -29,7 +29,7 @@ import { DILA_ARCHIVE_URL } from './dila.js';
 import { decode } from './pages.js';
 
 export const LEVELS = ['NATIONAL', 'EUROPEEN', 'ORGANISME', 'OPERATEUR', 'REGIONAL', 'DEPARTEMENTAL', 'PREFECTURE', 'COMMUNAL', 'REGISTRE'];
-const LO = { name: 'Licence Ouverte 2.0', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' };
+const LO = { name: 'Licence Ouverte 2.0', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0' };
 const ANNUAIRE_API = 'https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/records';
 
 /** The starting list: serious official sources, by level. `domains`: the hosts the chain may read for this source (with their subdomains). */

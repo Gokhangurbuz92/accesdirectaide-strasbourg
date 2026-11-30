@@ -894,15 +894,14 @@ export async function searchStructures(params) {
     orderBy = sql`ORDER BY quality_score DESC, "updatedAt" DESC, id ASC`;
   }
 
-  const itemsQuery = sql`SELECT id ${selectRank} FROM "Structure" ${whereClause} ${orderBy} LIMIT ${LIMIT} OFFSET ${OFFSET}`;
-  const countQuery = sql`SELECT count(*) as total FROM "Structure" ${whereClause}`;
-
-  const [itemsRes, countRes] = await Promise.all([
-    db.execute(itemsQuery),
-    db.execute(countQuery)
-  ]);
+  // Q05 / B16 (30/11/2026): the total comes with the page (count(*) OVER ()) — the word search's WHERE (per-row translate / regexp over the services) was
+  // evaluated twice per request, once for the page and once for a separate count, and that second scan held a pooled connection as long as the first; the
+  // LAB ramp saturated on it (scripts/load-ramp.mjs). A separate count runs only when the page is past the last result (no row carries the total).
+  const itemsQuery = sql`SELECT id ${selectRank}, count(*) OVER () AS total_count FROM "Structure" ${whereClause} ${orderBy} LIMIT ${LIMIT} OFFSET ${OFFSET}`;
+  const itemsRes = await db.execute(itemsQuery);
   const items = itemsRes.rows || itemsRes;
-  const countResult = countRes.rows || countRes;
+  const countResult = items.length ? [{ total: items[0].total_count }]
+    : OFFSET > 0 ? ((r) => r.rows || r)(await db.execute(sql`SELECT count(*) as total FROM "Structure" ${whereClause}`)) : [{ total: 0 }];
 
   const itemIds = items.map((/** @type {{ id: string }} */ i) => i.id);
   let enrichedItems = [];

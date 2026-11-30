@@ -162,7 +162,7 @@ describe('plan: what the import would do, with provenance', () => {
 describe('licence, growth rule, SQL helper', () => {
   it('only the Licence Ouverte 2.0 is accepted; any other stops the import', () => {
     expect([...ACCEPTED_LICENCES]).toEqual(['lov2']);
-    expect(LICENCE.url).toBe('https://www.etalab.gouv.fr/licence-ouverte-open-licence/');
+    expect(LICENCE.url).toBe('https://www.data.gouv.fr/pages/legal/licences/etalab-2-0');
   });
   it('growthRefusal: the veille’s rule (shared)', () => {
     const pl = { code_postal: '67200' };

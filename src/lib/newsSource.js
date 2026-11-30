@@ -4,7 +4,7 @@
  */
 /** @typedef {{ name: string, owner: string, licence: string, licenceUrl: string }} Publisher */
 /** @type {Publisher} */
-const DILA = { name: 'Service-Public.fr', owner: 'Direction de l’information légale et administrative (DILA)', licence: 'Licence Ouverte 2.0', licenceUrl: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' };
+const DILA = { name: 'Service-Public.fr', owner: 'Direction de l’information légale et administrative (DILA)', licence: 'Licence Ouverte 2.0', licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0' };
 /** @type {Record<string, Publisher>} */
 const PUBLISHERS = { 'www.service-public.gouv.fr': DILA, 'entreprendre.service-public.gouv.fr': DILA };
 
