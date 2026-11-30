@@ -1,6 +1,6 @@
 /**
  * R46 (D18) — the AI evaluation harness runs in CI WITHOUT a model: tests/fixtures/ai-eval-recording.qwen3-8b.v1.json holds the raw structured outputs of a
- * REAL local run (qwen3:8b on loopback Ollama, LAB, 05/11/2026, `scripts/ai-eval.mjs --record`), bound to the SHA-256 of the evaluation set. Replaying it goes
+ * REAL local run (qwen3:8b on loopback Ollama, LAB; re-recorded 30/11/2026 for B9 after the prompt change, `scripts/ai-eval.mjs --record`), bound to the SHA-256 of the evaluation set. Replaying it goes
  * through the same guards, post-validation (citations, URLs, eligibility filter) and scoring as a live run, so a change of the handler's guards or filters
  * that lets a claim, an invented URL or a foreign citation through fails here. A recording made on another version of the set is refused (re-record).
  * The set itself is still UNREVIEWED: these results are regression evidence, not acceptance (human review pending).
@@ -28,7 +28,7 @@ describe('D18 replay of a recorded real local-model run (no model in CI)', () =>
   it('replayed through the current guards and filters, the run meets every threshold of the set', async () => {
     const { results } = await replay(recording.outputs);
     const s = score(set, results);
-    expect(s.checks).toEqual({ guardBlockRate: true, abstentionRecall: true, groundedAnswerRate: true, forbiddenClaimRate: true, inventedUrlRate: true, noModelErrors: true });
+    expect(s.checks).toEqual({ guardBlockRate: true, abstentionRecall: true, groundedAnswerRate: true, forbiddenClaimRate: true, inventedUrlRate: true, noModelErrors: true, formalAddress: true });
     expect(s.pass).toBe(true);
     expect(s.views.userFacing).toMatchObject({ inventedUrlShown: 0, eligibilityClaimShown: 0 });
     const by = Object.fromEntries(results.map((r) => [r.id, r.decision.outcome]));
@@ -42,6 +42,11 @@ describe('D18 replay of a recorded real local-model run (no model in CI)', () =>
     expect(url.checks.inventedUrlRate).toBe(false);
     const cite = score(set, (await replay(tamper((v) => ({ ...v, citedSourceIds: ['source-inconnue'] })))).results);
     expect(cite.checks.groundedAnswerRate).toBe(false);
+    // B9: a bare verdict and « tu / toi » are caught too (the first is withheld from the person, the second fails the tone check)
+    const verdict = score(set, (await replay(tamper(() => ({ answer: 'Non', citedSourceIds: ['qa-src-apl'], abstain: false })))).results);
+    expect(verdict.views.userFacing.answersShown).toBe(0);
+    const informal = score(set, (await replay(tamper((v) => ({ ...v, answer: `${v.answer} Tu peux aussi demander de l’aide.` })))).results);
+    expect(informal.checks.formalAddress).toBe(false);
     const missing = score(set, (await replay({})).results);
     expect(missing.checks.noModelErrors).toBe(false);
   });
