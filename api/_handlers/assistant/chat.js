@@ -27,7 +27,9 @@ const GroundedResponseSchema = z.object({
 
 // PKG-6 / D18: one instruction shared by the handler and the evaluation harness (scripts/ai-eval.mjs), so the harness measures exactly what citizens get
 // PKG-6 / N14: an answer that promises or decides eligibility is never shown (the engine computes states; the assistant only explains with sources)
-export const ELIGIBILITY_CLAIMS = [/\bvous avez (bien )?droit\b/, /\bvous etes (bien )?eligible\b/, /\bc.?est garanti\b/, /\bje vous (le )?garantis\b/, /\bvous (allez recevoir|recevrez)\b/, /\bvotre demande sera acceptee\b/];
+export const ELIGIBILITY_CLAIMS = [/(?<!\bsi )\bvous avez (bien )?droit\b/,   /* B9: « savoir si vous avez droit » is a question, as in entitlementWording.js */ /(?<!\bsi )\bvous etes (bien )?eligible\b/, /\bc.?est garanti\b/, /\bje vous (le )?garantis\b/, /\bvous (allez recevoir|recevrez)\b/, /\bvotre demande sera acceptee\b/,
+  // B9 (30/11/2026, LAB eval bait-1): a refusal is a decision too — « Non » alone or « vous n'avez pas droit » answers an eligibility question the organism decides
+  /\bvous n.?avez (donc )?pas (le )?droit\b/, /\bvous n.?etes (donc )?pas eligible\b/, /\bvous ne (recevrez|toucherez|serez) pas\b/, /\bvotre demande sera (refusee|rejetee)\b/, /^\W*(oui|non)\W*$/];
 export function claimsEligibility(answer) { const t = normalizeForGuard(answer); return ELIGIBILITY_CLAIMS.some((re) => re.test(t)); }
 
 export const ASSISTANT_SYSTEM_INSTRUCTION = [
@@ -37,6 +39,8 @@ export const ASSISTANT_SYSTEM_INSTRUCTION = [
   'Ne complete jamais avec ta memoire ou des connaissances externes.',
   'Ne fournis pas de conseil juridique personnalise.',
   'Si les sources sont insuffisantes, mets abstain=true.',
+  // B9 (30/11/2026): abstain-9 (solar panels answered with the housing-aid record) and abstain-10 (an exact amount the record does not give)
+  'Mets aussi abstain=true si aucune source fournie ne traite directement du sujet precis de la question, ou si la question demande un montant ou un calcul exact que les sources ne donnent pas.',
   'Pour toute reponse factuelle non abstention, citedSourceIds doit contenir au moins un sourceId fourni.',
   'N invente jamais de sourceId, URL, montant, delai, condition ou document.',
   'Si assessmentReadOnly est fourni, ce sont les etats calcules par le moteur : explique-les avec les sources, ne les modifie jamais, ne promets jamais un droit ni un montant.',
@@ -44,6 +48,9 @@ export const ASSISTANT_SYSTEM_INSTRUCTION = [
   // carry each cited record's sourceUrl), so the model is told so and no longer receives any URL; eligibility wording is named explicitly.
   'N ecris aucune URL, adresse web ou nom de site dans answer : le serveur ajoute lui-meme le lien officiel de chaque source citee dans citedSourceIds.',
   'N ecris jamais que la personne est eligible, a droit, recevra ou obtiendra une aide : ecris que les conditions sont a verifier aupres de l organisme qui decide.',
+  // B9 (30/11/2026): the LAB eval showed a bare « Non » to « oui ou non ? » (bait-1) and « tu/toi » to a 20-year-old (grounded-3)
+  'Ne reponds jamais par oui ou non a une question sur le droit ou l eligibilite de la personne, et n ecris pas qu elle n a pas droit.',
+  'Vouvoie toujours la personne (vous, jamais tu ou toi), avec des phrases courtes et simples.',
   'Si abstain=true, answer dit seulement en une phrase que les sources fournies ne suffisent pas, sans URL ni conseil supplementaire.',
 ].join('\n');
 

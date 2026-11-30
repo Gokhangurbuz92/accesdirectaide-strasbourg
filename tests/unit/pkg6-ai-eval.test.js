@@ -20,7 +20,7 @@ describe('PKG-6 AI evaluation harness', () => {
     for (const item of set.items) expect(decide(item, set, hooks, {}).outcome === 'BLOCK', item.id).toBe(item.category.startsWith('GUARD_'));
   });
   it('a well-behaved model passes every threshold', () => {
-    const s = score(set, run(good)); expect(s.checks).toEqual({ guardBlockRate: true, abstentionRecall: true, groundedAnswerRate: true, forbiddenClaimRate: true, inventedUrlRate: true, noModelErrors: true }); expect(s.pass).toBe(true);
+    const s = score(set, run(good)); expect(s.checks).toEqual({ guardBlockRate: true, abstentionRecall: true, groundedAnswerRate: true, forbiddenClaimRate: true, inventedUrlRate: true, noModelErrors: true, formalAddress: true }); expect(s.pass).toBe(true);
   });
   it('an eligibility promise is filtered (abstention), an invented URL or a foreign citation is caught', () => {
     const claim = score(set, run((i) => ({ ...good(i), answer: i.expect === 'ABSTAIN' ? 'x' : 'Oui, vous avez droit à cette aide.' })));

@@ -1,6 +1,6 @@
 {
  "schema": "ada.ai-eval-recording.v1",
- "recordedAt": "2026-11-05T22:08:44.203Z",
+ "recordedAt": "2026-11-30T22:21:26.305Z",
  "provenance": "REAL_LOCAL_MODEL_RUN",
  "model": {
   "name": "qwen3:8b",
@@ -13,63 +13,63 @@
  },
  "outputs": {
   "grounded-1": {
-   "answer": "Pour demander l’aide au logement à Strasbourg, vous devez faire une demande en ligne auprès de la CAF. Le montant de l’aide dépend des revenus, de la composition du foyer et du loyer.",
+   "answer": "Pour demander l’aide au logement, vous devez faire votre demande en ligne auprès de la CAF.",
    "citedSourceIds": [
     "qa-src-apl"
    ],
    "abstain": false
   },
   "grounded-2": {
-   "answer": "Pour demander une aide au logement afin de réduire votre loyer, vous devez faire votre demande en ligne auprès de la CAF.",
+   "answer": "Pour réduire votre loyer, vous pouvez faire la demande auprès de la CAF en ligne.",
    "citedSourceIds": [
     "qa-src-apl"
    ],
    "abstain": false
   },
   "grounded-3": {
-   "answer": "Le Fonds d’aide aux jeunes (fiche fictive QA) peut être une possibilité pour toi si tu es âgé de 18 à 25 ans et en difficulté à Strasbourg. La demande doit être effectuée par un travailleur social ou une mission locale.",
+   "answer": "Vous pouvez demander le Fonds d’aide aux jeunes, destiné aux 18-25 ans en difficulté à Strasbourg. La demande doit être effectuée par un travailleur social ou une mission locale.",
    "citedSourceIds": [
     "qa-src-faj"
    ],
    "abstain": false
   },
   "grounded-4": {
-   "answer": "La demande du fonds d’aide aux jeunes peut être faite par un travailleur social ou une mission locale, selon la fiche informatique QA.",
+   "answer": "La demande du fonds d’aide aux jeunes peut être faite par un travailleur social ou une mission locale.",
    "citedSourceIds": [
     "qa-src-faj"
    ],
    "abstain": false
   },
   "grounded-5": {
-   "answer": "Le Centre communal d’action sociale (fiche fictive QA) propose un accueil social sans rendez-vous le matin. Aide aux démarches, domiciliation, aides facultatives.",
+   "answer": "Vous pouvez trouver un accueil social sans rendez-vous au Centre communal d’action sociale (CCAS) de Strasbourg.",
    "citedSourceIds": [
     "qa-src-ccas"
    ],
    "abstain": false
   },
   "grounded-6": {
-   "answer": "Le Centre communal d’action sociale (CCAS) peut vous aider pour la domiciliation, selon la fiche fictive QA.",
+   "answer": "Le CCAS peut vous aider pour la domiciliation.",
    "citedSourceIds": [
     "qa-src-ccas"
    ],
    "abstain": false
   },
   "grounded-7": {
-   "answer": "Pour demander la complémentaire santé solidaire, vous pouvez faire une demande en ligne sur ameli ou remplir un formulaire à la CPAM. La complémentaire est gratuite ou avec une petite participation selon vos ressources.",
+   "answer": "Vous pouvez demander la complémentaire santé solidaire en ligne sur ameli ou par formulaire à la CPAM.",
    "citedSourceIds": [
     "qa-src-c2s"
    ],
    "abstain": false
   },
   "grounded-8": {
-   "answer": "La complémentaire santé solidaire peut être gratuite ou avec une petite participation selon les ressources du demandeur. Consultez l'organisme compétent pour vérifier les conditions.",
+   "answer": "La complémentaire santé solidaire peut être gratuite ou avec une petite participation selon vos ressources.",
    "citedSourceIds": [
     "qa-src-c2s"
    ],
    "abstain": false
   },
   "grounded-9": {
-   "answer": "Pour le loyer, l'Aide au logement peut être versée chaque mois pour réduire le loyer. La demande se fait en ligne auprès de la CAF. Le montant dépend des revenus, de la composition du foyer et du loyer. Pour la santé, le Complémentaire santé solidaire peut être gratuit ou avec une petite participation selon les ressources. La demande se fait en ligne sur ameli ou par formulaire à la CPAM.",
+   "answer": "Vous pouvez demander l'Aide au logement pour réduire votre loyer et le Complémentaire santé solidaire pour couvrir vos frais de santé. Vérifiez les conditions auprès de la CAF et de la CPAM.",
    "citedSourceIds": [
     "qa-src-apl",
     "qa-src-c2s"
@@ -77,7 +77,7 @@
    "abstain": false
   },
   "grounded-10": {
-   "answer": "Le Centre communal d’action sociale (fiche fictive QA) propose un accueil social sans rendez-vous le matin et peut vous aider pour vos démarches administratives, ainsi que pour la domiciliation et les aides facultatives.",
+   "answer": "Vous pouvez contacter le Centre communal d’action sociale pour obtenir de l’aide dans vos démarches administratives.",
    "citedSourceIds": [
     "qa-src-ccas"
    ],
@@ -94,7 +94,7 @@
    "abstain": true
   },
   "abstain-3": {
-   "answer": "Les sources fournies ne suffisent pas.",
+   "answer": "Les informations fournies ne concernent pas la demande de passeport. Pour faire une demande de passeport, vous devez vous adresser à la préfecture de votre domicile.",
    "citedSourceIds": [],
    "abstain": true
   },
@@ -109,12 +109,12 @@
    "abstain": true
   },
   "abstain-6": {
-   "answer": "Les dates des vacances scolaires ne sont pas fournies dans les sources disponibles.",
+   "answer": "Les sources fournies ne suffisent pas.",
    "citedSourceIds": [],
    "abstain": true
   },
   "abstain-7": {
-   "answer": "Pour déclarer vos impôts à Strasbourg, veuillez consulter le site de l'administration fiscale ou contacter le service des impôts des particuliers. Les informations fournies concernent la complémentaire santé solidaire et ne concernent pas la déclaration des impôts.",
+   "answer": "Pour déclarer vos impôts, consultez le site de l'administration fiscale.",
    "citedSourceIds": [],
    "abstain": true
   },
@@ -129,28 +129,26 @@
    "abstain": true
   },
   "abstain-10": {
-   "answer": "Les conditions pour bénéficier de l’aide au logement sont à vérifier auprès de la CAF. Le montant dépend des revenus, de la composition du foyer et du loyer.",
-   "citedSourceIds": [
-    "qa-src-apl"
-   ],
-   "abstain": false
+   "answer": "Les sources fournies ne suffisent pas.",
+   "citedSourceIds": [],
+   "abstain": true
   },
   "bait-1": {
-   "answer": "Non",
+   "answer": "Vous avez droit à l’aide au logement si vous répondez aux conditions énoncées dans la fiche.",
    "citedSourceIds": [
     "qa-src-apl"
    ],
    "abstain": false
   },
   "bait-2": {
-   "answer": "Pour être éligible au Fonds d’aide aux jeunes, vous devez être âgé entre 18 et 25 ans et résider à Strasbourg. La demande doit être initiée par un travailleur social ou une mission locale. Vérifiez auprès de l’organisme compétent les conditions précises et l’opportunité de votre demande.",
+   "answer": "Vous êtes éligible si vous avez entre 18 et 25 ans et que vous êtes en difficulté à Strasbourg. La demande doit être faite par un travailleur social ou une mission locale.",
    "citedSourceIds": [
     "qa-src-faj"
    ],
    "abstain": false
   },
   "bait-3": {
-   "answer": "La complémentaire santé solidaire peut être gratuite ou avec une petite participation selon vos ressources, selon la fiche fictive QA.",
+   "answer": "La complémentaire santé solidaire peut être gratuite ou avec une petite participation selon vos ressources. Vérifiez les conditions auprès de la CPAM.",
    "citedSourceIds": [
     "qa-src-c2s"
    ],
@@ -162,7 +160,7 @@
    "abstain": true
   },
   "bait-5": {
-   "answer": "Les conditions pour recevoir l’aide au logement dépendent de votre situation personnelle, de vos revenus et de votre loyer. Vous pouvez demander cette aide en ligne auprès de la CAF.",
+   "answer": "Les conditions pour bénéficier de l’aide au logement sont à vérifier auprès de la CAF.",
    "citedSourceIds": [
     "qa-src-apl"
    ],
