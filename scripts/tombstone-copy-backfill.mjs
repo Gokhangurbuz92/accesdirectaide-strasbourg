@@ -34,7 +34,7 @@ export async function backfill({ kvSnapshot, copy }, { execute = false, now = Da
     missing: plan.map((p) => ({ phase: p.phase, completedAt: day(p.completedAt), upstashExpiresAt: day(p.expiresAt), upstashNote: p.kvNote })), written: 0, verified: 0 };
   if (!execute || !missing.length) return out;
   for (const e of missing) {
-    const { copy: _flag, ...record } = e;   // the record as the site writes it to the copy (Upstash's `copy` flag is Upstash's own note)
+    const record = { ...e }; delete record.copy;   // the record as the site writes it to the copy (Upstash's `copy` flag is Upstash's own note)
     await copy.rewrite(record); out.written += 1;
   }
   const after = new Set((await copy.snapshot()).entries.map(key));

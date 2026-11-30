@@ -18,6 +18,8 @@ import serviceTerritory from '../../data/geography/service-territory.v1.json';
  */
 const communes = /** @type {[string, string][]} */ (serviceTerritory.communes);
 const validated = serviceTerritory.validation?.status === 'VALIDATED';
+// B8: the founder approved the perimeter and the list matched the official EPCI composition — said as such, never as « vérifiée par une personne »
+const scopeApproved = serviceTerritory.validation?.status === 'SCOPE_APPROVED';
 
 export default function TerritoireCouvert() {
   const { t } = useT('home');
@@ -49,7 +51,7 @@ export default function TerritoireCouvert() {
           {t('home:territory.source.text', 'Liste établie à partir des données publiées par l\'Insee (Code officiel géographique et composition des intercommunalités au 1er janvier {{year}}).', { year: serviceTerritory.derivedFrom.cogVersion })}
         </p>
         <p className="mt-2 font-medium" data-testid="territoire-validation">
-          {validated ? t('home:territory.validated', 'Cette liste a été vérifiée par une personne.') : t('home:territory.not-validated', 'Cette liste n\'a pas encore été vérifiée par une personne de l\'équipe.')}
+          {validated ? t('home:territory.validated', 'Cette liste a été vérifiée par une personne.') : scopeApproved ? t('home:territory.scope-approved', 'Cette liste reprend la composition officielle de l\'Eurométropole (comparée le 30/11/2026 aux données de l\'État) ; le périmètre a été approuvé par le responsable du service.') : t('home:territory.not-validated', 'Cette liste n\'a pas encore été vérifiée par une personne de l\'équipe.')}
         </p>
       </section>
 

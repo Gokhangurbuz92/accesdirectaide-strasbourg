@@ -111,7 +111,8 @@ export function buildReference(cogDir, epciDir) {
     epci: SERVICE_EPCI, libelle: service[1], nature: service[2],
     derivedFrom: { reference: REFERENCE_PATH, cogVersion: '2026', file: 'Composition_communale.csv', sha256: sha256(f.composition) },
     communes: serviceCommunes,
-    validation: { status: 'PENDING_HUMAN_VALIDATION', by: null, at: null, note: "Liste établie à partir de la composition publiée par l'Insee ; elle doit être confirmée par une personne avant toute mention « vérifié »." },
+    // B8 (owner decision 30/11/2026): founder scope approval of the 33 communes + automated comparison with geo.api.gouv.fr on 30/11/2026 (33/33 identical)
+    validation: {"status": "SCOPE_APPROVED", "approval": "FOUNDER_SCOPE_DECISION", "by": "responsable du service (personne physique)", "at": "2026-11-30", "checkedAgainst": {"source": "https://geo.api.gouv.fr/epcis/246700488/communes", "at": "2026-11-30", "result": "33 communes, codes et noms identiques"}, "note": "Périmètre approuvé par le responsable du service le 30/11/2026 (décision de périmètre, pas une vérification indépendante ni un avis d'expert) ; liste comparée automatiquement le 30/11/2026 à la composition officielle de l'EPCI (geo.api.gouv.fr) : identique."},
   };
   return { reference, serviceTerritory };
 }

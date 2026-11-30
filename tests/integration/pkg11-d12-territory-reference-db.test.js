@@ -103,7 +103,7 @@ describe('PKG-11 / D12 the national reference loads and stays consistent', () =>
       WHERE r.type = 'MEMBER_OF' AND e.official_code = '246700488' ORDER BY 1`);
     expect(ems.map((r) => r.official_code)).toEqual(service.communes.map((c) => c[0]));
     expect(service.communes).toHaveLength(33);
-    expect(service.validation.status).toBe('PENDING_HUMAN_VALIDATION');
+    expect(service.validation.status).toBe('SCOPE_APPROVED');   // B8 30/11: founder scope approval, not an independent verification
     const val = await q(`SELECT t.type::text AS type FROM "Territory" t WHERE t.official_code = '94' ORDER BY 1`);
     expect(val.map((r) => r.type)).toEqual(['DEPARTEMENT', 'REGION']);   // Val-de-Marne stays a département, Corse a région (no re-typing by code)
   });

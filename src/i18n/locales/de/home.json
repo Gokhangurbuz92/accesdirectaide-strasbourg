@@ -28,6 +28,7 @@
   "territory.intro_one": "AccesDirectAide bietet derzeit lokale Informationen für die {{count}} Gemeinde der {{territory}}. Für eine andere Gemeinde wenden Sie sich bitte an Ihr Rathaus (mairie) oder Ihr CCAS (kommunales Sozialzentrum).",
   "territory.intro_other": "AccesDirectAide bietet derzeit lokale Informationen für die {{count}} Gemeinden der {{territory}}. Für eine andere Gemeinde wenden Sie sich bitte an Ihr Rathaus (mairie) oder Ihr CCAS (kommunales Sozialzentrum).",
   "territory.not-validated": "Diese Liste wurde noch nicht von einer Person aus dem Team geprüft.",
+  "territory.scope-approved": "Diese Liste folgt der amtlichen Zusammensetzung der Eurométropole (am 30.11.2026 mit staatlichen Daten verglichen); der Verantwortliche des Dienstes hat das Gebiet genehmigt.",
   "territory.seo-description_one": "Die {{count}} Gemeinde der {{territory}}, die AccesDirectAide abdeckt.",
   "territory.seo-description_other": "Die {{count}} Gemeinden der {{territory}}, die AccesDirectAide abdeckt.",
   "territory.seo-title": "Abgedecktes Gebiet — AccesDirectAide",

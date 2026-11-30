@@ -47,13 +47,15 @@ describe('PKG-11 / D12 official territory reference', () => {
     expect(ref.departements.find((d) => d[0] === '94')).toEqual(['94', '11', 'Val-de-Marne']);
   });
 
-  it('the service territory is the Eurométropole de Strasbourg as listed by INSEE — 33 communes, PENDING a human validation', () => {
+  it('the service territory is the Eurométropole de Strasbourg as listed by INSEE — 33 communes, founder scope approval (B8 30/11), never « human-verified »', () => {
     expect(SERVICE_EPCI).toBe('246700488');
     expect(BUILD_EPCI).toBe(SERVICE_EPCI);
     expect(svc).toMatchObject({ epci: SERVICE_EPCI, libelle: 'Eurométropole de Strasbourg', nature: 'METRO' });
     expect(svc.communes).toEqual(ref.communes.filter((c) => c[3] === SERVICE_EPCI).map((c) => [c[0], c[2]]));
     expect(svc.communes).toHaveLength(33);
-    expect(svc.validation).toEqual(expect.objectContaining({ status: 'PENDING_HUMAN_VALIDATION', by: null, at: null }));
+    expect(svc.validation).toEqual(expect.objectContaining({ status: 'SCOPE_APPROVED', approval: 'FOUNDER_SCOPE_DECISION', at: '2026-11-30' }));
+    expect(svc.validation.status).not.toBe('VALIDATED');   // a scope decision is not an independent verification
+    expect(svc.validation.checkedAgainst).toMatchObject({ source: 'https://geo.api.gouv.fr/epcis/246700488/communes', at: '2026-11-30' });
     expect(svc.derivedFrom.sha256).toBe(ref.sources[1].files['Composition_communale.csv']);
   });
 

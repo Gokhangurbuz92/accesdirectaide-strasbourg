@@ -30,6 +30,7 @@
   "territory.intro_one": "Наразі AccesDirectAide надає місцеву інформацію для {{count}} комуни у складі {{territory}}. Щодо іншої комуни зверніться до своєї мерії (mairie) або до CCAS (муніципальний центр соціальної допомоги).",
   "territory.intro_other": "Наразі AccesDirectAide надає місцеву інформацію для {{count}} комуни у складі {{territory}}. Щодо іншої комуни зверніться до своєї мерії (mairie) або до CCAS (муніципальний центр соціальної допомоги).",
   "territory.not-validated": "Цей список ще не перевірила людина з команди.",
+  "territory.scope-approved": "Цей список відповідає офіційному складу Eurométropole (порівняно 30.11.2026 з державними даними); територію затвердив відповідальний за сервіс.",
   "territory.seo-description_few": "{{count}} комуни у складі {{territory}}, які охоплює AccesDirectAide.",
   "territory.seo-description_many": "{{count}} комун у складі {{territory}}, які охоплює AccesDirectAide.",
   "territory.seo-description_one": "{{count}} комуна у складі {{territory}}, яку охоплює AccesDirectAide.",
