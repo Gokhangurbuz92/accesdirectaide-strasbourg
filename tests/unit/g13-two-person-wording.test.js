@@ -13,7 +13,9 @@ const fr = (file, key) => {
   const m = new RegExp(`t\\('${key.replace(/[.:]/g, (c) => `\\${c}`)}', '([^']*)'`).exec(fs.readFileSync(file, 'utf8'));
   expect(m, `${file} ${key}`).toBeTruthy(); return m[1];
 };
-const ADMIN_SOLE = ['k5.privacy.erase_intro', 'k5.privacy.closure_intro', 'k5.privacy.proposal_saved', 'k5.privacy.release_proposed', 'k5.privacy.rec_proposed', 'dashboard.card.privacy.todo'];
+const ADMIN_SOLE = ['k5.privacy.erase_intro', 'k5.privacy.closure_intro', 'k5.privacy.proposal_saved', 'k5.privacy.release_proposed', 'dashboard.card.privacy.todo'];
+// B11-A: the ownership recovery is governed by its hold (24–168 h, default 72 h — longer than the 24 h of the sole-administrator rule): its wording names the
+// sole administrator « après le délai » (tests/unit/b11-recovery-hold.test.js and tests/integration/b11-recovery-hold-db.test.js prove the rule)
 const FR_FILE = (k) => (k.startsWith('dashboard') ? 'src/pages/AdminDashboard.jsx' : 'src/pages/admin/k5/Privacy.jsx');
 
 describe('G13 — two-person wording with the sole-administrator rule', () => {
@@ -23,6 +25,7 @@ describe('G13 — two-person wording with the sole-administrator rule', () => {
       expect(fr(FR_FILE(k), `admin:${k}`)).toMatch(/^En principe deux personnes : .*une autre confirme\. Tant qu’un seul administrateur actif avec MFA existe, il peut confirmer sa propre proposition après 24 h et une nouvelle lecture journalisée\./);
     }
     expect(fr('src/pages/admin/k5/Privacy.jsx', 'admin:k5.privacy.proposal_saved')).not.toMatch(/doit confirmer/);
+    expect(fr('src/pages/admin/k5/Privacy.jsx', 'admin:k5.privacy.recovery_intro_b11')).toMatch(/Une deuxième personne décide \(ou vous seul après le délai si vous êtes le seul administrateur actif avec MFA\)/);
     expect(fr('src/pages/admin/k5/Privacy.jsx', 'admin:k5.privacy.confirm_release')).toBe('Confirmer la levée');
     expect(fr('src/pages/pro/Structure.jsx', 'pro:structure.deux_personnes_equipe_ada')).toMatch(/^L’équipe ADA examine la demande : en principe deux personnes .* seul après 24 h/);
     for (const k of ['structure.closure.in_review', 'structure.closure_confirm', 'structure.closure_sent']) expect(fr('src/pages/pro/Structure.jsx', `pro:${k}`), k).not.toMatch(/deux personnes/i);

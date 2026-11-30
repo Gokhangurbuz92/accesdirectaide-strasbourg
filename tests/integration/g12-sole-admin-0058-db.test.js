@@ -11,6 +11,7 @@ const TS = Date.now(); const ADM = `g12-adm-${TS}@example.test`;
 const CIT = { id: `g12-cit-${TS}`, email: `g12-cit-${TS}@example.test` };
 const SOLE = async () => ({ registered: true, others: 0, sole: true });
 const TWO = async () => ({ registered: true, others: 1, sole: false });
+const FRESH = async () => ({ id: 'fresh' });   // B11-A: every recovery decision needs a fresh TOTP code (proven in b11-recovery-hold-db.test.js)
 const code = async (p) => { try { await p; return 'ok'; } catch (e) { return e?.cause?.code || e?.code || String(e); } };
 
 describe('G12 / 0058: sole-administrator legal-hold release and ownership recovery (real DB)', () => {
@@ -62,7 +63,7 @@ describe('G12 / 0058: sole-administrator legal-hold release and ownership recove
     const b = await recovery(2);
     const early = await pc.decideRecovery(b, { decision: 'REJECT', note: 'Preuve insuffisante après relecture.' }, ADM, db, { soleAdministratorCheck: SOLE });
     expect([early.status, early.code]).toEqual([409, 'sole_admin_delay']);
-    expect(await pc.decideRecovery(a, { decision: 'REJECT', note: 'Preuve insuffisante après relecture.' }, ADM, db, { soleAdministratorCheck: SOLE })).toMatchObject({ ok: true });
+    expect(await pc.decideRecovery(a, { decision: 'REJECT', note: 'Preuve insuffisante après relecture.' }, ADM, db, { soleAdministratorCheck: SOLE, freshTotp: FRESH })).toMatchObject({ ok: true });
     const [row] = (await db.execute(sql`SELECT status, "decidedBy", "soleAdministrator" AS s FROM "OwnershipRecoveryCase" WHERE id = ${a}`)).rows;
     expect(row).toEqual({ status: 'REJECTED', decidedBy: ADM, s: true });
     expect(await code(db.execute(sql`UPDATE "OwnershipRecoveryCase" SET status = 'REJECTED', "decidedBy" = ${ADM}, "decidedAt" = NOW() WHERE id = ${b}`))).toBe('23514');

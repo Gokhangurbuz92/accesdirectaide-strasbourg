@@ -61,6 +61,7 @@ const routeTable = [
     { path: 'auth/resend-verification', match: 'exact', handler: () => import('./_handlers/auth/resend-verification.js') },
     { path: 'auth/forgot-password', match: 'exact', handler: () => import('./_handlers/auth/forgot-password.js') },
     { path: 'auth/reset-password', match: 'exact', handler: () => import('./_handlers/auth/reset-password.js') },
+    { path: 'auth/recovery-object', match: 'exact', handler: () => import('./_handlers/auth/recovery-object.js') },   // B11-A: « Ce n'est pas moi » (objection to an assisted recovery)
     { path: 'auth/delete-account', match: 'exact', handler: () => import('./_handlers/auth/delete-account.js') },
     { path: 'auth/franceconnect', match: 'prefix', handler: () => import('./_handlers/auth/franceconnect.js') },   // R46 / N08: FranceConnect OIDC adapter (not live)
     { path: 'auth/export-data', match: 'exact', handler: () => import('./_handlers/auth/export-data.js') },

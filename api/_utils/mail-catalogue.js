@@ -17,6 +17,8 @@ export const MAIL_KINDS = Object.freeze([
   'appointment_video', 'appointment_message',
   // A-15 remainder: the account e-mails that had no entry (Mon Parcours reminder, delegation invitation, e-mail change, restriction lift, recovery)
   'parcours_reminder', 'delegation_invitation', 'email_change_confirm', 'email_change_notice', 'restriction_lift', 'account_recovery', 'account_recovery_notice',
+  // B11-A: the notice to the CURRENT address of an account under assisted recovery, with the « Ce n'est pas moi » button (draft text, owner approval pending)
+  'account_recovery_pending',
 ]);
 
 /** @typedef {{ subject: string, heading: string, intro: string, cta: string }} MailText */
@@ -44,6 +46,7 @@ const CATALOGUE = Object.freeze({
     restriction_lift: { subject: 'Fin de la limitation du traitement de vos données', heading: 'Fin de la limitation du traitement', intro: 'L’équipe va lever la limitation du traitement de vos données que vous aviez demandée. La raison est indiquée ci-dessous. Vous pouvez en demander une nouvelle à tout moment depuis votre compte.', cta: 'Ouvrir mon espace' },
     account_recovery: { subject: 'Récupération de votre compte Accès Direct Aide', heading: 'Récupération de votre compte', intro: 'Notre équipe a rattaché votre compte à cette adresse après vérification de votre identité. Confirmez l’adresse et choisissez votre mot de passe avec le lien ci-dessous. Si vous n’êtes pas à l’origine de cette demande, contactez-nous.', cta: 'Confirmer mon adresse' },
     account_recovery_notice: { subject: 'L’adresse de votre compte a été changée', heading: 'Adresse du compte changée', intro: 'L’adresse e-mail de votre compte a été remplacée à la suite d’une demande de récupération vérifiée par notre équipe. Si ce n’est pas vous, contactez-nous sans attendre.', cta: 'Nous contacter' },
+    account_recovery_pending: { subject: 'Demande de récupération de votre compte Accès Direct Aide', heading: 'Demande de récupération de votre compte', intro: 'Notre équipe a enregistré une demande de récupération de votre compte. Rien ne change avant la date indiquée ci-dessous. Si ce n’est pas vous, utilisez le bouton « Ce n’est pas moi » : la demande sera annulée.', cta: 'Ce n’est pas moi' },
   },
   en: {
     account_verification: { subject: 'Welcome to Accès Direct Aide — Verify your email', heading: 'Verify your email address', intro: 'To activate your account, confirm your email address with the link below.', cta: 'Verify my email address' },
@@ -65,6 +68,7 @@ const CATALOGUE = Object.freeze({
     restriction_lift: { subject: 'End of the restriction of processing of your data - Accès Direct Aide', heading: 'End of the restriction of processing', intro: 'The team is going to lift the restriction of processing of your data that you had requested. The reason is given below (in French). You can request a new restriction at any time from your account.', cta: 'Open my account' },
     account_recovery: { subject: 'Recovery of your Accès Direct Aide account', heading: 'Recovery of your account', intro: 'Our team has linked your account to this address after checking your identity. Confirm the address and choose your password with the link below. If you did not make this request, contact us.', cta: 'Confirm my address' },
     account_recovery_notice: { subject: 'The address of your account has been changed - Accès Direct Aide', heading: 'Account address changed', intro: 'The email address of your account has been replaced following a recovery request checked by our team. If this was not you, contact us without delay.', cta: 'Contact us' },
+    account_recovery_pending: { subject: 'Request to recover your Accès Direct Aide account', heading: 'Request to recover your account', intro: 'Our team has recorded a request to recover your account. Nothing changes before the date given below. If this was not you, use the « This was not me » button: the request will be cancelled.', cta: 'This was not me' },
   },
   tr: {
     account_verification: { subject: 'Accès Direct Aide’a hoş geldiniz — E-postanızı doğrulayın', heading: 'E-posta adresinizi doğrulayın', intro: 'Hesabınızı etkinleştirmek için aşağıdaki bağlantıyla e-posta adresinizi onaylayın.', cta: 'E-posta adresimi doğrula' },
@@ -86,6 +90,7 @@ const CATALOGUE = Object.freeze({
     restriction_lift: { subject: 'Verilerinizin işlenmesine ilişkin kısıtlamanın sona ermesi - Accès Direct Aide', heading: 'İşleme kısıtlamasının sona ermesi', intro: 'Ekip, talep ettiğiniz veri işleme kısıtlamasını kaldırmak üzere. Gerekçe aşağıda (Fransızca) yer alıyor. Hesabınızdan istediğiniz zaman yeni bir kısıtlama talep edebilirsiniz.', cta: 'Hesabımı aç' },
     account_recovery: { subject: 'Accès Direct Aide hesabınızın kurtarılması', heading: 'Hesabınızın kurtarılması', intro: 'Ekibimiz kimliğinizi doğruladıktan sonra hesabınızı bu adrese bağladı. Aşağıdaki bağlantıyla adresi onaylayın ve şifrenizi seçin. Bu talebi siz yapmadıysanız bizimle iletişime geçin.', cta: 'Adresimi onayla' },
     account_recovery_notice: { subject: 'Hesabınızın adresi değiştirildi - Accès Direct Aide', heading: 'Hesap adresi değişti', intro: 'Hesabınızın e-posta adresi, ekibimizin doğruladığı bir kurtarma talebi üzerine değiştirildi. Bu siz değilseniz hemen bizimle iletişime geçin.', cta: 'Bize ulaşın' },
+    account_recovery_pending: { subject: 'Accès Direct Aide hesabınız için kurtarma talebi', heading: 'Hesabınız için kurtarma talebi', intro: 'Ekibimiz hesabınız için bir kurtarma talebi kaydetti. Aşağıda belirtilen tarihten önce hiçbir şey değişmez. Bu siz değilseniz « Ben değilim » düğmesini kullanın: talep iptal edilir.', cta: 'Ben değilim' },
   },
   ar: {
     account_verification: { subject: 'مرحبًا بك في Accès Direct Aide — تحقق من بريدك الإلكتروني', heading: 'تحقق من عنوان بريدك الإلكتروني', intro: 'لتفعيل حسابك، أكّد عنوان بريدك الإلكتروني عبر الرابط أدناه.', cta: 'تحقق من بريدي الإلكتروني' },
@@ -107,6 +112,7 @@ const CATALOGUE = Object.freeze({
     restriction_lift: { subject: 'انتهاء تقييد معالجة بياناتك - Accès Direct Aide', heading: 'انتهاء تقييد المعالجة', intro: 'سيرفع الفريق تقييد معالجة بياناتك الذي كنت قد طلبته. السبب مذكور أدناه (بالفرنسية). يمكنك طلب تقييد جديد في أي وقت من حسابك.', cta: 'فتح حسابي' },
     account_recovery: { subject: 'استعادة حسابك على Accès Direct Aide', heading: 'استعادة حسابك', intro: 'ربط فريقنا حسابك بهذا العنوان بعد التحقق من هويتك. أكّد العنوان واختر كلمة المرور عبر الرابط أدناه. إذا لم تكن أنت من قدّم هذا الطلب، فاتصل بنا.', cta: 'تأكيد عنواني' },
     account_recovery_notice: { subject: 'تم تغيير عنوان حسابك - Accès Direct Aide', heading: 'تم تغيير عنوان الحساب', intro: 'تم استبدال عنوان البريد الإلكتروني لحسابك إثر طلب استعادة تحقّق منه فريقنا. إذا لم تكن أنت، فاتصل بنا دون تأخير.', cta: 'اتصل بنا' },
+    account_recovery_pending: { subject: 'طلب استعادة حسابك على Accès Direct Aide', heading: 'طلب استعادة حسابك', intro: 'سجّل فريقنا طلبًا لاستعادة حسابك. لن يتغيّر شيء قبل التاريخ المذكور أدناه. إذا لم تكن أنت، فاستخدم زر « لست أنا »: سيُلغى الطلب.', cta: 'لست أنا' },
   },
   de: {
     account_verification: { subject: 'Willkommen bei Accès Direct Aide — Bestätigen Sie Ihre E-Mail', heading: 'Bestätigen Sie Ihre E-Mail-Adresse', intro: 'Um Ihr Konto zu aktivieren, bestätigen Sie Ihre E-Mail-Adresse über den Link unten.', cta: 'Meine E-Mail-Adresse bestätigen' },
@@ -128,6 +134,7 @@ const CATALOGUE = Object.freeze({
     restriction_lift: { subject: 'Ende der Einschränkung der Verarbeitung Ihrer Daten - Accès Direct Aide', heading: 'Ende der Einschränkung der Verarbeitung', intro: 'Das Team wird die von Ihnen beantragte Einschränkung der Verarbeitung Ihrer Daten aufheben. Der Grund steht unten (auf Französisch). Sie können jederzeit über Ihr Konto eine neue Einschränkung beantragen.', cta: 'Mein Konto öffnen' },
     account_recovery: { subject: 'Wiederherstellung Ihres Kontos bei Accès Direct Aide', heading: 'Wiederherstellung Ihres Kontos', intro: 'Unser Team hat Ihr Konto nach Prüfung Ihrer Identität mit dieser Adresse verknüpft. Bestätigen Sie die Adresse und wählen Sie Ihr Passwort über den Link unten. Wenn Sie diese Anfrage nicht gestellt haben, kontaktieren Sie uns.', cta: 'Meine Adresse bestätigen' },
     account_recovery_notice: { subject: 'Die Adresse Ihres Kontos wurde geändert - Accès Direct Aide', heading: 'Kontoadresse geändert', intro: 'Die E-Mail-Adresse Ihres Kontos wurde nach einer von unserem Team geprüften Wiederherstellungsanfrage ersetzt. Wenn Sie das nicht waren, kontaktieren Sie uns umgehend.', cta: 'Kontakt aufnehmen' },
+    account_recovery_pending: { subject: 'Anfrage zur Wiederherstellung Ihres Kontos bei Accès Direct Aide', heading: 'Anfrage zur Wiederherstellung Ihres Kontos', intro: 'Unser Team hat eine Anfrage zur Wiederherstellung Ihres Kontos erfasst. Vor dem unten genannten Datum ändert sich nichts. Wenn Sie das nicht waren, nutzen Sie die Schaltfläche « Das war ich nicht »: Die Anfrage wird dann abgebrochen.', cta: 'Das war ich nicht' },
   },
   uk: {
     account_verification: { subject: 'Ласкаво просимо до Accès Direct Aide — Підтвердьте електронну пошту', heading: 'Підтвердьте адресу електронної пошти', intro: 'Щоб активувати обліковий запис, підтвердьте адресу електронної пошти за посиланням нижче.', cta: 'Підтвердити мою електронну пошту' },
@@ -149,6 +156,7 @@ const CATALOGUE = Object.freeze({
     restriction_lift: { subject: 'Завершення обмеження обробки ваших даних - Accès Direct Aide', heading: 'Завершення обмеження обробки', intro: 'Команда збирається зняти обмеження обробки ваших даних, про яке ви просили. Причину наведено нижче (французькою). Ви можете будь-коли попросити нове обмеження у своєму обліковому записі.', cta: 'Відкрити мій обліковий запис' },
     account_recovery: { subject: 'Відновлення вашого облікового запису Accès Direct Aide', heading: 'Відновлення облікового запису', intro: 'Наша команда прив’язала ваш обліковий запис до цієї адреси після перевірки вашої особи. Підтвердьте адресу й оберіть пароль за посиланням нижче. Якщо ви не робили цього запиту, зв’яжіться з нами.', cta: 'Підтвердити мою адресу' },
     account_recovery_notice: { subject: 'Адресу вашого облікового запису змінено - Accès Direct Aide', heading: 'Адресу облікового запису змінено', intro: 'Адресу електронної пошти вашого облікового запису замінено після запиту на відновлення, перевіреного нашою командою. Якщо це були не ви, негайно зв’яжіться з нами.', cta: 'Зв’язатися з нами' },
+    account_recovery_pending: { subject: 'Запит на відновлення вашого облікового запису Accès Direct Aide', heading: 'Запит на відновлення облікового запису', intro: 'Наша команда зареєструвала запит на відновлення вашого облікового запису. До зазначеної нижче дати нічого не зміниться. Якщо це були не ви, скористайтеся кнопкою « Це не я »: запит буде скасовано.', cta: 'Це не я' },
   },
 });
 

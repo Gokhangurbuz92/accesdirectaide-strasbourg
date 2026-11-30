@@ -370,6 +370,21 @@
         }
       }
     },
+    "/auth/recovery-object": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Opposition « Ce n'est pas moi » à une récupération assistée du compte (lien à usage unique envoyé à l'adresse actuelle)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "type": "object", "required": ["token"], "properties": { "token": { "type": "string" } } } } }
+        },
+        "responses": {
+          "200": { "description": "Opposition enregistrée (aucun détail de la demande n'est renvoyé)" },
+          "400": { "description": "Lien invalide, déjà utilisé ou expiré" },
+          "429": { "description": "Trop de tentatives" }
+        }
+      }
+    },
     "/auth/callback/outlook": {
       "get": {
         "tags": ["Auth"],

@@ -21,8 +21,8 @@ import { approvedTestPolicy, approvalEnv, executableStepIds, TEST_POLICY_VERSION
 const ALL_TABLES = ['EntityVersion', 'UpdateLog', 'AuditLog', 'ConversationLog', 'SharedDiagnostic', 'AuthToken', 'EmailChangeRequest', 'AiMetric', 'ConsentLog', 'UserConsent',
   'Invitation', 'ProOutlookToken', 'ProAuditLog', 'ProAppointment', 'AppointmentNotice', 'RdvConversation', 'RdvMessageAttachment', 'ProNotification', 'PushSubscription',
   'LegalHold', 'SupportRequest', 'DSRRequest', 'CitizenUser', 'ProUser', 'ProCase', 'Referral', 'SharedDossierThread', 'ParcoursItem', 'ParcoursEvent',
-  'CitizenDelegation', 'DelegationAccessEvent', 'GuardianRelationship', 'ContentReport', 'PartnershipRequest', 'InstitutionAccount', 'PartnerAgreement'];   // R45: SharedDossierThread (E11 follow-up) exists on 0042; G14: Mon Parcours (0016); G14-R3: delegations and guardian links (on 0042)
-// G14-R3 follow-up: the communications forms (0000) and the institution tables (0026) exist on 0042
+  'CitizenDelegation', 'DelegationAccessEvent', 'GuardianRelationship', 'ContentReport', 'PartnershipRequest', 'InstitutionAccount', 'PartnerAgreement', 'OwnershipRecoveryCase'];   // R45: SharedDossierThread (E11 follow-up) exists on 0042; G14: Mon Parcours (0016); G14-R3: delegations and guardian links (on 0042)
+// G14-R3 follow-up: the communications forms (0000) and the institution tables (0026) exist on 0042; B11-A: OwnershipRecoveryCase (0026) too
 // G14: the expansion steps need the 0053–0059 tables, absent from this 0042-like mock: they are skipped (skipped_steps) and tested on a real DB
 // (the release-3 decided steps of 24/11/2026 read tables that exist on 0042 — or LegalProtectionMandate, LP_IDS below — so they are not counted here)
 const EXPANSION_IDS = new Set(Object.keys(RETENTION_POLICY.decidedSteps || {}).filter((id) => !R3_DECIDED_STEP_IDS.includes(id)));
