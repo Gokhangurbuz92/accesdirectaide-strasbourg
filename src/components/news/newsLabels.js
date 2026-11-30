@@ -48,5 +48,6 @@ export function laneLabel(item, t) {
   if (item.lane === 'ADA') return t('news:lane.ada', 'Article AccesDirectAide');
   if (item.lane === 'OWN') return t('news:lane.own', 'Information AccesDirectAide');
   if (item.lane === 'A') return t('news:lane.licensed', 'Texte officiel sous licence ouverte');
+  if (item.lane === 'V') return t('news:lane.verbatim', 'Texte de l’éditeur repris mot pour mot');
   return t('news:lane.external', 'À lire sur le site de l’éditeur');
 }

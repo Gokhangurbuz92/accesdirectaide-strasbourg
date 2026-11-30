@@ -33,6 +33,7 @@ import useContentTranslation from '@/hooks/useContentTranslation';
 import ContentTranslationNotice from '@/components/i18n/ContentTranslationNotice';
 import { NewsAdaBlock, NewsArticleHeader, NewsArticleTools, NewsCoverageAndRelated, ReadingProgress } from '@/components/news/NewsArticleExtras';
 import useReaderMode from '@/hooks/useReaderMode';
+import { VerbatimAttribution, VerbatimExcerpt } from '@/components/news/NewsVerbatim';
 import { topicTone } from '@/design/categoryTone';
 
 const TYPE_ICONS = {
@@ -169,13 +170,17 @@ export default function ActualiteDetail() {
   const sourceUrl = actu.canonical_url || actu.lien_url || actu.url || actu.source_url || '';
   const provenance = getProvenance(actu);
   const publisher = newsPublisher(sourceUrl);
-  const title = tr.value('titre');
-  const descriptionText = htmlToPlainText(
+  const news = actu.news || null;
+  // B18: a verbatim item (CNIL, Défenseur des droits): title and excerpt exactly as published, in French, with the attribution; no full text,
+  // no simplified (FALC) text, no translation, no image
+  const verbatim = actu.verbatim || (news?.lane === 'V' ? news.verbatim : null) || null;
+  const title = verbatim ? actu.titre : tr.value('titre');
+  const descriptionText = verbatim ? (actu.resume || actu.titre || '') : htmlToPlainText(
     tr.value('summary_falc') || tr.value('resume') || tr.value('contenu') || '',
     { maxLength: 160 },
   );
-  const contentText = htmlToPlainText(tr.value('contenu') || '');
-  const news = actu.news || null;
+  const contentText = verbatim ? '' : htmlToPlainText(tr.value('contenu') || '');
+  const titleAttrs = verbatim ? { lang: 'fr', dir: 'ltr' } : tr.attrs('titre');
 
   const breadcrumbs = [
     { name: t('news:breadcrumb.home', 'Accueil'), url: '/' },
@@ -205,7 +210,7 @@ export default function ActualiteDetail() {
             <span className="text-slate-400">/</span>
             <Link to={createPageUrl('Actualites')} className="inline-flex min-h-6 min-w-6 items-center justify-center py-0.5 hover:text-blue-600">{t('news:breadcrumb.news', 'Actualités')}</Link>
             <span className="text-slate-400">/</span>
-            <span className="text-slate-900 line-clamp-1" {...tr.attrs('titre')}>{title}</span>
+            <span className="text-slate-900 line-clamp-1" {...titleAttrs}>{title}</span>
           </nav>
         </div>
       </div>
@@ -242,10 +247,10 @@ export default function ActualiteDetail() {
               )}
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-6" {...tr.attrs('titre')}>
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 mb-6" {...titleAttrs}>
               {title}
             </h1>
-            <ContentTranslationNotice translation={tr} className="mb-6" />
+            {!verbatim && <ContentTranslationNotice translation={tr} className="mb-6" />}
 
             <div className="flex items-center gap-4 text-sm text-slate-500 mb-8 pb-4 border-b border-slate-100">
               <span className="flex items-center gap-1">
@@ -257,9 +262,16 @@ export default function ActualiteDetail() {
               )}
             </div>
 
-            <div className={`prose prose-slate max-w-none text-slate-700 whitespace-pre-line ${readerOn ? 'font-serif text-lg leading-8' : 'leading-relaxed'}`} {...tr.attrs('contenu')}>
-              {contentText}
-            </div>
+            {verbatim ? (
+              <>
+                <VerbatimExcerpt text={actu.resume} sourceUrl={verbatim.sourceUrl || sourceUrl} className={readerOn ? 'font-serif text-lg leading-8' : 'text-base'} />
+                <div className="mt-6" data-testid="news-attribution"><VerbatimAttribution verbatim={{ ...verbatim, sourceUrl: verbatim.sourceUrl || sourceUrl }} detailed /></div>
+              </>
+            ) : (
+              <div className={`prose prose-slate max-w-none text-slate-700 whitespace-pre-line ${readerOn ? 'font-serif text-lg leading-8' : 'leading-relaxed'}`} {...tr.attrs('contenu')}>
+                {contentText}
+              </div>
+            )}
 
             {!publisher && news?.lane === 'A' && news.licence && (
               <p className="mt-6 text-sm text-slate-600" data-testid="news-attribution">
@@ -300,7 +312,7 @@ export default function ActualiteDetail() {
         </Card>
 
         {/* FALC Summary */}
-        <FalcSummary text={tr.value('summary_falc')} />
+        {!verbatim && <FalcSummary text={tr.value('summary_falc')} />}
 
         <ProvenanceFreshness provenance={provenance} />
       </div>

@@ -136,5 +136,13 @@
  "related.title": "See also",
  "saved.count_one": "{{count}} saved article.",
  "saved.count_other": "{{count}} saved articles.",
- "image.show_data_saver": "Show the image (data saving is on)"
+ "image.show_data_saver": "Show the image (data saving is on)",
+ "lane.verbatim": "Publisher’s text, reproduced word for word",
+ "verbatim.excerpt": "Excerpt",
+ "verbatim.licence": "Licence:",
+ "verbatim.new_tab": " (new tab)",
+ "verbatim.extracted": "Text taken on {{date}}",
+ "verbatim.unchanged": "Title and excerpt reproduced word for word, without changes, summary or translation: they stay in French, as the publisher published them.",
+ "verbatim.no_endorsement": "This reproduction does not mean that the publisher endorses AccesDirectAide.",
+ "verbatim.read_original": "Read the original article on the publisher’s website"
 }

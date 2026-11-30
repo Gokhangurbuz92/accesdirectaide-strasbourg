@@ -136,5 +136,13 @@
  "related.title": "Bunlara da göz atın",
  "saved.count_one": "{{count}} kayıtlı makale.",
  "saved.count_other": "{{count}} kayıtlı makale.",
- "image.show_data_saver": "Görseli göster (veri tasarrufu açık)"
+ "image.show_data_saver": "Görseli göster (veri tasarrufu açık)",
+ "lane.verbatim": "Yayıncının metni, kelimesi kelimesine aktarıldı",
+ "verbatim.excerpt": "Alıntı",
+ "verbatim.licence": "Lisans:",
+ "verbatim.new_tab": " (yeni sekme)",
+ "verbatim.extracted": "Metnin alındığı tarih: {{date}}",
+ "verbatim.unchanged": "Başlık ve alıntı değiştirilmeden, özetlenmeden ve çevrilmeden kelimesi kelimesine aktarılmıştır: yayıncının yayımladığı gibi Fransızca kalır.",
+ "verbatim.no_endorsement": "Bu aktarım, yayıncının AccesDirectAide’ı onayladığı anlamına gelmez.",
+ "verbatim.read_original": "Orijinal makaleyi yayıncının sitesinde okuyun"
 }

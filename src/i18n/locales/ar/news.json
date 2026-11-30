@@ -144,5 +144,13 @@
  "saved.count_few": "{{count}} مقالات محفوظة.",
  "saved.count_many": "{{count}} مقالًا محفوظًا.",
  "saved.count_other": "{{count}} مقال محفوظ.",
- "image.show_data_saver": "عرض الصورة (توفير البيانات مفعّل)"
+ "image.show_data_saver": "عرض الصورة (توفير البيانات مفعّل)",
+ "lane.verbatim": "نص الناشر منقول حرفيًا",
+ "verbatim.excerpt": "مقتطف",
+ "verbatim.licence": "الترخيص:",
+ "verbatim.new_tab": " (علامة تبويب جديدة)",
+ "verbatim.extracted": "تاريخ أخذ النص: {{date}}",
+ "verbatim.unchanged": "العنوان والمقتطف منقولان حرفيًا، دون تعديل أو تلخيص أو ترجمة: يبقيان بالفرنسية كما نشرهما الناشر.",
+ "verbatim.no_endorsement": "لا يعني هذا النقل أن الناشر يؤيد AccesDirectAide.",
+ "verbatim.read_original": "اقرأ المقال الأصلي على موقع الناشر"
 }

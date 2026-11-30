@@ -16,6 +16,7 @@
  */
 import crypto from 'node:crypto';
 import { TOPIC_IDS } from './editorial.js';
+import { assertVerbatimPatch } from './verbatim.js';
 
 export const SENSITIVE_TOPICS = Object.freeze(['politique', 'justice', 'sante', 'international']);
 export const CHECKLIST = Object.freeze(['factsSourced', 'noCopiedText', 'proportionateViewpoints', 'uncertaintyLabelled']);
@@ -68,6 +69,7 @@ const slugify = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowe
 export function editorialWorkflow({ db, schema, ops, now = () => new Date(), env = process.env }) {
   const { Actualite, AuditLog } = schema; const { eq, and } = ops;
   const audit = (action, actor, id, details = {}) => db.insert(AuditLog).values({ action, actor, actor_id: actor, entity: 'Actualite', entity_id: id, details }).catch(() => {});
+  // only ADA's own articles are reachable here: an imported item (and so a verbatim one, B18) is never edited by this workflow
   const get = async (id) => (await db.select().from(Actualite).where(and(eq(Actualite.id, id), eq(Actualite.type_actu, 'ada_original'))).limit(1))[0] || null;
   const metaOf = (row) => ({ ...(row?.raw_payload_json?.ada || {}) });
   const err = (code, status = 400, extra = {}) => Object.assign(new Error(code), { code, status, ...extra });
@@ -86,6 +88,7 @@ export function editorialWorkflow({ db, schema, ops, now = () => new Date(), env
       if (id) {
         const row = await get(id); if (!row) throw err('NOT_FOUND', 404);
         if (![STATES.draft, STATES.review].includes(row.statut)) throw err('PUBLISHED_ARTICLE_USE_CORRECTION', 409);
+        assertVerbatimPatch(row, { titre: d.titre, resume: d.resume, contenu: d.contenu });   // B18: defence in depth (a verbatim row never reaches here)
         const meta = { ...metaOf(row), sources: d.sources, image: d.image, checklist: d.checklist, topic: d.topic, geo: d.geo, aiAssisted: d.aiAssisted,
           editorial: { ...(metaOf(row).editorial || {}), lastEditBy: actor, lastEditAt: at.toISOString() } };
         await db.update(Actualite).set({ titre: d.titre, resume: d.resume, contenu: d.contenu, categorie: d.topic, est_important: d.est_important, statut: STATES.draft, raw_payload_json: { ada: meta }, updatedBy: actor }).where(eq(Actualite.id, id));
@@ -139,6 +142,7 @@ export function editorialWorkflow({ db, schema, ops, now = () => new Date(), env
       const corrections = [...(Array.isArray(meta.corrections) ? meta.corrections : []), { at, kind: kind === 'update' ? 'update' : 'correction', note: n, by: actor }];
       const set = { raw_payload_json: { ada: { ...meta, corrections } }, updatedBy: actor };
       if (titre != null) set.titre = plain(titre, 200); if (resume != null) set.resume = plain(resume, 400); if (contenu != null) set.contenu = plain(contenu, 20000);
+      assertVerbatimPatch(row, set);   // B18: defence in depth (a verbatim row never reaches here)
       await db.update(Actualite).set(set).where(eq(Actualite.id, id));
       await audit('NEWS_EDITORIAL_CORRECT', actor, id, { kind }); return { id, corrections: corrections.length };
     },

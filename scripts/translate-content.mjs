@@ -44,8 +44,11 @@ export async function publishedRecords(base, kind) {
   const items = Array.isArray(list) ? list : list.items || [];
   const out = [];
   for (const it of items) { await sleep(700); const d = await getJson(base, DETAIL[kind] + encodeURIComponent(it.slug)); out.push(Array.isArray(d) ? d.find((x) => x?.slug === it.slug) || it : d.item && typeof d.item === 'object' ? d.item : d); }   // the dispositifs detail route answers with an array
-  return out;
+  return out.filter((r) => translatable(kind, r));
 }
+
+/** B18: a verbatim news item (CNIL, Défenseur des droits) is never translated — its words are shown as the publisher wrote them, in French */
+export const translatable = (kind, record) => !(kind === 'actualite' && (record?.verbatim || record?.news?.lane === 'V'));
 
 const fileOf = (kind, slug) => path.join(OUT, kind, `${slug}.json`);
 const readFile = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };

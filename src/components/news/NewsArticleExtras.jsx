@@ -72,7 +72,8 @@ export function NewsArticleHeader({ news }) {
         {(news.topics || []).filter((x) => x !== 'une').map((x) => <span key={x} className={`rounded-full border px-2.5 py-1 ${topicTone(x).chip}`}>{topicLabel(x, t)}</span>)}
         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-900">{laneLabel(news, t)}</span>
       </div>
-      <figure className="mb-6 overflow-hidden rounded-xl bg-slate-100">
+      {/* B18: a verbatim item (lane V) has no picture at all — neither the publisher's (not licensed) nor a drawing beside its words */}
+      {news.lane !== 'V' && <figure className="mb-6 overflow-hidden rounded-xl bg-slate-100">
         {news.image ? (
           <>
             {saveData && !imageAsked ? (
@@ -94,7 +95,7 @@ export function NewsArticleHeader({ news }) {
             <figcaption className="px-3 py-2 text-xs text-slate-600">{t('news:image.illustration_caption', 'Illustration de la rubrique — dessin original, ne représente pas l’événement.')}</figcaption>
           </>
         )}
-      </figure>
+      </figure>}
     </>
   );
 }

@@ -6,7 +6,7 @@ import { logger } from '../lib/logger.js'; // Ensure logger is imported
 import { searchActualitesSchema } from '../_utils/validators.js';
 import crypto from 'crypto';
 import { buildProvenance } from '../_utils/provenance.js';
-import { buildNewsFeed, enrichItem, loadRegistry, relatedTo } from '../_services/news/feed.js';
+import { buildNewsFeed, enrichItem, loadRegistry, relatedTo, verbatimViewOf } from '../_services/news/feed.js';
 import { discoverCoverage } from '../_services/news/discovery-gdelt.js';
 
 /** Actualités v2: the window the editorial feed is built from (published items, newest first) — bounded so a request stays cheap */
@@ -14,7 +14,8 @@ export const NEWS_V2_WINDOW = 600;
 let registryCache = null;
 const newsRegistry = () => (registryCache ||= loadRegistry());
 const V2_COLUMNS = { id: true, slug: true, titre: true, resume: true, summary_falc: true, date_publication: true, updatedAt: true, published_at: true, type_actu: true,
-  categorie: true, est_important: true, image_url: true, canonical_url: true, lien_url: true, url: true, source_url: true, auto_publish: true, raw_payload_json: true, statut: true };
+  categorie: true, est_important: true, image_url: true, canonical_url: true, lien_url: true, url: true, source_url: true, auto_publish: true, raw_payload_json: true, statut: true,
+  fetched_at: true };   // B18: the extraction date of a verbatim item
 async function newsWindow() {
   return db.query.Actualite.findMany({ where: eq(schema.Actualite.statut, 'publie'), orderBy: [desc(schema.Actualite.date_publication), desc(schema.Actualite.id)], limit: NEWS_V2_WINDOW, columns: V2_COLUMNS });
 }
@@ -187,8 +188,12 @@ export default async function handler(req, res) {
 
             const { sourceDocument, ...row } = item;
             const safeItem = isAdmin ? row : publicNewsFields(row);
+            // B18: a verbatim item's page shows the title and excerpt exactly as ingested and nothing derived from them (no FALC text, key points, full
+            // text or image), with its attribution block
+            const verbatimFields = news?.lane === 'V' ? { summary_falc: null, key_points_falc: [], contenu: null, image_url: null, verbatim: news.verbatim } : {};
             return res.status(200).json({
               ...safeItem,
+              ...verbatimFields,
               ...(news ? { news } : {}),
               provenance: buildProvenance({
                 verifiedAt: newsVerifiedAt(row),
@@ -305,8 +310,12 @@ export default async function handler(req, res) {
             const itemsWithProvenance = items.map((item) => {
               const { sourceDocument, ...row } = item;
               const safeItem = isAdmin ? row : publicNewsFields(row);
+              // B18: a verbatim item keeps its words unchanged and carries its attribution; an invalid verbatim record shows none of its words
+              const vv = verbatimViewOf(row, newsRegistry());
+              const verbatimFields = !vv ? {} : vv.shown ? { summary_falc: null, image_url: null, verbatim: vv.verbatim } : { summary_falc: null, image_url: null, resume: null };
               return {
                 ...safeItem,
+                ...verbatimFields,
                 provenance: buildProvenance({
                   verifiedAt: newsVerifiedAt(row),
                   fetchedAt: sourceDocument?.fetched_at || safeItem.fetched_at,

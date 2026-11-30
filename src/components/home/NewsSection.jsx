@@ -6,8 +6,9 @@ import { htmlToPlainText } from '@/lib/htmlText';
 import { formatDate, useT } from '@/i18n';
 import { PAGE } from '@/design/layout';
 import useContentTranslation from '@/hooks/useContentTranslation';
+import { VerbatimAttribution } from '@/components/news/NewsVerbatim';
 
-/** @typedef {{ id: string, slug?: string | null, titre?: string, resume?: string | null, summary_falc?: string | null, date_publication?: string | null, published_at?: string | null }} NewsItem */
+/** @typedef {{ id: string, slug?: string | null, titre?: string, resume?: string | null, summary_falc?: string | null, date_publication?: string | null, published_at?: string | null, verbatim?: { attribution: string, licence: string, licenceUrl: string, extractedAt?: string | null, sourceUrl?: string | null } }} NewsItem */
 
 /** one news card: title and summary through the content-translation hook (French marked lang="fr" until a checked translation exists) @param {{ item: NewsItem }} props */
 function NewsCard({ item }) {
@@ -17,10 +18,13 @@ function NewsCard({ item }) {
   return (
     <article className="rounded-2xl border border-slate-200 bg-white p-5">
       <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">{formatDate(item.date_publication || item.published_at || Date.now(), { day: 'numeric', month: 'numeric', year: 'numeric' })}</p>
-      <h3 className="mt-2 text-lg font-bold text-slate-900 line-clamp-2" {...tr.attrs('titre')}>
-        <Link to={path} className="py-0.5 hover:text-blue-700">{tr.value('titre')}</Link>
+      <h3 className={`mt-2 text-lg font-bold text-slate-900 ${item.verbatim ? '' : 'line-clamp-2'}`} {...(item.verbatim ? { lang: 'fr', dir: 'ltr' } : tr.attrs('titre'))}>
+        <Link to={path} className="py-0.5 hover:text-blue-700">{item.verbatim ? item.titre : tr.value('titre')}</Link>
       </h3>
-      <p className="mt-2 text-sm text-slate-600 line-clamp-3" {...(item.summary_falc ? { lang: 'fr' } : tr.attrs('resume'))}>{summary}</p>
+      {/* B18: a verbatim item (CNIL, Défenseur des droits) is never shortened here: its title, unchanged, with the attribution; the excerpt is on its page */}
+      {item.verbatim
+        ? <div className="mt-2"><VerbatimAttribution verbatim={item.verbatim} /></div>
+        : <p className="mt-2 text-sm text-slate-600 line-clamp-3" {...(item.summary_falc ? { lang: 'fr' } : tr.attrs('resume'))}>{summary}</p>}
     </article>
   );
 }

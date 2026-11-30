@@ -4,14 +4,16 @@
  * configurable France/Monde balance and the counts shown next to each filter. Pure: the rows and the source registry are passed in.
  *
  * What a visitor receives depends on the SOURCE's rights, never on a guess: lane A (licence or permission evidenced for the full text) — the item as
- * published; lane B (link only) — publisher, date and link, never the publisher's words or images; blocked/unknown — nothing. ADA's own articles
+ * published; lane V (verbatim, B18) — the title and excerpt unchanged with the attribution, licence and extraction date, nothing else; lane B (link
+ * only) — publisher, date and link, never the publisher's words or images; blocked/unknown — nothing. ADA's own articles
  * (« ada_original ») were approved by a person in the editorial workflow (news-editorial.js) and carry their sources and corrections.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { balanceFeed, classifyGeo, classifyTopics, clusterStories, fold, sourceRights } from './editorial.js';
+import { verbatimAttribution } from './verbatim.js';
 
-/** @typedef {{ id: string, name: string, publisher?: string, hosts?: string[], domain?: string, status?: string, rights?: Record<string, boolean>, evidenceUrl?: string, verifiedAt?: string, licence?: string, licenceUrl?: string, scope?: string, territory?: string, country?: string, language?: string, enabled?: boolean }} RegistrySource */
+/** @typedef {{ id: string, name: string, publisher?: string, hosts?: string[], domain?: string, status?: string, rights?: Record<string, boolean>, evidenceUrl?: string, verifiedAt?: string, licence?: string, licenceUrl?: string, attribution?: string, verbatim?: boolean, scope?: string, territory?: string, country?: string, language?: string, enabled?: boolean }} RegistrySource */
 
 /** the registry: data/news-sources.json (the same manifest the ingestion reads), by host @param {RegistrySource[]} [list] */
 export function loadRegistry(list) {
@@ -83,8 +85,28 @@ export function enrichItem(row, registry, now = new Date(), { internal = false }
     // link only: the publisher's title, words and images are not shown; the card says where to read it
     return { ...base, titre: null, resume: null, image: null, externalOnly: true };
   }
+  if (rights.lane === 'V') {
+    // B18 verbatim: the publisher's title and excerpt exactly as stored, with the attribution, the licence and the extraction date; never a summary,
+    // a FALC text, a full text, an image or a translation (the words stay French, as published)
+    return { ...base, titre: row.titre, resume: row.resume ?? null, summary_falc: null, key_points_falc: [], contenu: null, image: null, externalOnly: false, ada: null,
+      auto_publish: Boolean(row.auto_publish), language: 'fr',
+      verbatim: { ...verbatimAttribution(/** @type {any} */ (src)), extractedAt: row.fetched_at || null, sourceUrl: url } };
+  }
   return { ...base, titre: row.titre, resume: row.resume ?? null, summary_falc: row.summary_falc ?? null, contenu: rights.allow.fullText ? (row.contenu ?? null) : null,
     image: imageOf(row, rights), externalOnly: false, ada: isAda ? adaMeta(row) : null, auto_publish: Boolean(row.auto_publish) };
+}
+
+/**
+ * B18: for the lists that do not go through enrichItem (legacy list, search), what a verbatim row may show: null when the row is not from a verbatim
+ * source; else `{ shown: false }` when its record is not valid (nothing of its words is shown) or `{ shown: true, verbatim }` with the attribution block.
+ * @param {any} row @param {ReturnType<typeof loadRegistry>} registry @param {Date} [now]
+ */
+export function verbatimViewOf(row, registry, now = new Date()) {
+  const url = row?.canonical_url || row?.lien_url || row?.url || row?.source_url || null;
+  const src = url ? registry.of(url) : null;
+  if (!src || src.verbatim !== true) return row?.raw_payload_json?.verbatim ? { shown: false, verbatim: null } : null;
+  if (sourceRights(src, now).lane !== 'V') return { shown: false, verbatim: null };
+  return { shown: true, verbatim: { ...verbatimAttribution(/** @type {any} */ (src)), extractedAt: row.fetched_at || null, sourceUrl: url } };
 }
 
 /** a search score: EVERY word of the query must appear (title or summary); each word in the title counts 3, in the summary 1; 0 = no match */

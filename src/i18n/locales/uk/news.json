@@ -140,5 +140,13 @@
  "saved.count_few": "{{count}} збережені статті.",
  "saved.count_many": "{{count}} збережених статей.",
  "saved.count_other": "{{count}} збереженої статті.",
- "image.show_data_saver": "Показати зображення (економію даних увімкнено)"
+ "image.show_data_saver": "Показати зображення (економію даних увімкнено)",
+ "lane.verbatim": "Текст видавця, відтворений дослівно",
+ "verbatim.excerpt": "Уривок",
+ "verbatim.licence": "Ліцензія:",
+ "verbatim.new_tab": " (нова вкладка)",
+ "verbatim.extracted": "Текст узято {{date}}",
+ "verbatim.unchanged": "Заголовок і уривок відтворено дослівно, без змін, резюме чи перекладу: вони залишаються французькою мовою, як їх опублікував видавець.",
+ "verbatim.no_endorsement": "Це відтворення не означає, що видавець схвалює AccesDirectAide.",
+ "verbatim.read_original": "Прочитати оригінальну статтю на сайті видавця"
 }

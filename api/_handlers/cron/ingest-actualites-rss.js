@@ -10,6 +10,7 @@ import { env } from '../../_utils/env.js';
 import { computeContentHash, computeRawContentHash } from '../../_utils/contentHash.js';
 import { ensureSlugOrNull } from '../../_utils/slug.js';
 import { upsertSourceDocument } from '../../_utils/sourceDocument.js';
+import { VERBATIM_MAX_EXCERPT, verbatimAttribution, verbatimSourceProblems, verbatimText, verbatimTitle } from '../../_services/news/verbatim.js';
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 const DEFAULT_MAX_ITEMS_PER_SOURCE = 20;
@@ -30,6 +31,14 @@ const USER_AGENT = 'AccesDirectAideBot/1.0 (+https://www.accesdirectaide.fr)';
  * @property {string=} language
  * @property {string=} territory
  * @property {string=} status   Actualités v2: approved | pending_review | restricted | blocked (data/news-sources.json)
+ * @property {boolean=} verbatim B18: the title and excerpt are stored and shown unchanged, with the attribution (api/_services/news/verbatim.js)
+ * @property {Record<string, unknown>=} rights
+ * @property {string=} attribution
+ * @property {string=} licence
+ * @property {string=} licenceUrl
+ * @property {string=} evidenceUrl
+ * @property {string=} verifiedAt
+ * @property {string=} publisher
  */
 
 /**
@@ -136,11 +145,15 @@ function buildActualiteSlug(baseSlug, canonicalHash) {
  *   item: Record<string, unknown>,
  *   runId: string,
  *   isOfficial: boolean,
+ *   verbatim?: NewsSourceManifestItem | null,
  * }} input
  * @returns {Promise<{ action: 'created' | 'updated' | 'skipped' }>}
  */
 export async function upsertActualiteFromFeedItem(input) {
-  const title = safeString(input.item?.title) || 'Sans titre';
+  // B18: a verbatim source's words are kept as published — the title and the description as plain text with the same words (verbatim.js), no cut
+  const verbatim = input.verbatim || null;
+  const title = verbatim ? verbatimTitle(input.item?.title) : (safeString(input.item?.title) || 'Sans titre');
+  if (verbatim && !title) throw new Error('verbatim item without a title');
   const canonicalUrl = safeString(input.item?.link) || safeString(input.item?.guid);
   if (!canonicalUrl) {
     throw new Error('missing item link/guid');
@@ -155,13 +168,16 @@ export async function upsertActualiteFromFeedItem(input) {
   const publishedAt = parsePublishedAt(input.item?.isoDate || input.item?.pubDate, known?.date_publication || null);
   const now = new Date();
 
-  const snippet =
+  const verbatimExcerpt = verbatim ? (verbatimText(input.item?.content ?? input.item?.description ?? input.item?.summary ?? input.item?.contentSnippet) || null) : null;
+  if (verbatimExcerpt && verbatimExcerpt.length > VERBATIM_MAX_EXCERPT) throw new Error('verbatim excerpt too long (never cut: a cut text is a modified text)');
+  const snippet = verbatim ? verbatimExcerpt :
     safeString(input.item?.contentSnippet) ||
     safeString(input.item?.summary) ||
     safeString(input.item?.content) ||
     null;
-  const resume = snippet ? snippet.slice(0, 600) : null;
-  const contenu = safeString(input.item?.content) || resume || null;
+  const resume = verbatim ? verbatimExcerpt : (snippet ? snippet.slice(0, 600) : null);
+  // a verbatim source grants no full text: nothing beyond the excerpt is stored
+  const contenu = verbatim ? null : (safeString(input.item?.content) || resume || null);
 
   const canonicalHash = computeRawContentHash(canonicalUrl);
   const computedSlug = buildActualiteSlug(title, canonicalHash);
@@ -259,7 +275,13 @@ export async function upsertActualiteFromFeedItem(input) {
     statut: autoPublish ? 'publie' : 'brouillon',
     auto_publish: autoPublish,
     published_at: autoPublish ? publishedAt : null,
-    falc_status: 'pending',
+    // B18: no FALC text, key points, summary or image is ever made for a verbatim item; the mark below protects its words (verbatim.js)
+    falc_status: verbatim ? 'not_applicable' : 'pending',
+    ...(verbatim ? {
+      summary_falc: null,
+      image_url: null,
+      raw_payload_json: { verbatim: { sourceId: verbatim.id || null, ...verbatimAttribution(/** @type {any} */ (verbatim)), extractedAt: now.toISOString() } },
+    } : {}),
     quality_score: input.isOfficial ? 60 : 40,
     score_fiabilite: input.isOfficial ? 95 : 40,
     tags: [],
@@ -292,7 +314,7 @@ export async function upsertActualiteFromFeedItem(input) {
  * Load sources manifest from the repo, preferring `data/news-sources.json`.
  * Falls back to legacy `config/rss-sources.json`.
  *
- * @returns {{ sources: NewsSourceManifestItem[], categoryByFeedUrl: Map<string, string>, territoryByFeedUrl: Map<string, string> }}
+ * @returns {{ sources: NewsSourceManifestItem[], categoryByFeedUrl: Map<string, string>, territoryByFeedUrl: Map<string, string>, verbatimByFeedUrl: Map<string, NewsSourceManifestItem> }}
  */
 function loadSourcesManifest() {
   const candidates = [
@@ -307,6 +329,8 @@ function loadSourcesManifest() {
       const list = Array.isArray(raw) ? raw : [];
       const categoryByFeedUrl = new Map();
       const territoryByFeedUrl = new Map();
+      /** @type {Map<string, NewsSourceManifestItem>} */
+      const verbatimByFeedUrl = new Map();
 
       for (const item of list) {
         const feedUrl = safeString(item?.feedUrl) || safeString(item?.url);
@@ -315,15 +339,16 @@ function loadSourcesManifest() {
         const territory = safeString(item?.territory);
         if (category) categoryByFeedUrl.set(feedUrl, category);
         if (territory) territoryByFeedUrl.set(feedUrl, territory);
+        if (item?.verbatim === true) verbatimByFeedUrl.set(feedUrl, item);
       }
 
-      return { sources: list, categoryByFeedUrl, territoryByFeedUrl };
+      return { sources: list, categoryByFeedUrl, territoryByFeedUrl, verbatimByFeedUrl };
     } catch {
       // ignore malformed manifest
     }
   }
 
-  return { sources: [], categoryByFeedUrl: new Map(), territoryByFeedUrl: new Map() };
+  return { sources: [], categoryByFeedUrl: new Map(), territoryByFeedUrl: new Map(), verbatimByFeedUrl: new Map() };
 }
 
 /**
@@ -355,7 +380,7 @@ export async function runIngestActualitesRss({ limit, runId } = {}) {
     ? Math.max(1, Math.min(Number(limit), env.ingestion.maxItemsPerRun))
     : env.ingestion.maxItemsPerRun;
 
-  const { sources: manifestSources, categoryByFeedUrl, territoryByFeedUrl } = loadSourcesManifest();
+  const { sources: manifestSources, categoryByFeedUrl, territoryByFeedUrl, verbatimByFeedUrl } = loadSourcesManifest();
 
   // Seed/refresh sources in DB so admin can manage them.
   for (const src of manifestSources) {
@@ -413,6 +438,13 @@ export async function runIngestActualitesRss({ limit, runId } = {}) {
     const isOfficial = String(source?.trust_level || '').toUpperCase() === 'OFFICIAL';
     const category = categoryByFeedUrl.get(feedUrl) || null;
     const territory = territoryByFeedUrl.get(feedUrl) || null;
+    // B18: a verbatim source is read only when its record carries the attribution, licence and evidence and asks for no full text or image (fail-closed)
+    const verbatim = verbatimByFeedUrl.get(feedUrl) || null;
+    const verbatimProblems = verbatim ? verbatimSourceProblems(verbatim) : [];
+    if (verbatimProblems.length) {
+      stats.errors.push(`${source.name}: verbatim source record incomplete - ${verbatimProblems.join(', ')}`);
+      continue;
+    }
 
     /** @type {Array<Record<string, unknown>>} */
     let feedItems = [];
@@ -450,6 +482,7 @@ export async function runIngestActualitesRss({ limit, runId } = {}) {
           item,
           runId: effectiveRunId,
           isOfficial,
+          verbatim,
         });
 
         if (result.action === 'updated') {

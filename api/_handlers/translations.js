@@ -9,6 +9,8 @@ import { checkRateLimit, getClientIp } from '../_utils/rateLimit.js';
 import { decide, stripReviewFields, visibleWhere } from '../lib/publicVisibility.js';
 import { KINDS, publicView } from '../lib/contentTranslation.js';
 import { TARGET_LANGUAGES } from '../../src/i18n/languages.js';
+import { isVerbatimRow } from '../_services/news/verbatim.js';
+import { loadRegistry } from '../_services/news/feed.js';
 
 /**
  * R32 — public, read-only translations of the verified content (allowed in the public beta, like the content it translates).
@@ -24,6 +26,8 @@ const TABLES = { aide: { table: Aide }, demarche: { table: Demarche }, guide: { 
 const SUMMARY = { aide: ['titre', 'description', 'cest_quoi'], demarche: ['titre', 'description_courte'], guide: ['titre'], actualite: ['titre', 'resume'], dispositif: ['titre', 'summary_falc'] };
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/;
 const files = new Map();
+let registryCache = null;
+const verbatimRegistry = () => (registryCache ||= loadRegistry());
 
 export function translationFile(kind, slug) {   // G8: also read by api/_services/public-indicators.js
   const key = `${kind}/${slug}`;
@@ -38,6 +42,8 @@ export function translationFile(kind, slug) {   // G8: also read by api/_service
 /** a record as the public API returns it (the fingerprint is computed on that view), or null when it is not publicly visible */
 function publicRecord(kind, row) {
   if (!row) return null;
+  // B18: a verbatim news item is never translated by ADA: its words are shown in French, as published (no translation is returned, even if a file exists)
+  if (kind === 'actualite' && isVerbatimRow(row, verbatimRegistry())) return null;
   if (kind === 'guide' || kind === 'actualite') return row.statut === 'publie' ? stripReviewFields(row, false) : null;
   return decide(row, kind).visible ? stripReviewFields(row, false) : null;
 }
