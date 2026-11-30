@@ -11,6 +11,8 @@
  *  - rights are per source and per element (headline, excerpt, full text, image) — anything not evidenced is refused (fail-closed).
  */
 
+import { verbatimSourceProblems } from './verbatim.js';
+
 /** the editorial categories (owner list), with the existing `categorie` values they cover (current filters keep working) */
 export const NEWS_TOPICS = Object.freeze([
   { id: 'une', legacy: [] },
@@ -129,7 +131,7 @@ const jaccard = (/** @type {string[]} */ a, /** @type {string[]} */ b) => { cons
 
 /**
  * Groups reports of the same story: same story = similar title words (Jaccard ≥ threshold) published within `windowHours` of each other. The
- * representative is the earliest licensed (lane A) or ADA report, else the earliest. Order of the input is kept for representatives.
+ * representative is the earliest licensed (lane A or verbatim V) or ADA report, else the earliest. Order of the input is kept for representatives.
  * @template {{ id: string, titre: string, date_publication: string | Date, lane?: string }} T
  * @param {T[]} items @param {{ threshold?: number, windowHours?: number }} [o] @returns {{ key: string, lead: T, members: T[] }[]}
  */
@@ -142,7 +144,7 @@ export function clusterStories(items, { threshold = 0.5, windowHours = 72 } = {}
     if (hit) { hit.members.push(it); continue; }
     clusters.push({ key: `story:${it.id}`, lead: it, members: [it], tokens, at });
   }
-  const rank = (/** @type {T} */ x) => (x.lane === 'A' || x.lane === 'ADA' || x.lane === 'OWN' ? 0 : 1);
+  const rank = (/** @type {T} */ x) => (x.lane === 'A' || x.lane === 'V' || x.lane === 'ADA' || x.lane === 'OWN' ? 0 : 1);
   return clusters.map((c) => {
     const lead = [...c.members].sort((a, b) => rank(a) - rank(b) || new Date(a.date_publication).getTime() - new Date(b.date_publication).getTime())[0];
     return { key: c.key, lead, members: c.members };
@@ -168,7 +170,7 @@ export function balanceFeed(items, { franceShare = 0.7 } = {}) {
 export const RIGHTS_ELEMENTS = Object.freeze(['headline', 'excerpt', 'fullText', 'images']);
 /**
  * @param {{ status?: string, rights?: Record<string, unknown>, evidenceUrl?: string, verifiedAt?: string, enabled?: boolean } | null | undefined} source
- * @param {Date} [now] @returns {{ lane: 'A' | 'B' | 'BLOCKED', allow: Record<string, boolean>, reason: string | null }}
+ * @param {Date} [now] @returns {{ lane: 'A' | 'B' | 'V' | 'BLOCKED', allow: Record<string, boolean>, reason: string | null }}
  */
 export function sourceRights(source, now = new Date()) {
   const none = { headline: false, excerpt: false, fullText: false, images: false };
@@ -180,5 +182,12 @@ export function sourceRights(source, now = new Date()) {
   if (now.getTime() - Date.parse(`${source.verifiedAt}T00:00:00Z`) > 366 * 86400000) return { lane: 'BLOCKED', allow: none, reason: 'RIGHTS_EVIDENCE_EXPIRED' };
   const r = source.rights || {};
   const allow = Object.fromEntries(RIGHTS_ELEMENTS.map((k) => [k, r[k] === true]));
+  // B18: a « verbatim » source (CNIL, Défenseur des droits) shows its title and excerpt UNCHANGED with its attribution — never a full text, an image or a
+  // text written by ADA; a verbatim record that is incomplete or asks for more than that is refused as a whole (verbatim.js)
+  if (/** @type {any} */ (source).verbatim === true) {
+    const problems = verbatimSourceProblems(/** @type {any} */ (source));
+    if (problems.length) return { lane: 'BLOCKED', allow: none, reason: 'VERBATIM_RECORD_INVALID' };
+    return { lane: 'V', allow: { headline: true, excerpt: true, fullText: false, images: false }, reason: null };
+  }
   return { lane: allow.fullText ? 'A' : 'B', allow, reason: null };
 }

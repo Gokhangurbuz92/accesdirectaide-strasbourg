@@ -4,6 +4,8 @@ import { Aide, Demarche, Actualite } from '../../../../src/db/schema.js';
 import logger from '../../../_utils/logger.js';
 import { checkRateLimit, getClientIp, getRateLimitStatus } from '../../../_utils/rateLimit.js';
 import { decide } from '../../../lib/publicVisibility.js';
+import { isVerbatimRow } from '../../../_services/news/verbatim.js';
+import { loadRegistry } from '../../../_services/news/feed.js';
 
 /**
  * FALC Summarize API (Public) — Multi-Entity
@@ -72,6 +74,10 @@ export default async function handler(/** @type {import('../../../_utils/http-ty
         // PKG-11 audit: an actualité is public only once published (a draft or rejected RSS item used to be readable here by id)
         if (!entity || (type === 'actualite' ? entity.statut !== 'publie' : !decide(entity, type).visible)) {
             return res.status(404).json({ error: `${type} introuvable` });
+        }
+        // B18: a verbatim news item (CNIL, Défenseur des droits) is shown only as its publisher wrote it — no simplified version, stored or previewed
+        if (type === 'actualite' && isVerbatimRow(entity, loadRegistry())) {
+            return res.status(409).json({ error: 'Texte repris sans modification : aucune version simplifiée n’est proposée.', code: 'VERBATIM_SOURCE', verbatim: true });
         }
 
         // 2. Return cached FALC if available (cost optimization)

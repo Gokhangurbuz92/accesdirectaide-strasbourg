@@ -16,8 +16,13 @@ import { safetySignal } from '../lib/search-safety.js';
 import { guideOffices } from '../lib/official-offices.js';
 import { recordSearch } from '../_services/demand-signals.js';
 import { sql } from 'drizzle-orm';
+import { loadRegistry, verbatimViewOf } from '../_services/news/feed.js';
 import fs from 'node:fs';
 import path from 'node:path';
+
+/** B18: the news source registry (data/news-sources.json), read once */
+let newsRegistryCache = null;
+const newsRegistryForSearch = () => (newsRegistryCache ||= loadRegistry());
 
 /** G14-FIND: the INSEE codes of the covered territory (data/geography/service-territory.v1.json, deployed with data/**) @type {string[] | null} */
 /** @type {[string, string][] | null} */
@@ -240,7 +245,7 @@ export default async function handler(req, res) {
         if (plan) {
           const published = [sql`"statut" = 'publie'`];
           const best = await bestMatchCondition('Actualite', published, plan);
-          const res = await db.execute(sql`SELECT id, slug, titre, resume, categorie, date_publication, summary_falc FROM "Actualite"
+          const res = await db.execute(sql`SELECT id, slug, titre, resume, categorie, date_publication, summary_falc, canonical_url, lien_url, fetched_at FROM "Actualite"
             WHERE ${sql.join([...published, best], sql.raw(' AND '))} ORDER BY ${plan.titleHits} DESC, date_publication DESC NULLS LAST LIMIT 5`);
           actualites = res.rows || res;
         }
@@ -345,11 +350,14 @@ export default async function handler(req, res) {
           ville: s.ville,
           type: 'structure',
         })),
-        actualites: actualites.map(a => ({
+        // B18: a verbatim item (CNIL, Défenseur des droits) is listed by its unchanged title only, with its publisher; its excerpt is shown on its
+        // page, together with the attribution, licence and extraction date
+        actualites: actualites.map((a) => ({ a, vv: verbatimViewOf(a, newsRegistryForSearch()) })).map(({ a, vv }) => ({
           id: a.id,
           slug: a.slug,
           title: a.titre,
-          description: a.resume,
+          description: vv ? null : a.resume,
+          ...(vv?.shown ? { publisher: vv.verbatim.publisher, verbatim: true } : {}),
           category: a.categorie,
           date: a.date_publication,
           type: 'actualite',

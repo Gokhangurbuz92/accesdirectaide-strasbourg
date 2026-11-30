@@ -20,7 +20,8 @@ import { officialGet } from './verification/fetcher.js';
 import { parseOfficialPage, decode, frenchDate } from './verification/pages.js';
 import { REUSE_BY_HOST } from './verification/reuse.js';
 
-export const NEWS_RULES_VERSION = 2;   // v2 (11/11/2026): « generic » page profile for the open publishers other than Service-Public
+export const NEWS_RULES_VERSION = 3;   // v2 (11/11/2026): « generic » page profile for the open publishers other than Service-Public; v3 (01/12/2026, B18): the
+// date element of the verbatim publishers (CNIL, Défenseur des droits) and their verbatim-lane conditions
 export const NEWS_MAX_AGE_DAYS = 90;
 export const PUBLISHER = 'verification-automatique';
 
@@ -55,6 +56,9 @@ export function offlineChecks(item, ctx) {
   if (!/^https:\/\//i.test(url)) reasons.push('adresse d’origine absente ou non sécurisée');
   if (!reuse) reasons.push(`éditeur inconnu (${host || 'aucune adresse'}) : conditions de réutilisation non vérifiées`);
   else if (reuse.status !== 'open') reasons.push(`réutilisation non autorisée sans accord écrit de ${reuse.publisher} (mentions légales vérifiées le ${reuse.checkedAt.split('-').reverse().join('/')})`);
+  // B18: a publisher whose words may be shown only unchanged is published only from the verbatim lane (title and excerpt as ingested, no full text)
+  else if (reuse.verbatimOnly && !(item.raw_payload_json && item.raw_payload_json.verbatim)) reasons.push(`${reuse.publisher} : reprise mot pour mot seulement, l’actualité n’a pas été reprise dans la voie « verbatim »`);
+  else if (reuse.verbatimOnly && String(item.contenu || '').trim()) reasons.push(`${reuse.publisher} : texte intégral non autorisé (titre et extrait seulement)`);
   const audience = reuse?.profile === 'generic' ? 'particuliers' : audienceOf(url);
   if (audience === 'professionnels') reasons.push('actualité destinée aux entreprises (Service-Public Entreprendre)');
   else if (audience !== 'particuliers') reasons.push('public visé non établi (seules les actualités « Particuliers » de Service-Public sont publiées)');
@@ -113,6 +117,9 @@ export function pageDates(html) {
   for (const m of raw.matchAll(/<meta[^>]+(?:property|name)=["'](?:article:published_time|article:modified_time|dc\.date|date)["'][^>]*content=["']([^"']+)["']/gi)) { const d = iso(m[1]); if (d) out.add(d); }
   for (const m of raw.matchAll(/<time[^>]+datetime=["']([^"']+)["']/gi)) { const d = iso(m[1]); if (d) out.add(d); }
   for (const m of raw.matchAll(/"date(?:Published|Modified)"\s*:\s*"([^"]+)"/g)) { const d = iso(m[1]); if (d) out.add(d); }
+  // B18: a bare date in the page's own date element, by its exact class — CNIL <p class='ctn-gen-auteur'>, Défenseur des droits <p class="heading-date">
+  // (never a « date » element of the related-items lists, which date OTHER pages)
+  for (const m of raw.matchAll(/<p[^>]+class=["'](?:ctn-gen-auteur|heading-date)["'][^>]*>\s*([0-9]{1,2}(?:er)?\s+[a-zéû]+\s+[0-9]{4})\s*</gi)) { const d = frenchDate(m[1]); if (d) out.add(d); }
   return [...out];
 }
 

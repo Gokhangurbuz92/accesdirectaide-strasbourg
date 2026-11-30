@@ -402,24 +402,32 @@
     "domain": "defenseurdesdroits.fr",
     "trustLevel": "OFFICIAL",
     "category": "general",
-    "enabled": false,
+    "enabled": true,
     "language": "fr",
     "territory": "FRANCE",
-    "disabledReason": "Actualités v2 (11/11/2026) : en attente de décision — informations publiques réutilisables (CRPA) mais la même page renvoie à « contacter l’administrateur » pour les conditions ; images de banques d’images exclues.",
     "country": "FR",
     "scope": "FRANCE",
-    "status": "pending_review",
+    "status": "approved",
     "rights": {
-      "headline": false,
-      "excerpt": false,
+      "headline": true,
+      "excerpt": true,
       "fullText": false,
       "images": false
     },
     "evidenceUrl": "https://www.defenseurdesdroits.fr/mentions-legales-367",
-    "verifiedAt": "2026-11-11",
+    "verifiedAt": "2026-11-30",
     "hosts": [
       "www.defenseurdesdroits.fr"
-    ]
+    ],
+    "homepageUrl": "https://www.defenseurdesdroits.fr/",
+    "publisher": "Défenseur des droits",
+    "verbatim": true,
+    "licence": "Informations publiques librement réutilisables (code des relations entre le public et l’administration, art. L321-1 et L322-1)",
+    "licenceUrl": "https://www.defenseurdesdroits.fr/mentions-legales-367",
+    "attribution": "Source : Défenseur des droits – https://www.defenseurdesdroits.fr",
+    "updateFrequency": "weekly",
+    "reuse": "B18 (30/11/2026) : « informations publiques librement réutilisables au sens du code des relations entre le public et les administrations » (mentions légales, version du 05/10/2023) — reprise sans altération du sens, avec la source et la date (CRPA L322-1) : titre et chapeau du flux repris mot pour mot, sans résumé, sans FALC, sans traduction ; aucune image ni logo (photos de banques d’images, logos soumis à accord) ; les métadonnées techniques du flux (identifiant de l’auteur de la page, horodatage, mots-clés) ne sont pas reprises.",
+    "note_feed": "flux https://www.defenseurdesdroits.fr/rss/actualites vérifié le 01/12/2026 : HTTP 200, application/rss+xml, 10 éléments lisibles ; le flux /rss/presse (200, 10 éléments) n’est pas ajouté : ses communiqués recoupent les actualités."
   },
   {
     "id": "cnil",
@@ -428,24 +436,32 @@
     "domain": "cnil.fr",
     "trustLevel": "OFFICIAL",
     "category": "general",
-    "enabled": false,
+    "enabled": true,
     "language": "fr",
     "territory": "FRANCE",
-    "disabledReason": "Actualités v2 (11/11/2026) : en attente de décision — textes sous CC BY-ND 4.0 FR : reprise mot pour mot seulement, aucune modification ni coupe ; adresse du flux non annoncée sur le site.",
     "country": "FR",
     "scope": "FRANCE",
-    "status": "pending_review",
+    "status": "approved",
     "rights": {
-      "headline": false,
-      "excerpt": false,
+      "headline": true,
+      "excerpt": true,
       "fullText": false,
       "images": false
     },
     "evidenceUrl": "https://www.cnil.fr/fr/mentions-legales",
-    "verifiedAt": "2026-11-11",
+    "verifiedAt": "2026-11-30",
     "hosts": [
       "www.cnil.fr"
-    ]
+    ],
+    "homepageUrl": "https://www.cnil.fr/fr",
+    "publisher": "CNIL",
+    "verbatim": true,
+    "licence": "CC BY-ND 4.0 FR",
+    "licenceUrl": "https://creativecommons.org/licenses/by-nd/4.0/deed.fr",
+    "attribution": "Source : CNIL – https://www.cnil.fr",
+    "updateFrequency": "daily",
+    "reuse": "B18 (30/11/2026) : textes de la CNIL sous CC BY-ND 4.0 FR (mentions légales https://www.cnil.fr/fr/mentions-legales) — titre et description du flux repris mot pour mot, sans résumé, sans FALC, sans traduction ; mention « Source : CNIL – https://www.cnil.fr », lien de licence et date d’extraction sur chaque carte et chaque article ; aucune image (images sous CC BY-NC-ND) ; aucune approbation de la CNIL n’est suggérée.",
+    "note_feed": "flux https://www.cnil.fr/fr/rss.xml vérifié le 01/12/2026 : HTTP 200, application/rss+xml, 10 éléments lisibles (titre, lien https, date, description texte)."
   },
   {
     "id": "onu_info",

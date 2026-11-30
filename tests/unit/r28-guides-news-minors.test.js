@@ -63,7 +63,8 @@ describe('news: drafts and human publication', () => {
     const list = JSON.parse(fs.readFileSync('data/news-sources.json', 'utf8'));
     for (const s of list.filter((x) => x.enabled === false)) expect(s.disabledReason, s.name).toMatch(/flux inaccessible|réutilisation des textes interdite|accès automatique refusé|en attente de décision|lien seulement/);
     expect(list.find((s) => s.name.startsWith('ARS')).feedUrl).toBe('https://www.grand-est.ars.sante.fr/rss.xml');
-    expect(list.filter((s) => s.enabled !== false).map((s) => s.id)).toEqual(['service_public_particuliers', 'service_public_professionnels', 'insee_grand_est']);
-    for (const s of list.filter((x) => x.enabled !== false)) expect(s.reuse).toMatch(/Licence Ouverte 2\.0/);
+    expect(list.filter((s) => s.enabled !== false).map((s) => s.id)).toEqual(['service_public_particuliers', 'service_public_professionnels', 'insee_grand_est', 'defenseur_droits', 'cnil']);
+    // B18: the two verbatim sources state their own terms (CC BY-ND 4.0 FR; CRPA public information), every other enabled feed is under Licence Ouverte 2.0
+    for (const s of list.filter((x) => x.enabled !== false)) expect(s.reuse).toMatch(s.verbatim ? /CC BY-ND 4\.0 FR|informations publiques librement réutilisables/ : /Licence Ouverte 2\.0/);
   });
 });

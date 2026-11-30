@@ -85,7 +85,9 @@ export default async function handler(req, res) {
 
         // only an item that links to its source over https can be published
         const guard = ELIGIBLE ? [inArray(Actualite.statut, ELIGIBLE), sql`coalesce(${Actualite.type_actu}, '') <> 'ada_original'`] : [];
-        const where = action === 'PUBLISH' ? and(inArray(Actualite.id, ids), ...guard, sql`coalesce(${Actualite.lien_url}, ${Actualite.canonical_url}) LIKE 'https://%'`, NOT_ALREADY_PUBLISHED) : and(inArray(Actualite.id, ids), ...guard);
+        // B18: a verbatim item (raw_payload_json.verbatim) never enters a FALC pipeline: RETRY_FALC leaves it as it is
+        const verbatimGuard = action === 'RETRY_FALC' ? [sql`(${Actualite.raw_payload_json} -> 'verbatim') IS NULL`] : [];
+        const where = action === 'PUBLISH' ? and(inArray(Actualite.id, ids), ...guard, sql`coalesce(${Actualite.lien_url}, ${Actualite.canonical_url}) LIKE 'https://%'`, NOT_ALREADY_PUBLISHED) : and(inArray(Actualite.id, ids), ...guard, ...verbatimGuard);
         const updated = await db.update(Actualite).set(updateData).where(where).returning({ id: Actualite.id });
         const count = updated.length;
 

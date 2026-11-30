@@ -51,7 +51,7 @@ describe('generic page profile', () => {
   it('a title that only starts like the item’s is not the same title', async () => {
     expect((await pageChecks(draft({ titre: 'Depuis 2012' }), { fetchImpl: fetchOk(insee()) })).reasons.join(' ')).toMatch(/titre/);
   });
-  it('the publication note names the new rules version', () => { expect(NEWS_RULES_VERSION).toBe(2); });
+  it('the publication note names the new rules version', () => { expect(NEWS_RULES_VERSION).toBe(3); });   // v3: B18 verbatim publishers
 });
 
 describe('source registry after the licence review (11/11/2026)', () => {
@@ -59,11 +59,13 @@ describe('source registry after the licence review (11/11/2026)', () => {
   it('every fetched source is approved, with its licence, the address of its terms read within the year, and no image right', () => {
     for (const s of registry.filter((x) => x.enabled !== false)) {
       expect(s.status, s.id).toBe('approved');
-      expect(sourceRights(s, NOW).lane, s.id).toBe('A');
+      // B18: CNIL and the Défenseur des droits are read in the verbatim lane (V): title and excerpt unchanged, attribution, no full text, no image
+      expect(sourceRights(s, NOW).lane, s.id).toBe(s.verbatim ? 'V' : 'A');
       expect(s.licence, s.id).toBeTruthy();
       for (const h of s.hosts) expect(REUSE_BY_HOST[h]?.status, `${s.id} ${h}`).toBe('open');
+      for (const h of s.hosts) expect(Boolean(REUSE_BY_HOST[h]?.verbatimOnly), `${s.id} ${h}`).toBe(s.verbatim === true);
     }
-    expect(registry.filter((s) => s.enabled !== false).map((s) => s.id)).toEqual(['service_public_particuliers', 'service_public_professionnels', 'insee_grand_est']);
+    expect(registry.filter((s) => s.enabled !== false).map((s) => s.id)).toEqual(['service_public_particuliers', 'service_public_professionnels', 'insee_grand_est', 'defenseur_droits', 'cnil']);
     expect(registry.filter((s) => s.rights?.images === true)).toEqual([]);
   });
   it('licensed publishers whose feeds or pages refuse automated readers stay off, with the reason (nothing is bypassed)', () => {
@@ -74,7 +76,8 @@ describe('source registry after the licence review (11/11/2026)', () => {
     }
   });
   it('sources awaiting a decision, link-only press and forbidden publishers are never fetched', () => {
-    for (const id of ['defenseur_droits', 'cnil', 'onu_info']) expect([byId[id].status, byId[id].enabled]).toEqual(['pending_review', false]);
+    // B18 (30/11/2026): CNIL and the Défenseur des droits are now read in the verbatim lane; ONU Info still waits for the owner's notice to the UN
+    for (const id of ['onu_info']) expect([byId[id].status, byId[id].enabled]).toEqual(['pending_review', false]);
     for (const id of ['oms', 'france24', 'rfi', 'bbc_news', 'deutsche_welle', 'euronews']) { expect(byId[id].status).toBe('restricted'); expect(byId[id].feedUrl).toBeUndefined(); }
     for (const id of ['afp', 'ap', 'reuters']) expect(byId[id].status).toBe('blocked');
     for (const s of registry.filter((x) => x.status !== 'approved')) expect(sourceRights(s, NOW).lane, s.id).toBe('BLOCKED');

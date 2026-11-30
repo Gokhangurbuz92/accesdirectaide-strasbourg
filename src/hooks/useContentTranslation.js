@@ -48,7 +48,8 @@ export function clearTranslationCache() { cache.clear(); }
 export default function useContentTranslation(kind, record) {
   const { code } = useLanguage();
   const slug = record?.slug;
-  const active = code !== SOURCE_LANGUAGE && TRANSLATED.has(kind) && typeof slug === 'string' && slug.length > 0;
+  // B18: a verbatim news item (CNIL, Défenseur des droits) is never translated: its words are shown in French, as the publisher wrote them
+  const active = code !== SOURCE_LANGUAGE && TRANSLATED.has(kind) && typeof slug === 'string' && slug.length > 0 && !record?.verbatim;
   const [batch, setBatch] = useState(/** @type {any} */ (null));
   const [full, setFull] = useState(/** @type {any} */ (null));
   const [showOriginal, setShowOriginal] = useState(false);
