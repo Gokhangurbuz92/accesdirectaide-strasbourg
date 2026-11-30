@@ -1,8 +1,10 @@
 // Native fetch used
 import logger from './logger.js';
 
+export const GEOCODER_BASE = 'https://data.geopf.fr/geocodage';
+
 /**
- * Geocode an address string using the official French "API Adresse" (BAN).
+ * Geocode an address string with the official French address base (BAN), served by the IGN Géoplateforme.
  * @param {string} address - Full address string (e.g. "1 Place de l'Étoile, Strasbourg")
  * @returns {Promise<{lat: number, lng: number, score: number} | null>}
  */
@@ -10,7 +12,8 @@ export async function geocodeAddress(address) {
     if (!address) return null;
 
     try {
-        const url = `https://api-adresse.data.gouv.fr/search/?q=${encodeURIComponent(address)}&limit=1`;
+        // 01/12/2026: the BAN search on the IGN Géoplateforme (same answer format); api-adresse.data.gouv.fr is the legacy host being retired
+        const url = `${GEOCODER_BASE}/search?q=${encodeURIComponent(address)}&limit=1`;
         // R12 (N11): bounded (a stalled request held the whole import run)
         const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
 

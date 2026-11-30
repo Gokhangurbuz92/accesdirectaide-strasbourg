@@ -24,7 +24,7 @@ describe('PKG-11 / D14 structure ingestion semantics (real DB, stubbed source)',
   beforeAll(async () => {
     vi.stubGlobal('fetch', vi.fn(async (input) => {
       const u = new URL(String(input));
-      if (u.hostname === 'api-adresse.data.gouv.fr') return new Response(JSON.stringify({ features: [{ geometry: { coordinates: [7.75, 48.58] }, properties: { score: 0.9 } }] }), { status: 200 });
+      if (u.hostname === 'data.geopf.fr') return new Response(JSON.stringify({ features: [{ geometry: { coordinates: [7.75, 48.58] }, properties: { score: 0.9 } }] }), { status: 200 });
       if (u.hostname === 'opendata.strasbourg.eu') {
         if (failNext) { failNext = false; return new Response('upstream down', { status: 503 }); }
         const offset = Number(u.searchParams.get('offset') || 0); const limit = Number(u.searchParams.get('limit') || 100);

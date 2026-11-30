@@ -22,6 +22,7 @@ import { upsertSourceDocument } from '../../_utils/sourceDocument.js';
 import { fetchFinessData } from '../../lib/ingestion/FinessConnector.js';
 import { fetchRnaData } from '../../lib/ingestion/RnaConnector.js';
 import { applySourceUpdate } from '../../_services/source-updates.js';
+import { finessPage } from '../../_services/verification/finess.js';   // 01/12/2026: the former FINESS host no longer answers; detail pages live on finess.esante.gouv.fr
 
 /**
  * @param {unknown} error
@@ -90,7 +91,7 @@ export async function runIngestAnnuaire({ limit, runId } = {}) {
                 let sourceDocumentId = null;
                 try {
                     const doc = await upsertSourceDocument({
-                        sourceUrl: `https://finess.sante.gouv.fr/finess/detail.do?id=${item.numero_finess}`,
+                        sourceUrl: finessPage(item.numero_finess),
                         rawContent: JSON.stringify(item),
                         metadata: {
                             entityType: 'structure',
@@ -120,7 +121,7 @@ export async function runIngestAnnuaire({ limit, runId } = {}) {
                     longitude: item.longitude,
                     source_annuaire: 'FINESS',
                     source_id: 'FINESS',
-                    source_url: `https://finess.sante.gouv.fr/finess/detail.do?id=${item.numero_finess}`,
+                    source_url: finessPage(item.numero_finess),
                     raw_data_hash: hash,
                     source_document_id: sourceDocumentId,
                     last_checked_at: new Date(),
