@@ -1,0 +1,66 @@
+{
+  "_about": "B14 store listing drafts (Google Play + App Store) in the six interface languages. French is the reference; the five others are drafts to be read by a native speaker before submission (CLAUDE.md §1). Rules: never state that a person HAS a right (« vous pouvez vérifier si vous avez droit »), say that ADA is not a public administration, cite official sources. Limits: Play title 30, short description 80, full description 4000; App Store name 30, subtitle 30, keywords 100 bytes, promotional text 170. Checked by scripts/check-store-listings.mjs.",
+  "app": {
+    "name": "AccesDirectAide",
+    "privacyPolicyUrl": "https://www.accesdirectaide.fr/politique-confidentialite",
+    "supportUrl": "https://www.accesdirectaide.fr/contact",
+    "marketingUrl": "https://www.accesdirectaide.fr/",
+    "category": {
+      "googlePlay": "Social",
+      "appStore": "Reference (secondary: Lifestyle)"
+    },
+    "price": "free",
+    "ads": false,
+    "inAppPurchases": false
+  },
+  "listings": {
+    "fr": {
+      "title": "AccesDirectAide",
+      "subtitle": "Aides et démarches, sourcées",
+      "shortDescription": "Aides, démarches et lieux d'accueil à Strasbourg, sur sources officielles",
+      "keywords": "aides sociales,droits,démarches,CAF,RSA,APL,logement,Strasbourg,Eurométropole,FALC",
+      "promotionalText": "Bêta publique : aides, démarches et lieux d'accueil de Strasbourg et de l'Eurométropole, avec la source officielle et la date de vérification.",
+      "fullDescription": "AccesDirectAide vous aide à vous repérer parmi les aides sociales, les démarches administratives et les lieux d'accueil à Strasbourg et dans l'Eurométropole.\n\nCe que vous trouvez dans l'application :\n• des fiches d'aides et de démarches, chacune avec sa source officielle (Service-Public.fr, Légifrance…) et sa date de vérification ;\n• « Ma situation » : choisissez ce qui vous arrive (loyer, emploi, arrivée à Strasbourg…) et voyez sur une seule page les aides que vous pouvez vérifier, les démarches et les lieux proches ;\n• des lieux d'accueil et services publiés à partir de sources officielles ;\n• six langues : français, anglais, turc, arabe, allemand, ukrainien, et une version en français facile à lire (FALC) ;\n• des réglages d'affichage : taille du texte, contraste, lecture à voix haute ;\n• sans connexion Internet, les numéros d'urgence gratuits (112, 15, 17, 18, 115) restent affichés.\n\nCe que l'application ne fait pas :\n• elle ne dit pas si une aide vous est due : vous pouvez vérifier si vous avez droit, et seul l'organisme compétent décide après votre demande ;\n• elle ne dépose aucune demande à votre place.\n\nAccesDirectAide n'est pas une administration et n'agit pas au nom d'un organisme public. Les informations officielles viennent de sources publiques citées sur chaque fiche.\n\nBêta publique : certaines fonctions ouvrent progressivement. Pas de publicité. Pendant la bêta publique, nous ne mesurons pas l'audience.\n\nConfidentialité : https://www.accesdirectaide.fr/politique-confidentialite"
+    },
+    "en": {
+      "title": "AccesDirectAide",
+      "subtitle": "Benefits and procedures",
+      "shortDescription": "Benefits, procedures and support centres in Strasbourg, from official sources",
+      "keywords": "social benefits,rights,procedures,CAF,RSA,housing,Strasbourg,France,easy read",
+      "promotionalText": "Public beta: benefits, procedures and support centres in Strasbourg and the Eurométropole, each with its official source and check date.",
+      "fullDescription": "AccesDirectAide helps you find your way through social benefits, administrative procedures and support centres in Strasbourg and the Eurométropole (France).\n\nIn the app:\n• benefit and procedure sheets, each with its official source (Service-Public.fr, Légifrance…) and the date it was checked;\n• « My situation »: choose what is happening to you (rent, job, arriving in Strasbourg…) and see on one page the benefits you can check, the procedures and nearby places;\n• support centres and services published from official sources;\n• six languages: French, English, Turkish, Arabic, German, Ukrainian, plus an easy-to-read French version (FALC);\n• display settings: text size, contrast, read aloud;\n• without Internet, the free emergency numbers (112, 15, 17, 18, 115) stay on screen.\n\nWhat the app does not do:\n• it does not tell you that a benefit is due to you: you can check whether you may be entitled, and only the competent body decides after your application;\n• it never applies on your behalf.\n\nAccesDirectAide is not a public administration and does not act on behalf of any public body. Official information comes from the public sources cited on each sheet. The French text is the reference.\n\nPublic beta: some features open step by step. No advertising. During the public beta we do not measure audience.\n\nPrivacy: https://www.accesdirectaide.fr/politique-confidentialite"
+    },
+    "tr": {
+      "title": "AccesDirectAide",
+      "subtitle": "Yardımlar ve işlemler",
+      "shortDescription": "Strazburg'da yardımlar, işlemler ve kuruluşlar; resmi kaynaklarla doğrulanmış",
+      "keywords": "sosyal yardım,haklar,işlemler,CAF,RSA,konut,Strazburg,Fransa,kolay okuma",
+      "promotionalText": "Herkese açık beta: Strazburg ve Eurométropole'de yardımlar, işlemler ve kuruluşlar; her biri resmi kaynağı ve doğrulama tarihiyle.",
+      "fullDescription": "AccesDirectAide, Strazburg ve Eurométropole'de (Fransa) sosyal yardımlar, idari işlemler ve kuruluşlar arasında yolunuzu bulmanıza yardım eder.\n\nUygulamada:\n• her biri resmi kaynağı (Service-Public.fr, Légifrance…) ve doğrulama tarihiyle yardım ve işlem sayfaları;\n• « Durumum »: başınıza geleni seçin (kira, iş, Strazburg'a geliş…) ve kontrol edebileceğiniz yardımları, işlemleri ve yakındaki yerleri tek sayfada görün;\n• resmi kaynaklardan yayımlanan kuruluşlar ve hizmetler;\n• altı dil: Fransızca, İngilizce, Türkçe, Arapça, Almanca, Ukraynaca ve kolay okunur Fransızca sürüm (FALC);\n• görüntü ayarları: yazı boyutu, kontrast, sesli okuma;\n• internet yokken ücretsiz acil numaralar (112, 15, 17, 18, 115) ekranda kalır.\n\nUygulamanın yapmadıkları:\n• bir yardımın size verileceğini söylemez: hakkınız olup olmadığını kontrol edebilirsiniz; başvurunuzdan sonra yalnızca yetkili kurum karar verir;\n• sizin yerinize başvuru yapmaz.\n\nAccesDirectAide bir kamu kurumu değildir ve hiçbir kamu kurumu adına hareket etmez. Resmi bilgiler her sayfada belirtilen kamu kaynaklarından gelir. Referans metin Fransızcadır.\n\nHerkese açık beta: bazı işlevler adım adım açılıyor. Reklam yok. Beta süresince kullanım ölçümü yapmıyoruz.\n\nGizlilik: https://www.accesdirectaide.fr/politique-confidentialite"
+    },
+    "ar": {
+      "title": "AccesDirectAide",
+      "subtitle": "المساعدات والإجراءات",
+      "shortDescription": "المساعدات والإجراءات وأماكن الاستقبال في ستراسبورغ، من مصادر رسمية",
+      "keywords": "مساعدات,حقوق,إجراءات,CAF,RSA,سكن,ستراسبورغ",
+      "promotionalText": "نسخة تجريبية عامة: المساعدات والإجراءات وأماكن الاستقبال في ستراسبورغ والمنطقة الحضرية، مع المصدر الرسمي وتاريخ التحقق.",
+      "fullDescription": "تساعدك AccesDirectAide على فهم المساعدات الاجتماعية والإجراءات الإدارية وأماكن الاستقبال في ستراسبورغ والمنطقة الحضرية (فرنسا).\n\nفي التطبيق:\n• صفحات للمساعدات والإجراءات، لكل منها مصدرها الرسمي (Service-Public.fr و Légifrance…) وتاريخ التحقق منها؛\n• «وضعي»: اختر ما يحدث لك (الإيجار، العمل، الوصول إلى ستراسبورغ…) وشاهد في صفحة واحدة المساعدات التي يمكنك التحقق منها، والإجراءات، والأماكن القريبة؛\n• أماكن استقبال وخدمات منشورة من مصادر رسمية؛\n• ست لغات: الفرنسية والإنجليزية والتركية والعربية والألمانية والأوكرانية، ونسخة فرنسية سهلة القراءة (FALC)؛\n• إعدادات العرض: حجم النص، التباين، القراءة بصوت عالٍ؛\n• دون إنترنت، تبقى أرقام الطوارئ المجانية ظاهرة (112، 15، 17، 18، 115).\n\nما لا يفعله التطبيق:\n• لا يقول إن مساعدة ما مستحقة لك: يمكنك التحقق مما إذا كان لك حق فيها، والجهة المختصة وحدها تقرر بعد طلبك؛\n• لا يقدّم أي طلب نيابة عنك.\n\nAccesDirectAide ليست إدارة عامة ولا تعمل باسم أي جهة عامة. المعلومات الرسمية مأخوذة من المصادر العامة المذكورة في كل صفحة. النص الفرنسي هو المرجع.\n\nنسخة تجريبية عامة: تُفتح بعض الوظائف تدريجيًا. بلا إعلانات. خلال النسخة التجريبية العامة لا نقيس عدد الزوار.\n\nالخصوصية: https://www.accesdirectaide.fr/politique-confidentialite"
+    },
+    "de": {
+      "title": "AccesDirectAide",
+      "subtitle": "Hilfen und Behördengänge",
+      "shortDescription": "Hilfen, Behördengänge und Anlaufstellen in Straßburg, aus amtlichen Quellen",
+      "keywords": "Sozialleistungen,Rechte,Behördengänge,CAF,RSA,Wohnen,Straßburg,Frankreich",
+      "promotionalText": "Öffentliche Beta: Hilfen, Behördengänge und Anlaufstellen in Straßburg und der Eurometropole, jeweils mit amtlicher Quelle und Prüfdatum.",
+      "fullDescription": "AccesDirectAide hilft Ihnen, sich bei Sozialleistungen, Behördengängen und Anlaufstellen in Straßburg und der Eurometropole (Frankreich) zurechtzufinden.\n\nIn der App:\n• Merkblätter zu Hilfen und Behördengängen, jeweils mit amtlicher Quelle (Service-Public.fr, Légifrance…) und Prüfdatum;\n• « Meine Situation »: Wählen Sie, was Ihnen passiert (Miete, Arbeit, Ankunft in Straßburg…), und sehen Sie auf einer Seite die Hilfen, die Sie prüfen können, die Behördengänge und Orte in Ihrer Nähe;\n• Anlaufstellen und Dienste, veröffentlicht aus amtlichen Quellen;\n• sechs Sprachen: Französisch, Englisch, Türkisch, Arabisch, Deutsch, Ukrainisch sowie eine Fassung in leicht lesbarem Französisch (FALC);\n• Anzeige-Einstellungen: Textgröße, Kontrast, Vorlesen;\n• ohne Internet bleiben die kostenlosen Notrufnummern (112, 15, 17, 18, 115) sichtbar.\n\nWas die App nicht tut:\n• Sie sagt nicht, dass Ihnen eine Leistung zusteht: Sie können prüfen, ob Sie Anspruch haben könnten; nur die zuständige Stelle entscheidet nach Ihrem Antrag;\n• sie stellt keinen Antrag an Ihrer Stelle.\n\nAccesDirectAide ist keine Behörde und handelt nicht im Namen einer öffentlichen Stelle. Amtliche Informationen stammen aus den auf jedem Merkblatt genannten öffentlichen Quellen. Maßgeblich ist der französische Text.\n\nÖffentliche Beta: Einige Funktionen werden schrittweise geöffnet. Keine Werbung. Während der öffentlichen Beta messen wir keine Reichweite.\n\nDatenschutz: https://www.accesdirectaide.fr/politique-confidentialite"
+    },
+    "uk": {
+      "title": "AccesDirectAide",
+      "subtitle": "Допомоги та процедури",
+      "shortDescription": "Допомоги, процедури та установи у Страсбурзі з офіційних джерел",
+      "keywords": "допомога,права,житло,CAF,RSA,Страсбург,Франція",
+      "promotionalText": "Публічна бета-версія: допомоги, процедури та установи у Страсбурзі та Євраметрополії, кожна з офіційним джерелом і датою перевірки.",
+      "fullDescription": "AccesDirectAide допомагає зорієнтуватися в соціальних допомогах, адміністративних процедурах і установах у Страсбурзі та Євраметрополії (Франція).\n\nУ застосунку:\n• сторінки допомог і процедур, кожна з офіційним джерелом (Service-Public.fr, Légifrance…) і датою перевірки;\n• « Моя ситуація »: виберіть, що з вами відбувається (оренда, робота, приїзд до Страсбурга…), і побачте на одній сторінці допомоги, які варто перевірити, процедури та місця поруч;\n• установи та послуги, опубліковані з офіційних джерел;\n• шість мов: французька, англійська, турецька, арабська, німецька, українська, а також версія французькою мовою, легкою для читання (FALC);\n• налаштування відображення: розмір тексту, контраст, читання вголос;\n• без інтернету безкоштовні номери екстреної допомоги (112, 15, 17, 18, 115) залишаються на екрані.\n\nЧого застосунок не робить:\n• він не каже, що вам належить допомога: ви можете перевірити, чи маєте на неї право, а рішення ухвалює лише компетентна установа після вашої заяви;\n• він не подає заяв замість вас.\n\nAccesDirectAide не є державною установою і не діє від імені жодного державного органу. Офіційна інформація походить із державних джерел, зазначених на кожній сторінці. Еталонним є французький текст.\n\nПублічна бета-версія: деякі функції відкриваються поступово. Без реклами. Під час публічної бета-версії ми не вимірюємо аудиторію.\n\nКонфіденційність: https://www.accesdirectaide.fr/politique-confidentialite"
+    }
+  }
+}

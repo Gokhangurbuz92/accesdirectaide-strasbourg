@@ -18,6 +18,11 @@ export default [
       '.vercel/**',
       'storybook-static/**',
       '**/*.min.js',
+      // B14: native projects and their generated web copies (Capacitor bridge, offline page) are not website code
+      'mobile/android/**',
+      'mobile/ios/**',
+      'mobile/www/**',
+      'mobile/node_modules/**',
     ],
   },
 
