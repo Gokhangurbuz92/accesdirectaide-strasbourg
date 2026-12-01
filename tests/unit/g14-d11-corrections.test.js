@@ -153,14 +153,14 @@ describe('G14 — owner decision (22/11/2026): OWNER_VALIDATED, distinct from an
     const q = qualifyEstimates([{ code: 'rsa', label: 'RSA', amount: 100 }], {}, { period: '2026-11', ownerValidatedRules: ['rsa'] });
     expect(q.items[0].ruleValidation).toBe(RULE_VALIDATION.OWNER_VALIDATED);
     expect(q.d11Gate.validatedRules).toEqual([]);
-    expect(q.d11Gate.statement).toMatch(/équipe ADA \(sans expert indépendant\)/);
+    expect(q.d11Gate.statement).toMatch(/relues par AccesDirectAide \(sans expert indépendant\)/);
   });
-  it('public wording of an owner-approved rule: « relue par l’équipe ADA », the organism decides, never « expert » as the validator, never a right', () => {
+  it('public wording of an owner-approved rule: « relue par AccesDirectAide », the organism decides, never « expert » as the validator, never a right', () => {
     const owned = applyForm(reg, evaluateForm(reg, proposed, acceptAll('rsa', OWNER)));
     const answers = { birthDate: '1990-01-01', householdSize: 1, income: { salary: 900 }, housing: { status: 'tenant', rent: 517 }, territory: '67000' };
     const readings = validatedReadings(owned, answers, '2026-11-22');
     expect(readings.rsa.validation).toBe('OWNER');
-    expect(readings.rsa.rule).toMatch(/relue par l'équipe ADA .* l'organisme décide/);
+    expect(readings.rsa.rule).toMatch(/relue par AccesDirectAide .* l'organisme décide/);
     const item = buildAssessment({ answers, ruleReadings: readings }).items.find((i) => i.code === 'rsa');
     expect(item.state).toBe(STATES.CHECK_REQUIRED);
     const text = JSON.stringify(item);

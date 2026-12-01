@@ -20,6 +20,7 @@ const LOAD = {
   MentionsLegales: () => import('../../src/pages/MentionsLegales.jsx'),
   Security: () => import('../../src/pages/Security.jsx'),
   Contact: () => import('../../src/pages/Contact.jsx'),
+  Confidentialite: () => import('../../src/pages/Confidentialite.jsx'),
 };
 
 async function show(name, { open = BASE, beta = true } = {}) {
@@ -113,5 +114,15 @@ describe('R11 follow-up: encryption, team wording, transfers', () => {
     for (const s of ['Vercel Inc., Databricks, Inc. (Neon), Upstash, Inc., Cloudflare, Inc.', 'Functional Software, Inc.', 'groupe suédois Sinch',
       "Scaleway SAS fait exception : c'est une société française"]) expect(container).toHaveTextContent(s);
     expect(container.querySelector('a[href="/confidentialite/notice"]')).not.toBeNull();
+  });
+});
+
+describe('R11 follow-up 2: privacy policy encryption follows notice v17', () => {
+  it('server-key encryption for messages, end-to-end at Scalingo (HDS n° 38436) for documents; never « nos serveurs détiennent les clés »', async () => {
+    const { container } = await show('Confidentialite');
+    for (const s of ['avec une clé que détient le service : ce n\'est pas un chiffrement de bout en bout', 'chiffrés dans votre navigateur avant tout envoi',
+      'certificat HDS n° 38436', 'chiffrés de bout en bout dans votre navigateur']) expect(container).toHaveTextContent(s);
+    expect(container.textContent).not.toContain('nos serveurs détiennent les clés');
+    expect(container.textContent).not.toContain('Les contenus sensibles (messages, notes, documents');
   });
 });

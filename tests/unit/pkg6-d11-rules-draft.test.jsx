@@ -115,8 +115,8 @@ describe('PKG-6 / D11 → D20: official pages in « Pourquoi ce résultat ? »',
     for (const a of links) { expect(a).toHaveAttribute('target', '_blank'); expect(a.getAttribute('rel')).toMatch(/noopener/); expect(a).toHaveTextContent(/nouvel onglet/); }
     expect(rsa).toHaveTextContent(/date indiquée sur la page : 01\/04\/2026/);
     expect(rsa).toHaveTextContent(/Qui décide : Caf/);
-    // G14 (owner sign-off 22/11/2026): the rule is « relue par l'équipe ADA », never « validée par un expert »; the unvalidated sentence is replaced
-    expect(screen.getByTestId('official-info-owner-rsa')).toHaveTextContent(/Règle relue par l'équipe ADA à partir de ces pages officielles \(pas par un expert indépendant\)\. L'organisme décide\./);
+    // G14 (owner sign-off 22/11/2026): the rule is « relue par AccesDirectAide », never « validée par un expert »; the unvalidated sentence is replaced
+    expect(screen.getByTestId('official-info-owner-rsa')).toHaveTextContent(/Règle relue par AccesDirectAide à partir de ces pages officielles \(pas par un expert indépendant\)\. L'organisme décide\./);
     expect(screen.queryByTestId('official-info-unvalidated-rsa')).toBeNull();
     expect(screen.getByTestId('official-info-rsa')).not.toHaveTextContent(/validée? par un expert/i);
     expect(screen.getByTestId('official-info-are')).toBeInTheDocument();
