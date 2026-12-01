@@ -190,7 +190,9 @@ describe.skipIf(!hasDatabase)('X05 inclusive job board (real DB, real API entry)
       const q = await queue('pending'); const item = q.body.items.find((x) => x.id === id);
       expect(item).toMatchObject({ employerName: `FIXTURE employeur ${EMP}`, employerVerified: true, problems: [] });
       expect(JSON.stringify(q.body)).not.toContain(EA.email); expect(JSON.stringify(q.body)).not.toContain(EA.id);
-      expect((await moderate({ action: 'approve', id })).body).toEqual({ id, status: 'published' });
+      // R11-H (AUD-125): the publication is conditional on the version the moderator reviewed
+      expect((await moderate({ action: 'approve', id, expectedUpdatedAt: '2000-01-01T00:00:00.000Z' })).body.error).toBe('CHANGED_SINCE_REVIEW');
+      expect((await moderate({ action: 'approve', id, expectedUpdatedAt: item.updatedAt })).body).toEqual({ id, status: 'published' });
       const pub = (await call('GET', '/api/employment')).body.items.find((x) => x.id === id);
       expect(Object.keys(pub).sort()).toEqual(PUBLIC_KEYS);
       expect(pub).toMatchObject({ title: LISTING.title, applyMethod: 'url', applyTarget: LISTING.applyTarget, employerName: `FIXTURE employeur ${EMP}`, accommodations: LISTING.accommodations });

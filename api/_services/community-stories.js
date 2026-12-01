@@ -66,6 +66,10 @@ const fold = (s) => String(s ?? '').normalize('NFKC').toLowerCase().replace(/[._
  * what is wrong with a pseudonym (empty = acceptable). `email` (the account's own) refuses a pseudonym that IS its local part.
  * @param {string} pseudonym @param {string} [email] @returns {string[]}
  */
+/** R11-H (AUD-125, the AUD-112 pattern): the version the reviewer saw differs from the stored one @param {unknown} expected @param {unknown} actual */
+const changedSinceReview = (expected, actual) => expected !== undefined && expected !== null && expected !== ''
+  && new Date(expected instanceof Date ? expected.getTime() : String(expected)).getTime() !== new Date(/** @type {any} */ (actual)).getTime();
+
 export function pseudonymProblems(pseudonym, email) {
   const p = String(pseudonym ?? '');
   if (!PSEUDONYM.test(p)) return ['PSEUDONYM_INVALID'];
@@ -303,14 +307,15 @@ export function storyModeration({ db = defaultDb, now = () => new Date() } = {})
   const requireSchema = async () => { if (!(await communitySchemaAvailable(db))) throw err('STORIES_NOT_AVAILABLE', 503); };
   // what a moderator sees: never the account, its e-mail or the member id
   const cols = { id: CommunityStory.id, status: CommunityStory.status, title: CommunityStory.title, body: CommunityStory.body, lang: CommunityStory.lang,
-    pseudonym: CommunityMember.pseudonym, submittedAt: CommunityStory.submittedAt, publishedAt: CommunityStory.publishedAt };
+    pseudonym: CommunityMember.pseudonym, submittedAt: CommunityStory.submittedAt, publishedAt: CommunityStory.publishedAt, updatedAt: CommunityStory.updatedAt };
   const joined = () => db.select(cols).from(CommunityStory).innerJoin(CommunityMember, eq(CommunityMember.id, CommunityStory.memberId));
-  const decide = async (actor, id, from, to, reason, action) => {
+  const decide = async (actor, id, from, to, reason, action, expectedUpdatedAt = undefined) => {
     await requireSchema();
     if (to !== STATES.published && !REASONS.includes(reason)) throw err('REASON_REQUIRED');
     const [row] = await joined().where(eq(CommunityStory.id, String(id))).limit(1);
     if (!row) throw err('NOT_FOUND', 404);
     if (row.status !== from) throw err(from === STATES.pending ? 'NOT_PENDING' : 'NOT_PUBLISHED', 409);
+    if (to === STATES.published && changedSinceReview(expectedUpdatedAt, row.updatedAt)) throw err('CHANGED_SINCE_REVIEW', 409);
     if (to === STATES.published) {
       const problems = approvalProblems(row);
       if (problems.length) throw err('APPROVAL_REFUSED', 422, { problems });
@@ -321,7 +326,9 @@ export function storyModeration({ db = defaultDb, now = () => new Date() } = {})
       : { status: to, title: null, body: null, moderatedBy: actor, moderatedAt: at, moderationReason: reason, updatedAt: at };
     const done = await db.transaction(async (tx) => {
       // compare-and-set on the state: a withdrawal by the person at the same moment wins, nothing is published after it
-      const rows = await tx.update(CommunityStory).set(values).where(and(eq(CommunityStory.id, row.id), eq(CommunityStory.status, from))).returning({ id: CommunityStory.id });
+      // AUD-125: a publication is also conditional on the version the moderator reviewed
+      const rows = await tx.update(CommunityStory).set(values).where(and(eq(CommunityStory.id, row.id), eq(CommunityStory.status, from), ...(to === STATES.published ? [eq(CommunityStory.updatedAt, row.updatedAt)] : [])))
+        .returning({ id: CommunityStory.id });
       if (rows.length && to !== STATES.published) await tx.delete(CommunityStoryReport).where(eq(CommunityStoryReport.storyId, row.id));
       return rows.length > 0;
     });
@@ -343,7 +350,7 @@ export function storyModeration({ db = defaultDb, now = () => new Date() } = {})
       await audit('STORY_QUEUE_READ', actor, queue, { queue, count: rows.length });
       return rows.map((r) => ({ ...r, problems: r.status === STATES.pending ? approvalProblems(r) : [], reports: counts.get(r.id) || { total: 0, reasons: {} } }));
     },
-    approve: (actor, id) => decide(actor, id, STATES.pending, STATES.published, null, 'STORY_APPROVE'),
+    approve: (actor, id, expectedUpdatedAt) => decide(actor, id, STATES.pending, STATES.published, null, 'STORY_APPROVE', expectedUpdatedAt),
     reject: (actor, id, reason) => decide(actor, id, STATES.pending, STATES.rejected, reason, 'STORY_REJECT'),
     takedown: (actor, id, reason) => decide(actor, id, STATES.published, STATES.takenDown, reason, 'STORY_TAKEDOWN'),
     /** the reports on a published story are unfounded: they are deleted (the story stays) */

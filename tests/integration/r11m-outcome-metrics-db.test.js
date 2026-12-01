@@ -130,6 +130,8 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     await appt('no_show', '2026-11-07T09:00:00Z'); await appt('no_show', '2026-11-08T09:00:00Z'); await appt('booked', '2026-11-09T09:00:00Z');
     await appt('cancelled', '2026-11-10T09:00:00Z'); await appt('done', '2026-11-11T09:00:00Z', GUEST_DECOY_NAME);
     await appt('requested', '2026-12-05T09:00:00Z');
+    // R11-H (AUD-219): a request waiting for the person's answer to a question or a proposal is still pending; a past one is not
+    await appt('clarification_requested', '2026-12-05T10:00:00Z'); await appt('alternative_proposed', '2026-12-05T11:00:00Z'); await appt('reassignment_proposed', '2026-11-20T09:00:00Z');
     // absence of a member next week; none for the leaver
     await x(sql`INSERT INTO "ProTimeOff" (id, "structureId", "proUserId", "startAt", "endAt", "updatedAt") VALUES (${id()}, ${S.M}, ${U.mPro}, ${ts('2026-12-05T08:00:00Z')}, ${ts('2026-12-06T18:00:00Z')}, NOW())`);
     // referrals of M (pro family): R1 declined NO_CAPACITY → R2 follows it (one chain) accepted; R3 expired unanswered; R4 refused by the person;
@@ -185,7 +187,7 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
   it('operations (current state at now): exact counts, people within the structure, the departed assignee counted as unassigned', () => {
     const v = (k) => m(pil, k).value;
     expect([v('ops.active_accompaniments'), v('ops.paused_accompaniments'), v('ops.proposals_awaiting_person'), v('ops.people_with_live_accompaniment')]).toEqual([1, 1, 1, 2]);
-    expect([v('ops.active_professionals'), v('ops.unassigned_live_cases'), v('ops.tasks_open'), v('ops.tasks_overdue'), v('ops.requests_pending'), v('ops.upcoming_absences')]).toEqual([2, 2, 2, 1, 1, 1]);
+    expect([v('ops.active_professionals'), v('ops.unassigned_live_cases'), v('ops.tasks_open'), v('ops.tasks_overdue'), v('ops.requests_pending'), v('ops.upcoming_absences')]).toEqual([2, 2, 2, 1, 3, 1]);   // AUD-219: 1 → 3 (all pending states)
     expect([v('ops.referrals_unanswered_sent'), v('ops.referrals_unanswered_received'), v('ops.referrals_follow_up_needed')]).toEqual([1, 1, 1]);
     expect(m(pil, 'ops.referrals_unanswered_sent').breakdown).toEqual({ pro: 1, social: 0 });
   });
@@ -244,6 +246,30 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     for (const k of ['ops.active_accompaniments', 'out.episodes_closed', 'ref.out.sent', 'att.appointments_past', 'ops.tasks_open']) expect(m(x, k).value, k).toBe(0);
     expect(x.stalledReferrals).toEqual([]);
     expect(await OM.caseload({ userId: U.mPro, structureId: S.X, role: 'pro' }, { db, now: NOW })).toMatchObject({ status: 403 });
+  });
+
+  it('R11-H (AUD-225): a unit manager gets the structure counts but only the stalled items of their units\' members (never a colleague of another unit by name)', async () => {
+    const mgr = `r11mM-mm-${T}`; const unit = `r11mM-u-${T}`;
+    await db.execute(sql`INSERT INTO "ProUser" (id, email, password_hash, role, status, "structureId", "notificationEmailEnabled", "updatedAt") VALUES (${mgr}, ${mgr + '@example.test'}, 'x', 'PRO', 'active', ${S.M}, false, NOW())`);
+    await db.execute(sql`INSERT INTO "OrgUnit" (id, "structureId", kind, name, "updatedAt") VALUES (${unit}, ${S.M}, 'TEAM', 'Équipe B', NOW())`);
+    await db.execute(sql`INSERT INTO "OrgUnitMember" (id, "structureId", "orgUnitId", "proUserId", "roleInUnit", "validFrom", "updatedAt") VALUES (${unit + '-m'}, ${S.M}, ${unit}, ${mgr}, 'MANAGER', '2026-01-01T00:00:00Z', NOW())`);
+    try {
+      const admin = await OM.structurePilotage(ctxM, { period: 'month' }, { db, now: NOW });
+      const ofMPro = admin.stalledReferrals.filter((x) => x.side === 'SENDER').map((x) => x.referralId);   // referrals proposed by mPro (not in the manager's unit)
+      expect(ofMPro.length, JSON.stringify(admin.stalledReferrals)).toBeGreaterThan(0);
+      expect(admin.stalledScope).toBe('STRUCTURE');
+      const mine = await OM.structurePilotage({ userId: mgr, structureId: S.M, role: 'pro' }, { period: 'month' }, { db, now: NOW });
+      expect(mine.ok, JSON.stringify(mine)).toBe(true);
+      expect(mine.stalledScope).toBe('UNITS');
+      expect(mine.stalledReferrals.some((x) => ofMPro.includes(x.referralId))).toBe(false);
+      expect(mine.stalledReferrals.some((x) => x.responsible?.kind === 'MEMBER')).toBe(false);
+      expect(mine.stalledReferrals.some((x) => x.responsible?.kind === 'MANAGERS'), 'an item nobody holds goes to the managers, this one included').toBe(true);
+      expect(JSON.stringify(admin)).not.toContain('ownerProUserId');
+      expect(m(mine, 'ops.referrals_follow_up_needed').value).toBe(m(admin, 'ops.referrals_follow_up_needed').value);   // the aggregate stays the structure's
+    } finally {
+      await db.execute(sql`DELETE FROM "OrgUnitMember" WHERE id = ${unit + '-m'}`); await db.execute(sql`DELETE FROM "OrgUnit" WHERE id = ${unit}`);
+      await db.execute(sql`DELETE FROM "ProUser" WHERE id = ${mgr}`);
+    }
   });
 
   it('ABS CSV: aggregates only, cells < 5 masked, formula-safe, no personal data, complete periods only, repeated exports identical', async () => {

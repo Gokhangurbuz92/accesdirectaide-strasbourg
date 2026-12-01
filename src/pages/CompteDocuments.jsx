@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
+import DegradedNotice from '@/components/DegradedNotice';
+import { classifyFailure } from '@/lib/degradedState';
 import { Button } from '@/components/ui/button';
 import { citizenApi } from '@/lib/citizenApi';
 import { useT, formatDate, formatDateTime } from '@/i18n';
@@ -25,7 +27,10 @@ export default function CompteDocuments() {
   const [open, setOpen] = useState(null); const [msg, setMsg] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try { const out = await citizenApi.caseDocuments(); setState({ loading: false, error: '', auth: false, items: out.items || [], narrative: out.narrative }); }
-    catch (err) { setState({ loading: false, error: err.status === 401 ? t('casedocs:citizen.login', 'Connectez-vous pour voir vos documents.') : (err.message || t('casedocs:citizen.failed', 'Vos documents n’ont pas pu être chargés.')), auth: err.status === 401, items: [], narrative: 'sealed-row' }); }
+    catch (err) {
+      // R11-H (AUD-228): a closed function is the neutral « pas encore ouvert », never a red error with « Réessayer »
+      const f = classifyFailure(err); if (f.kind === 'NOT_OPEN') { setState({ loading: false, error: '', auth: false, items: [], narrative: 'sealed-row', closed: f }); return; }
+      setState({ loading: false, error: err.status === 401 ? t('casedocs:citizen.login', 'Connectez-vous pour voir vos documents.') : (err.message || t('casedocs:citizen.failed', 'Vos documents n’ont pas pu être chargés.')), auth: err.status === 401, items: [], narrative: 'sealed-row' }); }
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- the message follows the language at load time
   useEffect(() => { load(); }, [load]);
   const read = async (item) => {
@@ -73,7 +78,8 @@ export default function CompteDocuments() {
         ? <p className="rounded-md border border-ada-line bg-ada-sunken p-3 text-ada-ink">{state.error} <Link className="underline" to="/auth/login?next=/compte/documents-accompagnement">{t('casedocs:citizen.sign_in', 'Se connecter')}</Link></p>
         : <p role="alert" className="rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{state.error} <Button size="sm" variant="outline" onClick={load}>{t('casedocs:common.retry', 'Réessayer')}</Button></p>) : null}
       <div aria-live="polite">{msg ? <p role="status" className="rounded-md border border-ada-line bg-ada-sunken p-3 text-ada-ink">{msg}</p> : null}{problem ? <p role="alert" className="text-ada-danger">{problem}</p> : null}</div>
-      {!state.error && !state.items.length ? <p className="text-ada-ink-2">{t('casedocs:citizen.none', 'Aucun document pour l’instant.')}</p> : null}
+      {state.closed ? <DegradedNotice failure={state.closed} audience="citizen" what={t('casedocs:citizen.what', 'vos documents d’accompagnement')} testId="documents-not-open" /> : null}
+      {!state.error && !state.closed && !state.items.length ? <p className="text-ada-ink-2">{t('casedocs:citizen.none', 'Aucun document pour l’instant.')}</p> : null}
       <ul className="space-y-3">
         {state.items.map((it) => (
           <li key={it.id} className="space-y-1 rounded-md border border-ada-line bg-ada-surface p-3" data-testid="citizen-document">

@@ -89,6 +89,10 @@ const isControl = (ch) => { const c = ch.charCodeAt(0); return (c < 32 && c !== 
 const tidy = (s, max) => [...String(s ?? '').replace(/\r\n?/g, '\n')].filter((ch) => !isControl(ch)).join('').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
 /** an https address an applicant can open: no credentials, a real host @param {string} s */
+/** R11-H (AUD-125, the AUD-112 pattern): the version the reviewer saw differs from the stored one @param {unknown} expected @param {unknown} actual */
+const changedSinceReview = (expected, actual) => expected !== undefined && expected !== null && expected !== ''
+  && new Date(expected instanceof Date ? expected.getTime() : String(expected)).getTime() !== new Date(/** @type {any} */ (actual)).getTime();
+
 export function validApplyUrl(s) {
   const v = String(s ?? '');
   if (v.length > APPLY_TARGET_MAX || !v.startsWith('https://') || /\s/.test(v)) return false;
@@ -293,18 +297,19 @@ export function jobModeration({ db = defaultDb, now = () => new Date() } = {}) {
   // what a moderator sees: the listing and its employer (public directory name, verification state) — never who wrote it
   const cols = { id: JobListing.id, status: JobListing.status, title: JobListing.title, contractType: JobListing.contractType, city: JobListing.city, postalCode: JobListing.postalCode,
     description: JobListing.description, accommodations: JobListing.accommodations, applyMethod: JobListing.applyMethod, applyTarget: JobListing.applyTarget, expiresOn: JobListing.expiresOn,
-    submittedAt: JobListing.submittedAt, publishedAt: JobListing.publishedAt, employerName: Structure.nom, employerStatut: Structure.statut, employerVerification: Structure.verification_status };
+    submittedAt: JobListing.submittedAt, publishedAt: JobListing.publishedAt, updatedAt: JobListing.updatedAt, employerName: Structure.nom, employerStatut: Structure.statut, employerVerification: Structure.verification_status };
   const joined = () => db.select(cols).from(JobListing).innerJoin(Structure, eq(Structure.id, JobListing.structureId));
   const problemsOf = (row, today) => [...listingProblems(normalize(row), today),
     ...(isVerifiedActive({ statut: row.employerStatut, verification_status: row.employerVerification }) ? [] : ['EMPLOYER_NOT_VERIFIED'])];
   const view = ({ employerStatut, employerVerification, ...r }, today) => ({ ...r, employerVerified: isVerifiedActive({ statut: employerStatut, verification_status: employerVerification }),
     problems: r.status === STATES.pending ? problemsOf({ employerStatut, employerVerification, ...r }, today) : [] });
-  const decide = async (actor, id, from, to, reason, action) => {
+  const decide = async (actor, id, from, to, reason, action, expectedUpdatedAt = undefined) => {
     await requireSchema();
     if (to !== STATES.published && !REASONS.includes(reason)) throw err('REASON_REQUIRED');
     const [row] = await joined().where(eq(JobListing.id, String(id))).limit(1);
     if (!row) throw err('NOT_FOUND', 404);
     if (row.status !== from) throw err(from === STATES.pending ? 'NOT_PENDING' : 'NOT_PUBLISHED', 409);
+    if (to === STATES.published && changedSinceReview(expectedUpdatedAt, row.updatedAt)) throw err('CHANGED_SINCE_REVIEW', 409);
     if (to === STATES.published) {
       const problems = problemsOf(row, parisDay(now()));
       if (problems.length) throw err('APPROVAL_REFUSED', 422, { problems });
@@ -314,7 +319,9 @@ export function jobModeration({ db = defaultDb, now = () => new Date() } = {}) {
       ? { status: to, publishedAt: at, moderatedBy: actor, moderatedAt: at, moderationReason: null, updatedAt: at }
       : { status: to, moderatedBy: actor, moderatedAt: at, moderationReason: reason, updatedAt: at };
     // compare-and-set on the state: a withdrawal by the employer at the same moment wins, nothing is published after it
-    const rows = await db.update(JobListing).set(values).where(and(eq(JobListing.id, row.id), eq(JobListing.status, from))).returning({ id: JobListing.id });
+    // AUD-125: a publication is also conditional on the version the moderator reviewed (an edit and resubmission meanwhile is never published over)
+    const rows = await db.update(JobListing).set(values).where(and(eq(JobListing.id, row.id), eq(JobListing.status, from), ...(to === STATES.published ? [eq(JobListing.updatedAt, row.updatedAt)] : [])))
+      .returning({ id: JobListing.id });
     if (!rows.length) throw err('STATE_CHANGED', 409);
     await audit(action, actor, row.id, to === STATES.published ? {} : { reason });
     return { id: row.id, status: to };
@@ -331,7 +338,7 @@ export function jobModeration({ db = defaultDb, now = () => new Date() } = {}) {
       await audit('JOB_QUEUE_READ', actor, queue, { queue, count: rows.length });
       return rows.map((r) => view(r, today));
     },
-    approve: (actor, id) => decide(actor, id, STATES.pending, STATES.published, null, 'JOB_LISTING_APPROVE'),
+    approve: (actor, id, expectedUpdatedAt) => decide(actor, id, STATES.pending, STATES.published, null, 'JOB_LISTING_APPROVE', expectedUpdatedAt),
     reject: (actor, id, reason) => decide(actor, id, STATES.pending, STATES.rejected, reason, 'JOB_LISTING_REJECT'),
     takedown: (actor, id, reason) => decide(actor, id, STATES.published, STATES.takenDown, reason, 'JOB_LISTING_TAKEDOWN'),
   };

@@ -11,6 +11,7 @@ import CaseRelationsPanel from './CaseRelationsPanel';
 import DegradedNotice from '@/components/DegradedNotice';
 import { classifyFailure } from '@/lib/degradedState';
 import IntelligencePanel from './IntelligencePanel';
+import CaseOutcomeActions from './CaseOutcomeActions';
 
 /**
  * R11 phase B — the sections of a case (directive 01 §4): Synthèse, Évaluation & plan, Rendez-vous & interventions, Démarches / droits, Coordination,
@@ -69,7 +70,7 @@ export default function CaseSections({ caseId, onChanged }) {
         {tab === 'coordination' ? <Coordination s={s} t={t} /> : null}
         {tab === 'documents' ? <Documents caseId={caseId} t={t} /> : null}
         {tab === 'tasks' ? <Tasks s={s} L={L} t={t} busy={busy} run={run} text={text} /> : null}
-        {tab === 'closure' ? <Closure s={s} live={live} L={L} t={t} busy={busy} run={run} /> : null}
+        {tab === 'closure' ? <><Closure s={s} live={live} L={L} t={t} busy={busy} run={run} /><CaseOutcomeActions s={s} L={L} t={t} busy={busy} run={run} /></> : null}
         {tab === 'history' ? <History s={s} L={L} t={t} /> : null}
         {tab === 'intelligence' ? <IntelligencePanel caseId={caseId} /> : null}
       </div>

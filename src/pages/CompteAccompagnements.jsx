@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
+import DegradedNotice from '@/components/DegradedNotice';
+import { classifyFailure } from '@/lib/degradedState';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { citizenApi } from '@/lib/citizenApi';
@@ -33,7 +35,10 @@ export default function CompteAccompagnements() {
         for (const a of out.accompaniments || []) Object.assign(all, Object.fromEntries(Object.entries(await listNarratives({ side: 'citizen', caseId: a.caseId }).catch(() => ({}))).map(([k, v]) => [`${a.caseId}|${k}`, v.body])));
         setTexts(all);
       }
-    } catch (err) { setState({ loading: false, error: err.status === 401 ? t('casework:citizen.login', 'Connectez-vous pour voir vos accompagnements.') : (err.message || t('casework:citizen.failed', 'Vos accompagnements n’ont pas pu être chargés.')), auth: err.status === 401, list: [], narrative: 'sealed-row' }); }
+    } catch (err) {
+      // R11-H (AUD-228): a closed function is the neutral « pas encore ouvert », never a red error with « Réessayer »
+      const f = classifyFailure(err); if (f.kind === 'NOT_OPEN') { setState({ loading: false, error: '', auth: false, list: [], narrative: 'sealed-row', closed: f }); return; }
+      setState({ loading: false, error: err.status === 401 ? t('casework:citizen.login', 'Connectez-vous pour voir vos accompagnements.') : (err.message || t('casework:citizen.failed', 'Vos accompagnements n’ont pas pu être chargés.')), auth: err.status === 401, list: [], narrative: 'sealed-row' }); }
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- the message follows the language at load time
   useEffect(() => { load(); }, [load]);
   const act = async (body, ok) => {
@@ -59,7 +64,8 @@ export default function CompteAccompagnements() {
         ? <p className="rounded-md border border-ada-line bg-ada-sunken p-3 text-ada-ink">{state.error} <Link className="underline" to="/auth/login?next=/compte/accompagnements">{t('casework:citizen.sign_in', 'Se connecter')}</Link></p>
         : <p role="alert" className="rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{state.error} <Button size="sm" variant="outline" onClick={load}>{t('casework:common.retry', 'Réessayer')}</Button></p>) : null}
       <div aria-live="polite">{msg ? <p role="status" className="rounded-md border border-ada-line bg-ada-sunken p-3 text-ada-ink">{msg}</p> : null}{problem ? <p role="alert" className="text-ada-danger">{problem}</p> : null}</div>
-      {!state.error && !state.list.length ? <p className="text-ada-ink-2" data-testid="accompagnements-empty">{t('casework:citizen.empty', 'Aucun accompagnement pour le moment.')}</p> : null}
+      {state.closed ? <DegradedNotice failure={state.closed} audience="citizen" what={t('casework:citizen.what', 'vos accompagnements')} testId="accompagnements-not-open" /> : null}
+      {!state.error && !state.closed && !state.list.length ? <p className="text-ada-ink-2" data-testid="accompagnements-empty">{t('casework:citizen.empty', 'Aucun accompagnement pour le moment.')}</p> : null}
       {state.list.map((a) => (
         <Card key={a.caseId} data-testid="accompagnement">
           <CardHeader><CardTitle className="text-lg"><span {...fr}>{a.organization}</span></CardTitle></CardHeader>

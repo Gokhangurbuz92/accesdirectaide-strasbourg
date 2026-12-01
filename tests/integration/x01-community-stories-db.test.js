@@ -224,7 +224,10 @@ describe.skipIf(!hasDatabase)('X01 community stories (real DB, real API entry)',
       const bad = (await mine(B)).body.stories.find((x) => x.status === 'pending');
       const refused = await moderate({ action: 'approve', id: bad.id });
       expect(refused.statusCode).toBe(422); expect(refused.body.problems).toContain('ENTITLEMENT_WORDING');
-      expect((await moderate({ action: 'approve', id: idA })).body).toEqual({ id: idA, status: 'published' });
+      // R11-H (AUD-125): the publication is conditional on the version the moderator reviewed
+      const seen = (await queue('pending')).body.items.find((x) => x.id === idA);
+      expect((await moderate({ action: 'approve', id: idA, expectedUpdatedAt: '2000-01-01T00:00:00.000Z' })).body.error).toBe('CHANGED_SINCE_REVIEW');
+      expect((await moderate({ action: 'approve', id: idA, expectedUpdatedAt: seen.updatedAt })).body).toEqual({ id: idA, status: 'published' });
       const item = (await publicList()).find((x) => x.id === idA);
       expect(Object.keys(item).sort()).toEqual(['body', 'id', 'lang', 'pseudonym', 'publishedAt', 'title']);
       expect(item).toMatchObject({ pseudonym: PS.A, title: TITLE, body: TEXT_A, lang: 'fr' });

@@ -186,6 +186,9 @@ and the console shows no entry for them.
 - The composition treats a module that is not strictly `true` as closed.
 - `pro/org` writes are reserved to the administrator.
 - Reads are allowed to the administrator and unit managers. A unit manager gets no e-mail addresses.
+- R11-H (AUD-123): a unit manager reads only the units they manage (and their sub-units), the members of those units (current or within the
+  90-day history window), their functions, absences and replacement assignments, and their load in the fairness view (labels without e-mail).
+  Structure closures stay visible. The administrator keeps the structure-wide view.
 - Every object of another structure answers 404.
 
 ## Tests

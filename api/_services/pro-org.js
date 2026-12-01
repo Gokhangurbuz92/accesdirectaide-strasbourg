@@ -55,6 +55,29 @@ export async function canReadOrganisation(proCtx, database = defaultDb) {
 }
 
 /**
+ * R11-H (AUD-123 / AUD-225): what a unit MANAGER may see of the staff — the units they manage now and their sub-units, and the members who belong (or
+ * belonged within the 90-day history window) to those units, themselves included. `null` = structure-wide: the administrator only.
+ * @param {ProCtx} proCtx @param {Runner} [database] @param {{ now?: Date }} [opts]
+ * @returns {Promise<{ unitIds: Set<string>, memberIds: Set<string> } | null>}
+ */
+export async function managerScope(proCtx, database = defaultDb, { now = new Date() } = {}) {
+  if (['STRUCTURE_ADMIN', 'SUPERADMIN'].includes(String(proCtx.role || '').toUpperCase())) return null;
+  const sid = proCtx.structureId;
+  const units = rowsOf(await database.execute(sql`SELECT id, "parentId" FROM "OrgUnit" WHERE "structureId" = ${sid}`));
+  const managed = rowsOf(await database.execute(sql`SELECT "orgUnitId" AS id FROM "OrgUnitMember" WHERE "structureId" = ${sid} AND "proUserId" = ${proCtx.userId}
+    AND "roleInUnit" = 'MANAGER' AND "validFrom" <= ${now} AND ("validTo" IS NULL OR "validTo" > ${now})`));
+  const unitIds = new Set(managed.map((/** @type {any} */ r) => String(r.id)));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const u of units) if (u.parentId && unitIds.has(String(u.parentId)) && !unitIds.has(String(u.id))) { unitIds.add(String(u.id)); grew = true; }
+  }
+  const ids = [...unitIds];
+  const members = ids.length ? rowsOf(await database.execute(sql`SELECT DISTINCT "proUserId" AS id FROM "OrgUnitMember" WHERE "structureId" = ${sid}
+    AND "orgUnitId" IN (${sql.join(ids.map((x) => sql`${x}`), sql`, `)}) AND ("validTo" IS NULL OR "validTo" > ${new Date(now.getTime() - 90 * 86_400_000)})`)) : [];
+  return { unitIds, memberIds: new Set([String(proCtx.userId), ...members.map((/** @type {any} */ r) => String(r.id))]) };
+}
+
+/**
  * Verified authorities of a structure (addendum 02 §1 « MJPM only with verified authority flags », directive 03 §11):
  *   MJPM_VERIFIED — the structure is a VERIFIED FINESS category 340 « Service mandataire judiciaire à la protection des majeurs » (official registry,
  *   verification chain), or an administrator VERIFIED at least one legal-protection mandate of kind MJPM linked to it (G14-R3G). Never a declaration.
@@ -112,17 +135,22 @@ export async function organisationView(proCtx, { now = new Date() } = {}, databa
   const settings = await orgSettings(sid, database);
   const authorities = await structureAuthorities(sid, database);
   const at = now.getTime();
+  // R11-H (AUD-123): a unit manager reads the units they manage and their members only; the administrator reads the whole structure
+  const scope = await managerScope(proCtx, database, { now });
+  const inUnit = (/** @type {any} */ x) => !scope || scope.unitIds.has(String(x));
+  const inMembers = (/** @type {any} */ x) => !scope || scope.memberIds.has(String(x));
   return { status: 200, body: {
     available: true,
     canEdit: admin,
+    scope: scope ? 'UNITS' : 'STRUCTURE',
     libraryVersion: occupationLibrary().version,
     templatesVersion: orgTemplates().version,
     orgTemplate: settings.orgTemplate,
     authorities,
-    units,
-    members,
-    memberships: memberships.map((x) => ({ ...x, current: new Date(x.validFrom).getTime() <= at && (!x.validTo || new Date(x.validTo).getTime() > at) })),
-    functions: functions.map((f) => ({ id: f.id, proUserId: f.proUserId, code: f.functionCode, kind: String(f.functionCode).startsWith('resp.') ? 'RESPONSIBILITY' : 'FUNCTION',
+    units: units.filter((u) => inUnit(u.id)),
+    members: members.filter((m) => inMembers(m.id)),
+    memberships: memberships.filter((x) => inUnit(x.orgUnitId)).map((x) => ({ ...x, current: new Date(x.validFrom).getTime() <= at && (!x.validTo || new Date(x.validTo).getTime() > at) })),
+    functions: functions.filter((f) => inMembers(f.proUserId)).map((f) => ({ id: f.id, proUserId: f.proUserId, code: f.functionCode, kind: String(f.functionCode).startsWith('resp.') ? 'RESPONSIBILITY' : 'FUNCTION',
       libraryVersion: f.libraryVersion, isPrimary: f.isPrimary === true, confirmed: Boolean(f.confirmedAt), validFrom: f.validFrom, validTo: f.validTo,
       known: Boolean(libraryFunction(f.functionCode) || libraryResponsibility(f.functionCode)) })),
   } };
@@ -159,11 +187,13 @@ export async function absencesView(proCtx, { now = new Date(), days = 60 } = {},
   const absences = rowsOf(await database.execute(sql`SELECT id, "proUserId", "startAt", "endAt" FROM "ProTimeOff" WHERE "structureId" = ${sid} AND "endAt" > ${from} AND "startAt" < ${to} ORDER BY "startAt", id`));
   const cover = rowsOf(await database.execute(sql`SELECT id, "orgUnitId", "proUserId", "replacesProUserId", "assignmentKind", "validFrom", "validTo" FROM "OrgUnitMember"
     WHERE "structureId" = ${sid} AND "assignmentKind" IN ('TEMPORARY', 'REPLACEMENT') AND "validTo" > ${from} AND "validFrom" < ${to} ORDER BY "validFrom", id`));
+  // R11-H (AUD-123): a unit manager sees the absences of their units' members (and the structure closures), not every colleague's
+  const scope = await managerScope(proCtx, database, { now });
   const covered = (/** @type {any} */ a) => a.proUserId !== null && cover.some((c) => c.replacesProUserId === a.proUserId
     && new Date(c.validFrom).getTime() <= new Date(a.startAt).getTime() && new Date(c.validTo).getTime() >= new Date(a.endAt).getTime());
-  return { status: 200, body: { available: true, from, to,
-    absences: absences.map((a) => ({ id: a.id, proUserId: a.proUserId, closure: a.proUserId === null, startAt: a.startAt, endAt: a.endAt, covered: covered(a) })),
-    assignments: cover } };
+  return { status: 200, body: { available: true, from, to, scope: scope ? 'UNITS' : 'STRUCTURE',
+    absences: absences.filter((a) => !scope || a.proUserId === null || scope.memberIds.has(String(a.proUserId))).map((a) => ({ id: a.id, proUserId: a.proUserId, closure: a.proUserId === null, startAt: a.startAt, endAt: a.endAt, covered: covered(a) })),
+    assignments: scope ? cover.filter((c) => scope.unitIds.has(String(c.orgUnitId))) : cover } };
 }
 
 /* --------------------------------------------------------------------------------------------------------------------------------- readiness */

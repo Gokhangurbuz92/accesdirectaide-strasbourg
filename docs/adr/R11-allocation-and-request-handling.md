@@ -145,12 +145,12 @@ Waiting-list rules:
 |---|---|
 | Allocation record (« why this professional ») | Coordinators (administrator, schedule managers, unit COORDINATOR/MANAGER): the full record. The assigned professional: their own codes. Nobody else (404). Never a public route, never the person. |
 | Fairness (load ÷ declared capacity, current week) | Managers only (administrator, unit MANAGER). Label order, no rank, no productivity score. |
-| Indicators (`view=indicators`) | Managers only. They count events, not people, with explicit definitions and an `isNot` statement. They feed the observatory registry as `DEFINED_NOT_PUBLISHED`, and nothing is published. |
+| Indicators (`view=indicators&period=…`) | Managers only. They count events, not people, over a Paris calendar period (`month_to_date` by default). Each figure is a `req.*` metric of the dictionary (`data/reference/metrics.v1.json`, level STRUCTURE): one definition, shared with the structure dashboard (R11-H AUD-217/224). They are not observatory entries, and nothing is published. |
 | Citizen extra text | The person (Mes rendez-vous) and the structure. Sealed (`v2:`, protected-records driver, context `rdv-request:<appointmentId>`). Never in a log, a notice, AuditLog or analytics. |
 | Internal note | The actor, the assigned professional and coordinators. Never the person. |
 | Member names or handles in public answers | Only with `publicChoice.nominative` (v2) or the v1 coupling. |
 
-Notices use the mail catalogue's neutral kinds (« Réponse à votre demande… »). The body carries only the standard French sentence, never sealed text.
+Notices use the mail catalogue's neutral kinds, one per notice type (R11-H AUD-218): `appointment_confirmation` (accept), `appointment_refusal` « Réponse à votre demande… » (refusal only), `appointment_question`, `appointment_proposal` (other time or professional), `appointment_transfer`, `waitlist_offer`. The body carries only the standard French sentence, never sealed text.
 Structure notifications are in-app only (`rdv_request_update`, `rdv_waitlist_update`) and deduplicated per appointment. A notice failure is reported
 in the answer (`FAILED`) and never undoes an action.
 

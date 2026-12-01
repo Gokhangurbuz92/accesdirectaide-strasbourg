@@ -170,7 +170,9 @@ export const citizenApi = {
   relations: () => call('/api/citizen/relations'),
   relationsAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/relations', { method: 'POST', body }),
   receptionCode: () => call('/api/citizen/reception-code'),
-  receptionCodeAction: (/** @type {'issue' | 'cancel'} */ action) => call('/api/citizen/reception-code', { method: 'POST', body: { action } }),
+  // R11-H (AUD-124): a code is issued FOR the structure the person is visiting
+  receptionCodeAction: (/** @type {'issue' | 'cancel'} */ action, /** @type {string | undefined} */ structureId) => call('/api/citizen/reception-code', { method: 'POST', body: action === 'issue' ? { action, structureId } : { action } }),
+  receptionPlaces: (/** @type {string} */ q) => call(`/api/citizen/reception-code?q=${encodeURIComponent(q)}`),
   // G14-AID — mode accompagnant next to the person (/compte/accompagnement)
   assistOverview: () => call('/api/citizen/assist'),
   startAssist: (/** @type {Record<string, unknown>} */ input) => call('/api/citizen/assist', { method: 'POST', body: { action: 'start', ...input } }),

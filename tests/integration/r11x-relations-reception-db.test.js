@@ -27,8 +27,8 @@ describe.skipIf(!hasDatabase)('R11-X — carers and representatives, walk-in rec
   let db, auth, userAuth, H;
   const tok = (p) => auth.signProToken({ id: p.id, email: `${p.id}@example.test`, structureId: p.st, role: p.role });
   const pro = async (h, p, { method = 'GET', query = {}, body } = {}) => { const r = mk(); await h({ method, url: '/api/pro/x', query, body, headers: { host: 'localhost', authorization: `Bearer ${tok(p)}` } }, r); return r; };
-  const cit = async (h, who, { method = 'GET', body, path = '/api/citizen/x' } = {}) => { const r = mk(); const c = userAuth.buildUserSessionCookie(userAuth.signUserSessionToken({ userId: who.id, email: who.email })).split(';')[0];
-    await h({ method, url: path, query: {}, body, headers: { host: 'localhost', cookie: c } }, r); return r; };
+  const cit = async (h, who, { method = 'GET', body, path = '/api/citizen/x', query = {} } = {}) => { const r = mk(); const c = userAuth.buildUserSessionCookie(userAuth.signUserSessionToken({ userId: who.id, email: who.email })).split(';')[0];
+    await h({ method, url: path, query, body, headers: { host: 'localhost', cookie: c } }, r); return r; };
   const one = async (q) => (await db.execute(q)).rows[0];
   const count = async (q) => Number((await one(q)).n);
   let caseA;
@@ -90,12 +90,17 @@ describe.skipIf(!hasDatabase)('R11-X — carers and representatives, walk-in rec
 
   it('M02 identified walk-in: only with the person\'s own code; single use; another organisation cannot use it; no account is created', async () => {
     const usersBefore = await count(sql`SELECT count(*)::int n FROM "CitizenUser"`);
-    const issued = await cit(H.code, C.person, { method: 'POST', body: { action: 'issue' } });
+    const issued = await cit(H.code, C.person, { method: 'POST', body: { action: 'issue', structureId: S.A } });
     expect(issued.statusCode, JSON.stringify(issued.body)).toBe(201);
     const code = issued.body.code;
     expect(await count(sql`SELECT count(*)::int n FROM "AuthToken" WHERE "userId" = ${C.person.id} AND type = 'RECEPTION_LINK' AND "tokenHash" LIKE 'rcp:%' AND "tokenHash" NOT LIKE ${'%' + code + '%'}`)).toBe(1);
     // a wrong code and the purpose check say nothing about any account
     expect((await pro(H.rcp, P.b, { method: 'POST', body: { action: 'link', code: 'AAAABBBB', purpose: 'INFORMATION' } })).statusCode).toBe(404);
+    // R11-H (AUD-124): the code is bound to the structure she chose — entered FIRST by another organisation it is a 404 and stays usable at hers
+    expect((await cit(H.code, C.person, { method: 'POST', body: { action: 'issue' } })).body.error).toBe('STRUCTURE_REQUIRED');
+    expect((await pro(H.rcp, P.b, { method: 'POST', body: { action: 'link', code, purpose: 'INFORMATION' } })).statusCode).toBe(404);
+    expect(await count(sql`SELECT count(*)::int n FROM "AuthToken" WHERE "userId" = ${C.person.id} AND type = 'RECEPTION_LINK' AND "usedAt" IS NULL`), 'not spent').toBe(1);
+    expect((await cit(H.code, C.person, { query: { q: 'Org r11x-A' } })).body.places.map((x) => x.id)).toContain(S.A);
     const linked = await pro(H.rcp, P.a1, { method: 'POST', body: { action: 'link', code: `${code.slice(0, 4)}-${code.slice(4).toLowerCase()}`, purpose: 'RIGHTS_ACCESS', channel: 'RECEPTION_DESK' } });
     expect(linked.statusCode, JSON.stringify(linked.body)).toBe(201);
     caseA = linked.body.caseId;
@@ -108,7 +113,7 @@ describe.skipIf(!hasDatabase)('R11-X — carers and representatives, walk-in rec
     expect((await pro(H.rcp, P.b, { method: 'POST', body: { action: 'link', code, purpose: 'RIGHTS_ACCESS' } })).body.error).toBe('CODE_INVALID');
     expect((await pro(H.rcp, P.a1, { method: 'POST', body: { action: 'link', code, purpose: 'RIGHTS_ACCESS' } })).body.error).toBe('CODE_INVALID');
     // an expired code is refused
-    const second = (await cit(H.code, C.person, { method: 'POST', body: { action: 'issue' } })).body.code;
+    const second = (await cit(H.code, C.person, { method: 'POST', body: { action: 'issue', structureId: S.A } })).body.code;
     await db.execute(sql`UPDATE "AuthToken" SET "expiresAt" = NOW() - interval '1 minute' WHERE "userId" = ${C.person.id} AND type = 'RECEPTION_LINK' AND "usedAt" IS NULL`);
     expect((await pro(H.rcp, P.a1, { method: 'POST', body: { action: 'link', code: second, purpose: 'INFORMATION' } })).body.error).toBe('CODE_INVALID');
     expect(await count(sql`SELECT count(*)::int n FROM "ProCase" c JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE d."ownerCitizenId" = ${C.person.id}`)).toBe(1);
@@ -122,7 +127,7 @@ describe.skipIf(!hasDatabase)('R11-X — carers and representatives, walk-in rec
   it('AUD-110 / AUD-111: a refused link does not spend the person\'s code; a counter cell of a unit outside the structure is refused', async () => {
     await db.execute(sql`UPDATE "ProCase" SET "assigneeProUserId" = ${P.a2.id} WHERE id = ${caseA}`);
     try {
-      const code = (await cit(H.code, C.person, { method: 'POST', body: { action: 'issue' } })).body.code;
+      const code = (await cit(H.code, C.person, { method: 'POST', body: { action: 'issue', structureId: S.A } })).body.code;
       const refused = await pro(H.rcp, P.a1, { method: 'POST', body: { action: 'link', code, purpose: 'INFORMATION' } });
       expect(refused.statusCode, JSON.stringify(refused.body)).toBe(409); expect(refused.body.error).toBe('CASE_FOLLOWED_BY_COLLEAGUE');
       expect(await count(sql`SELECT count(*)::int n FROM "AuthToken" WHERE "userId" = ${C.person.id} AND type = 'RECEPTION_LINK' AND "usedAt" IS NULL AND "expiresAt" > NOW()`), 'the code is still live').toBe(1);

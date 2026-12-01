@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       case 'save': return res.status(id ? 200 : 201).json(await wf.save(actor, b.draft || {}, id));
       case 'submit': return res.status(200).json(await wf.submit(actor, id));
       case 'reject': return res.status(200).json(await wf.reject(actor, id, b.note));
-      case 'approve': return res.status(200).json(await wf.approve(actor, id));
+      case 'approve': return res.status(200).json(await wf.approve(actor, id, b.expectedUpdatedAt));   // AUD-125: the reviewed version
       case 'correct': return res.status(200).json(await wf.correct(actor, id, { note: b.note, kind: b.kind, titre: b.titre, resume: b.resume, contenu: b.contenu }));
       case 'retract': return res.status(200).json(await wf.retract(actor, id, b.note));
       default: return res.status(400).json({ error: 'UNKNOWN_ACTION' });

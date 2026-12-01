@@ -295,5 +295,16 @@
  "withdraw.reason": "Reason for withdrawal",
  "withdraw.replaced": "Replaced by another document",
  "withdraw.submit": "Withdraw the document",
- "withdraw.wrong_person": "Wrong person"
+ "withdraw.wrong_person": "Wrong person",
+ "citizen.what": "your support documents",
+ "trames.what": "the templates",
+ "editor.what": "this document",
+ "signer.opened": "Request opened: read the commitment sentence before answering.",
+ "signer.title": "Your answer is requested, on behalf of the organisation",
+ "signer.open": "Read and answer",
+ "signer.done": "Your answer is recorded.",
+ "signer.confirm": "Confirm",
+ "signer.decline_reason": "Or decline, reason",
+ "signer.declined": "Your refusal is recorded.",
+ "signer.decline": "Decline"
 }

@@ -7,6 +7,13 @@ import { Button } from '@/components/ui/button';
 import { formatDate, useT } from '@/i18n';
 import { proRdvClient } from '@/api/pro-rdv-client';
 import { allocationCodeLabel, reasonLabel } from '@/lib/rdvRequestText';
+import { usePilotageLabels } from '@/lib/pilotageLabels';
+import { classifyFailure } from '@/lib/degradedState';
+import DegradedNotice from '@/components/DegradedNotice';
+
+/** R11-H (AUD-224): the indicators shown here, by dictionary metric (data/reference/metrics.v1.json) — one definition, the pilotage labels */
+const SHOWN = Object.freeze(['requestsReceived', 'autoAllocated', 'chosenByPerson', 'manuallyHandled', 'accepted', 'internallyReassigned', 'clarificationsRequested', 'slotsProposed',
+  'transfersProposed', 'expired', 'waitlistJoined', 'waitlistOffers', 'waitlistAccepted']);
 
 const when = (/** @type {unknown} */ v) => (v ? formatDate(new Date(String(v)), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' }) : '-');
 
@@ -14,22 +21,31 @@ const when = (/** @type {unknown} */ v) => (v ? formatDate(new Date(String(v)), 
 export default function AllocationQueuePanel({ manager }) {
   const { t } = useT('pro');
   const id = useId();
+  const L = usePilotageLabels();
   const [queue, setQueue] = useState(/** @type {any} */ (null));
   const [fair, setFair] = useState(/** @type {any} */ (null));
   const [stats, setStats] = useState(/** @type {any} */ (null));
+  // R11-H (AUD-227): one state per call — a failing indicator never reads as a queue failure, and « Chargement… » never stays beside an error
+  const [failed, setFailed] = useState(/** @type {Record<string, any>} */ ({}));
   const [offerAt, setOfferAt] = useState(/** @type {Record<string, string>} */ ({}));
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState('');
   const load = useCallback(async () => {
     setProblem('');
-    try {
-      setQueue(await proRdvClient.allocation.view('queue'));
-      if (manager) {
-        const [f, s] = await Promise.all([proRdvClient.allocation.view('fairness'), proRdvClient.allocation.view('indicators', { days: '30' })]);
-        setFair(f); setStats(s);
-      }
-    } catch { setProblem(t('pro:allocation.queue_error', 'Impossible de charger la file des demandes à traiter.')); }
-  }, [manager]);   // eslint-disable-line react-hooks/exhaustive-deps -- t only changes the language
+    /** @type {Array<[string, Promise<any>]>} */
+    const calls = [['queue', proRdvClient.allocation.view('queue')]];
+    if (manager) calls.push(['fairness', proRdvClient.allocation.view('fairness')], ['indicators', proRdvClient.allocation.view('indicators', { period: 'month_to_date' })]);
+    const settled = await Promise.allSettled(calls.map(([, p]) => p));
+    /** @type {Record<string, any>} */
+    const errs = {};
+    settled.forEach((r, i) => {
+      const name = calls[i][0];
+      const set = name === 'queue' ? setQueue : name === 'fairness' ? setFair : setStats;
+      if (r.status === 'fulfilled') set(r.value);
+      else { set(null); errs[name] = classifyFailure(r.reason); }
+    });
+    setFailed(errs);
+  }, [manager]);
   useEffect(() => { load(); }, [load]);
 
   const offer = async (/** @type {string} */ entryId) => {
@@ -47,7 +63,8 @@ export default function AllocationQueuePanel({ manager }) {
       <p className="text-xs text-ada-ink-2">{t('pro:allocation.queue_intro', 'Seules les exceptions arrivent ici : la plupart des demandes sont attribuées automatiquement.')}</p>
       {problem ? <p role="alert" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft px-2 py-1 text-ada-danger">{problem}</p> : null}
       <p role="status" className={note ? 'rounded-md border border-ada-line bg-ada-sunken px-2 py-1' : 'sr-only'}>{note}</p>
-      {!queue ? <p aria-live="polite">{t('pro:allocation.loading', 'Chargement…')}</p> : (
+      {failed.queue ? <DegradedNotice failure={failed.queue} onRetry={load} what={t('pro:allocation.queue_what', 'la file des demandes à traiter')} testId="allocation-queue-degraded" />
+        : !queue ? <p aria-live="polite">{t('pro:allocation.loading', 'Chargement…')}</p> : (
         <>
           <h3 className="font-semibold">{t('pro:allocation.uncovered', 'Services que personne ne peut recevoir')}</h3>
           {queue.uncoveredServices?.length ? (
@@ -76,6 +93,7 @@ export default function AllocationQueuePanel({ manager }) {
           ) : <p>{t('pro:allocation.none', 'Aucun.')}</p>}
         </>
       )}
+      {manager && failed.fairness ? <DegradedNotice failure={failed.fairness} onRetry={load} what={t('pro:allocation.fairness_what', 'la charge de la semaine')} testId="allocation-fairness-degraded" /> : null}
       {manager && fair?.members ? (
         <>
           <h3 className="font-semibold">{t('pro:allocation.fairness', 'Charge de la semaine au regard de la capacité déclarée')}</h3>
@@ -87,19 +105,16 @@ export default function AllocationQueuePanel({ manager }) {
           </table>
         </>
       ) : null}
+      {manager && failed.indicators ? <DegradedNotice failure={failed.indicators} onRetry={load} what={t('pro:allocation.indicators_what', 'les indicateurs des demandes')} testId="allocation-indicators-degraded" /> : null}
       {manager && stats?.available ? (
         <>
-          <h3 className="font-semibold">{t('pro:allocation.indicators', 'Demandes des 30 derniers jours (événements, pas des personnes)')}</h3>
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            <li>{t('pro:allocation.ind.received', 'Reçues : {{n}}', { n: stats.counts.requestsReceived })}</li>
-            <li>{t('pro:allocation.ind.auto', 'Attribuées automatiquement : {{n}}', { n: stats.counts.autoAllocated })}</li>
-            <li>{t('pro:allocation.ind.manual', 'Traitées manuellement : {{n}}', { n: stats.counts.manuallyHandled })}</li>
-            <li>{t('pro:allocation.ind.accepted', 'Acceptées : {{n}}', { n: stats.counts.accepted })}</li>
-            <li>{t('pro:allocation.ind.reassigned', 'Réattribuées : {{n}}', { n: stats.counts.internallyReassigned })}</li>
-            <li>{t('pro:allocation.ind.transfers', 'Orientations proposées : {{n}}', { n: stats.counts.transfersProposed })}</li>
-            <li>{t('pro:allocation.ind.expired', 'Expirées sans réponse : {{n}}', { n: stats.counts.expired })}</li>
-            <li>{t('pro:allocation.ind.waitlist', 'Liste d’attente : {{joined}} inscriptions, {{offers}} propositions, {{accepted}} acceptées', { joined: stats.counts.waitlistJoined, offers: stats.counts.waitlistOffers, accepted: stats.counts.waitlistAccepted })}</li>
-            <li className="sm:col-span-2">{t('pro:allocation.ind.refused', 'Refus par motif : {{list}}', { list: Object.entries(stats.counts.refusedByReason || {}).map(([c, n]) => `${reasonLabel(t, c)} (${n})`).join(', ') || '0' })}</li>
+          <h3 className="font-semibold">{t('pro:allocation.indicators_period', 'Demandes du mois en cours, depuis le {{from}} (heure de Paris ; événements, pas des personnes)', { from: formatDate(new Date(String(stats.period?.from)), { dateStyle: 'long', timeZone: 'Europe/Paris' }) })}</h3>
+          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2" data-testid="allocation-indicators">
+            {SHOWN.filter((k) => stats.metrics?.[k] && stats.counts?.[k] !== null && stats.counts?.[k] !== undefined).map((k) => {
+              const mid = String(stats.metrics[k]); const [label, hint] = /** @type {Record<string, string[]>} */ (L.metrics)[mid] || [mid, ''];
+              return <li key={k} data-metric={mid}><span title={hint}>{label}</span>{' : '}{stats.counts[k]}</li>;
+            })}
+            <li className="sm:col-span-2" data-metric="req.refused_by_reason">{(L.metrics['req.refused_by_reason'] || ['req.refused_by_reason'])[0]}{' : '}{Object.entries(stats.counts.refusedByReason || {}).map(([c, n]) => `${reasonLabel(t, c)} (${n})`).join(', ') || '0'}</li>
           </ul>
           <p className="text-xs text-ada-ink-2">{t('pro:allocation.ind_isnot', 'Un rendez-vous, une orientation, un refus ou une absence de réponse ne disent pas qu’un besoin est résolu.')}</p>
         </>

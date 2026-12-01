@@ -39,7 +39,7 @@ export default function NewsEditorial() {
     setProblems([]); setMsg(''); setNote('');
     const r = await apiClient.admin.getNewsArticle(id);
     const ada = r?.raw_payload_json?.ada || {};
-    setCurrent({ id: r.id, statut: r.statut, draft: { ...EMPTY, titre: r.titre || '', resume: r.resume || '', contenu: r.contenu || '', topic: ada.topic || 'societe', geo: ada.geo || 'france',
+    setCurrent({ id: r.id, statut: r.statut, updatedAt: r.updatedAt, draft: { ...EMPTY, titre: r.titre || '', resume: r.resume || '', contenu: r.contenu || '', topic: ada.topic || 'societe', geo: ada.geo || 'france',
       sources: ada.sources?.length ? ada.sources : EMPTY.sources, checklist: ada.checklist || {}, aiAssisted: ada.aiAssisted === true, est_important: r.est_important === true, image: ada.image || null } });
   };
   const act = async (body, done) => {
@@ -105,7 +105,7 @@ export default function NewsEditorial() {
           <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             {editable && <Button disabled={busy} onClick={() => act({ action: 'save', id: current.id, draft: d }, t('admin:news.saved', 'Brouillon enregistré.'))}>{t('admin:news.a.save', 'Enregistrer le brouillon')}</Button>}
             {current.statut === 'brouillon' && <Button variant="outline" disabled={busy} onClick={() => act({ action: 'submit', id: current.id }, t('admin:news.submitted', 'Envoyé en relecture.'))}>{t('admin:news.a.submit', 'Envoyer en relecture')}</Button>}
-            {current.statut === 'a_relire' && <Button disabled={busy} onClick={() => act({ action: 'approve', id: current.id }, t('admin:news.approved', 'Article approuvé et publié.'))}>{t('admin:news.a.approve', 'Approuver et publier')}</Button>}
+            {current.statut === 'a_relire' && <Button disabled={busy} onClick={() => act({ action: 'approve', id: current.id, expectedUpdatedAt: current.updatedAt }, t('admin:news.approved', 'Article approuvé et publié.'))}>{t('admin:news.a.approve', 'Approuver et publier')}</Button>}
             {current.statut === 'a_relire' && <Button variant="outline" disabled={busy} onClick={() => act({ action: 'reject', id: current.id, note }, t('admin:news.rejected', 'Renvoyé en rédaction.'))}>{t('admin:news.a.reject', 'Renvoyer en rédaction')}</Button>}
             {current.statut === 'publie' && <Button variant="outline" disabled={busy} onClick={() => act({ action: 'correct', id: current.id, note, kind: 'correction' }, t('admin:news.corrected', 'Correction publiée.'))}>{t('admin:news.a.correct', 'Publier une correction')}</Button>}
             {current.statut === 'publie' && <Button variant="outline" disabled={busy} onClick={() => act({ action: 'correct', id: current.id, note, kind: 'update' }, t('admin:news.updated', 'Mise à jour publiée.'))}>{t('admin:news.a.update', 'Publier une mise à jour')}</Button>}

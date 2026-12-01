@@ -15,7 +15,7 @@ export function useCaseworkLabels() {
     nextSteps: {
       INFORMATION_ONLY: t('casework:next.information_only', 'Information seulement'), ONE_OFF_INTERVENTION: t('casework:next.one_off', 'Intervention ponctuelle'),
       FOLLOW_UP_PROPOSED: t('casework:next.follow_up', 'Proposer un suivi'), ONGOING_ACCEPTED: t('casework:next.ongoing', 'Accompagnement durable (accord de la personne dans son espace)'),
-      REFERRAL: t('casework:next.referral', 'Orientation vers une autre structure'), NO_FOLLOW_UP: t('casework:next.none', 'Pas de suite'),
+      REFERRAL: t('casework:next.referral', 'Orientation indiquée (envoi à préparer dans Coordination)'), NO_FOLLOW_UP: t('casework:next.none', 'Pas de suite'),
       CITIZEN_DECLINES: t('casework:next.declines', 'La personne ne souhaite pas de suite'), PENDING_EVALUATION: t('casework:next.pending', 'Évaluation en attente'),
     },
     channels: {

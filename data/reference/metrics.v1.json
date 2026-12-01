@@ -1,6 +1,6 @@
 {
   "schema": "ada.metric-dictionary/1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "date": "2026-12-01",
   "doc": "CONTROL/master/completion/RESEARCH_TO_IMPLEMENTATION_2026-12-01/METRIC_DICTIONARY_AND_DISCLOSURE.md",
   "units": [
@@ -519,7 +519,7 @@
       "isNot": "A late task is not a fault of a person."
     },
     {
-      "version": 1,
+      "version": 2,
       "status": "COMPUTED_INTERNAL",
       "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
       "id": "ops.requests_pending",
@@ -527,8 +527,8 @@
       "unit": "REQUESTS",
       "dimension": "OPERATIONS",
       "label": "Demandes de rendez-vous en attente",
-      "definition": "Appointments in status requested, start in the future",
-      "numerator": "Appointments in status requested, start in the future",
+      "definition": "Appointment requests still waiting for the structure or for the person, start in the future: status requested, clarification_requested, alternative_proposed or reassignment_proposed (R11-H AUD-219)",
+      "numerator": "Appointment requests still waiting for the structure or for the person, start in the future: status requested, clarification_requested, alternative_proposed or reassignment_proposed (R11-H AUD-219)",
       "denominator": null,
       "cohort": "The caller’s structure",
       "period": "Current state at asOf (server time); no period",
@@ -830,6 +830,33 @@
       "version": 1,
       "status": "COMPUTED_INTERNAL",
       "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.chosen_by_person",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes attribuées au choix de la personne",
+      "definition": "First allocation decision CHOSEN (named professional) or PREVIOUS (same professional as before) in the period",
+      "numerator": "First allocation decision CHOSEN (named professional) or PREVIOUS (same professional as before) in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment request (first decision only for allocation mode)",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentAllocation",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A choice is not a preference ranking of professionals."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
       "id": "req.manual",
       "level": "STRUCTURE",
       "unit": "REQUESTS",
@@ -852,6 +879,157 @@
         "AppointmentRequestAction"
       ],
       "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.accepted",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes acceptées par l’équipe",
+      "definition": "ACCEPT actions in the period",
+      "numerator": "ACCEPT actions in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each action counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AppointmentRequestAction"
+      ],
+      "isNot": "An accepted request is not an appointment honoured nor a need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.reassigned",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Réattributions internes",
+      "definition": "REASSIGN_INTERNAL actions in the period",
+      "numerator": "REASSIGN_INTERNAL actions in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each action counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A reassignment is not a refusal."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.clarifications",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Questions posées à la personne",
+      "definition": "REQUEST_CLARIFICATION actions in the period",
+      "numerator": "REQUEST_CLARIFICATION actions in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each action counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A question is never a refusal."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.slots_proposed",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Autres horaires proposés",
+      "definition": "PROPOSE_SLOT actions in the period",
+      "numerator": "PROPOSE_SLOT actions in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each action counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A proposal is never a refusal."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.transfers_proposed",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Orientations proposées depuis une demande",
+      "definition": "PROPOSE_TRANSFER actions in the period (a social referral prepared, waiting for the person’s agreement)",
+      "numerator": "PROPOSE_TRANSFER actions in the period (a social referral prepared, waiting for the person’s agreement)",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each action counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AppointmentRequestAction"
+      ],
+      "isNot": "Neither an appointment nor a referral sent."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.transfers_accepted_by_person",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Orientations proposées acceptées par la personne",
+      "definition": "PROPOSE_TRANSFER actions in the period whose social referral was sent, accepted or completed",
+      "numerator": "PROPOSE_TRANSFER actions in the period whose social referral was sent, accepted or completed",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each action counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AppointmentRequestAction",
+        "SocialReferral"
+      ],
+      "isNot": "A referral accepted by the person is not a service received; null when the social-referral table is absent."
     },
     {
       "version": 1,
@@ -906,6 +1084,111 @@
         "AppointmentRequestAction"
       ],
       "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.waitlist_joined",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Inscriptions sur la liste d’attente",
+      "definition": "Waiting-list entries created in the period",
+      "numerator": "Waiting-list entries created in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each entry counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ServiceWaitlistEntry"
+      ],
+      "isNot": "An entry is neither a person nor a need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.waitlist_offers",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Créneaux proposés depuis la liste d’attente",
+      "definition": "Slots offered (offerCount) on waiting-list entries live during the period",
+      "numerator": "Slots offered (offerCount) on waiting-list entries live during the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Sum of offers per entry",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ServiceWaitlistEntry"
+      ],
+      "isNot": "An offer is not an accepted appointment."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.waitlist_accepted",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Propositions de la liste d’attente acceptées",
+      "definition": "Waiting-list entries whose offer was accepted in the period",
+      "numerator": "Waiting-list entries whose offer was accepted in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each entry counted once",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ServiceWaitlistEntry"
+      ],
+      "isNot": "An accepted offer is not an appointment honoured."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.median_decision_hours",
+      "level": "STRUCTURE",
+      "unit": "HOURS",
+      "dimension": "REQUEST",
+      "label": "Délai médian de première action (heures)",
+      "definition": "Median hours between a request created in the period and the team’s first action on it",
+      "numerator": "Median hours between a request created in the period and the team’s first action on it",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "First action per request",
+      "unknownHandling": "Requests without any action are not given a duration; null below 5 observations",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "distributionMin": {
+          "median": 5,
+          "p90": 10
+        }
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "Not a performance measure of a professional; withheld below the distribution minimum."
     },
     {
       "version": 1,
@@ -2309,7 +2592,7 @@
       "exclusions": "Decoy holds; organisations outside shown communes",
       "unknownHandling": "Masked cells « < 5 »",
       "disclosure": {
-        "level": "STRUCTURE",
+        "level": "TERRITORY",
         "minCell": 5
       },
       "owner": "Observatory registry (api/lib/observatory-metrics.js)",
@@ -2420,249 +2703,6 @@
       "sources": [],
       "isNot": "L’audience n’est pas mesurée pendant la bêta ; une visite ou une recherche ne sera jamais présentée comme une personne aidée.",
       "observatoryId": "page_view"
-    },
-    {
-      "id": "obs.appointment_request_received",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Demande de rendez-vous reçue",
-      "definition": "Demande de rendez-vous faite depuis un compte auprès d’une structure.",
-      "numerator": "Demande de rendez-vous faite depuis un compte auprès d’une structure.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "ProAppointment.createdAt (citizenUserId renseigné)"
-      ],
-      "isNot": "Ce n’est ni une personne ni un besoin : une personne peut faire plusieurs demandes. Non publié.",
-      "observatoryId": "appointment_request_received"
-    },
-    {
-      "id": "obs.appointment_auto_allocated",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "APPOINTMENTS",
-      "dimension": "OTHER",
-      "label": "Demande attribuée automatiquement",
-      "definition": "Première décision d’attribution AUTO du registre d’attribution (règle rdv-team/2).",
-      "numerator": "Première décision d’attribution AUTO du registre d’attribution (règle rdv-team/2).",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "AppointmentAllocation.mode = AUTO"
-      ],
-      "isNot": "Une attribution n’est pas un rendez-vous honoré ni un service rendu. Non publié.",
-      "observatoryId": "appointment_auto_allocated"
-    },
-    {
-      "id": "obs.appointment_request_manual",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Demande traitée manuellement",
-      "definition": "Demande ayant reçu au moins une action de l’équipe ou une attribution manuelle.",
-      "numerator": "Demande ayant reçu au moins une action de l’équipe ou une attribution manuelle.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "AppointmentRequestAction ; AppointmentAllocation.mode IN (MANUAL, REASSIGNED)"
-      ],
-      "isNot": "Ce n’est pas une mesure de charge de travail individuelle. Non publié.",
-      "observatoryId": "appointment_request_manual"
-    },
-    {
-      "id": "obs.appointment_request_reassigned",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Réattribution interne",
-      "definition": "Action REASSIGN_INTERNAL sur une demande.",
-      "numerator": "Action REASSIGN_INTERNAL sur une demande.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "AppointmentRequestAction.kind = REASSIGN_INTERNAL"
-      ],
-      "isNot": "Ce n’est pas un refus. Non publié.",
-      "observatoryId": "appointment_request_reassigned"
-    },
-    {
-      "id": "obs.appointment_transfer_proposed",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "APPOINTMENTS",
-      "dimension": "OTHER",
-      "label": "Orientation proposée depuis une demande",
-      "definition": "Action PROPOSE_TRANSFER : une orientation sociale préparée, en attente de l’accord de la personne.",
-      "numerator": "Action PROPOSE_TRANSFER : une orientation sociale préparée, en attente de l’accord de la personne.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "AppointmentRequestAction.kind = PROPOSE_TRANSFER"
-      ],
-      "isNot": "Ce n’est ni un rendez-vous ni une orientation transmise. Non publié.",
-      "observatoryId": "appointment_transfer_proposed"
-    },
-    {
-      "id": "obs.appointment_request_refused_by_reason",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Demande refusée, par motif",
-      "definition": "Action REFUSE, avec son motif structuré.",
-      "numerator": "Action REFUSE, avec son motif structuré.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "AppointmentRequestAction.kind = REFUSE, reasonCode"
-      ],
-      "isNot": "Un refus « pas de capacité » n’est pas un besoin non couvert ; une question ou une autre proposition n’est jamais comptée comme refus. Non publié.",
-      "observatoryId": "appointment_request_refused_by_reason"
-    },
-    {
-      "id": "obs.appointment_request_expired",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Demande expirée sans réponse",
-      "definition": "Demande ou proposition arrivée à son heure sans réponse.",
-      "numerator": "Demande ou proposition arrivée à son heure sans réponse.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "ProAppointment.status = expired"
-      ],
-      "isNot": "Le silence n’est ni un refus ni une résolution. Non publié.",
-      "observatoryId": "appointment_request_expired"
-    },
-    {
-      "id": "obs.waitlist_offer",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Créneau proposé depuis la liste d’attente",
-      "definition": "Créneau réservé et proposé à une personne inscrite sur la liste d’attente d’un service.",
-      "numerator": "Créneau réservé et proposé à une personne inscrite sur la liste d’attente d’un service.",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "ServiceWaitlistEntry.offerCount"
-      ],
-      "isNot": "Une proposition n’est pas un rendez-vous accepté. Non publié.",
-      "observatoryId": "waitlist_offer"
-    },
-    {
-      "id": "obs.allocation_fairness_vs_capacity",
-      "version": 1,
-      "status": "DEFINED_NOT_PUBLISHED",
-      "level": "TERRITORY",
-      "unit": "REQUESTS",
-      "dimension": "OTHER",
-      "label": "Charge rapportée à la capacité déclarée",
-      "definition": "Minutes de rendez-vous attribuées à un membre dans la semaine, rapportées à sa capacité hebdomadaire déclarée (ou à ses horaires).",
-      "numerator": "Minutes de rendez-vous attribuées à un membre dans la semaine, rapportées à sa capacité hebdomadaire déclarée (ou à ses horaires).",
-      "denominator": null,
-      "cohort": "See api/lib/observatory-metrics.js",
-      "period": "Not published",
-      "dedup": "See api/lib/observatory-metrics.js",
-      "exclusions": "Decoy holds; organisations outside shown communes",
-      "unknownHandling": "Masked cells « < 5 »",
-      "disclosure": {
-        "level": "STRUCTURE",
-        "minCell": 5
-      },
-      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
-      "sources": [
-        "ProAppointment (minutes), rdvBooking.team.members[].capacity, rdvMemberHours"
-      ],
-      "isNot": "Ni un classement, ni une mesure de productivité : visible des seuls responsables de la structure. Non publié.",
-      "observatoryId": "allocation_fairness_vs_capacity"
     }
   ]
 }

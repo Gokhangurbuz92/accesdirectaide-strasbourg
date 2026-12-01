@@ -100,6 +100,10 @@ export async function backupManagers(db, structureId) {
 }
 
 /** the member responsible for the next step on OUR side: the first active one of the candidates, else the managers (never a departed member) */
+/** R11-H (AUD-225): the member who holds an item on our side, kept as a NON-enumerable property (never serialised) so a unit manager's view can be
+ * scoped to their units without sending colleagues' ids @param {string | null | undefined} owner @param {Record<string, any>} item */
+function withOwner(owner, item) { Object.defineProperty(item, 'ownerProUserId', { value: owner || null, enumerable: false }); return item; }
+
 function responsibleOf(candidates, members, managers) {
   for (const id of candidates) { const m = id && members.get(id); if (m) return { kind: 'MEMBER', id, label: m }; }
   return managers.length ? { kind: 'MANAGERS', count: managers.length } : { kind: 'NONE' };
@@ -141,9 +145,9 @@ export async function stalledReferralItems(ctx, db = defaultDb, { now = new Date
     const responsible = ours ? responsibleOf(candidates, members, managers) : { kind: 'OTHER_ORGANISATION' };
     if (!admin && !(responsible.kind === 'MEMBER' && responsible.id === ctx.userId) && !(sender && r.createdByProUserId === ctx.userId)) continue;
     const since = flag.nextAction.by === 'SENDER' ? (r.respondedAt || r.closedAt) : r.status === 'ACCEPTED' ? r.respondedAt : (r.dueAt || r.sentAt);
-    items.push({ what: 'REFERRAL', family: 'pro', side: sender ? 'SENDER' : 'RECEIVER', referralId: r.id, status: r.status,
+    items.push(withOwner(sender ? r.createdByProUserId : r.receiverAssignee, { what: 'REFERRAL', family: 'pro', side: sender ? 'SENDER' : 'RECEIVER', referralId: r.id, status: r.status,
       why: r.status === 'ACCEPTED' ? 'ACCEPTED_NO_STEP' : ['DECLINED', 'EXPIRED'].includes(r.status) ? 'ENDED_WITHOUT_FOLLOW_UP' : 'NO_ANSWER_IN_WINDOW',
-      next: ours ? 'OUR_ORGANISATION' : 'OTHER_ORGANISATION', nextBy: flag.nextAction.by, nextAction: flag.nextAction.code, dueAt: flag.nextAction.dueAt || null, since, days: days(since || r.createdAt), responsible, backup });
+      next: ours ? 'OUR_ORGANISATION' : 'OTHER_ORGANISATION', nextBy: flag.nextAction.by, nextAction: flag.nextAction.code, dueAt: flag.nextAction.dueAt || null, since, days: days(since || r.createdAt), responsible, backup }));
   }
   // ── social family (non-HDS): the acknowledgement is an event; the documented follow-up link is the audit row SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED
   const socialOn = await (await import('./social-referrals.js')).socialReferralsAvailable(db);
@@ -162,9 +166,9 @@ export async function stalledReferralItems(ctx, db = defaultDb, { now = new Date
     const responsible = ours ? responsibleOf(sender ? [r.createdByProUserId] : [], members, managers) : { kind: 'OTHER_ORGANISATION' };
     if (!admin && !(responsible.kind === 'MEMBER' && responsible.id === ctx.userId) && !(sender && r.createdByProUserId === ctx.userId)) continue;
     const since = flag.nextAction.by === 'SENDER' ? (r.respondedAt || r.closedAt) : r.status === 'ACCEPTED' ? r.respondedAt : (r.dueAt || r.sentAt);
-    items.push({ what: 'SOCIAL_REFERRAL', family: 'social', side: sender ? 'SENDER' : 'RECEIVER', referralId: r.id, status: r.status,
+    items.push(withOwner(sender ? r.createdByProUserId : null, { what: 'SOCIAL_REFERRAL', family: 'social', side: sender ? 'SENDER' : 'RECEIVER', referralId: r.id, status: r.status,
       why: r.status === 'ACCEPTED' ? 'ACCEPTED_NO_STEP' : ['DECLINED', 'EXPIRED'].includes(r.status) ? 'ENDED_WITHOUT_FOLLOW_UP' : 'NO_ANSWER_IN_WINDOW',
-      next: ours ? 'OUR_ORGANISATION' : 'OTHER_ORGANISATION', nextBy: flag.nextAction.by, nextAction: flag.nextAction.code, dueAt: flag.nextAction.dueAt || null, since, days: days(since || r.createdAt), responsible, backup });
+      next: ours ? 'OUR_ORGANISATION' : 'OTHER_ORGANISATION', nextBy: flag.nextAction.by, nextAction: flag.nextAction.code, dueAt: flag.nextAction.dueAt || null, since, days: days(since || r.createdAt), responsible, backup }));
   }
   return items;
 }

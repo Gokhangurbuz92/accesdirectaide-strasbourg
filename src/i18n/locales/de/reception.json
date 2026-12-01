@@ -55,5 +55,11 @@
   "correct.reason": "Grund",
   "correct.submit": "Vom Zähler abziehen",
   "nav.title": "Empfang und Sprechstunden",
-  "code.tile_body": "Am Empfang einer Einrichtung: ein Einmalcode, wenn Sie möchten, dass der Besuch in Ihrer Begleitung vermerkt wird."
+  "code.tile_body": "Am Empfang einer Einrichtung: ein Einmalcode, wenn Sie möchten, dass der Besuch in Ihrer Begleitung vermerkt wird.",
+  "code.search_label": "Die Einrichtung suchen, in der Sie sind",
+  "code.search": "Suchen",
+  "code.place": "Einrichtung, in der Sie sind",
+  "code.place_choose": "Einrichtung wählen",
+  "code.place_hint": "Der Code funktioniert nur in dieser Einrichtung.",
+  "code.for": "Nur für: {{name}}"
 }

@@ -23,7 +23,7 @@ export default function WaitlistPanel({ onChanged, onProblem }) {
   useEffect(() => { load(); }, [load]);
   if (failed) {
     return (
-      <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-slate-800" data-testid="rdv-waitlist-failed">
+      <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-ada-ink" data-testid="rdv-waitlist-failed">
         <p>{t('booking:waitlist.load_failed', 'Impossible de charger vos listes d’attente pour le moment. Réessayez dans un instant.')}</p>
         <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => load()}>{t('booking:waitlist.retry', 'Réessayer')}</Button>
       </div>

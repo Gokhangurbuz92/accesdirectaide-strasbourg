@@ -78,10 +78,12 @@ Storage: no table. Ledger rows (`ConsentLog`, append-only) and AuditLog rows onl
   time of day. Corrections count down with a closed reason (never below zero, journaled). Days older than 400 are dropped on write. Back-dating ≤ 31 days.
 - **Identified — the person's choice.** Only when she HAS an account and agrees: from her own session (adult, never assisted) she issues a one-time
   « code de passage » (`AuthToken` type `RECEPTION_LINK`, 8 characters without confusables, 15 minutes, single use, only its SHA-256 stored; a new code
-  cancels the previous one). The professional enters it: the visit becomes a content-free `ProCaseContact` (IN_PERSON, `WALK_IN_<PURPOSE>`, no summary,
+  cancels the previous one) FOR the structure she chooses on that screen (from the structures she already deals with, or by name). The structure id is
+  part of the hashed input (R11-H AUD-124, no new column): the code only matches at that structure. The professional enters it: the visit becomes a content-free `ProCaseContact` (IN_PERSON, `WALK_IN_<PURPOSE>`, no summary,
   no appointment) on her case at this structure (the casework intake rule: the organisation's anchor, else her one shared dossier, else a new
   content-free anchor) and a ONE_OFF episode closed at once (`ONE_OFF_DONE` + `SERVICE_DELIVERED` observations: a walk-in never becomes an
-  accompaniment by itself). A wrong, used or expired code — or a code tried by another organisation — gives the same 404 (no oracle); attempts are
+  accompaniment by itself). A wrong, used or expired code — or a code entered by another organisation than the one she chose, even FIRST — gives the same
+  404 (no oracle) and does not spend it; attempts are
   rate-limited per member. Restricted processing and a case held by a colleague are refused (count anonymously instead). Needs `pro.case_management`.
 - **No forced account**: no account is ever created, required or completed afterwards; no name is typed. **Online booking rule kept**: nothing creates,
   blocks or consumes a slot.

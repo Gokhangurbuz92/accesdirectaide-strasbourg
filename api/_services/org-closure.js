@@ -149,7 +149,8 @@ async function execute(tx, sid, requestId, reviewer) {
     VALUES (${crypto.randomUUID()}, ${c.id}, ${c.structureId}, NULL, 'CLOSED', 'ORGANIZATION_CLOSED', 'CLOSED', NOW())`);
   summary.casesClosed = open.length;
   // R11 phase B (ADR R11-0066 « Organisation closure »): the case-work children of the organisation's cases — skipped while 0066 is not installed
-  if (await caseworkSchemaInstalled(tx)) Object.assign(summary, await closeCasework(tx, sid));
+  let bodyKeys = [];
+  if (await caseworkSchemaInstalled(tx)) { const cw = await closeCasework(tx, sid); bodyKeys = cw.bodyKeys || []; Object.assign(summary, cw); }
   // referrals: one SENT by the closing organization and already ACCEPTED by the other one stays (that organization keeps supporting the person); one not yet accepted
   // is cancelled and the access it created is revoked; one RECEIVED by the closing organization ends (the sender sees it)
   const refs = (await tx.execute(sql`SELECT id, status, "fromStructureId" AS f, "toStructureId" AS t, "sharedDiagnosticId" AS d, "grantId" AS g, "fromCaseId" AS c FROM "Referral" WHERE ("fromStructureId" = ${sid} OR "toStructureId" = ${sid})
@@ -208,7 +209,7 @@ async function execute(tx, sid, requestId, reviewer) {
     status = 'disabled', mfa_enabled = false, mfa_secret = NULL, "notificationEmailEnabled" = false, "notificationPrefs" = '{}'::jsonb, "sessionsValidAfter" = NOW(), "updatedAt" = NOW()
     WHERE "structureId" = ${sid} AND email NOT LIKE 'closed-%@closed.invalid'`);
   await tx.execute(sql`UPDATE "Structure" SET is_pro_enabled = false, "updatedAt" = NOW(), "updatedBy" = ${reviewer} WHERE id = ${sid}`);
-  return { summary, appointments: appts, referrals: endedReferrals, dossiers: grants.map((g) => g.d) };
+  return { summary, appointments: appts, referrals: endedReferrals, dossiers: grants.map((g) => g.d), bodyKeys };
 }
 
 /**
@@ -242,6 +243,16 @@ async function closeCasework(tx, sid) {
     WHERE "structureId" = ${sid} AND status = 'PENDING' AND "signerOrder" < 20 RETURNING id`)).rows;
   for (const a of acks) await tx.execute(sql`INSERT INTO "AcknowledgementEvent" (id, "structureId", "requestId", kind, "actorKind") VALUES (${crypto.randomUUID()}, ${sid}, ${a.id}, 'CANCELLED', 'SYSTEM')`);
   out.acknowledgementRequestsCancelled = acks.length;
+  // R11-H (AUD-021): the LAB INTERNAL drafts (never finalised, audience INTERNAL) are the organisation's working texts: their rows go here, their sealed
+  // bodies leave the ProtectedStore after the commit (bodyKeys, never in the summary). Finalised documents and drafts meant for the person stay.
+  const drafts = (await tx.execute(sql`DELETE FROM "ProCaseDocumentVersion" v WHERE v."structureId" = ${sid} AND v."finalisedAt" IS NULL AND v.status IN ('DRAFT', 'IN_REVIEW')
+    AND COALESCE((SELECT m ->> 'audience' FROM jsonb_array_elements(v."prefillProvenance") m WHERE m ->> 'kind' = 'meta' LIMIT 1), 'INTERNAL') = 'INTERNAL'
+    RETURNING v."bodyStorageKey" AS k, v."documentId" AS d`)).rows;
+  out.internalDraftsErased = drafts.length;
+  const docs = [...new Set(drafts.map((x) => String(x.d)))];
+  if (docs.length) await tx.execute(sql`DELETE FROM "ProCaseDocument" d WHERE d."structureId" = ${sid} AND d.id IN (${sql.join(docs.map((x) => sql`${x}`), sql`, `)})
+    AND NOT EXISTS (SELECT 1 FROM "ProCaseDocumentVersion" v WHERE v."documentId" = d.id)`);
+  Object.defineProperty(out, 'bodyKeys', { value: drafts.map((x) => x.k).filter((k) => k && !String(k).startsWith('hdsdoc/')), enumerable: false });
   return out;
 }
 
@@ -360,6 +371,12 @@ async function runApproved(db, r, outcome, same, reviewer, deps) {
   });
   if (result.conflict) return bad('conflict', 'La demande a changé entre-temps.', 409);
   if (result.blocked) { await audit(db, 'ORGANIZATION_CLOSURE_BLOCKED', reviewer, r.id); return { ok: true, request: { id: r.id, status: 'BLOCKED' }, blockedBy: 'LEGAL_HOLD_ACTIVE' }; }
+  // R11-H (AUD-021): after the commit, the sealed bodies of the erased INTERNAL drafts leave the ProtectedStore (best effort: a failure leaves an
+  // unreferenced sealed object, never a readable row)
+  if (result.bodyKeys?.length) {
+    const { deleteBody } = await import('./case-document-body.js');
+    for (const k of result.bodyKeys) await deleteBody(k, { store: deps.protectedStore }).catch(() => {});
+  }
   // after the commit: each person whose appointment was cancelled is told (the ledger records the outcome; no text, no address)
   const notify = deps.noticeCitizen || noticeCitizen;
   for (const a of result.appointments) {

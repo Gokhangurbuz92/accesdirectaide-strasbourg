@@ -52,7 +52,7 @@ function Item({ item, queue, onAct, busy }) {
         </div>
         {queue === 'pending' ? (
           <>
-            <Button size="sm" disabled={busy || item.problems?.length > 0} onClick={() => onAct({ action: 'approve', id: item.id })}>{t('employment:admin.approve', 'Publier')}</Button>
+            <Button size="sm" disabled={busy || item.problems?.length > 0} onClick={() => onAct({ action: 'approve', id: item.id, expectedUpdatedAt: item.updatedAt })}>{t('employment:admin.approve', 'Publier')}</Button>
             <Button size="sm" variant="destructive" disabled={busy || !reason || !ok} onClick={() => onAct({ action: 'reject', id: item.id, reason, ...statementBody(st) })}>{t('employment:admin.reject', 'Refuser (l’employeur peut corriger)')}</Button>
           </>
         ) : (

@@ -41,7 +41,7 @@ export default async function handler(req, res) {
     id = typeof b.id === 'string' && ID.test(b.id) ? b.id : null;
     if (!id) return res.status(400).json({ error: 'ID_REQUIRED' });
     switch (b.action) {
-      case 'approve': return res.status(200).json(await mod.approve(actor, id));
+      case 'approve': return res.status(200).json(await mod.approve(actor, id, b.expectedUpdatedAt));   // AUD-125: the reviewed version
       case 'reject': return res.status(200).json(await act('rejected', b.reason, () => mod.reject(actor, id, b.reason)));
       case 'takedown': return res.status(200).json(await act('taken_down', b.reason, () => mod.takedown(actor, id, b.reason)));
       case 'dismiss_reports': return res.status(200).json(await act('reports_dismissed', 'REPORTS_UNFOUNDED', () => mod.dismissReports(actor, id)));

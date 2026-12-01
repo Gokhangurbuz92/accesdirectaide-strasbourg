@@ -269,7 +269,8 @@ export async function getVersion(versionId, ctx, deps = {}) {
   const stale = draft ? await staleFields(v, c, db) : [];
   const versions = await rows(db, sql`SELECT id, "versionNumber", status, "finalisedAt", "supersededAt", "amendmentReasonCode", "createdAt" FROM "ProCaseDocumentVersion" WHERE "documentId" = ${v.documentId} ORDER BY "versionNumber"`);
   const settings = await structureTrameSettings(c.structureId, db);
-  const acks = await rows(db, sql`SELECT id, intent, "evidenceLevel", "signerKind", "signerOrder", status, "requiredAssurance", "achievedAssurance", "textVersion", language, "expiresAt", "decidedAt", "declineReasonCode", "contentSha256", "createdAt"
+  // R11-H (AUD-221): « mine » tells the professional which request waits for THEIR answer (a boolean, never another member's id)
+  const acks = await rows(db, sql`SELECT id, intent, "evidenceLevel", "signerKind", "signerOrder", status, ("signerProUserId" IS NOT DISTINCT FROM ${ctx.userId} AND "signerKind" = 'PROFESSIONAL') AS mine, "requiredAssurance", "achievedAssurance", "textVersion", language, "expiresAt", "decidedAt", "declineReasonCode", "contentSha256", "createdAt"
     FROM "AcknowledgementRequest" WHERE "documentVersionId" = ${v.id} ORDER BY "createdAt", "signerOrder"`);
   const events = await rows(db, sql`SELECT e."requestId", e.kind, e."actorKind", e."createdAt" FROM "AcknowledgementEvent" e JOIN "AcknowledgementRequest" r ON r.id = e."requestId" WHERE r."documentVersionId" = ${v.id} ORDER BY e."createdAt" LIMIT 300`);
   return { ok: true, status: 200, mode,

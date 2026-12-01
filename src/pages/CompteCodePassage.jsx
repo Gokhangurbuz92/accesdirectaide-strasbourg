@@ -18,6 +18,10 @@ export default function CompteCodePassage() {
   const [code, setCode] = useState(null);
   const [failure, setFailure] = useState(null);
   const [busy, setBusy] = useState(false);
+  // R11-H (AUD-124): the code works only at the structure she chooses here
+  const [place, setPlace] = useState('');
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState([]);
   const load = useCallback(async () => {
     setFailure(null);
     try { setData(await retryRead(() => citizenApi.receptionCode())); } catch (e) { setFailure(classifyFailure(e)); }
@@ -25,8 +29,14 @@ export default function CompteCodePassage() {
   useEffect(() => { load(); }, [load]);
   const run = async (action) => {
     setBusy(true); setFailure(null);
-    try { const out = await citizenApi.receptionCodeAction(action); setCode(action === 'issue' ? out : null); await load(); } catch (e) { setFailure(classifyFailure(e, { write: true })); } finally { setBusy(false); }
+    try { const out = await citizenApi.receptionCodeAction(action, action === 'issue' ? place : undefined); setCode(action === 'issue' ? out : null); await load(); } catch (e) { setFailure(classifyFailure(e, { write: true })); } finally { setBusy(false); }
   };
+  const search = async (ev) => {
+    ev.preventDefault();
+    if (q.trim().length < 2) return;
+    try { setFound((await citizenApi.receptionPlaces(q.trim())).places || []); } catch (e) { setFailure(classifyFailure(e)); }
+  };
+  const choices = [...(data?.places || []), ...found.filter((f) => !(data?.places || []).some((p) => p.id === f.id))];
   return (
     <div className="container mx-auto max-w-2xl space-y-6 px-4 py-8" data-testid="compte-code-passage">
       <SEO title={t('reception:code.title', 'Code de passage')} noindex />
@@ -44,11 +54,27 @@ export default function CompteCodePassage() {
             <span className="block text-sm text-ada-ink-2">{t('reception:code.show', 'Votre code (à montrer) :')}</span>
             <span className="block font-mono text-3xl tracking-widest" dir="ltr" lang="en">{code.code.slice(0, 4)} {code.code.slice(4)}</span>
             <span className="block text-sm">{t('reception:code.until', 'Valable jusqu’à {{time}}', { time: formatDate(code.expiresAt, { timeStyle: 'short' }) })}</span>
+            {code.structure?.name ? <span className="block text-sm">{t('reception:code.for', 'Seulement pour : {{name}}', { name: code.structure.name })}</span> : null}
           </p>
         )}
       </div>
+      <form onSubmit={search} className="space-y-2" role="search" aria-label={t('reception:code.search_label', 'Chercher la structure où vous êtes')}>
+        <label htmlFor="rcp-q" className="block font-medium">{t('reception:code.search_label', 'Chercher la structure où vous êtes')}</label>
+        <div className="flex flex-wrap gap-2">
+          <input id="rcp-q" type="search" className="min-h-11 flex-1 rounded-md border border-ada-line-strong px-3" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+          <Button type="submit" variant="outline" className="min-h-11">{t('reception:code.search', 'Chercher')}</Button>
+        </div>
+      </form>
+      <div className="space-y-1">
+        <label htmlFor="rcp-place" className="block font-medium">{t('reception:code.place', 'Structure où vous êtes')}</label>
+        <select id="rcp-place" className="min-h-11 w-full rounded-md border border-ada-line-strong px-3" value={place} onChange={(e) => setPlace(e.target.value)} data-testid="reception-code-place">
+          <option value="">{t('reception:code.place_choose', 'Choisissez la structure')}</option>
+          {choices.map((p) => <option key={p.id} value={p.id}>{p.town ? `${p.name} (${p.town})` : p.name}</option>)}
+        </select>
+        <p className="text-sm text-ada-ink-2">{t('reception:code.place_hint', 'Le code ne marchera que dans cette structure.')}</p>
+      </div>
       <div className="flex flex-wrap gap-3">
-        <Button type="button" className="min-h-11" disabled={busy} onClick={() => run('issue')}>{t('reception:code.issue', 'Obtenir un code')}</Button>
+        <Button type="button" className="min-h-11" disabled={busy || !place} onClick={() => run('issue')}>{t('reception:code.issue', 'Obtenir un code')}</Button>
         {(code || data?.liveCodeUntil) && <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => run('cancel')}>{t('reception:code.cancel', 'Annuler le code')}</Button>}
       </div>
       {data?.visits?.length > 0 && (

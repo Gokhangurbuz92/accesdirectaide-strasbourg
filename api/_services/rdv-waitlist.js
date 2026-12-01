@@ -280,7 +280,7 @@ export function waitlistPro(deps = {}) {
       let notification = 'FAILED';
       try {
         notification = String(await (deps.notice ?? noticeCitizen)({ id: outcome.appointment.id, structureId: proCtx.structureId, citizenUserId: e.citizenUserId }, 'WAITLIST_OFFER', {
-          subject: 'Réponse à votre demande de rendez-vous - Accès Direct Aide', mailKind: 'appointment_refusal',
+          subject: 'Un créneau vous est proposé - Accès Direct Aide', mailKind: 'waitlist_offer',   // R11-H (AUD-218): its own neutral kind
           text: `Un créneau s’est libéré pour le service que vous attendiez : le ${formatParis(startAt)} (Europe/Paris). Il vous est réservé jusqu’au ${formatParis(offerExpiresAt)}.\n\nAcceptez-le ou refusez-le dans Mes rendez-vous. Sans réponse, il sera libéré et vous garderez votre place sur la liste.` }, { db: database }));
       } catch (/** @type {any} */ error) {
         logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' } }, '[rdv-waitlist] offer notice failed');

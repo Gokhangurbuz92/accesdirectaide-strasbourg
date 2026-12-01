@@ -206,7 +206,7 @@ export async function proposeRecovery({ currentEmail, newEmail, evidenceNote, ev
   const link = buildAppUrl(`/auth/recovery-object?token=${encodeURIComponent(raw)}`);
   const when = parisDate(out.decidableFrom);
   const notice = templates.accountNotice('account_recovery_pending', lang, 'Demande de récupération de votre compte Accès Direct Aide',
-    `Notre équipe a enregistré une demande de récupération de votre compte Accès Direct Aide : elle rattacherait votre compte à une autre adresse e-mail.\nRien ne changera avant le ${when} (heure de Paris).\nSi c’est vous qui avez fait cette demande, vous n’avez rien à faire.\nSi ce n’est pas vous, ouvrez ce lien et confirmez « Ce n’est pas moi » : la demande sera annulée. ${link}\nCe lien ne sert qu’une fois. Il ne vous demande ni mot de passe ni information personnelle.`, link);
+    `AccesDirectAide a enregistré une demande de récupération de votre compte Accès Direct Aide : elle rattacherait votre compte à une autre adresse e-mail.\nRien ne changera avant le ${when} (heure de Paris).\nSi c’est vous qui avez fait cette demande, vous n’avez rien à faire.\nSi ce n’est pas vous, ouvrez ce lien et confirmez « Ce n’est pas moi » : la demande sera annulée. ${link}\nCe lien ne sert qu’une fois. Il ne vous demande ni mot de passe ni information personnelle.`, link);
   const sent = out.current ? await sendMail({ to: out.current, subject: notice.subject, category: 'ownership_recovery_pending', text: notice.text, ...(notice.html ? { html: notice.html } : {}) }).catch(() => null) : null;
   return { ok: true, id: out.id, decidableFrom: out.decidableFrom, holdHours: out.holdHours, currentNotified: sent ? mailLedgerStatus(sent) : 'NOT_SENT' };
 }
@@ -281,12 +281,12 @@ export async function decideRecovery(id, { decision, note, code }, actor, db = d
   // A-15: both messages in the account's stored language (French otherwise; the recovery keeps the profile), the French text below a translated opening
   const lang = await citizenMailLanguage(String(mails.uid), db);
   const recovery = templates.accountNotice('account_recovery', lang, 'Récupération de votre compte Accès Direct Aide',
-    `Notre équipe a rattaché votre compte à cette adresse après vérification de votre identité.\nConfirmez l’adresse et choisissez votre mot de passe (lien valable 2 heures ; ensuite, « Renvoyer un email de vérification » depuis la page de connexion) : ${mails.link}\nSi vous n’êtes pas à l’origine de cette demande, contactez-nous.`, mails.link);
+    `AccesDirectAide a rattaché votre compte à cette adresse après vérification de votre identité.\nConfirmez l’adresse et choisissez votre mot de passe (lien valable 2 heures ; ensuite, « Renvoyer un email de vérification » depuis la page de connexion) : ${mails.link}\nSi vous n’êtes pas à l’origine de cette demande, contactez-nous.`, mails.link);
   const sent = await sendMail({ to: mails.next, subject: recovery.subject, category: 'ownership_recovery', text: recovery.text, ...(recovery.html ? { html: recovery.html } : {}) }).catch(() => null);
   let previousNotice = null;
   if (mails.previous && normalizeEmail(mails.previous) !== normalizeEmail(mails.next)) {
     const notice = templates.accountNotice('account_recovery_notice', lang, 'L’adresse de votre compte a été changée',
-      'L’adresse e-mail de votre compte Accès Direct Aide a été remplacée à la suite d’une demande de récupération vérifiée par notre équipe. Si ce n’est pas vous, contactez-nous sans attendre.');
+      'L’adresse e-mail de votre compte Accès Direct Aide a été remplacée à la suite d’une demande de récupération vérifiée par AccesDirectAide. Si ce n’est pas vous, contactez-nous sans attendre.');
     previousNotice = await sendMail({ to: mails.previous, subject: notice.subject, category: 'ownership_recovery_notice', text: notice.text, ...(notice.html ? { html: notice.html } : {}) }).catch(() => null);
   }
   // the administrator sees what really happened to each message (never « sent » when no provider took it)

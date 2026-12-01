@@ -19,7 +19,9 @@ describe('PKG-11 / E08 organization closure', () => {
     const deletes = [...svc.matchAll(/DELETE FROM "(\w+)"/g)].map((m) => m[1]).sort();
     // R11 phases B + D (ADR R11-0066 « Organisation closure »): the organisation's INTERNAL interventions, its members' saved views and the request actions
     // carrying an internal note (append-only tables: erasure is a DELETE) — the organisation's own data; nothing the person or another organisation holds
-    expect(deletes).toEqual(['AiOutputReview', 'AppointmentRequestAction', 'Invitation', 'ProCaseContact', 'ProCaseNote', 'ProNotification', 'ProOutlookToken', 'ProWorkspacePreference']);   // A03: the members' Outlook tokens are the organization's own secret
+    // R11-H (AUD-021): + the never-finalised INTERNAL drafts (ProCaseDocumentVersion) and the documents left without a version (ProCaseDocument)
+    expect(deletes).toEqual(['AiOutputReview', 'AppointmentRequestAction', 'Invitation', 'ProCaseContact', 'ProCaseDocument', 'ProCaseDocumentVersion', 'ProCaseNote', 'ProNotification', 'ProOutlookToken', 'ProWorkspacePreference']);
+    expect(svc).toMatch(/DELETE FROM "ProCaseDocumentVersion" v WHERE v\."structureId" = \$\{sid\} AND v\."finalisedAt" IS NULL/);   // A03: the members' Outlook tokens are the organization's own secret
     expect(svc).toMatch(/DELETE FROM "ProCaseContact" x WHERE x."structureId" = \$\{sid\} AND x.visibility = 'INTERNAL'/);
     expect(svc).toMatch(/DELETE FROM "AppointmentRequestAction" WHERE "structureId" = \$\{sid\} AND "internalNoteSealed" IS NOT NULL/);
     expect(svc).toMatch(/DELETE FROM "ProOutlookToken" WHERE "userId" IN \(SELECT id FROM "ProUser" WHERE "structureId" = \$\{sid\}\)/);

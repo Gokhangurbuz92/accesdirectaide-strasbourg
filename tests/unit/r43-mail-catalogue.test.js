@@ -15,7 +15,9 @@ const REQUIRED = ['account_verification', 'password_reset', 'appointment_request
   // A-15 remainder: the account e-mails (their French subjects are the ones already sent; some of them do not name the site, and stay as they were)
   'parcours_reminder', 'delegation_invitation', 'email_change_confirm', 'email_change_notice', 'restriction_lift', 'account_recovery', 'account_recovery_notice',
   // B11-A: the notice to the CURRENT address of an account under assisted recovery (« Ce n'est pas moi »)
-  'account_recovery_pending'];
+  'account_recovery_pending',
+  // R11-H (AUD-218): the v2 request notices that are not a refusal have their own neutral kinds
+  'appointment_question', 'appointment_proposal', 'appointment_transfer', 'waitlist_offer'];
 const FRENCH_SUBJECT_WITHOUT_SITE = new Set(['parcours_reminder', 'delegation_invitation', 'restriction_lift', 'account_recovery_notice']);
 
 describe('R43 mail catalogue coverage', () => {

@@ -35,6 +35,8 @@ outside the AIPD (closed wherever enforcement is on). Territory measures are not
      now also reaches the sender (same claim, once);
    - stalled referrals of both families join the M10 « situations sans avancée » list (`stalledSituations`) and the pilotage: what, why, who is next,
      since when, the responsible member (proposer → case assignee → managers; never a departed member) and the backup (administrators + unit managers).
+     R11-H (AUD-225): on the structure dashboard the counts stay the structure's aggregate, but the LIST of stalled items a unit manager gets is
+     limited to the items held by members of their units (and those nobody holds, which fall to the managers); the administrator gets all of them.
      Nothing is re-routed automatically.
 8. **UI**: `/pro/pilotage` (module `pilotage`), definitions inline, six languages (`pilotage` namespace), RTL-safe logical spacing; « Impact »
    (`/pro/reports`) is unchanged and linked.

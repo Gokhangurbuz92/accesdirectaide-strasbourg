@@ -290,9 +290,14 @@ describe.skipIf(!hasDatabase)('R11-D request actions and waiting list (real DB)'
 
   it('indicators (managers only): events, refusals by reason; clarifications / proposals / transfers are never counted as refusals', async () => {
     expect((await invoke(alloc, M1, { url: '/api/pro/rdv/allocation', query: { view: 'indicators' } })).statusCode).toBe(403);
-    const r = await invoke(alloc, ADMIN, { url: '/api/pro/rdv/allocation', query: { view: 'indicators', days: '30' } });
+    const r = await invoke(alloc, ADMIN, { url: '/api/pro/rdv/allocation', query: { view: 'indicators', period: 'month_to_date' } });
     expect(r.statusCode).toBe(200);
     expect(r.body.unit).toBe('EVENT');
+    // R11-H (AUD-224): one definition per indicator (the dictionary's req.*), a Paris calendar period; an unknown period is refused
+    expect(r.body.period).toMatchObject({ kind: 'month_to_date', timeZone: 'Europe/Paris', complete: false });
+    expect(r.body.metrics.requestsReceived).toBe('req.received');
+    expect(Object.values(r.body.metrics).every((mid) => r.body.definitions[mid]?.period)).toBe(true);
+    expect((await invoke(alloc, ADMIN, { url: '/api/pro/rdv/allocation', query: { view: 'indicators', days: '30', period: 'rolling' } })).statusCode).toBe(400);
     expect(r.body.counts.refusedByReason).toEqual({ OTHER: 1 });
     expect(r.body.counts.clarificationsRequested).toBe(1);
     expect(r.body.counts.slotsProposed).toBe(2);

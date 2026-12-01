@@ -234,6 +234,23 @@ describe.skipIf(!hasDatabase)('R11 phase B — case work core (real DB, two orga
     expect(await count(sql`SELECT count(*)::int n FROM "ProCaseAppointmentLink" WHERE "caseId" = ${caseA} AND "appointmentId" = ${APPT.c1}`)).toBe(0);
   });
 
+  it('R11-H (AUD-220): « Bilan & fin » actions — outcome observed, correction of a professional observation, link of the person\'s appointment', async () => {
+    const extra = `r11b-a3-${TS}`;
+    await db.execute(sql`INSERT INTO "ProAppointment" (id, "structureId", "serviceId", "startAt", "endAt", status, "beneficiaryName", "citizenUserId", "updatedAt")
+      VALUES (${extra}, ${S.A}, ${SVC.A}, NOW() + interval '5 days', NOW() + interval '5 days 30 minutes', 'confirmed', 'Camille Exemple', ${CIT.id}, NOW())`);
+    let sec = (await cw(P.pro1, { view: 'sections', id: caseA })).body.sections;
+    expect(sec.linkable.map((a) => a.id)).toContain(extra);
+    expect(sec.linkable.every((a) => !sec.bookings.some((b) => b.id === a.id))).toBe(true);
+    expect((await act(P.pro1, { action: 'link_appointment', caseId: caseA, appointmentId: extra })).statusCode).toBe(201);
+    sec = (await cw(P.pro1, { view: 'sections', id: caseA })).body.sections;
+    expect(sec.linkable.map((a) => a.id)).not.toContain(extra); expect(sec.bookings.map((b) => b.id)).toContain(extra);
+    const out = await act(P.pro1, { action: 'outcome', caseId: caseA, dimension: 'SERVICE_DELIVERED', valueCode: 'PARTLY_DELIVERED', source: 'PROFESSIONAL' });
+    expect(out.statusCode, JSON.stringify(out.body)).toBe(201);
+    const fix = await act(P.pro1, { action: 'observation_correct', caseId: caseA, observationId: out.body.observation.id, valueCode: 'DELIVERED', correctionReasonCode: 'WRONG_STATUS' });
+    expect(fix.statusCode, JSON.stringify(fix.body)).toBe(201);
+    expect(await one(sql`SELECT "valueCode", "correctionOfId" FROM "OutcomeObservation" WHERE id = ${fix.body.observation.id}`)).toEqual({ valueCode: 'DELIVERED', correctionOfId: out.body.observation.id });
+  });
+
   it('2c. closure: coded reason, per-goal outcome UNKNOWN written explicitly; reopening is a NEW linked episode, the closure stays (AUD-007)', async () => {
     const out = await act(P.pro1, { action: 'episode_close', caseId: caseA, episodeId: followUp, reasonCode: 'GOALS_PARTLY_MET', goals: [] });
     expect(out.statusCode, JSON.stringify(out.body)).toBe(200);
