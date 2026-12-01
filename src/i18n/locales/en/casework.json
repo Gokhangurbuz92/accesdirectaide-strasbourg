@@ -417,5 +417,6 @@
   "stalled.responsible_other": "The next step is up to the other organisation; you can remind it.",
   "stalled.responsible_none": "No active person in charge: designate one in « My team ».",
   "stalled.open_referral": "See the referral",
-  "tab.intelligence": "Preparation aid (AI)"
+  "tab.intelligence": "Preparation aid (AI)",
+  "citizen.what": "your support"
 }

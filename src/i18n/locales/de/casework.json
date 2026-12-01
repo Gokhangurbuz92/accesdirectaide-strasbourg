@@ -417,5 +417,6 @@
   "stalled.responsible_other": "Der nächste Schritt liegt bei der anderen Organisation; Sie können sie erinnern.",
   "stalled.responsible_none": "Keine aktive zuständige Person: Benennen Sie eine unter „Mein Team“.",
   "stalled.open_referral": "Weiterleitung ansehen",
-  "tab.intelligence": "Vorbereitungshilfe (KI)"
+  "tab.intelligence": "Vorbereitungshilfe (KI)",
+  "citizen.what": "Ihre Begleitungen"
 }

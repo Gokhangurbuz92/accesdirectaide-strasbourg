@@ -294,5 +294,8 @@
  "withdraw.reason": "Geri çekme nedeni",
  "withdraw.replaced": "Başka bir belgeyle değiştirildi",
  "withdraw.submit": "Belgeyi geri çek",
- "withdraw.wrong_person": "Yanlış kişi"
+ "withdraw.wrong_person": "Yanlış kişi",
+ "citizen.what": "destek belgeleriniz",
+ "trames.what": "şablonlar",
+ "editor.what": "bu belge"
 }

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import DegradedNotice from '@/components/DegradedNotice';
+import { classifyFailure } from '@/lib/degradedState';
 import { proRdvRequest } from '@/api/pro-rdv-client';
 import { useT, useLanguage } from '@/i18n';
 import { labelOf, useCaseDocumentLabels } from '@/lib/caseDocumentLabels';
@@ -18,11 +20,15 @@ export default function TramesAdmin() {
   const { t } = useT('casedocs');
   const L = useCaseDocumentLabels();
   const lang = useLanguage().code;
-  const [data, setData] = useState(null); const [error, setError] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const [data, setData] = useState(null); const [error, setError] = useState(''); const [closed, setClosed] = useState(null); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(''); const [dup, setDup] = useState(null);
   const load = useCallback(async () => {
     try { setData(await proRdvRequest('/api/pro/case-documents', { query: { view: 'trames' } })); setError(''); }
-    catch (e) { setError(e?.payload?.message || t('casedocs:trames.failed', 'Les trames n’ont pas pu être chargées.')); }
+    catch (e) {
+      // R11-H (AUD-228): a closed function is the neutral « pas encore ouvert », not a red error
+      const f = classifyFailure(e); if (f.kind === 'NOT_OPEN') { setClosed(f); return; }
+      setError(e?.payload?.message || t('casedocs:trames.failed', 'Les trames n’ont pas pu être chargées.'));
+    }
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- the message follows the language at load time
   useEffect(() => { load(); }, [load]);
   const op = async (body, ok) => {
@@ -31,6 +37,7 @@ export default function TramesAdmin() {
     catch (e) { setMsg(e?.payload?.message || t('casedocs:common.failed', 'Action impossible.')); }
     finally { setBusy(false); }
   };
+  if (closed) return <div className="m-4"><DegradedNotice failure={closed} what={t('casedocs:trames.what', 'les trames')} testId="trames-not-open" /></div>;
   if (error) return <p role="alert" className="m-4 rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{error}</p>;
   if (!data) return <p role="status" className="m-4 text-ada-ink-2">{t('casedocs:common.loading', 'Chargement…')}</p>;
   return (

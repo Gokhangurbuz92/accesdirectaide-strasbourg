@@ -294,5 +294,8 @@
  "withdraw.reason": "Reason for withdrawal",
  "withdraw.replaced": "Replaced by another document",
  "withdraw.submit": "Withdraw the document",
- "withdraw.wrong_person": "Wrong person"
+ "withdraw.wrong_person": "Wrong person",
+ "citizen.what": "your support documents",
+ "trames.what": "the templates",
+ "editor.what": "this document"
 }

@@ -417,5 +417,6 @@
   "stalled.responsible_other": "Sonraki adım diğer kuruma aittir; ona hatırlatabilirsiniz.",
   "stalled.responsible_none": "Aktif sorumlu yok: « Ekibim » bölümünde birini atayın.",
   "stalled.open_referral": "Yönlendirmeyi gör",
-  "tab.intelligence": "Hazırlık yardımı (YZ)"
+  "tab.intelligence": "Hazırlık yardımı (YZ)",
+  "citizen.what": "destek süreçleriniz"
 }

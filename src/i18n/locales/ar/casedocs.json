@@ -294,5 +294,8 @@
  "withdraw.reason": "سبب السحب",
  "withdraw.replaced": "استُبدلت بوثيقة أخرى",
  "withdraw.submit": "سحب الوثيقة",
- "withdraw.wrong_person": "شخص غير معني"
+ "withdraw.wrong_person": "شخص غير معني",
+ "citizen.what": "وثائق المرافقة الخاصة بك",
+ "trames.what": "النماذج",
+ "editor.what": "هذه الوثيقة"
 }

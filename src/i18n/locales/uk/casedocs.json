@@ -294,5 +294,8 @@
  "withdraw.reason": "Причина відкликання",
  "withdraw.replaced": "Замінено іншим документом",
  "withdraw.submit": "Відкликати документ",
- "withdraw.wrong_person": "Не та особа"
+ "withdraw.wrong_person": "Не та особа",
+ "citizen.what": "ваші документи супроводу",
+ "trames.what": "шаблони",
+ "editor.what": "цей документ"
 }

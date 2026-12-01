@@ -294,5 +294,8 @@
  "withdraw.reason": "Grund des Zurückziehens",
  "withdraw.replaced": "Durch ein anderes Dokument ersetzt",
  "withdraw.submit": "Dokument zurückziehen",
- "withdraw.wrong_person": "Falsche Person"
+ "withdraw.wrong_person": "Falsche Person",
+ "citizen.what": "Ihre Begleitdokumente",
+ "trames.what": "die Vorlagen",
+ "editor.what": "dieses Dokument"
 }
