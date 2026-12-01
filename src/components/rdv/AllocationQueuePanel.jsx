@@ -32,6 +32,7 @@ export default function AllocationQueuePanel({ manager }) {
   const [problem, setProblem] = useState('');
   const load = useCallback(async () => {
     setProblem('');
+    /** @type {Array<[string, Promise<any>]>} */
     const calls = [['queue', proRdvClient.allocation.view('queue')]];
     if (manager) calls.push(['fairness', proRdvClient.allocation.view('fairness')], ['indicators', proRdvClient.allocation.view('indicators', { period: 'month_to_date' })]);
     const settled = await Promise.allSettled(calls.map(([, p]) => p));
@@ -110,7 +111,7 @@ export default function AllocationQueuePanel({ manager }) {
           <h3 className="font-semibold">{t('pro:allocation.indicators_period', 'Demandes du mois en cours, depuis le {{from}} (heure de Paris ; événements, pas des personnes)', { from: formatDate(new Date(String(stats.period?.from)), { dateStyle: 'long', timeZone: 'Europe/Paris' }) })}</h3>
           <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2" data-testid="allocation-indicators">
             {SHOWN.filter((k) => stats.metrics?.[k] && stats.counts?.[k] !== null && stats.counts?.[k] !== undefined).map((k) => {
-              const mid = stats.metrics[k]; const [label, hint] = L.metrics[mid] || [mid, ''];
+              const mid = String(stats.metrics[k]); const [label, hint] = /** @type {Record<string, string[]>} */ (L.metrics)[mid] || [mid, ''];
               return <li key={k} data-metric={mid}><span title={hint}>{label}</span>{' : '}{stats.counts[k]}</li>;
             })}
             <li className="sm:col-span-2" data-metric="req.refused_by_reason">{(L.metrics['req.refused_by_reason'] || ['req.refused_by_reason'])[0]}{' : '}{Object.entries(stats.counts.refusedByReason || {}).map(([c, n]) => `${reasonLabel(t, c)} (${n})`).join(', ') || '0'}</li>

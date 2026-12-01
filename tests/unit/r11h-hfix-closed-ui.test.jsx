@@ -25,7 +25,7 @@ const expectNeutral = async (testId) => {
   expect(n.className).not.toMatch(/danger/);
   expect(screen.queryByRole('button', { name: 'Réessayer' })).toBeNull();
   expect(screen.queryByText('Chargement…')).toBeNull();
-  expect(document.querySelector('.border-ada-danger')).toBeNull();
+  expect(globalThis.document.querySelector('.border-ada-danger')).toBeNull();
 };
 
 describe('AUD-228 closed modules read « pas encore ouvert »', () => {

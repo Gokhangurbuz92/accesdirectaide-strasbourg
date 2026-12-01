@@ -163,15 +163,15 @@ async function simpleTransition(database, row, action, toStatus, set, deps, now)
   return { status: 200, body: { ok: true, id: row.id, status: toStatus, notification: { citizenEmail: notification } } };
 }
 
+/** R11-H (AUD-218): the neutral mail kind of each request action's notice (api/_utils/mail-catalogue.js) — only a refusal is a « réponse à votre demande » */
+export const MAIL_KIND_OF_ACTION = Object.freeze({ ACCEPT: 'appointment_confirmation', REFUSE: 'appointment_refusal', REQUEST_CLARIFICATION: 'appointment_question',
+  PROPOSE_SLOT: 'appointment_proposal', REASSIGN_INTERNAL: 'appointment_proposal', PROPOSE_TRANSFER: 'appointment_transfer' });
+
 /**
  * The person's notice: neutral subject (mail catalogue), the standard French sentence where there is one, never the sealed text, never the note.
  * A failure is reported, never thrown (the action stands).
  * @param {any} row @param {string} kind @param {Record<string, any>} action @param {any} deps @param {any} database
  */
-/** R11-H (AUD-218): the neutral mail kind of each request action's notice (api/_utils/mail-catalogue.js) — only a refusal is a « réponse à votre demande » */
-export const MAIL_KIND_OF_ACTION = Object.freeze({ ACCEPT: 'appointment_confirmation', REFUSE: 'appointment_refusal', REQUEST_CLARIFICATION: 'appointment_question',
-  PROPOSE_SLOT: 'appointment_proposal', REASSIGN_INTERNAL: 'appointment_proposal', PROPOSE_TRANSFER: 'appointment_transfer' });
-
 async function tellPerson(row, kind, action, deps, database) {
   if (!row.citizenUserId) return 'NO_RECIPIENT';
   const notice = deps.notice ?? noticeCitizen;
