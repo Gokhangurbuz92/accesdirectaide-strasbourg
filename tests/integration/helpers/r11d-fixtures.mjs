@@ -65,7 +65,7 @@ export function clients(m) {
   };
   const invoke = async (handler, who, { method = 'GET', url = '/api/pro/x', body, query = {} }) => {
     const r = mkRes();
-    await handler({ method, url, query, body, headers: { host: 'x', authorization: `Bearer ${m.auth.signProToken({ id: who.id, email: who.email, structureId: who.sid, role: who.role })}` } }, r);
+    await handler({ method, url, query, body, headers: { host: 'x', authorization: `Bearer ${m.auth.signProToken({ id: who.id, email: who.email, structureId: who.sid, role: who.role }, { mfa: who.mfa !== false })}` } }, r);
     return r;
   };
   return { call, invoke, cookie };

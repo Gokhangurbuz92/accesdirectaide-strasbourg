@@ -59,7 +59,8 @@ async function handler(req, res) {
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   if (body.op === 'action') {
     const { requestAction } = await import('../../_services/rdv-request-actions.js');
-    return send(res, await requestAction(proCtx, { ...body, id: String(body.id || ''), ip: clientIp(req) }));
+    // the session's MFA claim travels for the transfer proposal (the social referral requires an MFA session, as its own route does)
+    return send(res, await requestAction({ ...proCtx, mfa: req.user?.mfa === true }, { ...body, id: String(body.id || ''), ip: clientIp(req) }));
   }
   if (body.op === 'offer') return send(res, await (await import('../../_services/rdv-waitlist.js')).waitlistPro().offer(proCtx, body));
   if (body.op === 'resource') return send(res, await upsertResource(proCtx, body, clientIp(req)));

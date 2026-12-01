@@ -53,7 +53,7 @@ export const CITIZEN_RESPONSES = Object.freeze({
 });
 const PENDING_FOR_EXPIRY = ['requested', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered'];
 
-/** @typedef {{ structureId: string, userId: string, role: string }} ProCtx */
+/** @typedef {{ structureId: string, userId: string, role: string, mfa?: boolean }} ProCtx */
 /** @typedef {{ status: number, body: Record<string, any> }} Outcome */
 
 /**
