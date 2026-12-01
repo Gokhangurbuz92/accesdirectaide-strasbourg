@@ -152,6 +152,12 @@ export const CAPABILITIES = Object.freeze({
   // its line is signed. The structure-level opt-in (rdvBooking.allocation.engine = 'V2') is needed as well; LAB runs it (enforcement off).
   'rdv.allocation_v2': { description: 'v2 appointment allocation (explainable internal allocation record, capacity-relative balancing), request actions with structured refusal and sealed explanation, opt-in waiting list, shared resources',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (codes; short sealed explanations on the protected-records driver, production-locked like case notes)', surface: 'appointments', aipdRef: 'R11-D (AIPD line to sign)' },
+  // R11-P (owner programme 01/12/2026, addendum 02 §1 and §5, directive 03 §6, §9–11, §14): the adaptive workspace and the internal organisation —
+  // units (establishment / site / service / team), memberships with validity (temporary, replacement), occupational functions and responsibilities
+  // actually exercised, organisation templates, readiness checks, saved views. A new processing of STAFF data (membership, functions, absences
+  // already held by pro.agenda): outside the AIPD until its line is signed. No citizen data, no case content (docs/adr/R11-pro-workspace-and-org-templates.md).
+  'pro.workspace_v2': { description: 'adaptive professional workspace (composition from confirmed functions, saved views) and internal organisation (units, memberships with validity, functions, templates, readiness)',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (staff membership and function codes only; no citizen or case data)', surface: 'pro', aipdRef: 'R11-P (AIPD line to sign)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });
@@ -224,6 +230,8 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // R11 phase D: the v2 allocation routes (structure's side; the person's waiting list) — closed with rdv.allocation_v2 (the request actions on a v2
   // structure's ordinary agenda route are gated in the service: allocationV2Active)
   'pro/rdv/allocation': ['pro.agenda', 'rdv.allocation_v2'], 'rdv/waitlist': ['citizen.booking', 'rdv.allocation_v2'],
+  // R11-P: the composed workspace of every member (pro.account) and the organisation screen of the structure (pro.structure_admin) — closed with pro.workspace_v2
+  'pro/workspace': ['pro.account', 'pro.workspace_v2'], 'pro/org': ['pro.structure_admin', 'pro.workspace_v2'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],
   // X02 (expansion): every route of the « testimonials » surface — public reading included — is refused 503 before its handler while the capability is closed

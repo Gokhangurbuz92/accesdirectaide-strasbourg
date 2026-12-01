@@ -1819,5 +1819,17 @@
  "allocation_settings.capacity_label": "Kapazität",
  "allocation_settings.add": "Hinzufügen",
  "audit_log.action.rdv_resource_created": "Gemeinsame Ressource hinzugefügt",
- "audit_log.action.rdv_resource_updated": "Gemeinsame Ressource geändert"
+ "audit_log.action.rdv_resource_updated": "Gemeinsame Ressource geändert",
+ "audit_log.action.org_template_applied": "Organisationsvorlage angewendet",
+ "audit_log.action.org_unit_created": "Interne Einheit angelegt",
+ "audit_log.action.org_unit_updated": "Interne Einheit geändert",
+ "audit_log.action.org_membership_added": "Mitglied einer Einheit zugeordnet",
+ "audit_log.action.org_unit_role_granted": "Koordinations- oder Leitungsrolle in einer Einheit vergeben",
+ "audit_log.action.org_membership_ended": "Zuordnung zu einer Einheit beendet",
+ "audit_log.action.org_functions_set": "Funktionen eines oder mehrerer Mitglieder geändert",
+ "audit_log.action.org_function_exception": "Funktionsausnahme vermerkt",
+ "audit_log.action.org_functions_confirmed": "Funktionen bestätigt",
+ "audit_log.action.org_member_revoked": "Mitglied aus der internen Organisation entfernt",
+ "audit_log.action.org_service_pool_applied": "Mitglieder zu einem Dienst hinzugefügt",
+ "audit_log.action.pro_workspace_saved": "Arbeitsbereich angepasst"
 }

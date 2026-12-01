@@ -1819,5 +1819,17 @@
  "allocation_settings.capacity_label": "Capacity",
  "allocation_settings.add": "Add",
  "audit_log.action.rdv_resource_created": "Shared resource added",
- "audit_log.action.rdv_resource_updated": "Shared resource changed"
+ "audit_log.action.rdv_resource_updated": "Shared resource changed",
+ "audit_log.action.org_template_applied": "Organisation template applied",
+ "audit_log.action.org_unit_created": "Internal unit created",
+ "audit_log.action.org_unit_updated": "Internal unit changed",
+ "audit_log.action.org_membership_added": "Member assigned to a unit",
+ "audit_log.action.org_unit_role_granted": "Coordinator or manager role given in a unit",
+ "audit_log.action.org_membership_ended": "Unit assignment ended",
+ "audit_log.action.org_functions_set": "Functions of one or more members changed",
+ "audit_log.action.org_function_exception": "Function exception recorded",
+ "audit_log.action.org_functions_confirmed": "Functions confirmed",
+ "audit_log.action.org_member_revoked": "Member removed from the internal organisation",
+ "audit_log.action.org_service_pool_applied": "Members added to a service",
+ "audit_log.action.pro_workspace_saved": "Workspace personalised"
 }

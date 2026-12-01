@@ -1833,5 +1833,17 @@
  "allocation_settings.capacity_label": "Місткість",
  "allocation_settings.add": "Додати",
  "audit_log.action.rdv_resource_created": "Додано спільний ресурс",
- "audit_log.action.rdv_resource_updated": "Змінено спільний ресурс"
+ "audit_log.action.rdv_resource_updated": "Змінено спільний ресурс",
+ "audit_log.action.org_template_applied": "Шаблон організації застосовано",
+ "audit_log.action.org_unit_created": "Внутрішній підрозділ створено",
+ "audit_log.action.org_unit_updated": "Внутрішній підрозділ змінено",
+ "audit_log.action.org_membership_added": "Працівника призначено до підрозділу",
+ "audit_log.action.org_unit_role_granted": "Надано роль координатора або керівника в підрозділі",
+ "audit_log.action.org_membership_ended": "Призначення до підрозділу завершено",
+ "audit_log.action.org_functions_set": "Змінено функції одного або кількох працівників",
+ "audit_log.action.org_function_exception": "Зафіксовано виняток щодо функції",
+ "audit_log.action.org_functions_confirmed": "Функції підтверджено",
+ "audit_log.action.org_member_revoked": "Працівника виведено з внутрішньої організації",
+ "audit_log.action.org_service_pool_applied": "Працівників додано до послуги",
+ "audit_log.action.pro_workspace_saved": "Робочий простір налаштовано"
 }

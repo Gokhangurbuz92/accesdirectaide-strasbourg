@@ -12,6 +12,7 @@ import { handOverProposals } from '../../_services/referrals.js';
 import { endReferentsForDeparture, tellPersonReferentEnded } from '../../_services/dossier-referent.js';
 import { clientIp } from '../../_utils/client-ip.js';
 import { withProRateLimit } from '../../_utils/pro-rate-limit.js';
+import { endOrgLinksForMember } from '../../_services/pro-org.js';
 // PKG-4 / D3: a structure can only grant its own roles. SUPERADMIN is a platform role and is never assignable from a structure's team screen (privilege escalation).
 const VALID_ROLES = ['PRO', 'STRUCTURE_ADMIN'];
 
@@ -201,6 +202,7 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
             let outlookLinksErased = 0;
             /** @type {any[]} */
             let endedReferents = [];
+            let orgLinksEnded = { memberships: 0, functions: 0 };
             const movedCases = await db.transaction(async (tx) => {
                 if (successorUserId) {
                     const [successor] = await tx.select({ id: ProUser.id }).from(ProUser)
@@ -219,6 +221,9 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
                 // M2 / G5: the member's « référent de parcours » roles END (same transaction) — the successor does not inherit a role the person agreed
                 // to for someone else; the successor may volunteer and the person decides again
                 endedReferents = await endReferentsForDeparture(/** @type {any} */ (tx), targetUserId, structureId);
+                // R11-P (addendum 02 §5): the internal organisation ends too — unit memberships, replacement assignments held, functions (allocation side;
+                // a replacement never moves a case file). No-op without migration 0066.
+                orgLinksEnded = await endOrgLinksForMember(/** @type {any} */ (tx), structureId, targetUserId);
                 // R47 (R12 « no orphans »): the member's future appointments and pending requests are not left on a disabled account — they go to the
                 // successor when that person is free at that time, otherwise to the structure (unassigned: any member may decide, the administrator reassigns)
                 const moved = await tx.execute(sql`UPDATE "ProAppointment" a SET "createdByProUserId" = CASE WHEN ${successorUserId}::text IS NOT NULL AND NOT EXISTS (
@@ -236,6 +241,7 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
 
             await logProAudit('USER_DISABLED', userId, structureId, {
                 targetUserId, successorUserId, movedCases, movedProposals, appointmentsToSuccessor: movedAppointments.toSuccessor, appointmentsToStructure: movedAppointments.toStructure, outlookLinksErased,
+                orgMembershipsEnded: orgLinksEnded.memberships, orgFunctionsEnded: orgLinksEnded.functions,
             }, clientIp(req));
 
             return res.status(200).json({ ok: true, movedCases, movedProposals, movedAppointments, successorUserId });
