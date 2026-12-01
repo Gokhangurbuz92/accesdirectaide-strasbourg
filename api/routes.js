@@ -86,6 +86,7 @@ const routeTable = [
     { path: 'pro/timeoff', match: 'exact', handler: () => import('./_handlers/pro/timeoff.js') },
     { path: 'pro/rdv/settings', match: 'exact', handler: () => import('./_handlers/pro/rdv-settings.js') },
     { path: 'pro/rdv/hours', match: 'exact', handler: () => import('./_handlers/pro/rdv-hours.js') },
+    { path: 'pro/rdv/allocation', match: 'exact', handler: () => import('./_handlers/pro/rdv-allocation.js') },   // R11 phase D: request actions, why-panel, exception queue, waiting-list offers, resources, indicators
     { path: 'pro/rdv/external-booking', match: 'exact', handler: () => import('./_handlers/pro/external-booking.js') },   // G14 release 3: « appointments on our own system » (PENDING until reviewed)   // R42-CDGG: a professional's own working hours and exceptions
     { path: 'pro/outlook/availability', match: 'exact', handler: () => import('./_handlers/pro/outlook-availability.js') },
     { path: 'pro/team', match: 'exact', handler: () => import('./_handlers/pro/team.js') },

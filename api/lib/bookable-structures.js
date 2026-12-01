@@ -60,8 +60,10 @@ export function bookableStructureSql({ alias = 'Structure', video = false, subdo
         AND (COALESCE(${team} ->> 'enabled', 'false') <> 'true' OR EXISTS (
           SELECT 1 FROM "ProUser" u WHERE u."structureId" = ${S}.id AND u.status = 'active' AND upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN') AND u.mfa_enabled = true
             AND ${team} -> 'members' -> u.id ->> 'bookable' = 'true'
-            AND (jsonb_typeof(${team} -> 'members' -> u.id -> 'serviceIds') IS DISTINCT FROM 'array'
-              OR jsonb_array_length(${team} -> 'members' -> u.id -> 'serviceIds') = 0
+            AND (((jsonb_typeof(${team} -> 'members' -> u.id -> 'serviceIds') IS DISTINCT FROM 'array'
+                OR jsonb_array_length(${team} -> 'members' -> u.id -> 'serviceIds') = 0)
+                -- R11 (D2-§3-04): under the V2 engine an empty list is « every service » only with the explicit confirmation
+                AND (COALESCE(${S}.settings_json -> 'rdvBooking' -> 'allocation' ->> 'engine', 'LEGACY') <> 'V2' OR ${team} -> 'members' -> u.id ->> 'allServices' = 'true'))
               OR (${team} -> 'members' -> u.id -> 'serviceIds') @> jsonb_build_array(svc.id))))
     ))`;
 }

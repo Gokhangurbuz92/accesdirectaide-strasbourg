@@ -146,6 +146,12 @@ export const CAPABILITIES = Object.freeze({
   // « TG-1 »). Needs ADA_BETA_ACCOUNTS_EXTRA=telegram (narrow scope), this name in ADA_CAPABILITIES_OPEN, TELEGRAM_* configured and migration 0065.
   'citizen.telegram': { description: 'optional Telegram reminders: a single-use link code, the person’s chat id sealed, generic reminder texts (no health, disability, family or document detail)',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no (no health data by construction: generic texts only)', surface: 'accounts', accountsFull: true, aipdRef: 'TG-1 (AIPD line signed by the controller 25/11/2026; opening a separate step)' },
+  // R11 phase D (owner programme 01/12/2026, addendum 02 §3–6): the v2 allocation of a structure that opted in — the internal allocation record, the
+  // request actions (clarification, internal reassignment, slot proposal, transfer proposal through the social referral, structured refusal with a sealed
+  // explanation), the opt-in waiting list and the shared resources. A new processing beside the AIPD lines P5 / P7 (assignment): outside the AIPD until
+  // its line is signed. The structure-level opt-in (rdvBooking.allocation.engine = 'V2') is needed as well; LAB runs it (enforcement off).
+  'rdv.allocation_v2': { description: 'v2 appointment allocation (explainable internal allocation record, capacity-relative balancing), request actions with structured refusal and sealed explanation, opt-in waiting list, shared resources',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (codes; short sealed explanations on the protected-records driver, production-locked like case notes)', surface: 'appointments', aipdRef: 'R11-D (AIPD line to sign)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });
@@ -215,6 +221,9 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // the file of a message (download), keyed without its ids like the visio route below: refused at the route while attachments are closed
   'messages/attachments': ['messaging.conversations', 'messaging.attachments'], 'pro/messages/attachments': ['messaging.conversations', 'messaging.attachments'],
   'pro/appointments/visio': ['video'], 'rdv/appointments/visio': ['video'],
+  // R11 phase D: the v2 allocation routes (structure's side; the person's waiting list) — closed with rdv.allocation_v2 (the request actions on a v2
+  // structure's ordinary agenda route are gated in the service: allocationV2Active)
+  'pro/rdv/allocation': ['pro.agenda', 'rdv.allocation_v2'], 'rdv/waitlist': ['citizen.booking', 'rdv.allocation_v2'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],
   // X02 (expansion): every route of the « testimonials » surface — public reading included — is refused 503 before its handler while the capability is closed

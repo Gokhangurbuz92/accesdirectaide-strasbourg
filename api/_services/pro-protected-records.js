@@ -11,7 +11,8 @@
  *   Refusal = 503 PROTECTED_STORE_REFUSED, nothing read or written. This is a second lock beside the capability gate (pro.case_management is closed in
  *   production anyway). Neither switch is a verification of a certificate.
  *
- * Interface (what a certified implementation must provide): sealCaseNote(caseId, text) → stored value; openCaseNote(caseId, stored) → text | null; state().
+ * Interface (what a certified implementation must provide): sealCaseNote(caseId, text) → stored value; openCaseNote(caseId, stored) → text | null; state();
+ * R11: sealRequestText / openRequestText (appointment request actions, context « rdv-request:<appointmentId> »).
  */
 import { openText, sealText } from '../lib/data-keys.js';
 import { hdsAttestation } from '../_utils/capabilities.js';
@@ -51,6 +52,12 @@ export function createProProtectedRecords(deps = {}) {
     sealCaseNote(caseId, text) { guard(); return sealText(text, { purpose: 'case-note', context: `case:${caseId}` }); },
     /** @param {string} caseId @param {string | null} stored */
     openCaseNote(caseId, stored) { guard(); return openText(String(stored || ''), { purpose: 'case-note', context: `case:${caseId}` }); },
+    // R11 phase D (ADR R11-0066 seal convention): the short texts of an appointment request action (the person's additional explanation, the team's
+    // internal note) — same driver, same production lock, purpose « case-note », context « rdv-request:<appointmentId> »
+    /** @param {string} appointmentId @param {string} text */
+    sealRequestText(appointmentId, text) { guard(); return sealText(text, { purpose: 'case-note', context: `rdv-request:${appointmentId}` }); },
+    /** @param {string} appointmentId @param {string | null} stored */
+    openRequestText(appointmentId, stored) { guard(); return openText(String(stored || ''), { purpose: 'case-note', context: `rdv-request:${appointmentId}` }); },
   };
 }
 

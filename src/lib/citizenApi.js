@@ -183,6 +183,12 @@ export const citizenApi = {
   endReferent: (/** @type {string} */ shareId) => call('/api/citizen/dossier', { method: 'POST', body: { action: 'referent_end', shareId } }),
   myAppointments: () => call('/api/rdv/appointments'),
   cancelAppointment: (/** @type {string} */ id) => call(`/api/rdv/appointments/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} }),
+  // R11 phase D: the person's answer to a proposal of the structure, and the opt-in waiting list
+  respondToProposal: (/** @type {string} */ id, /** @type {'ACCEPT' | 'DECLINE'} */ response) => call(`/api/rdv/appointments/${encodeURIComponent(id)}/respond`, { method: 'POST', body: { response } }),
+  myWaitlist: () => call('/api/rdv/waitlist'),
+  joinWaitlist: (/** @type {string} */ structureSlug, /** @type {string} */ serviceId) => call('/api/rdv/waitlist', { method: 'POST', body: { structureSlug, serviceId, optIn: true } }),
+  cancelWaitlist: (/** @type {string} */ id) => call(`/api/rdv/waitlist/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} }),
+  answerWaitlist: (/** @type {string} */ id, /** @type {'ACCEPT' | 'DECLINE'} */ answer, stay = false) => call(`/api/rdv/waitlist/${encodeURIComponent(id)}/answer`, { method: 'POST', body: { answer, stay } }),
   rescheduleAppointment: (/** @type {string} */ id, /** @type {string} */ startAt, /** @type {Record<string, unknown>} */ extra = {}) => call(`/api/rdv/appointments/${encodeURIComponent(id)}/reschedule`, { method: 'POST', body: { startAt, ...extra } }),
   appointmentVisio: (/** @type {string} */ id, /** @type {string} */ action) => call(`/api/rdv/appointments/${encodeURIComponent(id)}/visio`, { method: 'POST', body: { action } }),
   // R43 (E6): the person erases the optional message of their own appointment before it starts

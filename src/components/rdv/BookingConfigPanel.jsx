@@ -6,6 +6,8 @@ import { proRdvClient } from '@/api/pro-rdv-client';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
+// R11 phase D: the v2 allocation settings (opt-in), shown once team allocation is on
+import AllocationSettingsPanel from '@/components/rdv/AllocationSettingsPanel.jsx';
 
 /** @typedef {{ id: string, email: string, role: string, verified: boolean, displayName: string | null, jobTitle: string | null }} Member */
 /** @typedef {{ bookable: boolean, selectable: boolean, serviceIds: string[] }} MemberConfig */
@@ -112,6 +114,8 @@ export default function BookingConfigPanel({ canEdit }) {
           </tbody>
         </table>
       ) : null}
+
+      {view.team.enabled ? <AllocationSettingsPanel view={view} canEdit={canEdit} onSaved={(b) => { if (b) setView(b); }} /> : null}
 
       <div aria-live="polite" className="text-sm">
         {state === 'saved' ? <p className="text-emerald-900">{t('pro:booking_config.saved', 'Règles enregistrées.')}</p> : null}

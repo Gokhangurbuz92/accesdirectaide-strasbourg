@@ -531,6 +531,11 @@ export function appointmentState(row, now = Date.now()) {
   if (status === 'cancelled') return 'CANCELLED';
   if (status === 'done') return 'COMPLETED';
   if (status === 'no_show') return 'NO_SHOW';
+  // R11 phase D: the pending states of the v2 request handling (a proposal is never shown as a confirmed appointment)
+  if (['clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered'].includes(status)) {
+    return row?.startAt && new Date(row.startAt).getTime() <= now ? 'EXPIRED' : status.toUpperCase();
+  }
+  if (status === 'transfer_proposed') return 'TRANSFER_PROPOSED';
   return 'UNKNOWN';
 }
 
@@ -866,12 +871,12 @@ export function withinBookingWindow(slot) {
 /**
  * R42: the bookable slots for a resolved professional choice — the structure's single agenda when it has no team choice (computePublicSlots), else the
  * union of the chosen professionals' own availability (api/_services/rdv-team.js). Only { startAt, endAt } leaves this function.
- * @param {any} structure @param {any} service @param {string} mode @param {{ from: Date, to: Date }} range @param {any} choice @param {{ exceptId?: string | null }} [opts]
+ * @param {any} structure @param {any} service @param {string} mode @param {{ from: Date, to: Date }} range @param {any} choice @param {{ exceptId?: string | null, config?: any }} [opts]
  */
-export async function slotsForChoice(structure, service, mode, range, choice, { exceptId = null } = {}) {
+export async function slotsForChoice(structure, service, mode, range, choice, { exceptId = null, config = null } = {}) {
   if (!choice || choice.kind === 'NONE') return computePublicSlots(structure, service, mode, range, { exceptId });
   const team = await import('../_services/rdv-team.js');
-  const out = await team.teamSlots({ structure, service, mode, range, candidates: choice.candidates, exceptId, accept: withinBookingWindow });
+  const out = await team.teamSlots({ structure, service, mode, range, candidates: choice.candidates, exceptId, accept: withinBookingWindow, config });
   return { rules: out.rules, slots: out.slots.map((slot) => ({ startAt: slot.startAt, endAt: slot.endAt })) };
 }
 
@@ -932,7 +937,7 @@ async function getPublicProfile(req, res) {
       if (candidates.some((c) => c.selectable)) teamChoice = true;
       const choice = config.team.enabled ? (candidates.length ? { kind: 'ANY', candidates } : null) : { kind: 'NONE' };
       if (choice) {
-        const { slots } = await slotsForChoice(structure, service, modes[0], { from, to }, choice);
+        const { slots } = await slotsForChoice(structure, service, modes[0], { from, to }, choice, { config });
         const first = slots[0] ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(slots[0].startAt)) : null;
         if (first && (!nextDay || first < nextDay)) nextDay = first;
       }
@@ -1061,7 +1066,7 @@ async function getSlots(req, res) {
   // R42: with team choice, the slots of the chosen professional(s) (?professional= ANY | a public handle | PREVIOUS); the answer never says who is free
   const config = await readBookingConfig(structure.id);
   const team = await import('../_services/rdv-team.js');
-  let rules; let slots; let moveConsentRequired = false;
+  let rules; let slots; let moveConsentRequired = false; let alternatives = null;
   if (moving) {
     const source = await slotsForMove({ structure, service, mode, range, appointment: moving, config });
     if (source.kind === 'PROFESSIONAL_UNAVAILABLE') return res.status(409).json(team.PROFESSIONAL_UNAVAILABLE);
@@ -1074,9 +1079,18 @@ async function getSlots(req, res) {
       moveConsentRequired = !(await consent.hasActiveSensitiveConsent(auth.user.id, moving.id));
     }
   } else {
-    const choice = await team.resolveChoice({ choice: req.query?.professional, structureId: structure.id, serviceId: service.id, citizenUserId: auth.user.id, config });
-    if (choice.kind === 'UNAVAILABLE') return res.status(409).json(team.PROFESSIONAL_UNAVAILABLE);
-    ({ rules, slots } = await slotsForChoice(structure, service, mode, range, choice));
+    const choice = await team.resolveChoice({ choice: req.query?.professional, structureId: structure.id, serviceId: service.id, citizenUserId: auth.user.id, config, mode });
+    if (choice.kind === 'UNAVAILABLE') {
+      // R11 (V2): no eligible professional for this service at all — truthful alternatives instead of a bare refusal (never a fabricated slot)
+      const { alternativesFor } = await import('../_services/rdv-waitlist.js');
+      const alternatives = await alternativesFor({ structure, service, mode, config, citizenUserId: auth.user.id, noEligible: true });
+      return res.status(409).json(alternatives ? { ...team.PROFESSIONAL_UNAVAILABLE, alternatives } : team.PROFESSIONAL_UNAVAILABLE);
+    }
+    ({ rules, slots } = await slotsForChoice(structure, service, mode, range, choice, { config }));
+    if (!slots.length) {
+      const { alternativesFor } = await import('../_services/rdv-waitlist.js');
+      alternatives = await alternativesFor({ structure, service, mode, config, citizenUserId: auth.user.id, noEligible: false, after: range.to, choice });
+    }
   }
 
   return res.status(200).json({
@@ -1096,6 +1110,7 @@ async function getSlots(req, res) {
     slots,
     days: groupSlotsByDay(slots),
     ...(moving ? { move: { appointmentId: moving.id, sensitiveConsentRequired: moveConsentRequired } } : {}),
+    ...(alternatives ? { alternatives } : {}),
   });
 }
 
@@ -1205,8 +1220,11 @@ async function createAppointment(req, res) {
   const config = await readBookingConfig(structure.id);
   const confirmation = confirmationModeFor(config, service.id);
   const team = await import('../_services/rdv-team.js');
-  const choice = await team.resolveChoice({ choice: body.professional, structureId: structure.id, serviceId: service.id, citizenUserId: auth.user.id, config });
+  const choice = await team.resolveChoice({ choice: body.professional, structureId: structure.id, serviceId: service.id, citizenUserId: auth.user.id, config, mode });
   if (choice.kind === 'UNAVAILABLE') return res.status(409).json(team.PROFESSIONAL_UNAVAILABLE);
+  // R11 phase D: the V2 engine (opt-in, 0066 present) — explainable, capacity-relative allocation with resources, in one transaction
+  const { allocationV2Active } = await import('../_services/rdv-allocation.js');
+  const v2 = choice.kind !== 'NONE' && await allocationV2Active(config, db);
 
   const endAt = new Date(startAt.getTime() + service.durationMinutes * 60_000);
   const dayStart = startOfUtcDay(startAt);
@@ -1281,12 +1299,15 @@ async function createAppointment(req, res) {
     }
   } else {
     // R42 team choice: the slot must be free for at least one of the chosen professionals (their agenda, absences and, when connected, their calendar)
-    const { slots } = await team.teamSlots({ structure, service, mode, range: { from: dayStart, to: dayEnd }, candidates: choice.candidates });
+    const { slots } = await team.teamSlots({ structure, service, mode, range: { from: dayStart, to: dayEnd }, candidates: choice.candidates, config });
     const slot = slots.find((s) => s.startAt === startAt.toISOString() && s.endAt === endAt.toISOString());
     const free = slot ? await team.calendarFree(choice.candidates.filter((c) => slot.pros.includes(c.id)), service, startAt, endAt) : [];
     if (!free.length) return res.status(409).json({ error: 'Slot no longer available' });
     try {
-      outcome = await bookTeamSlot({ structure, service, startAt, endAt, replay, values, candidates: free, leastBookedFirst: choice.kind === 'ANY' });
+      outcome = v2
+        ? await bookTeamSlotV2({ structure, service, mode, startAt, endAt, replay, values, candidates: free, choiceKind: choice.kind === 'ANY' ? 'ANY' : String(body.professional) === team.PREVIOUS ? 'PREVIOUS' : 'ONE',
+          citizenUserId: auth.user.id, calendarExcluded: choice.candidates.filter((c) => slot && slot.pros.includes(c.id) && !free.some((f) => f.id === c.id)).map((c) => c.id) })
+        : await bookTeamSlot({ structure, service, startAt, endAt, replay, values, candidates: free, leastBookedFirst: choice.kind === 'ANY' });
     } catch (error) {
       logger.error({ err: { name: error?.name, code: error?.cause?.code || error?.code } }, '[rdv] team booking transaction failed');
       return res.status(500).json({ error: 'Internal Server Error' });
@@ -1389,6 +1410,76 @@ export async function bookTeamSlot({ structure, service, startAt, endAt, replay,
       return { kind: 'error' };
     }
   }));
+}
+
+/**
+ * R11 (V2): under the move's locks — are the resources reserved for this appointment (AppointmentResource, 0066) still free over the new [startAt, endAt)?
+ * true when the database has no 0066 or the appointment reserved nothing.
+ * @param {any} tx @param {string} structureId @param {string} appointmentId @param {Date} startAt @param {Date} endAt
+ */
+export async function movedResourcesFree(tx, structureId, appointmentId, startAt, endAt) {
+  const { caseworkSchemaInstalled } = await import('../_utils/schema-features.js');
+  if (!(await caseworkSchemaInstalled(db))) return true;
+  const mine = (await tx.execute(sql`SELECT ar."resourceId" AS id, ar."unitsReserved" AS units, r.kind FROM "AppointmentResource" ar JOIN "StructureResource" r ON r.id = ar."resourceId"
+    WHERE ar."appointmentId" = ${appointmentId} AND ar."structureId" = ${structureId}`)).rows;
+  if (!mine.length) return true;
+  const { reserveUnderLock } = await import('../_services/rdv-allocation.js');
+  for (const r of mine) {
+    const ok = await reserveUnderLock(tx, { structureId, startAt, endAt, needs: [{ kind: String(r.kind), units: Number(r.units) }], exceptAppointmentId: appointmentId, only: [String(r.id)] });
+    if (!ok) return false;
+  }
+  return true;
+}
+
+/** R11: a refusal raised inside the V2 booking transaction to roll it back (nothing written) and answer `outcome` */
+class BookingRollback extends Error { constructor(outcome) { super('BOOKING_ROLLBACK'); this.outcome = outcome; } }
+
+/**
+ * R11 phase D — the V2 team booking (structure opted into allocation v2, database with 0066): the SAME in-process FIFO lock and PostgreSQL advisory
+ * lock of the structure / Paris day and the same transaction shape as bookTeamSlot(), plus, in ONE transaction:
+ *   replay under the lock → explainable choice (api/_services/rdv-team.js pickUnderLockV2) → the chosen member's row locked (SELECT … FOR UPDATE) →
+ *   the service's shared resources reserved (rows locked, capacity re-checked) → insert → DB re-check that no other active appointment of that member
+ *   (or an unassigned one) overlaps (a violation rolls everything back) → AppointmentResource rows → AppointmentAllocation row → the caller's
+ *   afterInsert(tx, row) (e.g. the waiting-list offer). Either all of it is written or nothing. Returns the bookSlot() outcomes + `decision`.
+ * @param {{ structure: any, service: any, mode: string, startAt: Date, endAt: Date, replay: (tx: any) => Promise<any>, values: Record<string, any>, candidates: Array<{ id: string }>,
+ *   choiceKind: 'ANY' | 'ONE' | 'PREVIOUS', citizenUserId: string | null, calendarExcluded?: string[], afterInsert?: (tx: any, row: any) => Promise<any>, decidedByProUserId?: string | null }} input
+ */
+export async function bookTeamSlotV2({ structure, service, mode, startAt, endAt, replay, values, candidates, choiceKind, citizenUserId, calendarExcluded = [], afterInsert = null, decidedByProUserId = null }) {
+  const bookingLockKey = bookingLockKeyOf(structure.id, startAt);
+  const T = appointmentTable(await requestGuestSchema(db));
+  const team = await import('../_services/rdv-team.js');
+  const alloc = await import('../_services/rdv-allocation.js');
+  try {
+    return await withBookingCollisionLock(bookingLockKey, async () => db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${bookingLockKey}, 0))`);
+      const replayUnderLock = await replay(tx);
+      if (replayUnderLock) return { kind: 'replay', appointment: replayUnderLock };
+      const decision = await team.pickUnderLockV2(tx, { structureId: structure.id, service, mode, startAt, endAt, candidates, choiceKind, citizenUserId, calendarExcluded });
+      if (!decision.chosenId) return { kind: 'conflict', decision };
+      await tx.execute(sql`SELECT id FROM "ProUser" WHERE id = ${decision.chosenId} AND "structureId" = ${structure.id} FOR UPDATE`);
+      const needs = decision.config.services[service.id]?.resources || [];
+      const reserved = await alloc.reserveUnderLock(tx, { structureId: structure.id, startAt, endAt, needs });
+      if (!reserved) return { kind: 'conflict', code: 'RESOURCE_UNAVAILABLE', decision };
+      const [createdAppointment] = await tx.insert(T).values({ ...values, createdByProUserId: decision.chosenId }).returning();
+      await alloc.assertNoOverlapUnderLock(tx, { appointmentId: createdAppointment.id, structureId: structure.id, proUserId: decision.chosenId, startAt, endAt });
+      await alloc.insertReservations(tx, structure.id, createdAppointment.id, reserved);
+      await alloc.recordAllocation(tx, { structureId: structure.id, appointmentId: createdAppointment.id, mode: decision.mode, considered: decision.considered,
+        eligibleCount: decision.eligibleCount, chosenProUserId: decision.chosenId, reasonCodes: decision.reasonCodes, continuity: decision.continuity,
+        capacityBasis: decision.capacityBasis, decidedByProUserId });
+      if (typeof afterInsert === 'function') {
+        const refused = await afterInsert(tx, createdAppointment);
+        if (refused) throw new BookingRollback(refused);
+      }
+      return { kind: 'created', appointment: createdAppointment, decision };
+    }));
+  } catch (error) {
+    if (error instanceof BookingRollback) return error.outcome;
+    if (error?.code === 'OVERLAP_UNDER_LOCK' || error?.cause?.code === 'OVERLAP_UNDER_LOCK') return { kind: 'conflict', code: 'OVERLAP_UNDER_LOCK' };
+    const pgCode = error?.cause?.code || error?.code;
+    if (pgCode === '23505') return { kind: 'duplicate' };
+    logger.error({ err: { name: error?.name, code: pgCode } }, '[rdv] V2 team booking failed under the lock');
+    return { kind: 'error' };
+  }
 }
 
 /** the appointment row with the structure / service relations loaded in this request (a row inserted in a transaction is not visible to the pool yet) */
@@ -1665,6 +1756,10 @@ async function listMyAppointments(req, res) {
   }
   const requests = await import('../_services/rdv-requests.js');
   await requests.expireStaleRequests({ citizenUserId: auth.user.id });   // R43 (E4)
+  // R11 phase D: the v2 pending states and waiting-list offers past their time expire the same lazy way (no-op without 0066)
+  const actions = await import('../_services/rdv-request-actions.js');
+  await actions.expirePending({ citizenUserId: auth.user.id });
+  await (await import('../_services/rdv-waitlist.js')).expireWaitlist({ citizenUserId: auth.user.id });
   const rows = await db.query.ProAppointment.findMany({
     columns: flagsOf(appointmentTable(await requestGuestSchema(db))),   // R41-B
     where: (a, { eq }) => eq(a.citizenUserId, auth.user.id),
@@ -1678,6 +1773,8 @@ async function listMyAppointments(req, res) {
   const now = Date.now();
   // R44: the fixed reason of a refused request (journal row of the decision, same structure only), shown to the person in their language
   const reasons = await requests.refusalReasonsFor(rows);
+  // R11 phase D: what the structure answered (standard explanation, the additional text meant for the person — never the internal note —, proposal, transfer)
+  const details = await actions.requestInfoFor(rows);
   // R47: the moves made by the structure (journal rows, same structure only): shown to the person, and counted in the calendar file's SEQUENCE
   const moves = await (await import('../_services/rdv-team-moves.js')).teamMovesFor(rows.map((a) => ({ id: a.id, structureId: a.structureId })));
   // R45 (ENG-LR-2): the appointments with an active art. 9 booking consent (withdrawable here; withdrawal cancels an upcoming one)
@@ -1691,7 +1788,8 @@ async function listMyAppointments(req, res) {
       const inTime = new Date(a.startAt).getTime() - now >= RESCHEDULE_MIN_NOTICE_HOURS * 3_600_000;
       // R12 (C19): an active upcoming appointment carries its calendar file (« Ajouter au calendrier » in Mes rendez-vous)
       return { ...serializeAppointment(a, { includeCalendar: active && upcoming, extraSequence: moves.get(a.id)?.count || 0 }), ...(moves.has(a.id) ? { movedByStructure: { count: moves.get(a.id)?.count, lastAt: moves.get(a.id)?.lastAt } } : {}), canCancel: active && upcoming, canReschedule: active && inTime && Number(a.rescheduleCount || 0) < MAX_RESCHEDULES,
-        ...(reasons.has(a.id) ? { refusal: { reasonCode: reasons.get(a.id) } } : {}), ...(consented.has(a.id) ? { sensitiveConsent: true } : {}) };
+        ...(reasons.has(a.id) ? { refusal: { reasonCode: reasons.get(a.id) } } : {}), ...(consented.has(a.id) ? { sensitiveConsent: true } : {}),
+        ...(details.has(a.id) ? { request: details.get(a.id) } : {}) };
     }),
   });
 }
@@ -1880,7 +1978,9 @@ async function rescheduleAppointment(req, res) {
     if (!(await team.calendarFree(assigned, service, startAt, endAt)).length) return res.status(409).json(SLOT_TAKEN);
     teamMove = {
       counts: (row) => !row.createdByProUserId || row.createdByProUserId === appointment.createdByProUserId,
-      guard: async (tx) => Boolean(await team.pickFreeUnderLock(tx, { structureId: structure.id, service, startAt, endAt, candidates: assigned, leastBookedFirst: false, exceptId: appointment.id })),
+      guard: async (tx) => Boolean(await team.pickFreeUnderLock(tx, { structureId: structure.id, service, startAt, endAt, candidates: assigned, leastBookedFirst: false, exceptId: appointment.id }))
+        // R11 (V2): the shared resources reserved for this appointment must be free at the new time too (same rows, re-checked under the locks)
+        && (await movedResourcesFree(tx, structure.id, appointment.id, startAt, endAt)),
     };
   }
 
@@ -1957,6 +2057,50 @@ async function withdrawSensitiveConsent(req, res) {
  * @param {import('../_utils/http-types').ApiRequest} req
  * @param {import('../_utils/http-types').ApiResponse} res
  */
+/**
+ * R11 phase D — POST /api/rdv/appointments/:id/respond { response: 'ACCEPT' | 'DECLINE' }: the person answers a proposal of the structure on their own
+ * request (another slot, another service / modality, a question). api/_services/rdv-request-actions.js citizenRespond.
+ * @param {import('../_utils/http-types').ApiRequest} req @param {import('../_utils/http-types').ApiResponse} res
+ */
+async function respondToProposal(req, res) {
+  const auth = await requireCitizenUser(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error, ...(auth.code ? { code: auth.code } : {}) });
+  const rateLimit = await enforcePublicRdvRateLimit(req, 'write', auth.user.id);
+  if (!rateLimit.allowed) return res.status(rateLimit.status).json(rateLimit.error);
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const { citizenRespond } = await import('../_services/rdv-request-actions.js');
+  const out = await citizenRespond(auth.user.id, toTrimmedString(getPathSegments(req)[1]), body.response);
+  return res.status(out.status).json(out.body);
+}
+
+/**
+ * R11 phase D — the person's waiting list: GET /api/rdv/waitlist; POST /api/rdv/waitlist { structureSlug, serviceId, optIn: true };
+ * POST /api/rdv/waitlist/:id/cancel; POST /api/rdv/waitlist/:id/answer { answer: 'ACCEPT' | 'DECLINE', stay? }. Signed-in, verified adult only.
+ * @param {import('../_utils/http-types').ApiRequest} req @param {import('../_utils/http-types').ApiResponse} res @param {string} method @param {string[]} rest
+ */
+async function waitlistRoute(req, res, method, rest) {
+  const auth = await requireCitizenUser(req);
+  if (!auth.ok) return res.status(auth.status).json({ error: auth.error, ...(auth.code ? { code: auth.code } : {}) });
+  const rateLimit = await enforcePublicRdvRateLimit(req, method === 'GET' ? 'read' : 'write', auth.user.id);
+  if (!rateLimit.allowed) return res.status(rateLimit.status).json(rateLimit.error);
+  const { waitlistCitizen } = await import('../_services/rdv-waitlist.js');
+  const wl = waitlistCitizen();
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  res.setHeader('Cache-Control', 'no-store');
+  if (method === 'GET' && rest.length === 0) { const out = await wl.list(auth.user.id); return res.status(out.status).json(out.body); }
+  if (method === 'POST' && rest.length === 0) {
+    const ageRefused = await bookingAgeRefusal(auth.user.id);
+    if (ageRefused) return res.status(ageRefused.status).json(ageRefused.body);
+    const out = await wl.join(auth.user.id, body); return res.status(out.status).json(out.body);
+  }
+  if (method === 'POST' && rest.length === 2 && rest[1] === 'cancel') { const out = await wl.cancel(auth.user.id, toTrimmedString(rest[0])); return res.status(out.status).json(out.body); }
+  if (method === 'POST' && rest.length === 2 && rest[1] === 'answer') {
+    if (body.answer !== 'ACCEPT' && body.answer !== 'DECLINE') return res.status(400).json({ error: 'INVALID_ANSWER', code: 'INVALID_ANSWER' });
+    const out = await wl.answer(auth.user.id, toTrimmedString(rest[0]), body.answer, { stay: body.stay === true }); return res.status(out.status).json(out.body);
+  }
+  return res.status(404).json({ error: 'Not Found' });
+}
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
@@ -2028,6 +2172,14 @@ export default async function handler(req, res) {
 
     if (method === 'POST' && segments[0] === 'appointments' && segments[2] === 'sensitive-consent' && segments[3] === 'withdraw' && segments.length === 4) {
       return await withdrawSensitiveConsent(req, res);
+    }
+
+    // R11 phase D: the person's answer to a proposal, and the opt-in waiting list (both only exist for a structure on the V2 allocation)
+    if (method === 'POST' && segments[0] === 'appointments' && segments[2] === 'respond' && segments.length === 3) {
+      return await respondToProposal(req, res);
+    }
+    if (segments[0] === 'waitlist') {
+      return await waitlistRoute(req, res, method, segments.slice(1));
     }
 
     return res.status(404).json({ error: 'Not Found' });

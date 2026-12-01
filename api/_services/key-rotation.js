@@ -28,7 +28,7 @@ import { SITUATION_SEAL } from '../lib/situation-codec.js';
 import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
 import { bufferKeyIndex, isV1Text, reencryptBuffer, reencryptV1, v1KeyIndex } from '../lib/crypto.js';
 import { storage as defaultStorage } from '../lib/storage.js';
-import { appointmentGuestSchema, readReferralChainSchema, caseworkSchemaInstalled } from '../_utils/schema-features.js';
+import { appointmentGuestSchema, caseworkSchemaInstalled, readReferralChainSchema } from '../_utils/schema-features.js';
 
 /** @param {{ apply?: boolean, batch?: number }} [options] */
 export async function rewrapMessages({ apply = false, batch = 200 } = {}) {
@@ -102,6 +102,17 @@ const CASEWORK_COLUMNS = [
   { table: 'ProCaseGoal', idCol: 'id', col: 'labelSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
   { table: 'ProCaseGoal', idCol: 'id', col: 'citizenCommentSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
 ];
+/**
+ * R11 phase D: the sealed texts of the appointment request actions (drizzle/0066 AppointmentRequestAction, written by api/_services/rdv-request-actions.js
+ * through pro-protected-records.js sealRequestText). Added ONLY when the database has 0066 (caseworkSchemaInstalled). The table is APPEND-ONLY (trigger
+ * ada_append_only refuses every UPDATE): a re-wrap of these rows is refused by the database and counted as `failed`, so the rotation status never says
+ * « safe to retire » while such a row is wrapped by an old key (fail closed). Re-wrapping them needs a schema decision (open item, ADR R11 allocation).
+ * @type {TextColumn[]}
+ */
+const REQUEST_ACTION_COLUMNS = [
+  { table: 'AppointmentRequestAction', idCol: 'id', col: 'citizenExtraSealed', purpose: 'case-note', ctx: (r) => `rdv-request:${r.appointmentId}`, select: '"appointmentId"' },
+  { table: 'AppointmentRequestAction', idCol: 'id', col: 'internalNoteSealed', purpose: 'case-note', ctx: (r) => `rdv-request:${r.appointmentId}`, select: '"appointmentId"' },
+];
 /** v1-only text columns (api/lib/crypto.ts encrypt): no envelope, re-encrypted with the primary key when a previous key wrote them */
 const V1_TEXT_COLUMNS = [
   { table: 'RdvConversationMessage', idCol: 'id', col: 'body' },
@@ -139,8 +150,8 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
   const interrupted = () => writes >= stopAfter;
   // fail closed: when the schema cannot be read, the run counts a failure (status never says « safe to retire » on an unknown schema)
   const history = await readReferralChainSchema(db).catch(() => { s.failed += 1; bump(s, 'ReferralMessage.bodyEncrypted', 'failed'); return { messages: false }; });
-  const casework = await caseworkSchemaInstalled(db);
-  for (const c of [...TEXT_COLUMNS, ...(history.messages ? [REFERRAL_MESSAGE_COLUMN] : []), ...(casework ? CASEWORK_COLUMNS : [])]) {
+  const casework = await caseworkSchemaInstalled(db).catch(() => { s.failed += 1; bump(s, 'AppointmentRequestAction', 'failed'); return false; });
+  for (const c of [...TEXT_COLUMNS, ...(history.messages ? [REFERRAL_MESSAGE_COLUMN] : []), ...(casework ? [...CASEWORK_COLUMNS, ...REQUEST_ACTION_COLUMNS] : [])]) {
     const kind = `${c.table}.${c.col}`; let last = '';
     for (;;) {
       if (interrupted()) return { ...s, interrupted: true };

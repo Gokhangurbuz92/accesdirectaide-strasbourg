@@ -36,6 +36,8 @@ import SensitiveConsentField, { ContactStructureNotice } from '@/components/rdv/
 import ModalityChoice, { LocationNote, UnavailableModalities, VideoNote } from '@/components/rdv/ModalityChoice.jsx';
 import { acceptedMode, bookingContextQuery, bookingLocation, bookingRefusal, modalityLabels, modalityOptions, serviceModes } from '@/lib/bookingModalities';
 import { refusalReasonText } from '@/lib/refusalReasons';
+// R11 phase D: truthful alternatives when nothing can be booked (next free day, opt-in waiting list, contact, recommended verified services)
+import BookingAlternatives from '@/components/rdv/BookingAlternatives.jsx';
 import { attemptKey, attemptSignature, isDefinitiveAnswer, settleAttempt } from '@/lib/bookingAttempt';
 /**
  * PublicBooking
@@ -72,6 +74,7 @@ export default function PublicBooking() {
     const [services, setServices] = useState([]);
     const [selectedService, setSelectedService] = useState(null);
     const [slots, setSlots] = useState([]);
+    const [alternatives, setAlternatives] = useState(/** @type {any} */ (null));
     const [selectedSlot, setSelectedSlot] = useState(null);
     // owner usefulness pass (2026-10-25): in person by default, only the modes the chosen service really offers, and the explicit agreement the server
     // requires for a video appointment. Before, VIDEO was pre-selected and no agreement was sent: a booking with the defaults was always refused
@@ -164,6 +167,7 @@ export default function PublicBooking() {
     const fetchSlots = useCallback(async (/** @type {string | number | boolean} */ serviceId, /** @type {string} */ who = 'ANY', /** @type {string} */ mode = 'IN_PERSON') => {
         setLoading(true);
         setSlotsError('');
+        setAlternatives(null);
         try {
             const token = getToken();
             // R43: 14 PARIS days from today in Paris (the UTC date was the day before after midnight in Paris; R7: the server counts the last day to its end)
@@ -172,8 +176,14 @@ export default function PublicBooking() {
                 `/api/rdv/structures/${encodeURIComponent(structureSlug)}/slots?serviceId=${encodeURIComponent(serviceId)}&from=${from}&to=${to}&mode=${encodeURIComponent(mode || 'IN_PERSON')}${teamChoice ? `&professional=${encodeURIComponent(who)}` : ''}`,
                 { headers: token ? { Authorization: `Bearer ${token}` } : {} }
             );
+            if (res.status === 409) {
+                // R11: nobody can take this service — the server says what is truly possible instead (never a slot)
+                const refused = await res.json().catch(() => null);
+                if (refused?.alternatives) { setSlots([]); setAlternatives(refused.alternatives); return; }
+            }
             if (!res.ok) throw new Error(t('booking:public.impossible_de_charger_les_creneaux', "Impossible de charger les créneaux."));
             const data = await res.json();
+            setAlternatives(data.alternatives || null);
             setConfirmationMode(data.confirmation === 'APPROVAL' ? 'APPROVAL' : 'DIRECT');
 
             // Flatten days → slots
@@ -708,6 +718,8 @@ export default function PublicBooking() {
                                     {t('booking:public.reessayer', "Réessayer")}
                                 </button>
                             </div>
+                        ) : slots.length === 0 && alternatives ? (
+                            <BookingAlternatives alternatives={alternatives} structureSlug={structureSlug} serviceId={String(selectedService?.id || '')} />
                         ) : slots.length === 0 ? (
                             <p className="text-sm text-slate-600 py-8 text-center" data-testid="booking-slots-empty">
                                 {windowOffset === 0

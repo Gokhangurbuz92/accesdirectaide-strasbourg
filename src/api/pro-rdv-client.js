@@ -389,6 +389,25 @@ export const proRdvClient = {
       });
     },
   },
+  // R11 phase D: the v2 allocation — request actions, « why this professional », exception queue, waiting-list offers, resources, indicators
+  allocation: {
+    /** @param {Record<string, unknown>} payload { id, kind, idempotencyKey, … } */
+    action(payload) {
+      return proRdvRequest('/api/pro/rdv/allocation', { method: 'POST', body: { op: 'action', ...payload } });
+    },
+    /** @param {'why' | 'history' | 'queue' | 'fairness' | 'indicators' | 'resources'} view @param {Record<string, string>} [query] */
+    view(view, query = {}) {
+      return proRdvRequest('/api/pro/rdv/allocation', { query: { view, ...query } });
+    },
+    /** @param {{ entryId: string, startAt: string, proUserId?: string }} payload */
+    offer(payload) {
+      return proRdvRequest('/api/pro/rdv/allocation', { method: 'POST', body: { op: 'offer', ...payload } });
+    },
+    /** @param {Record<string, unknown>} payload */
+    saveResource(payload) {
+      return proRdvRequest('/api/pro/rdv/allocation', { method: 'POST', body: { op: 'resource', ...payload } });
+    },
+  },
   timeoff: {
     list(filters = {}) {
       return proRdvRequest('/api/pro/timeoff', { query: filters });

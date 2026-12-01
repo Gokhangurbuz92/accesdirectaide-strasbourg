@@ -223,9 +223,9 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
                 // R47 (R12 « no orphans »): the member's future appointments and pending requests are not left on a disabled account — they go to the
                 // successor when that person is free at that time, otherwise to the structure (unassigned: any member may decide, the administrator reassigns)
                 const moved = await tx.execute(sql`UPDATE "ProAppointment" a SET "createdByProUserId" = CASE WHEN ${successorUserId}::text IS NOT NULL AND NOT EXISTS (
-                        SELECT 1 FROM "ProAppointment" b WHERE b."createdByProUserId" = ${successorUserId}::text AND b.id <> a.id AND b.status IN ('booked', 'requested', 'confirmed')
+                        SELECT 1 FROM "ProAppointment" b WHERE b."createdByProUserId" = ${successorUserId}::text AND b.id <> a.id AND b.status IN ('booked', 'requested', 'confirmed', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered')
                           AND b."startAt" < a."endAt" AND b."endAt" > a."startAt") THEN ${successorUserId}::text ELSE NULL END, "updatedAt" = NOW()
-                    WHERE a."structureId" = ${structureId} AND a."createdByProUserId" = ${targetUserId} AND a.status IN ('booked', 'requested', 'confirmed') AND a."endAt" > NOW()
+                    WHERE a."structureId" = ${structureId} AND a."createdByProUserId" = ${targetUserId} AND a.status IN ('booked', 'requested', 'confirmed', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered') AND a."endAt" > NOW()
                     RETURNING a."createdByProUserId" AS "to"`);
                 const rows = moved.rows || [];
                 movedAppointments = { toSuccessor: rows.filter((r) => r.to).length, toStructure: rows.filter((r) => !r.to).length };

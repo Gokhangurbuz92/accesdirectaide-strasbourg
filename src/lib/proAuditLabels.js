@@ -44,6 +44,8 @@ export const proAuditActionNames = (t) => ({
     PRO_SELF_REGISTRATION_REFUSED: t('pro:audit_log.action.pro_self_registration_refused', 'Inscription de la structure refusée'),
     RDV_AVAILABILITY_UPDATED: t('pro:audit_log.action.rdv_availability_updated', 'Disponibilités modifiées'),
     RDV_BOOKING_CONFIG_UPDATED: t('pro:audit_log.action.rdv_booking_config_updated', 'Réglages de prise de rendez-vous modifiés'),
+    RDV_RESOURCE_CREATED: t('pro:audit_log.action.rdv_resource_created', 'Ressource partagée ajoutée'),
+    RDV_RESOURCE_UPDATED: t('pro:audit_log.action.rdv_resource_updated', 'Ressource partagée modifiée'),
     RDV_MEMBER_HOURS_CLEARED: t('pro:audit_log.action.rdv_member_hours_cleared', 'Horaires d’un membre effacés'),
     RDV_MEMBER_HOURS_UPDATED: t('pro:audit_log.action.rdv_member_hours_updated', 'Horaires d’un membre modifiés'),
     RDV_PRO_CANCELLED: t('pro:audit_log.action.rdv_pro_cancelled', 'Rendez-vous annulé par la structure'),

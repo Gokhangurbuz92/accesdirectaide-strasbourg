@@ -14,7 +14,13 @@ const KEY_TO_WEEKDAY = {
   sat: 6,
 };
 
-export const ACTIVE_APPOINTMENT_STATUSES = ['booked', 'requested', 'confirmed', 'locked'];
+/**
+ * R11 phase D: the pending states of the v2 request handling (api/_services/rdv-request-actions.js, rdv-waitlist.js) hold their slot like a request:
+ * a question asked (clarification_requested), another slot proposed and reserved (alternative_proposed), another service / modality proposed
+ * (reassignment_proposed), a waiting-list offer (offered). Only a structure on the V2 engine can produce them; no existing row has them.
+ */
+export const V2_PENDING_STATUSES = Object.freeze(['clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered']);
+export const ACTIVE_APPOINTMENT_STATUSES = ['booked', 'requested', 'confirmed', 'locked', ...V2_PENDING_STATUSES];
 
 /**
  * @param {unknown} value

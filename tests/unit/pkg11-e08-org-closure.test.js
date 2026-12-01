@@ -17,10 +17,11 @@ describe('PKG-11 / E08 organization closure', () => {
   });
   it('never physically deletes what the people, the other organizations or the audit trail hold', () => {
     const deletes = [...svc.matchAll(/DELETE FROM "(\w+)"/g)].map((m) => m[1]).sort();
-    // R11 phase B (ADR R11-0066 « Organisation closure »): + the organisation's INTERNAL interventions (append-only ⇒ the row is deleted, never updated) and its
-    // members' saved views — the organisation's own data, like the internal notes; nothing the person or another organisation holds
-    expect(deletes).toEqual(['AiOutputReview', 'Invitation', 'ProCaseContact', 'ProCaseNote', 'ProNotification', 'ProOutlookToken', 'ProWorkspacePreference']);
-    expect(svc).toMatch(/DELETE FROM "ProCaseContact" x WHERE x."structureId" = \$\{sid\} AND x.visibility = 'INTERNAL'/);   // A03: the members' Outlook tokens are the organization's own secret
+    // R11 phases B + D (ADR R11-0066 « Organisation closure »): the organisation's INTERNAL interventions, its members' saved views and the request actions
+    // carrying an internal note (append-only tables: erasure is a DELETE) — the organisation's own data; nothing the person or another organisation holds
+    expect(deletes).toEqual(['AiOutputReview', 'AppointmentRequestAction', 'Invitation', 'ProCaseContact', 'ProCaseNote', 'ProNotification', 'ProOutlookToken', 'ProWorkspacePreference']);   // A03: the members' Outlook tokens are the organization's own secret
+    expect(svc).toMatch(/DELETE FROM "ProCaseContact" x WHERE x."structureId" = \$\{sid\} AND x.visibility = 'INTERNAL'/);
+    expect(svc).toMatch(/DELETE FROM "AppointmentRequestAction" WHERE "structureId" = \$\{sid\} AND "internalNoteSealed" IS NOT NULL/);
     expect(svc).toMatch(/DELETE FROM "ProOutlookToken" WHERE "userId" IN \(SELECT id FROM "ProUser" WHERE "structureId" = \$\{sid\}\)/);
     expect(svc).toMatch(/DELETE FROM "ProCaseNote" WHERE "structureId" = \$\{sid\} AND visibility = 'INTERNAL'/);
     for (const t of ['Structure', 'ProUser', 'ProAuditLog', 'Referral', 'SharedDiagnostic', 'SharedDossierThread', 'SharedDossierMessage', 'ConsentLog']) expect(deletes).not.toContain(t);
