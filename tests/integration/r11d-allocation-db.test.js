@@ -319,6 +319,23 @@ describe.skipIf(!hasDatabase)('R11-D v2 allocation (real DB)', () => {
     expect((await invoke(allocHandler, M1, { url: '/api/pro/rdv/allocation', query: { view: 'fairness' } })).statusCode).toBe(403);
   });
 
+  it('AUD-402: the « why » panel labels a member without a display name « Membre xxxx », never with their e-mail address', async () => {
+    const [a] = (await db.execute(sql`SELECT a.id FROM "ProAppointment" a JOIN "AppointmentAllocation" l ON l."appointmentId" = a.id WHERE a."structureId" = ${V.id} LIMIT 1`)).rows;
+    const saved = (await db.execute(sql`SELECT "proUserId", "displayName" FROM "ProProfile" WHERE "proUserId" IN (SELECT id FROM "ProUser" WHERE "structureId" = ${V.id})`)).rows;
+    try {
+      await db.execute(sql`UPDATE "ProProfile" SET "displayName" = '  ' WHERE "proUserId" IN (SELECT id FROM "ProUser" WHERE "structureId" = ${V.id})`);
+      const full = await invoke(allocHandler, ADMIN, { url: '/api/pro/rdv/allocation', query: { view: 'why', appointmentId: a.id } });
+      expect(full.statusCode).toBe(200);
+      const blob = JSON.stringify(full.body);
+      for (const p of PROS) expect(blob).not.toContain(p.email);
+      const labels = full.body.records.flatMap((r) => r.candidates.map((c) => c.member));
+      expect(labels.length).toBeGreaterThan(0);
+      for (const l of labels) expect(l).toMatch(/^Membre .{4}$/);
+    } finally {
+      for (const r of saved) await db.execute(sql`UPDATE "ProProfile" SET "displayName" = ${r.displayName} WHERE "proUserId" = ${r.proUserId}`);
+    }
+  });
+
   it('cross-tenant: another structure cannot configure our members nor read our queue', async () => {
     const r = await invoke(settingsHandler, XA, { method: 'PATCH', url: '/api/pro/rdv/settings', body: { team: { members: { [M1.id]: { bookable: true, serviceIds: [XS] } } } } });
     expect(r.statusCode).toBe(400);

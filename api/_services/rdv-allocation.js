@@ -289,7 +289,8 @@ export async function whyView(proCtx, appointmentId, database = defaultDb) {
   const records = rowsOf(await database.execute(sql`SELECT id, mode, "ruleVersion", candidates, "candidateCount", "eligibleCount", "chosenProUserId", "reasonCodes", continuity,
     "capacityBasis", "capacityWindowDays", "decidedByProUserId", "supersedesAllocationId", "createdAt" FROM "AppointmentAllocation"
     WHERE "appointmentId" = ${appointmentId} AND "structureId" = ${proCtx.structureId} ORDER BY "createdAt", id`));
-  const labels = new Map(rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), u.email) AS label FROM "ProUser" u
+  // AUD-402 (as AUD-116): a member without a display name is « Membre xxxx », never their e-mail address
+  const labels = new Map(rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), 'Membre ' || right(u.id, 4)) AS label FROM "ProUser" u
     LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId}`)).map((/** @type {any} */ r) => [String(r.id), String(r.label)]));
   const label = (/** @type {unknown} */ id) => (typeof id === 'string' ? labels.get(id) || null : null);
   return { status: 200, body: { appointmentId, scope: coordinator ? 'FULL' : 'OWN', records: records.map((/** @type {any} */ r) => ({
