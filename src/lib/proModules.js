@@ -25,6 +25,8 @@ export const PRO_SCREEN_MODULES = Object.freeze({
   '/pro/offres-emploi': 'employment',   // X05 (expansion)
   '/pro/accompagnement': 'assist',   // G14-AID: mode accompagnant (helper code)
   '/pro/orientations-sociales': 'socialReferrals',   // G14-PS: social referral (non-HDS)
+  '/pro/organisation': 'organisation',   // R11-P: internal organisation (pro.workspace_v2)
+  '/pro/espace-de-travail': 'workspace',   // R11-P: composed workspace (pro.workspace_v2)
 });
 const PREFIXES = Object.keys(PRO_SCREEN_MODULES).sort((a, b) => b.length - a.length);
 

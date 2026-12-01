@@ -114,6 +114,22 @@ export function check({ srcDir = SRC, localesDir = LOCALES, languages = TARGET_L
       for (const s of d.subdomains) used.set(`reference:sub.${s.id}`, { key: `reference:sub.${s.id}`, ns: 'reference', id: `sub.${s.id}`, defaults: { '': s.fr }, plural: false, file: 'data/reference/social-domains.v1.json' });
     }
   }
+  // R11-P: data-driven keys of the adaptive ADA Pro workspace — labels of the occupational library and of the organisation templates, rendered with
+  // keys built from their codes (src/lib/proWorkspaceLabels.js); the French source is the library itself
+  const occFile = path.join(ROOT, 'data', 'reference', 'pro-occupations.v1.json');
+  const tplFile = path.join(ROOT, 'data', 'reference', 'pro-org-templates.v1.json');
+  if (fs.existsSync(occFile) && fs.existsSync(tplFile) && (!namespaces || namespaces.includes('proworkspace'))) {
+    const occ = JSON.parse(fs.readFileSync(occFile, 'utf8'));
+    const tpl = JSON.parse(fs.readFileSync(tplFile, 'utf8'));
+    const put = (id, fr, file) => used.set(`proworkspace:${id}`, { key: `proworkspace:${id}`, ns: 'proworkspace', id, defaults: { '': fr }, plural: false, file });
+    for (const f of occ.functions) put(`function.${f.code}`, f.fr, 'data/reference/pro-occupations.v1.json');
+    for (const r of occ.responsibilities) put(r.code, r.fr, 'data/reference/pro-occupations.v1.json');
+    for (const f of occ.families) put(`family.${f.code}`, f.fr, 'data/reference/pro-occupations.v1.json');
+    for (const h of occ.hybrids) put(`hybrid.${h.key}`, h.fr, 'data/reference/pro-occupations.v1.json');
+    for (const x of tpl.templates) { put(`template.${x.key}`, x.fr, 'data/reference/pro-org-templates.v1.json'); put(`template.${x.key}.description`, x.description, 'data/reference/pro-org-templates.v1.json'); }
+    for (const [k, v] of Object.entries(tpl.unitLabels)) put(`unit.${k}`, v, 'data/reference/pro-org-templates.v1.json');
+    for (const [k, v] of Object.entries(tpl.serviceLabels)) put(`service.${k}`, v, 'data/reference/pro-org-templates.v1.json');
+  }
   const languagesOut = {}; const unused = {};
   for (const lang of languages) {
     const res = loadLocale(lang, localesDir);

@@ -235,6 +235,8 @@ const ProDashboard = lazy(() => import("./pro/Dashboard.jsx"));
 const ProServices = lazy(() => import("./pro/Services.jsx"));
 const ProAvailability = lazy(() => import("./pro/Availability.jsx"));
 const ProTeam = lazy(() => import("./pro/Team.jsx"));
+const ProOrganisation = lazy(() => import("./pro/Organisation.jsx"));   // R11-P: internal organisation (units, functions, templates, readiness)
+const ProWorkspace = lazy(() => import("./pro/Workspace.jsx"));   // R11-P: « Mon espace de travail » (composed workspace, saved views)
 const ProStructure = lazy(() => import("./pro/Structure.jsx"));
 const ProParametres = lazy(() => import("./pro/ProParametres.jsx"));
 const ProGuide = lazy(() => import("./pro/Guide.jsx"));   // Guide ADA Pro: /pro/guide (console) and /pro/guide-public (before sign-in)
@@ -519,6 +521,8 @@ function PagesContent() {
                                     <Route path="availability" element={<Navigate to="/pro/rdv/disponibilites" replace />} />
                                     <Route path="appointments" element={<Navigate to="/pro/rdv/agenda" replace />} />
                                     <Route path="team" element={<ProGuard><ProTeam /></ProGuard>} />
+                                    <Route path="organisation" element={<ProGuard><ProOrganisation /></ProGuard>} />
+                                    <Route path="espace-de-travail" element={<ProGuard><ProWorkspace /></ProGuard>} />
                                     <Route path="structure" element={<ProGuard><ProStructure /></ProGuard>} />
                                     <Route path="offres-emploi" element={<ProGuard><ProJobListings /></ProGuard>} />
                                     <Route path="appointments/:id" element={<ProGuard><ProAppointmentDetail /></ProGuard>} />
