@@ -59,6 +59,8 @@ export async function verify({ situations = SITUATIONS, validatedRules = [] } = 
       const estimates = qualifyEstimates(rights, s.answers, { period, engineVersion: health.version, validatedRules });
       row.violations = contractViolations(estimates);
       row.statuses = Object.fromEntries(estimates.items.map((i) => [i.code, i.status]));
+      row.ordersOfMagnitude = Object.fromEntries(estimates.items.map((i) => [i.code, i.monthlyOrderOfMagnitude ?? null]));   // R11-E2: regression examples per pinned version
+      row.ruleValidation = Object.fromEntries(estimates.items.map((i) => [i.code, i.ruleValidation]));
       row.ok = row.violations.length === 0 && estimates.items.length > 0;
     } catch (e) { row.error = e?.code || 'ERROR'; }
     report.situations.push(row);
@@ -67,8 +69,35 @@ export async function verify({ situations = SITUATIONS, validatedRules = [] } = 
   return report;
 }
 
+/**
+ * R11-E2 (CC:OPP-05, GPT:O007) — regression examples per PINNED engine version (tests/fixtures/openfisca-regression.v1.json). A recording is bound to the
+ * engine version it was made with; a different engine never compares (fail closed: « VERSION_MISMATCH »). @returns {string[]} differences
+ */
+export const REGRESSION_SCHEMA = 'ada.openfisca-regression.v1';
+export function compareRegression(fixture, report) {
+  if (fixture?.schema !== REGRESSION_SCHEMA) return ['SCHEMA'];
+  if (!fixture.recording) return ['NOT_RECORDED'];
+  if (report?.health?.version !== fixture.pins.france) return [`VERSION_MISMATCH engine ${report?.health?.version} ≠ pin ${fixture.pins.france}`];
+  const d = [];
+  for (const want of fixture.recording.situations) {
+    const got = (report.situations || []).find((s) => s.id === want.id);
+    if (!got) { d.push(`${want.id}: missing`); continue; }
+    for (const [code, st] of Object.entries(want.statuses || {})) if (got.statuses?.[code] !== st) d.push(`${want.id}/${code}: status ${got.statuses?.[code]} ≠ ${st}`);
+    for (const [code, m] of Object.entries(want.ordersOfMagnitude || {})) if ((got.ordersOfMagnitude?.[code] ?? null) !== m) d.push(`${want.id}/${code}: order of magnitude ${got.ordersOfMagnitude?.[code]} ≠ ${m}`);
+  }
+  return d;
+}
+
 async function main() {
   const report = await verify();
+  const rr = process.argv.indexOf('--record-regression');
+  if (rr > 0 && process.argv[rr + 1] && report.pass) {
+    const file = path.resolve(process.argv[rr + 1]); const fx = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fx.recording = { recordedAt: new Date().toISOString(), provenance: 'REAL_LOCAL_ENGINE_RUN', engineVersion: report.health.version, situations: report.situations.map(({ id, statuses, ordersOfMagnitude, ruleValidation }) => ({ id, statuses, ordersOfMagnitude, ruleValidation })) };
+    fs.writeFileSync(file, `${JSON.stringify(fx, null, 1)}\n`);
+  }
+  const cr = process.argv.indexOf('--compare-regression');
+  if (cr > 0 && process.argv[cr + 1]) { const diffs = compareRegression(JSON.parse(fs.readFileSync(path.resolve(process.argv[cr + 1]), 'utf8')), report); report.regression = diffs; if (diffs.length) report.pass = false; }
   const i = process.argv.indexOf('--out'); if (i > 0 && process.argv[i + 1]) fs.writeFileSync(path.resolve(process.argv[i + 1]), `${JSON.stringify(report, null, 1)}\n`);
   process.stdout.write(`${REPORT_MARK}\n${JSON.stringify({ health: report.health, situations: report.situations.map(({ id, ok, error, violations }) => ({ id, ok, error, violations })), pass: report.pass }, null, 1)}\n`);
   process.exitCode = report.pass ? 0 : 1;

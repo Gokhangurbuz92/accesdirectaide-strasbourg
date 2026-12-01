@@ -14,6 +14,7 @@ export default function AdminSubmissions() {
   const [d, setD] = useState(/** @type {{ reports: any[], suggestions: any[], loaded?: boolean, failed?: boolean }} */ ({ reports: [], suggestions: [] })); const [msg, setMsg] = useState(''); const [problem, setProblem] = useState('');
   // owner LAB audit: every state can be listed (only NEW reports were, so a report moved to « En cours » could never be closed)
   const [status, setStatus] = useState('NEW'); const [notes, setNotes] = useState({});
+  const [history, setHistory] = useState({});   // R11-E2: the triage history of a report, read on demand
   // P19: the kind of a report, whichever form it was filed in (a dispositif report is DISPOSITIF since 0051, AIDE + « dispositif:… » before it)
   const KIND = { AIDE: t('admin:k5.submissions.kind.aide', 'Aide'), DEMARCHE: t('admin:k5.submissions.kind.demarche', 'Démarche'), STRUCTURE: t('admin:k5.submissions.kind.structure', 'Lieu'),
     DISPOSITIF: t('admin:k5.submissions.kind.dispositif', 'Dispositif'), ACTUALITE: t('admin:k5.submissions.kind.actualite', 'Actualité') };
@@ -35,6 +36,10 @@ export default function AdminSubmissions() {
     setMsg(''); setProblem('');
     try { await apiClient.admin.setContentReport(id, next, (notes[id] || '').trim()); setMsg(t('admin:k5.submissions.updated', 'Signalement mis à jour.')); await load(); } catch (e) { setProblem(explain(e)); }
   };
+  const showHistory = async (id) => {
+    if (history[id]) { setHistory((h) => ({ ...h, [id]: null })); return; }
+    try { const r = await apiClient.admin.contentReportHistory(id); setHistory((h) => ({ ...h, [id]: r.history || [] })); } catch (e) { setProblem(explain(e)); }
+  };
   return (
     <div className="space-y-4 p-4" data-testid="admin-submissions">
       <h1 className="text-2xl font-bold">{t('admin:k5.submissions.title', 'Signalements et suggestions')}</h1>
@@ -51,7 +56,9 @@ export default function AdminSubmissions() {
             {r.legacyDispositif ? <p className="text-xs text-slate-700" data-testid="admin-submission-legacy">{t('admin:k5.submissions.legacy_dispositif', 'Enregistré sous « Aide » (ancien classement des dispositifs).')}</p> : null}{r.message ? <p className="whitespace-pre-wrap">{r.message}</p> : null}
             <label htmlFor={`sub-note-${r.id}`} className="block text-xs">{t('admin:k5.submissions.note', 'Note (conservée dans le journal)')}</label>
             <input id={`sub-note-${r.id}`} className="w-full rounded border p-1" value={notes[r.id] || ''} onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))} />
-            <div className="flex gap-2">{['IN_PROGRESS', 'FIXED', 'REJECTED'].filter((s) => s !== r.status).map((s) => <Button key={s} size="sm" variant="outline" onClick={() => setReport(r.id, s)}>{REPORT[s]}</Button>)}</div>
+            <div className="flex gap-2">{['IN_PROGRESS', 'FIXED', 'REJECTED'].filter((s) => s !== r.status).map((s) => <Button key={s} size="sm" variant="outline" onClick={() => setReport(r.id, s)}>{REPORT[s]}</Button>)}
+              <Button size="sm" variant="ghost" aria-expanded={Boolean(history[r.id])} onClick={() => showHistory(r.id)} data-testid="admin-submission-history-toggle">{t('admin:k5.submissions.history', 'Historique')}</Button></div>
+            {history[r.id] ? <ol className="list-decimal ps-5 text-xs text-slate-700" data-testid="admin-submission-history">{history[r.id].map((h, i) => <li key={i}>{new Date(h.at).toLocaleString()} — {h.from ? `${REPORT[h.from] || h.from} → ` : ''}{REPORT[h.to] || h.to || h.action}{h.actor ? ` (${h.actor})` : ''}{h.note ? ` : ${h.note}` : ''}{h.reviewItemId ? ` · ${t('admin:k5.submissions.review_item', 'relecture de la fiche demandée')}` : ''}</li>)}</ol> : null}
           </li>))}{d.loaded && !d.reports.length ? <li data-testid="admin-submissions-empty">{t('admin:k5.submissions.none_m', 'Aucun.')}</li> : null}</ul>
       </section>
       <section className="space-y-2" aria-labelledby="sub-s"><h2 id="sub-s" className="font-semibold">{t('admin:k5.submissions.suggestions_heading', 'Suggestions de structures')}</h2>

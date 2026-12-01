@@ -10,6 +10,7 @@ import CaseDocuments from './CaseDocuments';
 import CaseRelationsPanel from './CaseRelationsPanel';
 import DegradedNotice from '@/components/DegradedNotice';
 import { classifyFailure } from '@/lib/degradedState';
+import IntelligencePanel from './IntelligencePanel';
 
 /**
  * R11 phase B — the sections of a case (directive 01 §4): Synthèse, Évaluation & plan, Rendez-vous & interventions, Démarches / droits, Coordination,
@@ -17,7 +18,7 @@ import { classifyFailure } from '@/lib/degradedState';
  * read at the HDS service with a ticket bound to this case. Every action is a real server action; a refusal is said with the server's reason.
  */
 const ctl = 'w-full rounded-md border border-ada-line bg-ada-surface px-2 py-1.5 text-sm text-ada-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-ada-action';
-const TABS = ['summary', 'plan', 'contacts', 'demarches', 'coordination', 'documents', 'tasks', 'closure', 'history'];
+const TABS = ['summary', 'plan', 'contacts', 'demarches', 'coordination', 'documents', 'tasks', 'closure', 'history', 'intelligence'];
 const key = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-casework-key`;
 
 export default function CaseSections({ caseId, onChanged }) {
@@ -49,7 +50,8 @@ export default function CaseSections({ caseId, onChanged }) {
   const live = s.episodes.filter((e) => ['PROPOSED', 'ACTIVE', 'PAUSED'].includes(e.status));
   const tabLabel = { summary: t('casework:tab.summary', 'Synthèse'), plan: t('casework:tab.plan', 'Évaluation & plan'), contacts: t('casework:tab.contacts', 'Rendez-vous & interventions'),
     demarches: t('casework:tab.demarches', 'Démarches & droits'), coordination: t('casework:tab.coordination', 'Coordination'), documents: t('casework:tab.documents', 'Rapports & documents'),
-    tasks: t('casework:tab.tasks', 'Tâches'), closure: t('casework:tab.closure', 'Bilan & fin'), history: t('casework:tab.history', 'Historique & accès') };
+    tasks: t('casework:tab.tasks', 'Tâches'), closure: t('casework:tab.closure', 'Bilan & fin'), history: t('casework:tab.history', 'Historique & accès'),
+    intelligence: t('casework:tab.intelligence', 'Aide à la préparation (IA)') };
   return (
     <section aria-labelledby="case-sections-title" className="space-y-3" data-testid="case-sections">
       <h2 id="case-sections-title" className="text-lg font-semibold text-ada-ink">{t('casework:sections.title', 'Suivi')}</h2>
@@ -69,6 +71,7 @@ export default function CaseSections({ caseId, onChanged }) {
         {tab === 'tasks' ? <Tasks s={s} L={L} t={t} busy={busy} run={run} text={text} /> : null}
         {tab === 'closure' ? <Closure s={s} live={live} L={L} t={t} busy={busy} run={run} /> : null}
         {tab === 'history' ? <History s={s} L={L} t={t} /> : null}
+        {tab === 'intelligence' ? <IntelligencePanel caseId={caseId} /> : null}
       </div>
     </section>
   );

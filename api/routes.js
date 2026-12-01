@@ -39,7 +39,8 @@ const routeTable = [
     { path: 'robots', match: 'exact', handler: () => import('./_handlers/robots.js') },
     { path: 'sitemap.xml', match: 'exact', handler: () => import('./_handlers/sitemap.js') },
     { path: 'public/page', match: 'exact', handler: () => import('./_handlers/public/page.js') },   // P22: the record pages' initial HTML (canonical, title, 404 / 410)
-    { path: 'public/indicators', match: 'exact', handler: () => import('./_handlers/public/indicators.js') },   // G8: public indicators of the Observatoire (closed unless ADA_PUBLIC_INDICATORS=open)
+    { path: 'public/indicators', match: 'exact', handler: () => import('./_handlers/public/indicators.js') },
+    { path: 'public/contradictions', match: 'exact', handler: () => import('./_handlers/public/contradictions.js') },   // R11-E2 (OPP-24): reviewed public contradiction register   // G8: public indicators of the Observatoire (closed unless ADA_PUBLIC_INDICATORS=open)
     { path: 'public/observatoire', match: 'exact', handler: () => import('./_handlers/public/observatoire.js') },   // G14-OBS: demand signals + supply map, JSON / CSV (closed unless ADA_OBSERVATOIRE=open)
     { path: 'public/signal', match: 'exact', handler: () => import('./_handlers/public/signal.js') },   // G14-OBS: opt-in situation counter (closed unless ADA_DEMAND_SIGNALS names « situation »)
     { path: 'sitemap', match: 'exact', handler: () => import('./_handlers/sitemap.js') },
@@ -109,6 +110,7 @@ const routeTable = [
     { path: 'pro/assist-code', match: 'exact', handler: () => import('./_handlers/pro/assist-code.js') },   // G14-AID: one-time helper code of an active ADA Pro member with MFA
     { path: 'pro/reports', match: 'exact', handler: () => import('./_handlers/pro/reports.js') },
     { path: 'pro/pilotage', match: 'exact', handler: () => import('./_handlers/pro/pilotage.js') },   // R11-M: organisation pilotage, own caseload, ABS export (pro.outcome_measurement)
+    { path: 'pro/intelligence', match: 'exact', handler: () => import('./_handlers/pro/intelligence.js') },   // R11-E2: ADA Intelligence for professionals (LAB only)
     { path: 'pro/dossier/redeem', match: 'exact', handler: () => import('./_handlers/pro/dossier/redeem.js') },
     { path: 'pro/dossier/upload-secure', match: 'exact', handler: () => import('./_handlers/pro/dossier/upload-secure.js') },
     { path: 'pro/dossier/export', match: 'exact', handler: () => import('./_handlers/pro/dossier/export.js') },
@@ -220,7 +222,8 @@ const routeTable = [
     { path: 'admin/employment', match: 'exact', handler: () => import('./_handlers/admin/employment.js') },   // X05 (expansion): job listing moderation (MFA reads and writes, closed: community.employment)
     { path: 'admin/entraide', match: 'exact', handler: () => import('./_handlers/admin/entraide.js') },   // X03 (expansion): Entraide moderation (MFA reads and writes, closed: community.entraide — dedicated AIPD first)
     { path: 'admin/moderation', match: 'exact', handler: () => import('./_handlers/admin/moderation.js') },   // G14: named roles, notices, appeals, misuse measures, transparency (MFA)
-    { path: 'admin/veille', match: 'exact', handler: () => import('./_handlers/admin/veille.js') },   // the owner's digest of the automatic verification
+    { path: 'admin/veille', match: 'exact', handler: () => import('./_handlers/admin/veille.js') },
+    { path: 'admin/source-quality', match: 'exact', handler: () => import('./_handlers/admin/source-quality.js') },   // R11-E2: source-quality review items and the contradiction register   // the owner's digest of the automatic verification
     { path: 'admin/content', match: 'exact', handler: () => import('./_handlers/admin/content.js') },
     { path: 'admin/structure-proposals', match: 'exact', handler: () => import('./_handlers/admin/structure-proposals.js') },
     { path: 'admin/duplicates', match: 'exact', handler: () => import('./_handlers/admin/duplicates.js') },   // D13 duplicate register (owner LAB audit)

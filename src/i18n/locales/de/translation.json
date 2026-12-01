@@ -9,5 +9,6 @@
  "meta.reviewed": "Überprüft am {{date}}.",
  "meta.machine": "Übersetzt am {{date}} mit einer Übersetzungssoftware auf dem Computer des Herausgebers (es werden keine persönlichen Texte übersetzt).",
  "action.back": "Zurück zur Übersetzung",
- "action.original": "Französischen Originaltext anzeigen"
+ "action.original": "Französischen Originaltext anzeigen",
+ "meta.reference": "Übersetzt aus der am {{date}} geprüften französischen Fassung."
 }

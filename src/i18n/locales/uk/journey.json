@@ -243,5 +243,14 @@
   "who.HELPER": "Людина, яка мені допомагає",
   "who.ME": "Я",
   "who.ORGANISATION": "Установа",
-  "who.PROFESSIONAL": "Фахівець, який мене супроводжує"
+  "who.PROFESSIONAL": "Фахівець, який мене супроводжує",
+  "contradictions.under_review": "На розгляді",
+  "contradictions.resolved": "Розглянуто",
+  "contradictions.title": "Реєстр суперечностей між офіційною інформацією",
+  "contradictions.seo": "Офіційна інформація, що суперечить одна одній, виявлена й перевірена AccesDirectAide, із джерелами.",
+  "contradictions.intro": "Коли два офіційні тексти кажуть різне, ми повідомляємо про це тут після перевірки людиною. Ми не вирішуємо: рішення ухвалює компетентний орган. Якщо сумніваєтеся, зверніться до нього.",
+  "contradictions.loading": "Завантаження…",
+  "contradictions.failed": "Не вдалося завантажити реєстр.",
+  "contradictions.empty": "Наразі жодної суперечності не опубліковано.",
+  "contradictions.published": "опубліковано {{date}}"
 }

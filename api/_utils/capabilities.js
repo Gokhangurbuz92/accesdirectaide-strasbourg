@@ -198,6 +198,13 @@ export const CAPABILITIES = Object.freeze({
   // Production behaviour does not change until the owner opens it.
   'pro.resource_centre': { description: 'professional resource centre (§7.8: verified official resources and approved trames with provenance, version, verification date) and directory of verified services (§7.9: organisational contacts only)',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no personal data (public catalogue and code-versioned trames)', surface: 'pro', aipdRef: 'R11-X §7.8 / §7.9 (no personal data; owner opening)' },
+  // R11-E2 (owner programme 01/12/2026, directive 03 §16): ADA Intelligence for professionals — interview preparation and pathway summary from the case's
+  // structured data, inconsistency checks, the assistant métier on verified public records, draft translation and plain-language rewriting, all by the LOCAL
+  // model. Case data processed by a model: LAB only (directive 03 §16 « synthetic LAB + fail-closed where Production processing is not authorised »). Never
+  // openable by a switch: in Production / Preview (enforcement on) it stays closed whatever the environment says; opening it needs an AIPD line, an
+  // authorised local model host and a code change (docs/adr/R11-trust-and-intelligence.md).
+  'ai.pro_intelligence': { description: 'ADA Intelligence for professionals (LAB only): interview preparation, pathway summary, inconsistency checks, assistant métier, draft translation and plain-language rewriting by the local model',
+    aipd: 'out', requiresHds: false, hdsNote: 'case data never leave the server for a model; HDS-hosted dossiers are refused (sealed-row mode only)', surface: 'pro', openable: false, aipdRef: 'R11-E2 (AIPD line and model hosting to decide)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });
@@ -246,6 +253,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // FA-D7: the partner's signed answers apply referral steps (refused 503 before the handler while closed)
   'monitor/partner': ['partner.referral_adapter', 'pro.referrals'],
   'pro/dossier-synthesis': ['ai.processing', 'citizen.shared_dossier'],
+  'pro/intelligence': ['ai.processing', 'ai.pro_intelligence', 'pro.case_management'],   // R11-E2: LAB only (ai.pro_intelligence is not openable)
   'pro/agent-discovery': ['ai.processing'], 'pro/agent-scheduler': ['ai.processing'],
   // documents
   // G14-R3: the single-use ticket for the HDS service — the handler checks the capability it is asked for (citizen.vault | citizen.shared_dossier)

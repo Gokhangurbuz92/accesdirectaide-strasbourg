@@ -549,6 +549,15 @@
       "format": "^(open)?$",
       "note": "G8 (owner decision C8/D4, new public metrics): exactly « open » = GET /api/public/indicators answers (aggregates of the public catalogue only: published records, verification freshness, official-link health, translations, places by commune masked below 5; no personal data, no non-recours figure). Unset = 404, during the beta and outside it. Must match VITE_PUBLIC_INDICATORS"
     },
+    "ADA_PUBLIC_CONTRADICTIONS": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^(open)?$",
+      "note": "R11-E2 (CC:OPP-24): exactly « open » = GET /api/public/contradictions answers (entries a named administrator reviewed and published: neutral text, official sources, status; no person, no internal evidence). Unset = 404 before any database access, in every environment"
+    },
     "VITE_PUBLIC_INDICATORS": {
       "class": "decision",
       "nature": "public",

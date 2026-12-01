@@ -52,6 +52,7 @@ import { publicationAudit, WITHDRAW_ON } from './audit.js';
 import { acquireRun, recordSkip, pauseState, stopRequested, clearStop } from './control.js';
 import { SourceError, networkEnabled, hostIn } from './fetcher.js';
 import { isReuseOpen } from './reuse.js';
+import { requiresExpertReview, runSourceQuality, ficheIdsOf } from './source-quality.js';
 
 export { veilleDigest, recordHistory } from './digest.js';
 export { requestStop, setPause, pauseState } from './control.js';
@@ -212,7 +213,12 @@ export async function runVeille(opts = {}) {
       await beat(ctx, { phase: 'review', current: null }, true);
       ctx.review = await reviewSources({ db, net: ctx.net, now: new Date(), limit: ctx.limits.reviewSources, halted: ctx.halted });
     }
-    if (only.has('audit')) await selfCheck(ctx);
+    if (only.has('audit')) {
+      await selfCheck(ctx);
+      // R11-E2 (OPP-06/24, O004): the source-quality pass raises review items only (stale publishers, successors, conflicts, court sources, rules whose
+      // fiche changed after their review); it never publishes or withdraws, and its failure never fails the veille
+      if (!ctx.halted()) ctx.quality = await qualityPass(ctx).catch((e) => ({ error: String(e?.message || e).slice(0, 200) }));
+    }
   } catch (e) {
     error = String(e?.cause?.message || e?.code || e?.message || e).slice(0, 300);
     log(`ERREUR ${error}`);
@@ -231,7 +237,7 @@ export async function runVeille(opts = {}) {
       model: { used: ctx.modelUsed, unloaded: ctx.modelUnloaded ?? null, options: ctx.modelOptions, deferredBecause: ctx.textsDeferred || null },
       finess: ctx.finess ? { version: ctx.finess.version, entities: ctx.finess.entities, establishments: ctx.finess.establishments, inScope: ctx.finess.inScope, closed: ctx.finess.closed, files: ctx.finess.fileMeta } : null,
       datainclusion: ctx.di ? ctx.di.summary : null,
-      caps: ctx.caps, priorWithdrawn: ctx.priorWithdrawn || {}, withdrawn: ctx.withdrawn, deferred: ctx.deferred, alerts: ctx.alerts, review: ctx.review || null, audit: ctx.audit || null, registry: ctx.registryRefresh || null } })
+      caps: ctx.caps, priorWithdrawn: ctx.priorWithdrawn || {}, withdrawn: ctx.withdrawn, deferred: ctx.deferred, alerts: ctx.alerts, review: ctx.review || null, audit: ctx.audit || null, quality: ctx.quality || null, registry: ctx.registryRefresh || null } })
     .where(and(eq(CronRun.id, ctx.runId), eq(CronRun.status, 'running')));   // R14: a superseded run never rewrites its successor's « interrupted »
   return { ok: status !== 'error', status, runId: ctx.runId, counts: ctx.counts, durationMs: Date.now() - t0, error, stop: ctx.stop, alerts: ctx.alerts, audit: ctx.audit || null };
 }
@@ -487,6 +493,8 @@ const CLAIM = { aide: 'aides', dispositif: 'aides', demarche: 'demarches' };
 export function authorityFor(ctx, url, kind, row = null) {
   let host = '';
   try { host = new URL(url).hostname.toLowerCase(); } catch { return { ok: false, reason: `adresse illisible (${String(url).slice(0, 80)})` }; }
+  // R11-E2 (OPP-06): a court or appeal decision is never an automatic authority — its scope is for an expert to read (source-quality.js raises it)
+  if (requiresExpertReview(url)) return { ok: false, court: true, reason: `la page ${host} est une décision de justice : relecture experte requise, jamais une source automatique` };
   const claim = CLAIM[kind] || 'aides';
   const covering = (ctx.registry || []).filter((e) => hostIn(host, e.trustedDomains || []));
   if (!covering.length) return isAllowedSource(url) ? { ok: true, via: 'domaines officiels de l’État' } : { ok: false, reason: `le site ${host} n'est pas dans le registre des sources officielles` };
@@ -1632,4 +1640,16 @@ async function selfCheck(ctx) {
   if (counts.FRESHNESS) ctx.alerts.push({ code: 'FRESHNESS', level: 'warning', message: `${counts.FRESHNESS} fiche(s) publiée(s) pas revérifiée(s) à temps : la veille n’a pas pu tourner normalement.` });
   if (counts.DUPLICATE) ctx.alerts.push({ code: 'DUPLICATES', level: 'info', message: `${counts.DUPLICATE} doublon(s) possible(s) entre fiches publiées (même SIRET ou même fiche de l’Annuaire) : le registre des doublons les traitera.` });
   if (withdrawn) ctx.alerts.push({ code: 'AUDIT_WITHDRAWALS', level: 'warning', message: `${withdrawn} fiche(s) retirée(s) par le contrôle de cohérence (décision manquante, preuve hors source officielle ou donnée personnelle).` });
+}
+
+/** R11-E2: the source-quality pass at the end of the audit stage (register conflicts, rules whose fiche changed in tonight's archive, freshness, successors, courts) */
+async function qualityPass(ctx) {
+  let register = null;
+  try { register = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'data/rules/rights-rules.v1.json'), 'utf8')); } catch { register = null; }
+  let metas = null;
+  if (register && ctx.archive?.fiches) {
+    metas = new Map();
+    for (const id of (register.rights || []).flatMap(ficheIdsOf)) { const xml = ctx.archive.fiches.get(id); if (xml) metas.set(id, ficheMeta(xml)); }
+  }
+  return runSourceQuality({ db: ctx.db, now: ctx.now(), register, archiveMetas: metas, log: ctx.log });
 }

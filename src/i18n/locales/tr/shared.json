@@ -299,5 +299,11 @@
  "install.other": "Tarayıcınızın menüsünde “Yükle” veya “Ana ekrana ekle” seçeneğini arayın.",
  "install.close": "Bir daha önerme",
  "install.button": "Uygulamayı yükle",
- "install.later": "Sorun değil: daha sonra alanınızdan yükleyebilirsiniz."
+ "install.later": "Sorun değil: daha sonra alanınızdan yükleyebilirsiniz.",
+ "feedback.reason": "Sorun nedir",
+ "feedback.reason_wrong": "Bir bilgi yanlış",
+ "feedback.reason_outdated": "Bir bilgi güncel değil",
+ "feedback.reason_link": "Bir bağlantı çalışmıyor",
+ "feedback.reason_hours": "Saatler veya adres yanlış",
+ "feedback.reason_other": "Diğer"
 }

@@ -130,6 +130,7 @@ const ALLOWED = {
   'api/_handlers/cron/gdpr-purge.js': 'G14: the retention step of closed steps (deletes, never reads content; à approuver)',
   'src/db/schema.ts': 'the schema',
   'scripts/acceptance/r40-web-push-real.mjs': 'LAB acceptance script on a synthetic row',
+  'api/_services/verification/source-quality.js': 'R11-E2 (O004): the NUMBER of plan steps holding an aide whose official fiche changed (count only: no title, no note, no account, never who), for the change notice a reviewer reads',
   'scripts/db-erasure-replay.mjs': 'A7: after a restore, deletes again a step the person deleted (step id + account id from the tombstones; counts only, never reads content)',
 };
 

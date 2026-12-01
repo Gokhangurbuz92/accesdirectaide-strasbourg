@@ -86,7 +86,7 @@ export default function useContentTranslation(kind, record) {
       status: data ? data.status : 'loading',
       fields,
       fieldStatus: full?.fieldStatus || {},
-      meta: full ? { engine: full.engine, translatedAt: full.translatedAt, review: full.review, source: full.source } : null,
+      meta: full ? { engine: full.engine, translatedAt: full.translatedAt, review: full.review, source: full.source, reference: full.reference || null, draft: full.draft !== false } : null,
       showOriginal,
       setShowOriginal,
       value: (/** @type {string} */ f) => {

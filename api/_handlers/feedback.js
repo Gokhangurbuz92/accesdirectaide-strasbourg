@@ -20,6 +20,8 @@ const CONTENT_TYPE_MAP = {
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// R11-E2 (« signaler une erreur », D3 §19): the person may say what is wrong; an unknown or missing value files AUTRE as before
+const REASONS = new Set(['LIEN_MORT', 'HORAIRES_FAUX', 'INFO_FAUSSE', 'INFO_OBSOLETE', 'AUTRE']);
 
 /**
  * @param {unknown} value
@@ -139,7 +141,7 @@ export default async function handler(req, res) {
     const insert = (/** @type {{ contentType: string, contentId: string }} */ where) => db.insert(ContentReport).values({
         // @ts-ignore
         ...where,
-        reason: 'AUTRE',
+        reason: REASONS.has(String(payload.reason || '')) ? String(payload.reason) : 'AUTRE',
         message,
         pageUrl,
         reporterEmail: email,

@@ -327,5 +327,11 @@
  "install.other": "ابحث عن «تثبيت» أو «إضافة إلى الشاشة الرئيسية» في قائمة متصفحك.",
  "install.close": "لا تقترح ذلك مجددًا",
  "install.button": "ثبّت التطبيق",
- "install.later": "لا مشكلة: يمكنك تثبيته لاحقًا من مساحتك."
+ "install.later": "لا مشكلة: يمكنك تثبيته لاحقًا من مساحتك.",
+ "feedback.reason": "ما المشكلة",
+ "feedback.reason_wrong": "معلومة خاطئة",
+ "feedback.reason_outdated": "معلومة لم تعد محدّثة",
+ "feedback.reason_link": "رابط لا يعمل",
+ "feedback.reason_hours": "مواعيد العمل أو العنوان غير صحيحة",
+ "feedback.reason_other": "أخرى"
 }

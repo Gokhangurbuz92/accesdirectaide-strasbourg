@@ -39,6 +39,11 @@ export default function ContentTranslationNotice({ translation, className = '' }
             : t('translation:meta.machine', 'Traduite le {{date}} par un moteur de traduction installé sur l’ordinateur de l’éditeur (aucun texte personnel n’est traduit).', { date: formatDate(date) })}
         </p>
       ) : null}
+      {translated && translation.meta?.reference?.verifiedAt ? (
+        <p className="mt-1 ps-6 text-xs text-sky-900" data-testid="translation-reference">
+          {t('translation:meta.reference', 'Traduite depuis la version française vérifiée le {{date}}.', { date: formatDate(translation.meta.reference.verifiedAt) })}
+        </p>
+      ) : null}
       <div className="mt-2 flex flex-wrap gap-2 ps-6">
         {translated ? (
           <button type="button" className="min-h-11 rounded-md border border-sky-300 bg-white px-3 py-1 font-medium text-sky-950 focus:outline-none focus:ring-2 focus:ring-brand-primary"

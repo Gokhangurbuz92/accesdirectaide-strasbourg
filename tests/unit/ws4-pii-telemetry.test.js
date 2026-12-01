@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../../api/_handlers/assistant/chat.js', import.meta.url), 'utf8');
+// R11-E2: the guard patterns moved, unchanged, to api/lib/assistant-guards.js (shared with the pro functions, which must not import this handler)
+const guards = readFileSync(new URL('../../api/lib/assistant-guards.js', import.meta.url), 'utf8');
 
 describe('WS4 PII and telemetry minimization', () => {
   it('blocks NIR and IBAN before retrieval/model execution', () => {
@@ -11,8 +13,9 @@ describe('WS4 PII and telemetry minimization', () => {
     expect(piiGate).toBeGreaterThan(-1);
     expect(retrieval).toBeGreaterThan(piiGate);
     expect(model).toBeGreaterThan(retrieval);
-    expect(source).toContain('NIR_RE');
-    expect(source).toContain('IBAN_FR_RE');
+    expect(source).toMatch(/import \{[^}]*containsSensitiveData[^}]*\} from '..\/..\/lib\/assistant-guards.js'/);
+    expect(guards).toContain('NIR_RE');
+    expect(guards).toContain('IBAN_FR_RE');
   });
 
   it('does not persist raw citizen prompts', () => {

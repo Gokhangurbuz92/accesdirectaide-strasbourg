@@ -243,5 +243,14 @@
   "who.HELPER": "Someone who helps me",
   "who.ME": "Me",
   "who.ORGANISATION": "The organisation",
-  "who.PROFESSIONAL": "A professional who supports me"
+  "who.PROFESSIONAL": "A professional who supports me",
+  "contradictions.under_review": "Under review",
+  "contradictions.resolved": "Reviewed",
+  "contradictions.title": "Register of contradictions between official information",
+  "contradictions.seo": "Official information that contradicts itself, found and reviewed by AccesDirectAide, with its sources.",
+  "contradictions.intro": "When two official texts do not say the same thing, we report it here after review by a person. We do not decide: the competent body decides. If in doubt, ask it.",
+  "contradictions.loading": "Loading…",
+  "contradictions.failed": "The register could not be loaded.",
+  "contradictions.empty": "No contradiction published at the moment.",
+  "contradictions.published": "published on {{date}}"
 }
