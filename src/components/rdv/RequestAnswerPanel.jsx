@@ -25,7 +25,7 @@ export default function RequestAnswerPanel({ appointment, onChanged, onProblem }
     finally { setBusy(false); }
   };
   return (
-    <div className="space-y-1 rounded-md border border-sky-200 bg-sky-50 p-2 text-ada-ink" data-testid="rdv-request-answer">
+    <div className="space-y-1 rounded-md border border-ada-info/40 bg-ada-info-soft p-2 text-ada-ink" data-testid="rdv-request-answer">
       {stateLabel(t, appointment.state) ? <p className="font-medium">{stateLabel(t, appointment.state)}</p> : null}
       {r?.kind === 'REFUSE' ? <p data-testid="rdv-request-explanation">{explanationText(t, r.explanationCode)}</p> : null}
       {r?.kind === 'REQUEST_CLARIFICATION' ? <p data-testid="rdv-request-question">{questionText(t, r.questionCode)}</p> : null}

@@ -54,7 +54,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
         <>
           <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4" disabled={disabled} checked={v2} onChange={(e) => save({ allocation: { engine: e.target.checked ? 'V2' : 'LEGACY' } })} data-testid="pro-allocation-v2" />
             <span>{t('pro:allocation_settings.engine', 'Attribuer chaque demande à un professionnel éligible, selon sa capacité déclarée, avec une explication enregistrée (la personne n’a pas besoin de connaître un nom)')}</span></label>
-          {view.scopeToConfirm?.length && !v2 ? <p className="rounded-md border border-amber-200 bg-amber-50 p-2 text-amber-900">{t('pro:allocation_settings.scope_hint', 'Avant d’activer : pour chaque membre sans service coché, choisissez ses services ou confirmez « tous les services ».')}</p> : null}
+          {view.scopeToConfirm?.length && !v2 ? <p className="rounded-md border border-ada-warning/40 bg-ada-warning-soft p-2 text-ada-warning">{t('pro:allocation_settings.scope_hint', 'Avant d’activer : pour chaque membre sans service coché, choisissez ses services ou confirmez « tous les services ».')}</p> : null}
           <fieldset className="space-y-1">
             <legend className="font-medium">{t('pro:allocation_settings.public_choice', 'Ce que la personne peut choisir')}</legend>
             <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4" disabled={disabled} checked={pc.nominative === true} onChange={(e) => save({ publicChoice: { nominative: e.target.checked } })} />
@@ -81,7 +81,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
                 const who = m.displayName || m.email;
                 return (
                   <tr key={m.id} className="border-t border-ada-line align-top">
-                    <td className="py-1" dir="auto">{who}{view.scopeToConfirm?.includes(m.id) ? <span className="block text-amber-900">{t('pro:allocation_settings.unconfirmed', 'Services à confirmer')}</span> : null}</td>
+                    <td className="py-1" dir="auto">{who}{view.scopeToConfirm?.includes(m.id) ? <span className="block text-ada-warning">{t('pro:allocation_settings.unconfirmed', 'Services à confirmer')}</span> : null}</td>
                     <td className="py-1">
                       <label className="flex min-h-6 items-center gap-2"><input type="checkbox" disabled={disabled} checked={cfg.allServices === true} onChange={(e) => save({ team: { members: { [m.id]: { allServices: e.target.checked } } } })}
                         aria-label={t('pro:allocation_settings.all_for', 'Tous les services : {{who}}', { who })} />{t('pro:allocation_settings.all', 'Tous les services (confirmé)')}</label>
@@ -130,7 +130,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
           </fieldset>
         </>
       )}
-      <div aria-live="polite">{message ? <p className="text-emerald-900">{message}</p> : null}</div>
+      <div aria-live="polite">{message ? <p className="text-ada-success">{message}</p> : null}</div>
       {problem ? <p role="alert" className="text-ada-danger">{problem}</p> : null}
     </section>
   );

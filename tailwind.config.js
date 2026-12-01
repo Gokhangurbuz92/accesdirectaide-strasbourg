@@ -74,6 +74,13 @@ module.exports = {
 					accent: 'rgb(var(--ada-accent) / <alpha-value>)',
 					danger: 'rgb(var(--ada-danger) / <alpha-value>)',
 					'danger-soft': 'rgb(var(--ada-danger-soft) / <alpha-value>)',
+					// status tones (AUD-311)
+					warning: 'rgb(var(--ada-warning) / <alpha-value>)',
+					'warning-soft': 'rgb(var(--ada-warning-soft) / <alpha-value>)',
+					success: 'rgb(var(--ada-success) / <alpha-value>)',
+					'success-soft': 'rgb(var(--ada-success-soft) / <alpha-value>)',
+					info: 'rgb(var(--ada-info) / <alpha-value>)',
+					'info-soft': 'rgb(var(--ada-info-soft) / <alpha-value>)',
 				},
 				// the classes text-text-body / text-text-muted / bg-surface were used by the header without any definition (no style at all)
 				text: {

@@ -24,7 +24,7 @@ export default function ProReschedulePanel({ appointment, onMoved = () => {} }) 
   const token = typeof window !== 'undefined' ? localStorage.getItem('pro_token') : null;
   const startAt = appointment.startAt || appointment.start_at || '';
   if (!MOVABLE.includes(String(appointment.status || '').toLowerCase()) || !(Date.parse(startAt) > Date.now())) {
-    return done ? <p role="status" className="text-sm text-emerald-800" data-testid="pro-move-done">{done}</p> : null;
+    return done ? <p role="status" className="text-sm text-ada-success" data-testid="pro-move-done">{done}</p> : null;
   }
 
   const problemOf = (/** @type {any} */ body, /** @type {number} */ status) => (/** @type {Record<string, string>} */ ({
@@ -84,14 +84,14 @@ export default function ProReschedulePanel({ appointment, onMoved = () => {} }) 
   return (
     <div className="space-y-3" data-testid="pro-move">
       <Button type="button" variant="outline" aria-expanded={open} aria-controls={panelId} onClick={toggle} data-testid="pro-move-open">{t('pro:reschedule.open_r47', 'Déplacer le rendez-vous')}</Button>
-      {done ? <p role="status" className="text-sm text-emerald-800" data-testid="pro-move-done">{done}</p> : null}
+      {done ? <p role="status" className="text-sm text-ada-success" data-testid="pro-move-done">{done}</p> : null}
       {open ? (
         <div id={panelId} role="group" aria-labelledby={`${panelId}-title`} className="space-y-3 rounded-md border border-slate-200 p-3" data-testid="pro-move-panel">
           <h4 id={`${panelId}-title`} className="font-semibold text-slate-900">{t('pro:reschedule.title_r47', 'Choisir un nouveau créneau')}</h4>
           <p className="text-sm text-slate-700">{t('pro:reschedule.intro_r47', 'Seuls les créneaux libres du même service et de la même personne de l’équipe sont proposés. La personne est prévenue du nouvel horaire ; ses propres possibilités de déplacement ne sont pas utilisées.')}</p>
           {problem ? <p role="alert" className="text-sm text-red-800" data-testid="pro-move-error">{problem}</p> : null}
           {loading ? <p role="status">{t('pro:reschedule.loading_r47', 'Recherche des créneaux libres…')}</p> : null}
-          {!loading && data && data.consent === 'NOT_OPEN' ? <p className="text-sm text-amber-900" data-testid="pro-move-not-open">{t('pro:reschedule.not_open_r47', 'Ce service n’est pas ouvert à la prise de rendez-vous sur la plateforme : convenez d’une autre date avec la personne par vos moyens habituels.')}</p> : null}
+          {!loading && data && data.consent === 'NOT_OPEN' ? <p className="text-sm text-ada-warning" data-testid="pro-move-not-open">{t('pro:reschedule.not_open_r47', 'Ce service n’est pas ouvert à la prise de rendez-vous sur la plateforme : convenez d’une autre date avec la personne par vos moyens habituels.')}</p> : null}
           {!loading && data && data.consent !== 'NOT_OPEN' ? (
             <>
               {days.size ? (

@@ -414,8 +414,12 @@ export const env = {
   },
 
   proRdv: {
+    // AUD-313 (R12): the per-member read budget of the professional pages. Measured (tests/unit/r12-ui-audit.test.jsx): one pass over the R11 screens
+    // (dashboard, workspace, caseload, a case, documents, agenda, case review, structure, tasks) makes ≈ 30 reads of this budget, twice that under a
+    // development build (effects run twice) and more when a case is worked on (each action reloads the case). 60 was spent by a professional opening these
+    // screens within a minute (429 on their own caseload); 180 = three such passes a minute (3 reads/s sustained), still a bounded budget per member.
     get readPerMinute() {
-      return toPositiveInt(getEnv('PRO_RDV_RATE_LIMIT_READ_PER_MIN', { default: '60' }), 60);
+      return toPositiveInt(getEnv('PRO_RDV_RATE_LIMIT_READ_PER_MIN', { default: '180' }), 180);
     },
     get writePerMinute() {
       return toPositiveInt(getEnv('PRO_RDV_RATE_LIMIT_WRITE_PER_MIN', { default: '20' }), 20);

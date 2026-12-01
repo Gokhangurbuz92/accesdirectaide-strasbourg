@@ -26,8 +26,9 @@ import { checkRateLimit, getRateLimitStatus } from './rateLimit.js';
 import { env } from './env.js';
 
 export const PRO_TIGHT_ACTIONS = Object.freeze(['PRO_EXPORT', 'PRO_AI', 'PRO_UPLOAD']);
-/** the per-member bucket of the reads every page makes by itself (`budget: 'session'`) = this factor × PRO_RDV_RATE_LIMIT_READ_PER_MIN */
-export const PRO_SESSION_READ_FACTOR = 3;
+/** the per-member bucket of the reads every page makes by itself (`budget: 'session'`) = this factor × PRO_RDV_RATE_LIMIT_READ_PER_MIN.
+ *  AUD-313 (R12): the read budget went from 60 to 180 a minute; the factor went from 3 to 1 so that the session bucket stays at 180, its R47 size. */
+export const PRO_SESSION_READ_FACTOR = 1;
 
 /**
  * @param {string} handlerName

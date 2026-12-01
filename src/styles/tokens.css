@@ -122,6 +122,13 @@
     --ada-focus: 79 70 229;
     --ada-danger: 185 28 28;        /* #B91C1C 6.5:1 */
     --ada-danger-soft: 254 242 242;
+    /* Status tones (AUD-311): text on its -soft background and on the surface ≥ 7:1; borders use the text colour at /40 like ada-danger */
+    --ada-warning: 120 53 15;       /* #78350F 9.1:1 on white, 8.7:1 on warning-soft */
+    --ada-warning-soft: 255 251 235;/* #FFFBEB */
+    --ada-success: 6 78 59;         /* #064E3B 9.7:1 on white, 9.2:1 on success-soft */
+    --ada-success-soft: 236 253 245;/* #ECFDF5 */
+    --ada-info: 12 74 110;          /* #0C4A6E 9.5:1 on white, 8.9:1 on info-soft */
+    --ada-info-soft: 240 249 255;   /* #F0F9FF */
     --ada-radius-card: 1rem;
     --ada-gutter: clamp(1rem, 3.2vw, 2rem);   /* page side margin: 16 px on a phone, 32 px on a desktop */
 }
@@ -144,6 +151,12 @@
     --ada-focus: 165 180 252;
     --ada-danger: 248 113 113;
     --ada-danger-soft: 45 27 36;
+    --ada-warning: 252 211 77;      /* #FCD34D ≥ 9.5:1 on its soft, the surface and the canvas (all three tones) */
+    --ada-warning-soft: 48 36 20;
+    --ada-success: 110 231 183;     /* #6EE7B7 */
+    --ada-success-soft: 14 44 40;
+    --ada-info: 125 211 252;        /* #7DD3FC */
+    --ada-info-soft: 14 36 58;
     --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
     --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 12px 24px -6px rgba(0, 0, 0, 0.55);
@@ -163,6 +176,12 @@
     --ada-action-hover: 0 0 0;
     --ada-link: 0 0 139;
     --ada-focus: 0 0 0;
+    --ada-warning: 92 40 0;         /* #5C2800 */
+    --ada-warning-soft: 255 255 255;
+    --ada-success: 0 70 0;          /* #004600 */
+    --ada-success-soft: 255 255 255;
+    --ada-info: 0 50 100;           /* #003264 */
+    --ada-info-soft: 255 255 255;
     --shadow-sm: none;
     --shadow-md: none;
 }

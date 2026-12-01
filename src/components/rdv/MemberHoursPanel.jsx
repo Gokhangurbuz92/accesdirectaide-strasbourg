@@ -187,10 +187,10 @@ export default function MemberHoursPanel() {
         <Button type="button" disabled={busy || !current} onClick={save} data-testid="pro-member-hours-save">{t('pro:member_hours.save', 'Enregistrer les horaires')}</Button>
       </div>
       <div aria-live="polite" className="space-y-2 text-sm">
-        {state === 'saved' ? <p className="text-emerald-900" data-testid="pro-member-hours-saved">{t('pro:member_hours.saved', 'Horaires enregistrés. Les créneaux en ligne en tiennent compte immédiatement.')}</p> : null}
+        {state === 'saved' ? <p className="text-ada-success" data-testid="pro-member-hours-saved">{t('pro:member_hours.saved', 'Horaires enregistrés. Les créneaux en ligne en tiennent compte immédiatement.')}</p> : null}
         {state === 'error' ? <p className="text-red-800" role="alert" data-testid="pro-member-hours-error">{message || t('pro:member_hours.save_error', 'Les horaires n’ont pas pu être enregistrés.')}</p> : null}
         {outside.length ? (
-          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-950" role="status" data-testid="pro-member-hours-outside">
+          <div className="rounded-md border border-ada-warning/40 bg-ada-warning-soft p-3 text-ada-warning" role="status" data-testid="pro-member-hours-outside">
             <p>{t('pro:member_hours.outside', { count: outside.length, defaultValue_one: '{{count}} rendez-vous déjà pris en dehors de ces horaires reste maintenu : annulez-le ou déplacez-le depuis l’agenda (la personne sera prévenue).', defaultValue_other: '{{count}} rendez-vous déjà pris en dehors de ces horaires restent maintenus : annulez-les ou déplacez-les depuis l’agenda (la personne sera prévenue).' })}</p>
             <ul className="mt-1 list-disc ps-5">{outside.map((a) => <li key={a.id}>{formatDate(new Date(a.startAt), { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })}</li>)}</ul>
           </div>

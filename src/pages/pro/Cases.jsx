@@ -114,7 +114,7 @@ function CaseDetail({ id }) {
       <SEO title={t('pro:cases.detail_title', 'Dossier suivi')} noindex />
       <p><Link className="text-blue-800 underline" to="/pro/dossiers">← {t('pro:cases.title', 'Dossiers suivis')}</Link></p>
       <h1 className="text-xl font-bold text-ada-ink">{t('pro:cases.item_title', 'Dossier {{id}}', { id: c.dossierId.slice(0, 8) })} — <span data-testid="pro-case-detail-status">{label(CASE_STATUS_LABELS, c.status)}</span></h1>
-      <div aria-live="polite" role="status" data-testid="pro-case-status-msg">{busy ? <span className="sr-only">{t('common:form.status.saving', 'Enregistrement en cours…')}</span> : null}{message ? <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">{message}</p> : null}</div>
+      <div aria-live="polite" role="status" data-testid="pro-case-status-msg">{busy ? <span className="sr-only">{t('common:form.status.saving', 'Enregistrement en cours…')}</span> : null}{message ? <p className="rounded-md border border-ada-success/40 bg-ada-success-soft p-3 text-ada-success">{message}</p> : null}</div>
       {problem ? <p role="alert" data-testid="pro-case-problem" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft p-3 text-ada-danger">{problem}</p> : null}
       <Card><CardHeader><CardTitle className="text-lg">{t('pro:cases.card_followup', 'Suivi')}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
         <p>{t('pro:cases.followed_by_label', 'Suivi par :')} <strong data-testid="pro-case-assignee">{c.assignee ? c.assignee.email : t('pro:cases.nobody_assigned', 'personne (à attribuer)')}</strong></p>
