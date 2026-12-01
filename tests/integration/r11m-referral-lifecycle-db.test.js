@@ -195,8 +195,12 @@ describe.skipIf(!hasDatabase)('R11-M — referral lifecycle on both paths (real 
 
   it('social path: a follow-up only with a new code and new consent, to ANOTHER receiver, once; the receiver never learns the chain', async () => {
     expect(await socialPro.propose(ctx(P.a1, { mfa: true }), { toStructureId: S.B, reasonCodes: ['HOUSING'], previousReferralId: s1 })).toMatchObject({ status: 400, code: 'SAME_RECEIVER' });
-    const p = await socialPro.propose(ctx(P.a1, { mfa: true }), { toStructureId: S.C, reasonCodes: ['HOUSING'], previousReferralId: s1 });
+    // AUD-120: two concurrent follow-ups of the same referral → exactly one (the check, the insert and the link are one serialised transaction)
+    const both = await Promise.all([1, 2].map(() => socialPro.propose(ctx(P.a1, { mfa: true }), { toStructureId: S.C, reasonCodes: ['HOUSING'], previousReferralId: s1 })));
+    expect(both.map((x) => x.status).sort(), JSON.stringify(both)).toEqual([201, 409]);
+    const p = both.find((x) => x.status === 201);
     expect(p.status, JSON.stringify(p)).toBe(201); s2 = p.referral.id;
+    expect(Number((await one(sql`SELECT count(*)::int n FROM "AuditLog" WHERE action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED' AND details->>'previousReferralId' = ${s1}`)).n)).toBe(1);
     expect(p.code).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
     expect(await socialPro.propose(ctx(P.a1, { mfa: true }), { toStructureId: S.D, reasonCodes: ['HOUSING'], previousReferralId: s1 })).toMatchObject({ status: 409, code: 'FOLLOW_UP_EXISTS' });
     expect((await socialPro.list(ctx(P.c, { mfa: true }), 'inbox')).referrals.map((x) => x.id)).not.toContain(s2);   // nothing reaches C before consent

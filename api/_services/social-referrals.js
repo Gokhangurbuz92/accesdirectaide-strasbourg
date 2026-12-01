@@ -191,23 +191,27 @@ export function socialReferralsPro(deps = {}) {
       // proposal — a new one-time code, the person's new consent, a receiver that qualifies — and the link is documented (audit row), never a silent
       // re-routing: nothing of the previous referral is copied. One live follow-up per previous referral.
       const previousId = input.previousReferralId ? String(input.previousReferralId) : null;
-      if (previousId) {
-        const [prev] = rowsOf(await db.execute(sql`SELECT id, status, "toStructureId" FROM "SocialReferral" WHERE id = ${previousId} AND "fromStructureId" = ${ctx.structureId}`));
-        if (!prev || !['DECLINED', 'EXPIRED'].includes(prev.status)) return bad('INVALID_PREVIOUS', 'L’orientation précédente est introuvable, ou elle n’est pas terminée sans suite (déclinée ou expirée).', 400);
-        if (prev.toStructureId === toStructureId) return bad('SAME_RECEIVER', 'Choisissez une autre structure que celle qui n’a pas pu donner suite.', 400);
-        const [live] = rowsOf(await db.execute(sql`SELECT 1 AS ok FROM "AuditLog" a JOIN "SocialReferral" n ON n.id = a.entity_id WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED'
-          AND a.details->>'previousReferralId' = ${previousId} AND n.status IN ('PENDING_CITIZEN', 'SENT', 'ACCEPTED', 'COMPLETED') LIMIT 1`));
-        if (live) return bad('FOLLOW_UP_EXISTS', 'Une nouvelle orientation fait déjà suite à celle-ci.', 409);
-      }
-      const id = crypto.randomUUID(); const code = newClaimCode(); const t = now();
-      const [row] = rowsOf(await db.execute(sql`INSERT INTO "SocialReferral" (id, "fromStructureId", "toStructureId", "createdByProUserId", status, "reasonCodes", "claimCodeHash", "claimExpiresAt", "idempotencyKey", "createdAt", "updatedAt")
-        VALUES (${id}, ${ctx.structureId}, ${toStructureId}, ${ctx.userId}, 'PENDING_CITIZEN', ${`{${reasonCodes.join(',')}}`}::text[], ${hashCode(code)}, ${new Date(t.getTime() + CLAIM_CODE_DAYS * day)}, ${key}, ${t}, ${t})
-        ON CONFLICT DO NOTHING RETURNING id`));
-      if (!row) return bad('CONFLICT', 'Cette orientation existe déjà.', 409);
-      await record(db, id, 'SENDER', ctx.userId, null, 'PENDING_CITIZEN');
-      await audit(db, 'SOCIAL_REFERRAL_PROPOSED', 'pro', ctx.userId, id, { toStructureId, reasonCount: reasonCodes.length });
-      if (previousId) await audit(db, 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED', 'pro', ctx.userId, id, { previousReferralId: previousId });
-      return { ok: true, status: 201, referral: { id, status: 'PENDING_CITIZEN', to: target.nom, reasonCodes, claimExpiresAt: new Date(t.getTime() + CLAIM_CODE_DAYS * day), previousId }, code };
+      // AUD-120: « one live follow-up per previous referral » and its documented link are atomic — one transaction, serialised on the previous referral
+      return db.transaction(async (/** @type {any} */ tx) => {
+        if (previousId) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`social-referral:follow-up:${previousId}`}, 0))`);
+        if (previousId) {
+          const [prev] = rowsOf(await tx.execute(sql`SELECT id, status, "toStructureId" FROM "SocialReferral" WHERE id = ${previousId} AND "fromStructureId" = ${ctx.structureId}`));
+          if (!prev || !['DECLINED', 'EXPIRED'].includes(prev.status)) return bad('INVALID_PREVIOUS', 'L’orientation précédente est introuvable, ou elle n’est pas terminée sans suite (déclinée ou expirée).', 400);
+          if (prev.toStructureId === toStructureId) return bad('SAME_RECEIVER', 'Choisissez une autre structure que celle qui n’a pas pu donner suite.', 400);
+          const [live] = rowsOf(await tx.execute(sql`SELECT 1 AS ok FROM "AuditLog" a JOIN "SocialReferral" n ON n.id = a.entity_id WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED'
+            AND a.details->>'previousReferralId' = ${previousId} AND n.status IN ('PENDING_CITIZEN', 'SENT', 'ACCEPTED', 'COMPLETED') LIMIT 1`));
+          if (live) return bad('FOLLOW_UP_EXISTS', 'Une nouvelle orientation fait déjà suite à celle-ci.', 409);
+        }
+        const id = crypto.randomUUID(); const code = newClaimCode(); const t = now();
+        const [row] = rowsOf(await tx.execute(sql`INSERT INTO "SocialReferral" (id, "fromStructureId", "toStructureId", "createdByProUserId", status, "reasonCodes", "claimCodeHash", "claimExpiresAt", "idempotencyKey", "createdAt", "updatedAt")
+          VALUES (${id}, ${ctx.structureId}, ${toStructureId}, ${ctx.userId}, 'PENDING_CITIZEN', ${`{${reasonCodes.join(',')}}`}::text[], ${hashCode(code)}, ${new Date(t.getTime() + CLAIM_CODE_DAYS * day)}, ${key}, ${t}, ${t})
+          ON CONFLICT DO NOTHING RETURNING id`));
+        if (!row) return bad('CONFLICT', 'Cette orientation existe déjà.', 409);
+        await record(tx, id, 'SENDER', ctx.userId, null, 'PENDING_CITIZEN');
+        await audit(tx, 'SOCIAL_REFERRAL_PROPOSED', 'pro', ctx.userId, id, { toStructureId, reasonCount: reasonCodes.length });
+        if (previousId) await audit(tx, 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED', 'pro', ctx.userId, id, { previousReferralId: previousId });
+        return { ok: true, status: 201, referral: { id, status: 'PENDING_CITIZEN', to: target.nom, reasonCodes, claimExpiresAt: new Date(t.getTime() + CLAIM_CODE_DAYS * day), previousId }, code };
+      });
     },
     /** sender: a new code for a proposal the person has not answered (the previous code stops working) */
     async newCode(ctx, id) {
