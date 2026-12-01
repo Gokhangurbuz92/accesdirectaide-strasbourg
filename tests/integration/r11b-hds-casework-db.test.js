@@ -123,7 +123,7 @@ describe.skipIf(!hasDatabase)('R11 phase B — deployed main application: narrat
   const ctx = { structureId: S, userId: PRO.id, role: 'STRUCTURE_ADMIN' };
   const kp = generateTicketKeyPair();
   const REFUSED_ENV = { VERCEL_ENV: 'production' };
-  const HDS_ENV = { VERCEL_ENV: 'production', HDS_SERVICE_URL: 'https://ada-hds-strasbourg.osc-fr1.scalingo.io', HDS_PRODUCTION_APPROVED: 'true', HDS_TICKET_KID: 'k1', HDS_TICKET_PRIVATE_KEY: kp.privateKeyB64 };
+  const HDS_ENV = { VERCEL_ENV: 'production', HDS_SERVICE_URL: 'https://ada-hds-strasbourg.osc-fr1.scalingo.io', HDS_PRODUCTION_APPROVED: 'true', HDS_TICKET_KID: 'k1', HDS_TICKET_PRIVATE_KEY: String(kp.privateKeyB64) };
 
   beforeAll(async () => {
     ({ db } = await import('../../src/db/index.js'));
