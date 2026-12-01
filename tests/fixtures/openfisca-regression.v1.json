@@ -1,0 +1,8 @@
+{
+ "schema": "ada.openfisca-regression.v1",
+ "statement": "Regression examples of the separate pinned OpenFisca service as ADA uses it (synthetic situations of scripts/openfisca-verify.mjs SITUATIONS; qualified, non-authoritative estimates only). A recording is valid only for the pinned engine version; record with: scripts/openfisca-local.sh install && scripts/openfisca-local.sh serve, then OPENFISCA_URL=http://127.0.0.1:5011 OPENFISCA_FRANCE_VERSION=176.1.6 node scripts/openfisca-verify.mjs --record-regression tests/fixtures/openfisca-regression.v1.json; compare with --compare-regression.",
+ "pins": { "core": "44.7.1", "france": "176.1.6" },
+ "situations": ["single-tenant-salaried", "single-jobseeker-no-commune", "couple-two-children", "retired-owner"],
+ "recording": null,
+ "notRecordedReason": "R11-E2 (01/12/2026): the pinned engine is not installed on this LAB machine (no ~/.cache/ada-openfisca); installing it downloads Python packages, which this run did not do. The contract and the pins are checked in CI; the first local run records the examples."
+}

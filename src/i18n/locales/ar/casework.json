@@ -404,5 +404,6 @@
  "view.suspended": "المعلّقة",
  "view.team": "الفريق",
  "view.to_assign": "للتعيين",
- "view.waiting": "في الانتظار"
+ "view.waiting": "في الانتظار",
+ "tab.intelligence": "مساعدة في التحضير (ذكاء اصطناعي)"
 }

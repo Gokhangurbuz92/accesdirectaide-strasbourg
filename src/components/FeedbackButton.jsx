@@ -44,10 +44,13 @@ export default function FeedbackButton({
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
+  // R11-E2 (« signaler une erreur », D3 §19): what is wrong, so the report reaches the right review (official content re-read from its source)
+  const [reason, setReason] = useState('INFO_FAUSSE');
 
   const resetForm = () => {
     setMessage('');
     setEmail('');
+    setReason('INFO_FAUSSE');
   };
 
   const submitFeedback = async (/** @type {{ preventDefault: () => void; }} */ event) => {
@@ -67,6 +70,7 @@ export default function FeedbackButton({
           id: entityId || undefined,
           slug: entitySlug || undefined,
           message: message.trim(),
+          reason,
           email: email.trim() || undefined,
           pageUrl: pageUrl || (typeof window !== 'undefined' ? window.location.href : undefined),
         }),
@@ -127,6 +131,17 @@ export default function FeedbackButton({
           </DialogHeader>
 
           <form onSubmit={submitFeedback} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="feedback-reason">{t('shared:feedback.reason', 'Ce qui ne va pas')}</Label>
+              <select id="feedback-reason" value={reason} onChange={(event) => setReason(event.target.value)} data-testid="feedback-reason"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <option value="INFO_FAUSSE">{t('shared:feedback.reason_wrong', 'Une information est fausse')}</option>
+                <option value="INFO_OBSOLETE">{t('shared:feedback.reason_outdated', 'Une information n’est plus à jour')}</option>
+                <option value="LIEN_MORT">{t('shared:feedback.reason_link', 'Un lien ne fonctionne pas')}</option>
+                <option value="HORAIRES_FAUX">{t('shared:feedback.reason_hours', 'Horaires ou adresse incorrects')}</option>
+                <option value="AUTRE">{t('shared:feedback.reason_other', 'Autre')}</option>
+              </select>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="feedback-message">{t('shared:feedback.message', 'Votre message')}</Label>
               <Textarea

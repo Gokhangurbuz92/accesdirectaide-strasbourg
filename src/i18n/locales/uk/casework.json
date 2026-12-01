@@ -404,5 +404,6 @@
  "view.suspended": "Призупинені",
  "view.team": "Команда",
  "view.to_assign": "До призначення",
- "view.waiting": "Очікують"
+ "view.waiting": "Очікують",
+ "tab.intelligence": "Допомога в підготовці (ШІ)"
 }

@@ -1,0 +1,1009 @@
+{
+ "schema": "ada.rights-rules-provenance.v1",
+ "register": {
+  "schema": "ada.rights-rules.v1",
+  "builtAt": "2026-10-21",
+  "consultedAt": "2026-10-21"
+ },
+ "statement": "Trace loi → règle produite mécaniquement depuis le registre D11 : références juridiques et sources citées par le registre uniquement (lecture d’ingénierie, jamais une validation). OWNER_VALIDATED ≠ EXPERT_VALIDATED ; seule une revue experte nommée (scripts/d11-review.mjs) valide une règle.",
+ "rights": [
+  {
+   "id": "rsa",
+   "label": "RSA (revenu de solidarité active)",
+   "ruleVersion": "sha256:023d57d93b5d6634",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "Caf (MSA pour les exploitants agricoles), sur dossier ; département",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [],
+    "checkWindows": [],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+      "pageVerifiedOn": "2026-04-01",
+      "consultedAt": "2026-10-21"
+     },
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F286",
+      "pageVerifiedOn": "2026-04-01",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "CASF L262-2 à L262-12",
+    "CASF L262-27 à L262-39",
+    "CASF R262-32 à R262-42",
+    "CASF R262-43 à R262-49",
+    "CASF L262-45 à L262-49",
+    "CASF D262-25-1 à D262-25-4 (RSA jeune actif)",
+    "Décret n°2025-293 du 29 mars 2025"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+     "ficheId": "F19778",
+     "publisher": "DILA (Service-Public)",
+     "scope": null
+    },
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F286",
+     "ficheId": "F286",
+     "publisher": "DILA (Service-Public)",
+     "scope": "RSA jeune actif (moins de 25 ans)"
+    }
+   ],
+   "trace": [
+    {
+     "fact": "age",
+     "sourceFiche": "F19778",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+     "legalRefs": [
+      "CASF L262-4 1°",
+      "CASF L262-7-1"
+     ],
+     "traceStatus": "TRACED_TO_ARTICLE",
+     "unmappedLegalBasis": [],
+     "executable": true,
+     "draftCheckKind": "ageAtLeast",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "residence",
+     "sourceFiche": "F19778",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CASF L262-2 à L262-12",
+      "CASF L262-27 à L262-39",
+      "CASF R262-32 à R262-42",
+      "CASF R262-43 à R262-49",
+      "CASF L262-45 à L262-49",
+      "CASF D262-25-1 à D262-25-4 (RSA jeune actif)",
+      "Décret n°2025-293 du 29 mars 2025"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "resources",
+     "sourceFiche": "F19778",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+     "legalRefs": [
+      "CASF L262-3"
+     ],
+     "traceStatus": "TRACED_TO_ARTICLE",
+     "unmappedLegalBasis": [],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "nationality",
+     "sourceFiche": "F19778",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+     "legalRefs": [
+      "CASF L262-4 2°",
+      "CASF L262-9",
+      "CSS L512-2"
+     ],
+     "traceStatus": "TRACED_TO_ARTICLE",
+     "unmappedLegalBasis": [],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "activity",
+     "sourceFiche": "F19778",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+     "legalRefs": [
+      "CASF L262-4 3°"
+     ],
+     "traceStatus": "TRACED_TO_ARTICLE",
+     "unmappedLegalBasis": [],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "activity_young",
+     "sourceFiche": "F286",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F286",
+     "legalRefs": [
+      "CASF L262-7-1",
+      "CASF D262-25-1",
+      "CASF L262-4 1°"
+     ],
+     "traceStatus": "TRACED_TO_ARTICLE",
+     "unmappedLegalBasis": [],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": [
+    {
+     "fact": "activity_young",
+     "sources": [
+      {
+       "id": "F286",
+       "quote": "Un jeune de 18 à 25 ans"
+      },
+      {
+       "id": "F286",
+       "quote": "âgé de 16 à 25 ans"
+      },
+      {
+       "id": "N19775",
+       "quote": "aux jeunes actifs de 18 à 24 ans"
+      }
+     ],
+     "status": "ABSTAIN_UNTIL_EXPERT"
+    }
+   ]
+  },
+  {
+   "id": "prime-activite",
+   "label": "Prime d'activité",
+   "ruleVersion": "sha256:a174590dfbb1b01a",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "Caf / MSA",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [],
+    "checkWindows": [],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+      "pageVerifiedOn": "2026-06-01",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "CSS L842-1 à L842-8",
+    "CSS R842-1 à R842-5",
+    "CSS R843-1, R843-2",
+    "CSS R844-1 à R844-5",
+    "CSS R845-1 à R845-3",
+    "CSS R846-1 à R846-9",
+    "CSS D843-1 à D843-3",
+    "CSS L845-1 à L845-5",
+    "CSS D846-2",
+    "Décret n°2026-222 du 30 mars 2026"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+     "ficheId": "F2882",
+     "publisher": "DILA (Service-Public)",
+     "scope": null
+    }
+   ],
+   "trace": [
+    {
+     "fact": "age",
+     "sourceFiche": "F2882",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L842-1 à L842-8",
+      "CSS R842-1 à R842-5",
+      "CSS R843-1, R843-2",
+      "CSS R844-1 à R844-5",
+      "CSS R845-1 à R845-3",
+      "CSS R846-1 à R846-9",
+      "CSS D843-1 à D843-3",
+      "CSS L845-1 à L845-5",
+      "CSS D846-2",
+      "Décret n°2026-222 du 30 mars 2026"
+     ],
+     "executable": true,
+     "draftCheckKind": "ageAtLeast",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "activity",
+     "sourceFiche": "F2882",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L842-1 à L842-8",
+      "CSS R842-1 à R842-5",
+      "CSS R843-1, R843-2",
+      "CSS R844-1 à R844-5",
+      "CSS R845-1 à R845-3",
+      "CSS R846-1 à R846-9",
+      "CSS D843-1 à D843-3",
+      "CSS L845-1 à L845-5",
+      "CSS D846-2",
+      "Décret n°2026-222 du 30 mars 2026"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "residence",
+     "sourceFiche": "F2882",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L842-1 à L842-8",
+      "CSS R842-1 à R842-5",
+      "CSS R843-1, R843-2",
+      "CSS R844-1 à R844-5",
+      "CSS R845-1 à R845-3",
+      "CSS R846-1 à R846-9",
+      "CSS D843-1 à D843-3",
+      "CSS L845-1 à L845-5",
+      "CSS D846-2",
+      "Décret n°2026-222 du 30 mars 2026"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "nationality",
+     "sourceFiche": "F2882",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L842-1 à L842-8",
+      "CSS R842-1 à R842-5",
+      "CSS R843-1, R843-2",
+      "CSS R844-1 à R844-5",
+      "CSS R845-1 à R845-3",
+      "CSS R846-1 à R846-9",
+      "CSS D843-1 à D843-3",
+      "CSS L845-1 à L845-5",
+      "CSS D846-2",
+      "Décret n°2026-222 du 30 mars 2026"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  },
+  {
+   "id": "apl",
+   "label": "APL (aide personnalisée au logement)",
+   "ruleVersion": "sha256:950364d5b62669d6",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "Caf / MSA",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [
+     {
+      "fact": "nationality",
+      "effectiveFrom": "2026-07-01",
+      "source": "F12006",
+      "quote": "Depuis le 1er juillet 2026, si vous êtes étudiant ressortissant d'un pays hors Union européenne (UE)"
+     }
+    ],
+    "checkWindows": [],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+      "pageVerifiedOn": "2026-07-01",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "CCH R831-1 à R831-3",
+    "CCH R832-23 à D832-28",
+    "CCH R822-3 à R822-17",
+    "CCH D832-1 à D832-4",
+    "CCH R822-23 à R822-25",
+    "CCH R823-1 à D823-9",
+    "CCH R823-10 à D823-15",
+    "Arrêté du 27 septembre 2019"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+     "ficheId": "F12006",
+     "publisher": "DILA (Service-Public)",
+     "scope": null
+    }
+   ],
+   "trace": [
+    {
+     "fact": "housing.status",
+     "sourceFiche": "F12006",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CCH R831-1 à R831-3",
+      "CCH R832-23 à D832-28",
+      "CCH R822-3 à R822-17",
+      "CCH D832-1 à D832-4",
+      "CCH R822-23 à R822-25",
+      "CCH R823-1 à D823-9",
+      "CCH R823-10 à D823-15",
+      "Arrêté du 27 septembre 2019"
+     ],
+     "executable": true,
+     "draftCheckKind": "oneOf",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "housing",
+     "sourceFiche": "F12006",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CCH R831-1 à R831-3",
+      "CCH R832-23 à D832-28",
+      "CCH R822-3 à R822-17",
+      "CCH D832-1 à D832-4",
+      "CCH R822-23 à R822-25",
+      "CCH R823-1 à D823-9",
+      "CCH R823-10 à D823-15",
+      "Arrêté du 27 septembre 2019"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "resources",
+     "sourceFiche": "F12006",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CCH R831-1 à R831-3",
+      "CCH R832-23 à D832-28",
+      "CCH R822-3 à R822-17",
+      "CCH D832-1 à D832-4",
+      "CCH R822-23 à R822-25",
+      "CCH R823-1 à D823-9",
+      "CCH R823-10 à D823-15",
+      "Arrêté du 27 septembre 2019"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "nationality",
+     "sourceFiche": "F12006",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CCH R831-1 à R831-3",
+      "CCH R832-23 à D832-28",
+      "CCH R822-3 à R822-17",
+      "CCH D832-1 à D832-4",
+      "CCH R822-23 à R822-25",
+      "CCH R823-1 à D823-9",
+      "CCH R823-10 à D823-15",
+      "Arrêté du 27 septembre 2019"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "exclusion",
+     "sourceFiche": "F12006",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CCH R831-1 à R831-3",
+      "CCH R832-23 à D832-28",
+      "CCH R822-3 à R822-17",
+      "CCH D832-1 à D832-4",
+      "CCH R822-23 à R822-25",
+      "CCH R823-1 à D823-9",
+      "CCH R823-10 à D823-15",
+      "Arrêté du 27 septembre 2019"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  },
+  {
+   "id": "aah",
+   "label": "AAH (allocation aux adultes handicapés)",
+   "ruleVersion": "sha256:66caa5fd034afb13",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "CDAPH de la MDPH (silence de 4 mois = rejet) ; versement Caf / MSA",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [],
+    "checkWindows": [
+     {
+      "fact": "resources",
+      "effectiveFrom": "2026-04-01",
+      "staleAfter": "2027-04-01"
+     }
+    ],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+      "pageVerifiedOn": "2026-09-14",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "CSS L821-1 à L821-8",
+    "CSS R821-1 à R821-9",
+    "CSS D821-1 à D821-11",
+    "CASF R241-33, annexe 2-4"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+     "ficheId": "F12242",
+     "publisher": "DILA (Service-Public)",
+     "scope": null
+    }
+   ],
+   "trace": [
+    {
+     "fact": "disability",
+     "sourceFiche": "F12242",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L821-1 à L821-8",
+      "CSS R821-1 à R821-9",
+      "CSS D821-1 à D821-11",
+      "CASF R241-33, annexe 2-4"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "age",
+     "sourceFiche": "F12242",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L821-1 à L821-8",
+      "CSS R821-1 à R821-9",
+      "CSS D821-1 à D821-11",
+      "CASF R241-33, annexe 2-4"
+     ],
+     "executable": true,
+     "draftCheckKind": "ageAtLeast",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "residence",
+     "sourceFiche": "F12242",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L821-1 à L821-8",
+      "CSS R821-1 à R821-9",
+      "CSS D821-1 à D821-11",
+      "CASF R241-33, annexe 2-4"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "resources",
+     "sourceFiche": "F12242",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+     "legalRefs": [
+      "CSS D821-2"
+     ],
+     "traceStatus": "TRACED_TO_ARTICLE",
+     "unmappedLegalBasis": [],
+     "executable": true,
+     "draftCheckKind": "annualResourcesCeiling",
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  },
+  {
+   "id": "apa",
+   "label": "APA à domicile (allocation personnalisée d'autonomie)",
+   "ruleVersion": "sha256:1415f091d13cc11b",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "Département — dans le Bas-Rhin, la Collectivité européenne d'Alsace (adresse de la Direction de l'Autonomie non vérifiée sur alsace.eu)",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [],
+    "checkWindows": [],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+      "pageVerifiedOn": "2026-06-01",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "CASF L232-1, L232-11",
+    "CASF R232-1 à R232-9",
+    "CASF L232-12 à L232-20",
+    "CASF D232-9-1, D232-9-2",
+    "CASF R232-10 à D232-11-1",
+    "CASF L232-22 à L232-28"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+     "ficheId": "F10009",
+     "publisher": "DILA (Service-Public)",
+     "scope": null
+    }
+   ],
+   "trace": [
+    {
+     "fact": "age",
+     "sourceFiche": "F10009",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CASF L232-1, L232-11",
+      "CASF R232-1 à R232-9",
+      "CASF L232-12 à L232-20",
+      "CASF D232-9-1, D232-9-2",
+      "CASF R232-10 à D232-11-1",
+      "CASF L232-22 à L232-28"
+     ],
+     "executable": true,
+     "draftCheckKind": "ageAtLeast",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "dependency",
+     "sourceFiche": "F10009",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CASF L232-1, L232-11",
+      "CASF R232-1 à R232-9",
+      "CASF L232-12 à L232-20",
+      "CASF D232-9-1, D232-9-2",
+      "CASF R232-10 à D232-11-1",
+      "CASF L232-22 à L232-28"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "residence",
+     "sourceFiche": "F10009",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CASF L232-1, L232-11",
+      "CASF R232-1 à R232-9",
+      "CASF L232-12 à L232-20",
+      "CASF D232-9-1, D232-9-2",
+      "CASF R232-10 à D232-11-1",
+      "CASF L232-22 à L232-28"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "exclusion",
+     "sourceFiche": "F10009",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CASF L232-1, L232-11",
+      "CASF R232-1 à R232-9",
+      "CASF L232-12 à L232-20",
+      "CASF D232-9-1, D232-9-2",
+      "CASF R232-10 à D232-11-1",
+      "CASF L232-22 à L232-28"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  },
+  {
+   "id": "are",
+   "label": "ARE (allocation d'aide au retour à l'emploi)",
+   "ruleVersion": "sha256:dfd5c1c00162210f",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "France Travail",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [
+     {
+      "fact": "affiliation",
+      "effectiveFrom": "2026-04-01",
+      "source": "F38881",
+      "quote": "À compter du 1er avril 2026, la durée d'affiliation peut être modulée pour les demandeurs d’emploi primo-entrants"
+     }
+    ],
+    "checkWindows": [],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+      "pageVerifiedOn": "2026-07-23",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "Code du travail L5421-1 à L5421-4",
+    "Code du travail L5422-1 à L5422-2-2",
+    "Code du travail L5425-1 à L5425-2",
+    "Décrets 2019-797 et 2023-33",
+    "Arrêté du 19 décembre 2024 (convention d'assurance chômage du 15 novembre 2024)"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+     "ficheId": "F38881",
+     "publisher": "DILA (Service-Public)",
+     "scope": "contrats terminés depuis le 1er avril 2025 (F14860 = ancien régime, ne pas utiliser)"
+    }
+   ],
+   "trace": [
+    {
+     "fact": "employment_loss",
+     "sourceFiche": "F38881",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "Code du travail L5421-1 à L5421-4",
+      "Code du travail L5422-1 à L5422-2-2",
+      "Code du travail L5425-1 à L5425-2",
+      "Décrets 2019-797 et 2023-33",
+      "Arrêté du 19 décembre 2024 (convention d'assurance chômage du 15 novembre 2024)"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "affiliation",
+     "sourceFiche": "F38881",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "Code du travail L5421-1 à L5421-4",
+      "Code du travail L5422-1 à L5422-2-2",
+      "Code du travail L5425-1 à L5425-2",
+      "Décrets 2019-797 et 2023-33",
+      "Arrêté du 19 décembre 2024 (convention d'assurance chômage du 15 novembre 2024)"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "registration",
+     "sourceFiche": "F38881",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "Code du travail L5421-1 à L5421-4",
+      "Code du travail L5422-1 à L5422-2-2",
+      "Code du travail L5425-1 à L5425-2",
+      "Décrets 2019-797 et 2023-33",
+      "Arrêté du 19 décembre 2024 (convention d'assurance chômage du 15 novembre 2024)"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "residence",
+     "sourceFiche": "F38881",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "Code du travail L5421-1 à L5421-4",
+      "Code du travail L5422-1 à L5422-2-2",
+      "Code du travail L5425-1 à L5425-2",
+      "Décrets 2019-797 et 2023-33",
+      "Arrêté du 19 décembre 2024 (convention d'assurance chômage du 15 novembre 2024)"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  },
+  {
+   "id": "c2s",
+   "label": "C2S (complémentaire santé solidaire)",
+   "ruleVersion": "sha256:dc5300b6f6604376",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "NATIONAL",
+    "territory": "France",
+    "decidedBy": "CPAM (compte ameli ou cerfa 12504)",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [],
+    "checkWindows": [
+     {
+      "fact": "resources",
+      "effectiveFrom": "2026-04-01",
+      "staleAfter": "2027-04-01"
+     }
+    ],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+      "pageVerifiedOn": "2026-07-01",
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [
+    "CSS L861-1 à L861-12",
+    "CSS R861-2 à R861-10",
+    "CSS R111-1 à R111-4",
+    "CSS R861-16 à R861-18",
+    "CSS D861-1 à D861-8"
+   ],
+   "sources": [
+    {
+     "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+     "ficheId": "F10027",
+     "publisher": "DILA (Service-Public)",
+     "scope": null
+    }
+   ],
+   "trace": [
+    {
+     "fact": "residence",
+     "sourceFiche": "F10027",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L861-1 à L861-12",
+      "CSS R861-2 à R861-10",
+      "CSS R111-1 à R111-4",
+      "CSS R861-16 à R861-18",
+      "CSS D861-1 à D861-8"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "resources",
+     "sourceFiche": "F10027",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L861-1 à L861-12",
+      "CSS R861-2 à R861-10",
+      "CSS R111-1 à R111-4",
+      "CSS R861-16 à R861-18",
+      "CSS D861-1 à D861-8"
+     ],
+     "executable": true,
+     "draftCheckKind": "annualResourcesBands",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "automatic",
+     "sourceFiche": "F10027",
+     "sourceUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [
+      "CSS L861-1 à L861-12",
+      "CSS R861-2 à R861-10",
+      "CSS R111-1 à R111-4",
+      "CSS R861-16 à R861-18",
+      "CSS D861-1 à D861-8"
+     ],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  },
+  {
+   "id": "faj-strasbourg",
+   "label": "FAJ — fonds d'aide aux jeunes (Eurométropole de Strasbourg)",
+   "ruleVersion": "sha256:afad9b0bdc1b2ba1",
+   "status": "OWNER_VALIDATED",
+   "review": {
+    "kind": "OWNER",
+    "date": "2026-11-22",
+    "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
+   },
+   "expertValidated": false,
+   "jurisdiction": {
+    "level": "LOCAL",
+    "territory": "Eurométropole de Strasbourg",
+    "decidedBy": "Eurométropole de Strasbourg (géré par la Mission locale ; demande via une Mission locale, une association ou un service social)",
+    "alsaceMoselleException": "NOT_ESTABLISHED"
+   },
+   "effective": {
+    "datedParts": [],
+    "checkWindows": [],
+    "sourcesReadOn": [
+     {
+      "url": "https://www.strasbourg.eu/fr/fond-aide-jeunes",
+      "pageVerifiedOn": null,
+      "consultedAt": "2026-10-21"
+     }
+    ]
+   },
+   "legalBasis": [],
+   "sources": [
+    {
+     "url": "https://www.strasbourg.eu/fr/fond-aide-jeunes",
+     "ficheId": null,
+     "publisher": "Eurométropole de Strasbourg",
+     "scope": null
+    }
+   ],
+   "trace": [
+    {
+     "fact": "age",
+     "sourceFiche": "strasbourg.eu",
+     "sourceUrl": "https://www.strasbourg.eu/fr/fond-aide-jeunes",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [],
+     "executable": true,
+     "draftCheckKind": "ageBetween",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "territory",
+     "sourceFiche": "strasbourg.eu",
+     "sourceUrl": "https://www.strasbourg.eu/fr/fond-aide-jeunes",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [],
+     "executable": true,
+     "draftCheckKind": "territoryScope",
+     "reading": "ENGINEERING_READING"
+    },
+    {
+     "fact": "nature",
+     "sourceFiche": "strasbourg.eu",
+     "sourceUrl": "https://www.strasbourg.eu/fr/fond-aide-jeunes",
+     "legalRefs": [],
+     "traceStatus": "TRACED_TO_FICHE_ONLY",
+     "unmappedLegalBasis": [],
+     "executable": false,
+     "draftCheckKind": null,
+     "reading": "ENGINEERING_READING"
+    }
+   ],
+   "contradictions": []
+  }
+ ]
+}

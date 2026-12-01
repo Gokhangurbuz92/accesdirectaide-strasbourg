@@ -299,5 +299,11 @@
  "install.other": "Suchen Sie im Menü Ihres Browsers nach „Installieren“ oder „Zum Startbildschirm hinzufügen“.",
  "install.close": "Nicht mehr vorschlagen",
  "install.button": "App installieren",
- "install.later": "Kein Problem: Sie können sie später in Ihrem Bereich installieren."
+ "install.later": "Kein Problem: Sie können sie später in Ihrem Bereich installieren.",
+ "feedback.reason": "Was stimmt nicht",
+ "feedback.reason_wrong": "Eine Angabe ist falsch",
+ "feedback.reason_outdated": "Eine Angabe ist nicht mehr aktuell",
+ "feedback.reason_link": "Ein Link funktioniert nicht",
+ "feedback.reason_hours": "Öffnungszeiten oder Adresse falsch",
+ "feedback.reason_other": "Sonstiges"
 }

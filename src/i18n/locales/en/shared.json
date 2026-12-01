@@ -299,5 +299,11 @@
  "install.other": "Look for “Install” or “Add to Home screen” in your browser menu.",
  "install.close": "Do not suggest again",
  "install.button": "Install the app",
- "install.later": "No problem: you can install it later from your space."
+ "install.later": "No problem: you can install it later from your space.",
+ "feedback.reason": "What is wrong",
+ "feedback.reason_wrong": "Some information is wrong",
+ "feedback.reason_outdated": "Some information is out of date",
+ "feedback.reason_link": "A link does not work",
+ "feedback.reason_hours": "Wrong opening hours or address",
+ "feedback.reason_other": "Other"
 }

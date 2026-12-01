@@ -123,6 +123,7 @@ const TerritoireCouvert = lazy(() => import("./TerritoireCouvert.jsx"));
 const StructureDetail = lazy(() => import("./StructureDetail.jsx"));
 const StructureCompare = lazy(() => import("./StructureCompare.jsx"));   // R11-E (directive 03 §3.3)
 const ParOuCommencer = lazy(() => import("./ParOuCommencer.jsx"));   // R11-E (directive 03 §3.1)
+const ContradictionsRegister = lazy(() => import("./ContradictionsRegister.jsx"));   // R11-E2 (CC:OPP-24)
 const DiagnosticPage = lazy(() => import("./DiagnosticPage.jsx"));
 const SharedDiagnostic = lazy(() => import("./SharedDiagnostic.jsx"));
 const AdminAudit = lazy(() => import("./AdminAudit.jsx"));
@@ -710,6 +711,7 @@ function PagesContent() {
                                 <Route path="/droits" element={<Droits />} />
                                 <Route path="/droits/:need" element={<Droits />} />
                                 <Route path="/par-ou-commencer" element={<ParOuCommencer />} />
+                                <Route path="/registre-des-contradictions" element={<ContradictionsRegister />} />
                                 <Route path="/situation" element={<Situation />} />
                                 <Route path="/situation/:id" element={<Situation />} />
                                 <Route path="/outils/:slug" element={<ToolDetail />} />

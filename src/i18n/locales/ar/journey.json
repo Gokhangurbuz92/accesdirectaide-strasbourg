@@ -243,5 +243,14 @@
   "who.HELPER": "شخص يساعدني",
   "who.ME": "أنا",
   "who.ORGANISATION": "الجهة",
-  "who.PROFESSIONAL": "مختص يرافقني"
+  "who.PROFESSIONAL": "مختص يرافقني",
+  "contradictions.under_review": "قيد الدراسة",
+  "contradictions.resolved": "تمت دراسته",
+  "contradictions.title": "سجل التناقضات بين المعلومات الرسمية",
+  "contradictions.seo": "المعلومات الرسمية المتناقضة، التي رصدتها AccesDirectAide وراجعتها، مع مصادرها.",
+  "contradictions.intro": "عندما لا يقول نصان رسميان الشيء نفسه، نشير إلى ذلك هنا بعد مراجعة شخص له. نحن لا نحسم الأمر: الجهة المختصة هي التي تقرر. في حال الشك، اسألوها.",
+  "contradictions.loading": "جارٍ التحميل…",
+  "contradictions.failed": "تعذّر تحميل السجل.",
+  "contradictions.empty": "لا توجد تناقضات منشورة حاليًا.",
+  "contradictions.published": "نُشر في {{date}}"
 }

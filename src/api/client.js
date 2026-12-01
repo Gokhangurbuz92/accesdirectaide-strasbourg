@@ -305,6 +305,14 @@ export const apiClient = {
         /** PKG-5 / P19 — content-report triage (administrator session); contentType filters by kind (DISPOSITIF covers both forms). @param {string} status @param {string=} contentType */
         contentReports: function (status, contentType) { return apiRequest('/api/reports?status=' + encodeURIComponent(status || 'NEW') + (contentType ? '&contentType=' + encodeURIComponent(contentType) : ''), { auth: true }); },
         /** @param {string} id @param {string} status */
+        /** R11-E2 — the triage history of one report (administration journal). @param {string} id */
+        contentReportHistory: function (id) { return apiRequest('/api/reports?history=' + encodeURIComponent(id), { auth: true }); },
+        /** R11-E2 — source-quality review items. @param {string=} status */
+        sourceQuality: function (status) { return apiRequest('/api/admin/source-quality?status=' + encodeURIComponent(status || 'open'), { auth: true }); },
+        /** R11-E2 — per-language translation freshness. */
+        translationFreshness: function () { return apiRequest('/api/admin/source-quality?view=translations', { auth: true }); },
+        /** R11-E2 — review / publish / unpublish / scan. @param {Record<string, unknown>} body */
+        sourceQualityAction: function (body) { return apiRequest('/api/admin/source-quality', { method: 'POST', body: body, auth: true }); },
         /** @param {string} id @param {string} status @param {string=} note kept in the journal */
         setContentReport: function (id, status, note) { return apiRequest('/api/reports?id=' + encodeURIComponent(id), { method: 'PUT', body: note ? { status: status, note: note } : { status: status }, auth: true }); },
         /** PKG-5 / WS2 — launch records with their human-verification state (ledger only). */

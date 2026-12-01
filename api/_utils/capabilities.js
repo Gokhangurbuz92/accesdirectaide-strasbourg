@@ -170,6 +170,13 @@ export const CAPABILITIES = Object.freeze({
   // Mon Parcours contract (citizen.parcours, signed for the step list only): outside the AIPD until its line is signed (docs/adr/R11-citizen-journey.md).
   'citizen.action_plan': { description: 'Mon plan d’action: coded follow-up of each Mon Parcours step (priority, who acts, awaited response, documents, obstacles, reminder, confirmed submission, dependency) and the opt-in re-check prompt',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: self-tracking codes only, no free text; sensitive steps stay excluded by the limited list', surface: 'accounts', accountsFull: true, aipdRef: 'R11-E (AIPD line to sign)' },
+  // R11-E2 (owner programme 01/12/2026, directive 03 §16): ADA Intelligence for professionals — interview preparation and pathway summary from the case's
+  // structured data, inconsistency checks, the assistant métier on verified public records, draft translation and plain-language rewriting, all by the LOCAL
+  // model. Case data processed by a model: LAB only (directive 03 §16 « synthetic LAB + fail-closed where Production processing is not authorised »). Never
+  // openable by a switch: in Production / Preview (enforcement on) it stays closed whatever the environment says; opening it needs an AIPD line, an
+  // authorised local model host and a code change (docs/adr/R11-trust-and-intelligence.md).
+  'ai.pro_intelligence': { description: 'ADA Intelligence for professionals (LAB only): interview preparation, pathway summary, inconsistency checks, assistant métier, draft translation and plain-language rewriting by the local model',
+    aipd: 'out', requiresHds: false, hdsNote: 'case data never leave the server for a model; HDS-hosted dossiers are refused (sealed-row mode only)', surface: 'pro', openable: false, aipdRef: 'R11-E2 (AIPD line and model hosting to decide)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });
@@ -218,6 +225,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // FA-D7: the partner's signed answers apply referral steps (refused 503 before the handler while closed)
   'monitor/partner': ['partner.referral_adapter', 'pro.referrals'],
   'pro/dossier-synthesis': ['ai.processing', 'citizen.shared_dossier'],
+  'pro/intelligence': ['ai.processing', 'ai.pro_intelligence', 'pro.case_management'],   // R11-E2: LAB only (ai.pro_intelligence is not openable)
   'pro/agent-discovery': ['ai.processing'], 'pro/agent-scheduler': ['ai.processing'],
   // documents
   // G14-R3: the single-use ticket for the HDS service — the handler checks the capability it is asked for (citizen.vault | citizen.shared_dossier)

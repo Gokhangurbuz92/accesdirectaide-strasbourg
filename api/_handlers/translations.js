@@ -22,7 +22,7 @@ import { loadRegistry } from '../_services/news/feed.js';
  * api/lib/contentTranslation.js. The translation files (data/translations) are produced on the publisher's machine with a local engine.
  */
 // the content tables read here (named so the D-5 read-path ratchet sees them)
-const TABLES = { aide: { table: Aide }, demarche: { table: Demarche }, guide: { table: Guide }, actualite: { table: Actualite }, dispositif: { table: Dispositif } };
+export const TABLES = { aide: { table: Aide }, demarche: { table: Demarche }, guide: { table: Guide }, actualite: { table: Actualite }, dispositif: { table: Dispositif } };
 const SUMMARY = { aide: ['titre', 'description', 'cest_quoi'], demarche: ['titre', 'description_courte'], guide: ['titre'], actualite: ['titre', 'resume'], dispositif: ['titre', 'summary_falc'] };
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/;
 const files = new Map();
@@ -40,7 +40,7 @@ export function translationFile(kind, slug) {   // G8: also read by api/_service
 }
 
 /** a record as the public API returns it (the fingerprint is computed on that view), or null when it is not publicly visible */
-function publicRecord(kind, row) {
+export function publicRecord(kind, row) {   // R11-E2: also read by the administration's translation freshness (admin/source-quality)
   if (!row) return null;
   // B18: a verbatim news item is never translated by ADA: its words are shown in French, as published (no translation is returned, even if a file exists)
   if (kind === 'actualite' && isVerbatimRow(row, verbatimRegistry())) return null;

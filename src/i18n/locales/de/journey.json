@@ -243,5 +243,14 @@
   "who.HELPER": "Eine Person, die mir hilft",
   "who.ME": "Ich",
   "who.ORGANISATION": "Die Stelle",
-  "who.PROFESSIONAL": "Eine Fachkraft, die mich begleitet"
+  "who.PROFESSIONAL": "Eine Fachkraft, die mich begleitet",
+  "contradictions.under_review": "In Prüfung",
+  "contradictions.resolved": "Geprüft",
+  "contradictions.title": "Register der Widersprüche zwischen amtlichen Informationen",
+  "contradictions.seo": "Amtliche Informationen, die sich widersprechen, von AccesDirectAide festgestellt und geprüft, mit ihren Quellen.",
+  "contradictions.intro": "Wenn zwei amtliche Texte nicht dasselbe sagen, melden wir es hier nach Prüfung durch eine Person. Wir entscheiden nicht: Die zuständige Stelle entscheidet. Fragen Sie im Zweifel dort nach.",
+  "contradictions.loading": "Wird geladen…",
+  "contradictions.failed": "Das Register konnte nicht geladen werden.",
+  "contradictions.empty": "Derzeit ist kein Widerspruch veröffentlicht.",
+  "contradictions.published": "veröffentlicht am {{date}}"
 }

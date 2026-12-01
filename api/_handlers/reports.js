@@ -28,6 +28,8 @@ function contentTypeCondition(contentType, f) {
 }
 const VALID_REASONS = ['LIEN_MORT', 'HORAIRES_FAUX', 'INFO_FAUSSE', 'INFO_OBSOLETE', 'AUTRE'];
 const VALID_STATUSES = ['NEW', 'IN_PROGRESS', 'FIXED', 'REJECTED'];
+/** R11-E2: reasons that question the official content itself (a wrong place schedule is handled on the place's own record) */
+const CORRECTION_REASONS = ['INFO_FAUSSE', 'INFO_OBSOLETE', 'LIEN_MORT'];
 
 /**
  * POST /api/reports - Create a new content report
@@ -126,6 +128,16 @@ export default async function handler(req, res) {
             if (!(await adminGate(req, res, { write: true }))) return;
 
             const url = new URL(req.url, `https://${req.headers.host}`);
+            // R11-E2 (D3 §19 correction requests): the history of one report — every triage decision from the administration journal (who, when, from, to, note)
+            const historyOf = url.searchParams.get('history');
+            if (historyOf) {
+                const rows = await db.select({ action: schema.AuditLog.action, actor: schema.AuditLog.actor, details: schema.AuditLog.details, createdAt: schema.AuditLog.timestamp })
+                    .from(schema.AuditLog).where(and(eq(schema.AuditLog.entity, 'ContentReport'), eq(schema.AuditLog.entity_id, historyOf))).orderBy(schema.AuditLog.timestamp).limit(200);
+                const [report] = await db.select({ id: schema.ContentReport.id, status: schema.ContentReport.status, createdAt: schema.ContentReport.createdAt }).from(schema.ContentReport).where(eq(schema.ContentReport.id, historyOf));
+                if (!report) return res.status(404).json({ error: 'Report not found' });
+                return res.status(200).json({ report, history: [{ at: report.createdAt, action: 'CONTENT_REPORT_FILED', to: 'NEW' },
+                    ...rows.map((r) => ({ at: r.createdAt, action: r.action, actor: r.actor, from: r.details?.from ?? null, to: r.details?.to ?? null, note: r.details?.note ?? null, reviewItemId: r.details?.reviewItemId ?? null }))] });
+            }
             const status = url.searchParams.get('status');
             const contentType = url.searchParams.get('contentType');
             // R41-K F2: bounded pages (the page size was uncapped)
@@ -202,8 +214,16 @@ export default async function handler(req, res) {
                 const [before] = await tx.select({ status: schema.ContentReport.status }).from(schema.ContentReport).where(eq(schema.ContentReport.id, reportId)).for('update');
                 if (!before) return null;
                 const [row] = await tx.update(schema.ContentReport).set({ status }).where(eq(schema.ContentReport.id, reportId)).returning();
+                // R11-E2: a report taken in hand about the official content of an aide / démarche / dispositif asks the source chain's reviewers to re-read it
+                // (CORRECTION_REQUEST in the review queue; the record changes only through the verification chain, never from the report text)
+                let reviewItemId = null;
+                if (status === 'IN_PROGRESS' && CORRECTION_REASONS.includes(row.reason) && ['AIDE', 'DEMARCHE', 'DISPOSITIF'].includes(row.contentType)) {
+                    const { enqueue, REASONS } = await import('../_services/verification/source-quality.js');
+                    reviewItemId = await enqueue(tx, { entityType: row.contentType.toLowerCase(), entityId: row.contentId, reason: REASONS.CORRECTION_REQUEST, severity: 'P2', facts: { reportId: row.id },
+                        details: { reportId: row.id, reportReason: row.reason, notice: 'Signalement d’erreur pris en charge : relire la fiche depuis sa source officielle. Le texte du signalement n’est jamais repris tel quel.' } });
+                }
                 await tx.insert(schema.AuditLog).values({ action: `CONTENT_REPORT_${status}`, actor: admin.email, actor_id: admin.email, entity: 'ContentReport', entity_id: reportId,
-                    details: { from: before.status, to: status, contentType: row.contentType, contentId: row.contentId, ...(note ? { note } : {}) }, ip_hash: 'ADMIN_MFA' });
+                    details: { from: before.status, to: status, contentType: row.contentType, contentId: row.contentId, ...(note ? { note } : {}), ...(reviewItemId ? { reviewItemId } : {}) }, ip_hash: 'ADMIN_MFA' });
                 return row;
             });
             if (!report) {

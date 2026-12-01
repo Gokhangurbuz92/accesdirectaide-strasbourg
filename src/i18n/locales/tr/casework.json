@@ -404,5 +404,6 @@
  "view.suspended": "Askıdakiler",
  "view.team": "Ekip",
  "view.to_assign": "Atanacaklar",
- "view.waiting": "Bekleyenler"
+ "view.waiting": "Bekleyenler",
+ "tab.intelligence": "Hazırlık yardımı (YZ)"
 }

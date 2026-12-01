@@ -224,7 +224,9 @@ export function publicView(file, lang, kind, record) {
   const base = { kind, lang, status: 'unavailable', fields: {}, fieldStatus: {}, engine: null, translatedAt: null, review: null };
   const entry = file?.translations?.[lang];
   if (!file || file.schema !== SCHEMA || !entry) return base;
-  if (file.source?.hash !== sourceHash(kind, record)) return { ...base, status: 'outdated', translatedAt: entry.translatedAt || null };
+  // R11-E2 (OPP-11): each language is compared with ITS OWN French reference (entry.sourceHash; older files: the file's source)
+  const reference = { hash: entry.sourceHash || file.source?.hash || null, verifiedAt: entry.sourceVerifiedAt ?? file.source?.verifiedAt ?? null };
+  if (reference.hash !== sourceHash(kind, record)) return { ...base, status: 'outdated', translatedAt: entry.translatedAt || null, reference };
   if (entry.withheld === true) return { ...base, status: 'withheld', engine: entry.engine || null, translatedAt: entry.translatedAt || null };
   const fields = {}; const fieldStatusOut = {};
   for (const [name, f] of Object.entries(entry.fields || {})) {
@@ -232,5 +234,25 @@ export function publicView(file, lang, kind, record) {
     fieldStatusOut[name] = f.status;
     if (SHOWN.has(f.status)) fields[name] = f.text;
   }
-  return { ...base, status: recordStatus(entry), fields, fieldStatus: fieldStatusOut, engine: entry.engine || null, translatedAt: entry.translatedAt || null, review: entry.review || null };
+  const status = recordStatus(entry);
+  // a machine translation is a DRAFT until a recorded human review: `draft` says so to every client (the notice keeps the French text as the reference)
+  return { ...base, status, fields, fieldStatus: fieldStatusOut, engine: entry.engine || null, translatedAt: entry.translatedAt || null, review: entry.review || null, reference, draft: status !== 'human_reviewed' };
+}
+
+/**
+ * R11-E2 (OPP-11 / O020) — per-language freshness of one translation file against the CURRENT French record: the « version FR de référence » of each
+ * language, STALE when the French changed since, MISSING when absent, and whether it is still a machine draft (no recorded human review).
+ * @returns {Record<string, { state: 'CURRENT'|'STALE'|'MISSING', referenceHash: string|null, referenceVerifiedAt: string|null, translatedAt: string|null, machineDraft: boolean, reviewed: boolean }>}
+ */
+export function translationFreshness(file, kind, record, langs) {
+  const current = sourceHash(kind, record); const out = {};
+  for (const lang of langs) {
+    const e = file?.schema === SCHEMA ? file.translations?.[lang] : null;
+    if (!e) { out[lang] = { state: 'MISSING', referenceHash: null, referenceVerifiedAt: null, translatedAt: null, machineDraft: false, reviewed: false }; continue; }
+    const ref = e.sourceHash || file.source?.hash || null;
+    const reviewed = Boolean(e.review?.by && e.review?.at);
+    out[lang] = { state: ref === current ? 'CURRENT' : 'STALE', referenceHash: ref, referenceVerifiedAt: e.sourceVerifiedAt ?? file.source?.verifiedAt ?? null, translatedAt: e.translatedAt || null,
+      machineDraft: !reviewed, reviewed };
+  }
+  return out;
 }

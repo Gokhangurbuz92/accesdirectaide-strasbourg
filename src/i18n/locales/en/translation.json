@@ -9,5 +9,6 @@
  "meta.reviewed": "Reviewed on {{date}}.",
  "meta.machine": "Translated on {{date}} by a translation engine installed on the publisher's computer (no personal text is translated).",
  "action.back": "Back to the translation",
- "action.original": "See the original French text"
+ "action.original": "See the original French text",
+ "meta.reference": "Translated from the French version checked on {{date}}."
 }

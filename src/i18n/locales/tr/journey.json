@@ -243,5 +243,14 @@
   "who.HELPER": "Bana yardım eden biri",
   "who.ME": "Ben",
   "who.ORGANISATION": "Kurum",
-  "who.PROFESSIONAL": "Bana eşlik eden bir profesyonel"
+  "who.PROFESSIONAL": "Bana eşlik eden bir profesyonel",
+  "contradictions.under_review": "İnceleniyor",
+  "contradictions.resolved": "İncelendi",
+  "contradictions.title": "Resmî bilgiler arasındaki çelişkiler kaydı",
+  "contradictions.seo": "Birbiriyle çelişen resmî bilgiler, AccesDirectAide tarafından tespit edilip incelenmiş, kaynaklarıyla birlikte.",
+  "contradictions.intro": "İki resmî metin aynı şeyi söylemediğinde, bir kişi inceledikten sonra bunu burada bildiriyoruz. Biz karar vermeyiz: yetkili kurum karar verir. Emin değilseniz ona sorun.",
+  "contradictions.loading": "Yükleniyor…",
+  "contradictions.failed": "Kayıt yüklenemedi.",
+  "contradictions.empty": "Şu anda yayımlanmış çelişki yok.",
+  "contradictions.published": "{{date}} tarihinde yayımlandı"
 }

@@ -404,5 +404,6 @@
  "view.suspended": "Ausgesetzt",
  "view.team": "Team",
  "view.to_assign": "Zuzuweisen",
- "view.waiting": "Wartend"
+ "view.waiting": "Wartend",
+ "tab.intelligence": "Vorbereitungshilfe (KI)"
 }

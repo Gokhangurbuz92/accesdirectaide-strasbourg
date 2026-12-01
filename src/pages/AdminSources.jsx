@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { adminClient as client, apiClient } from '@/api/client';
 import i18n, { useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
+import SourceQualityPanel from './admin/SourceQualityPanel';
 
 /**
  * /admin/sources — the official sources the system reads and may cite (owner decision 2026-10-25: a list of serious official sources that updates itself).
@@ -56,6 +57,7 @@ export default function AdminSources() {
           </section>
         </>
       )}
+      <SourceQualityPanel />
       <p className="text-sm text-slate-700">{t('admin:sources.association_note', 'Une association se vérifie sur un registre officiel (le répertoire SIRENE), pas sur son seul site.')} <Link to="/admin/veille" className="text-blue-700 underline underline-offset-2">{t('admin:sources.see_veille', 'Voir la veille automatique')}</Link></p>
     </div>
   );

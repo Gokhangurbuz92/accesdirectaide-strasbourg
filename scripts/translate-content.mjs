@@ -98,7 +98,10 @@ async function translateRecord({ engine, back, langs, kind, record, base }) {
   const hash = sourceHash(kind, record);
   const f = fileOf(kind, record.slug);
   const prev = readFile(f);
-  const file = prev && prev.source?.hash === hash ? prev : { schema: SCHEMA, kind, slug: record.slug, recordId: record.id || null, translations: {} };
+  // R11-E2 (OPP-11 / O020): each language keeps the French version it was made from (« version FR de référence »: sourceHash + sourceVerifiedAt). A French
+  // change no longer wipes the other languages: they stay in the file as STALE (never shown — publicView compares each language's own reference) until redone
+  const file = prev ? { ...prev, translations: { ...(prev.translations || {}) } } : { schema: SCHEMA, kind, slug: record.slug, recordId: record.id || null, translations: {} };
+  for (const e of Object.values(file.translations)) if (e && !e.sourceHash && prev?.source?.hash) { e.sourceHash = prev.source.hash; e.sourceVerifiedAt = prev.source.verifiedAt || null; }
   file.schema = SCHEMA; file.kind = kind; file.slug = record.slug; file.recordId = record.id || null;
   // the French text that was translated is kept beside its translations: reviewers compare side by side, and the unit gate re-checks every shown field
   file.source = { lang: 'fr', hash, fields: Object.keys(FIELDS[kind]), values: sourceFields(kind, record), verifiedAt: record.date_verification || record.provenance?.verifiedAt || null,
@@ -106,14 +109,16 @@ async function translateRecord({ engine, back, langs, kind, record, base }) {
   const done = [];
   for (const lang of langs) {
     const old = file.translations[lang];
-    if (old && old.engine === engine.id && old.backEngine === (back?.id || null) && old.checksVersion === CHECKS_VERSION) { done.push({ lang, skipped: true, status: recordStatus(old) }); continue; }
+    if (old && old.sourceHash === hash && old.engine === engine.id && old.backEngine === (back?.id || null) && old.checksVersion === CHECKS_VERSION) { done.push({ lang, skipped: true, status: recordStatus(old) }); continue; }
     const fields = {};
     for (const field of Object.keys(FIELDS[kind])) {
       const v = record[field];
       if (v === null || v === undefined || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length)) continue;
-      fields[field] = await translateField(engine, back, lang, kind, field, v, old?.fields?.[field]);
+      fields[field] = await translateField(engine, back, lang, kind, field, v, old?.sourceHash === hash ? old?.fields?.[field] : undefined);
     }
-    file.translations[lang] = { engine: engine.id, engineDigest: engine.digest, backEngine: back?.id || null, checksVersion: CHECKS_VERSION, translatedAt: new Date().toISOString(), review: null, fields };
+    // machine output is a DRAFT for people (status auto_checked at best): only a recorded human review (review.by / review.at) makes it « human_reviewed »
+    file.translations[lang] = { engine: engine.id, engineDigest: engine.digest, backEngine: back?.id || null, checksVersion: CHECKS_VERSION, translatedAt: new Date().toISOString(), review: null, fields,
+      sourceHash: hash, sourceVerifiedAt: file.source.verifiedAt || null, machine: true };
     done.push({ lang, status: recordStatus(file.translations[lang]), withheld: Object.entries(fields).filter(([, x]) => x.status === 'withheld').map(([k, x]) => `${k}:${[...x.checks.critical, ...x.checks.warnings].join('+')}`) });
   }
   fs.mkdirSync(path.dirname(f), { recursive: true });
@@ -131,7 +136,7 @@ export function queueOf(kind, records, langs) {
     const file = readFile(fileOf(kind, r.slug));
     for (const lang of langs) {
       if (!file?.translations?.[lang]) out.missing.push(`${r.slug}:${lang}`);
-      else if (file.source?.hash !== sourceHash(kind, r)) out.outdated.push(`${r.slug}:${lang}`);
+      else if ((file.translations[lang].sourceHash || file.source?.hash) !== sourceHash(kind, r)) out.outdated.push(`${r.slug}:${lang}`);
     }
   }
   return out;

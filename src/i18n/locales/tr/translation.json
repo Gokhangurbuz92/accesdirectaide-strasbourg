@@ -9,5 +9,6 @@
  "meta.reviewed": "{{date}} tarihinde gözden geçirildi.",
  "meta.machine": "{{date}} tarihinde, yayıncının bilgisayarında kurulu bir çeviri motoruyla çevrildi (hiçbir kişisel metin çevrilmez).",
  "action.back": "Çeviriye dön",
- "action.original": "Fransızca orijinal metni göster"
+ "action.original": "Fransızca orijinal metni göster",
+ "meta.reference": "{{date}} tarihinde doğrulanan Fransızca sürümden çevrildi."
 }

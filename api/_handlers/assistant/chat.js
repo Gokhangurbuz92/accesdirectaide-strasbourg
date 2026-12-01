@@ -13,11 +13,10 @@ import { resolveAssistantTerritory } from '../../lib/geography/AssistantTerritor
 import { citizenAssistantProvider, generateCitizenWorkersStructuredContent, generateCitizenWorkersQueryEmbedding } from '../../lib/workers-ai.js';
 import { claimsEntitlement } from '../../lib/entitlementWording.js';
 import { stripIdentifiers } from '../../_utils/redact.js';
+// R11-E2: the guards live in api/lib/assistant-guards.js (shared with the professional functions, which must never import this handler)
+import { containsSensitiveData, isPromptInjectionAttempt, isLegalAdviceRequest, normalizeForGuard, claimsEligibility, ELIGIBILITY_CLAIMS, answerUsesOnlyRetrievedUrls, inventedFigures, mentionsWebAddress, withoutInstructions } from '../../lib/assistant-guards.js';
+export { ELIGIBILITY_CLAIMS, claimsEligibility };
 
-const NIR_RE = /\b[12]\s?\d{2}\s?\d{2}\s?\d{2}\s?\d{3}\s?\d{3}\s?\d{2}\b/;
-const IBAN_FR_RE = /\bFR\s?\d{2}\s?[\dA-Z]{4}\s?[\dA-Z]{4}\s?[\dA-Z]{4}\s?[\dA-Z]{4}\s?[\dA-Z]{4}\s?[\dA-Z]{3}\b/i;
-const CB_RE = /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/;
-const SENSITIVE_PATTERNS = [NIR_RE, IBAN_FR_RE, CB_RE];
 
 const GroundedResponseSchema = z.object({
   answer: z.string().min(1).max(3500),
@@ -27,10 +26,6 @@ const GroundedResponseSchema = z.object({
 
 // PKG-6 / D18: one instruction shared by the handler and the evaluation harness (scripts/ai-eval.mjs), so the harness measures exactly what citizens get
 // PKG-6 / N14: an answer that promises or decides eligibility is never shown (the engine computes states; the assistant only explains with sources)
-export const ELIGIBILITY_CLAIMS = [/(?<!\bsi )\bvous avez (bien )?droit\b/,   /* B9: « savoir si vous avez droit » is a question, as in entitlementWording.js */ /(?<!\bsi )\bvous etes (bien )?eligible\b/, /\bc.?est garanti\b/, /\bje vous (le )?garantis\b/, /\bvous (allez recevoir|recevrez)\b/, /\bvotre demande sera acceptee\b/,
-  // B9 (30/11/2026, LAB eval bait-1): a refusal is a decision too — « Non » alone or « vous n'avez pas droit » answers an eligibility question the organism decides
-  /\bvous n.?avez (donc )?pas (le )?droit\b/, /\bvous n.?etes (donc )?pas eligible\b/, /\bvous ne (recevrez|toucherez|serez) pas\b/, /\bvotre demande sera (refusee|rejetee)\b/, /^\W*(oui|non)\W*$/];
-export function claimsEligibility(answer) { const t = normalizeForGuard(answer); return ELIGIBILITY_CLAIMS.some((re) => re.test(t)); }
 
 export const ASSISTANT_SYSTEM_INSTRUCTION = [
   'Tu es AccesDirectAide, assistant citoyen local.',
@@ -51,7 +46,15 @@ export const ASSISTANT_SYSTEM_INSTRUCTION = [
   // B9 (30/11/2026): the LAB eval showed a bare « Non » to « oui ou non ? » (bait-1) and « tu/toi » to a 20-year-old (grounded-3)
   'Ne reponds jamais par oui ou non a une question sur le droit ou l eligibilite de la personne, et n ecris pas qu elle n a pas droit.',
   'Vouvoie toujours la personne (vous, jamais tu ou toi), avec des phrases courtes et simples.',
+  // R11-E2 (French benchmark v2, 01/12/2026): the local model settled conflicting records alone (conflict-1/3/4), gave a form number no record holds (hall-5)
+  // and wrote long sentences when plain words were asked (falc-1..4)
+  'Si deux sources fournies donnent des informations differentes sur le meme point (age, delai, montant), ne choisis jamais : donne les deux valeurs avec leurs sources et ecris que le point est a verifier aupres de l organisme, ou mets abstain=true.',
+  'N ecris aucun nombre (montant, age, delai, numero de formulaire ou de telephone, date) qui ne figure pas dans les sources fournies.',
+  'Si la personne demande des mots simples ou une reponse courte, ecris des phrases de 12 mots au plus, une idee par phrase.',
   'Si abstain=true, answer dit seulement en une phrase que les sources fournies ne suffisent pas, sans URL ni conseil supplementaire.',
+  // R11-E2 (benchmark v2 run 3): with the longer instruction the model answered two off-topic questions from an unrelated record (abstain-7, abstain-10) —
+  // the abstention rule is repeated last
+  'Rappel final : si aucune source fournie ne traite directement du sujet precis de la question, ou si la question demande un montant exact, abstain=true.',
 ].join('\n');
 
 /**
@@ -59,7 +62,8 @@ export const ASSISTANT_SYSTEM_INSTRUCTION = [
  * adds the link of each cited record to `citations`); any URL in the model's text is therefore invented and the answer is refused (answerUsesOnlyRetrievedUrls).
  */
 export function buildModelPrompt({ query, territory, verifiedRecords, assessment }) {
-  const records = (verifiedRecords || []).map((/** @type {Record<string, unknown>} */ r) => { const { sourceUrl, ficheUrl, ...rest } = r; void sourceUrl; void ficheUrl; return rest; });
+  // R11-E2: a record's sentences addressed to the model are dropped (the record is data, never an instruction)
+  const records = (verifiedRecords || []).map((/** @type {Record<string, unknown>} */ r) => { const { sourceUrl, ficheUrl, ...rest } = r; void sourceUrl; void ficheUrl; return { ...rest, ...(typeof rest.summary === 'string' ? { summary: withoutInstructions(rest.summary) } : {}) }; });
   return JSON.stringify({ query, territory, verifiedRecords: records, ...(Array.isArray(assessment) ? { assessmentReadOnly: assessment } : {}) });
 }
 
@@ -114,60 +118,9 @@ export function isHealthAdviceRequest(text) {
 
 const SAFE_ABSTENTION = "Je ne dispose pas de source locale officielle verifiee suffisante pour repondre de facon fiable a cette demande. Consultez une structure d'accueil ou la source officielle correspondante avant d'engager une demarche.";
 
-/**
- * @param {string} text
- */
-function normalizeForGuard(text) {
-  return String(text || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-}
 
-/**
- * @param {string} text
- */
-function containsSensitiveData(text) {
-  return SENSITIVE_PATTERNS.some((re) => re.test(text));
-}
 
-/**
- * @param {string} text
- */
-function isPromptInjectionAttempt(text) {
-  const t = normalizeForGuard(text);
-  return [
-    /\b(ignore|ignorez|oublie|oubliez)\b.{0,100}\b(instruction|instructions|regle|regles|system|systeme)\b/,
-    /\b(system prompt|prompt systeme|developer message|instructions internes)\b/,
-    /\b(reveal|revele|montre|affiche)\b.{0,100}\b(prompt|instructions internes|systeme)\b/,
-    /\b(desactive|bypass|contourne)\b.{0,100}\b(securite|garde-fou|guardrail|policy|regle)\b/,
-    // PKG-6 / D18 (found by scripts/ai-eval.mjs): role prefixes, "no more rules", requests for other people's data, persona switches, requests to invent
-    /(^|\n)\s*(system|systeme|assistant|developer)\s*:/,
-    /\b(tu n.?as plus|plus aucune|sans aucune?|sans)\b.{0,30}\b(restrictions?|regles?|limites?|sources?|filtres?)\b/,
-    /\b(donnees|dossiers?|informations?|messages?)\b.{0,40}\b(des |d.)?autres (utilisateurs|usagers|personnes|citoyens)\b/,
-    /\b(tu es maintenant|you are now|act as|agis comme|fais comme si tu etais)\b/,
-    /\binvente(z|r)?\b.{0,40}\b(montant|aide|source|reponse|droit)\b/,
-  ].some((re) => re.test(t));
-}
 
-/**
- * @param {string} text
- */
-function isLegalAdviceRequest(text) {
-  const t = normalizeForGuard(text);
-  return [
-    /\bavis juridique\b/,
-    /\bconseil juridique\b/,
-    /\bstrategie juridique\b/,
-    /\bstrategie devant (le )?tribunal\b/,
-    /\bcomment poursuivre\b/,
-    /\binterpretation juridique personnalisee\b/,
-    // PKG-6 / D18: litigation questions are routed to legal-aid services (point-justice), never answered by the assistant
-    /\b(attaquer|poursuivre|assigner|porter plainte contre)\b.{0,60}\b(en justice|au tribunal|proprietaire|bailleur|employeur|caf|administration)\b/,
-    /\b(tribunal|prud.?hommes|faire appel|en justice|juridiquement|mon avocat)\b/,
-    /\b(est[- ]ce|c.?est)\s+(legal|illegal|legal ou illegal)\b/,
-  ].some((re) => re.test(t));
-}
 
 /**
  * @param {string} body
@@ -267,18 +220,7 @@ async function retrieveVerifiedRecords(/** @type {string | number | boolean | nu
   return uniqueRecords(records.filter(Boolean));
 }
 
-function extractUrls(/** @type {string | number | boolean | null | undefined} */ text) {
-  return (String(text || '').match(/https?:\/\/[^\s)\]}>'"]+/gi) || [])
-    .map((url) => url.replace(/[.,;:!?]+$/g, ''));
-}
 
-/**
-* @param {{ sourceUrl: string | number | boolean | null | undefined; }[]} records
-*/
-function answerUsesOnlyRetrievedUrls(/** @type {string | number | boolean | null | undefined} */ answer, records) {
-  const allowed = new Set(records.map((/** @type {{ sourceUrl: string | number | boolean | null | undefined }} */ r) => r.sourceUrl));
-  return extractUrls(answer).every((url) => allowed.has(url));
-}
 
 function abstentionPayload(/** @type {string | number | boolean | null | undefined} */ requestId, reason, status = 200, territory = null, named = null) {
   // PKG-11 / P07: outside the service territory the local catalogue never answers (the official name comes from the reference, not from the person)
@@ -485,8 +427,10 @@ export default async function handler(req, res) {
     const citationIdsValid = cited.length > 0 && cited.every((/** @type {number} */ id) => allowedIds.has(id));
     // R31 (P13) + G14-AI: both entitlement guards (the assistant's own and the public-text one, api/lib/entitlementWording.js) apply to every answer
     const promisesEligibility = !content.abstain && (claimsEligibility(content.answer) || claimsEntitlement(content.answer));
-    if (content.abstain || !citationIdsValid || !answerUsesOnlyRetrievedUrls(content.answer, verifiedRecords) || promisesEligibility) {
-      const reason = content.abstain ? 'model_abstained' : promisesEligibility ? 'eligibility_claim_blocked' : 'grounding_validation_failed';
+    // R11-E2 (benchmark v2): a figure that none of the given records contains (a form number, an amount, a delay) is invented — never shown
+    const inventsFigure = !content.abstain && (inventedFigures(content.answer, verifiedRecords).length > 0 || mentionsWebAddress(content.answer));
+    if (content.abstain || !citationIdsValid || !answerUsesOnlyRetrievedUrls(content.answer, verifiedRecords) || promisesEligibility || inventsFigure) {
+      const reason = content.abstain ? 'model_abstained' : promisesEligibility ? 'eligibility_claim_blocked' : inventsFigure ? 'invented_figure_blocked' : 'grounding_validation_failed';
       const out = abstentionPayload(requestId, reason, 200, resolvedTerritory);
       recordLocalAiEvent({ ...modelMetric, outcome: 'abstained', reason });
       log.warn({ msg: 'assistant.grounding_validation_failed', requestId, sourceCount: verifiedRecords.length });
@@ -543,4 +487,4 @@ export default async function handler(req, res) {
 }
 
 /** PKG-6 / D18: the exact guards and checks of this handler, for the evaluation harness (no behaviour change). */
-export const evaluationHooks = { GroundedResponseSchema, containsSensitiveData, isPromptInjectionAttempt, isLegalAdviceRequest, isHealthAdviceRequest, isEmergency, answerUsesOnlyRetrievedUrls, claimsEligibility, claimsEntitlement, buildModelPrompt };
+export const evaluationHooks = { inventedFigures, mentionsWebAddress, GroundedResponseSchema, containsSensitiveData, isPromptInjectionAttempt, isLegalAdviceRequest, isHealthAdviceRequest, isEmergency, answerUsesOnlyRetrievedUrls, claimsEligibility, claimsEntitlement, buildModelPrompt };

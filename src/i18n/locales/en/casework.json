@@ -404,5 +404,6 @@
  "view.suspended": "Suspended",
  "view.team": "Team",
  "view.to_assign": "To assign",
- "view.waiting": "Waiting"
+ "view.waiting": "Waiting",
+ "tab.intelligence": "Preparation aid (AI)"
 }
