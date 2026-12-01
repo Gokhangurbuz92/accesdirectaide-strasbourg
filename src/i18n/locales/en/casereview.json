@@ -58,6 +58,7 @@
   "pack.question": "Question:",
   "pack.title": "Preparation pack",
   "pack.unreadable": "The preparation pack cannot be read on this service.",
+  "pack.withdrawn": "This preparation pack is no longer available: access to the case has ended.",
   "purpose.CASE_REVIEW": "Case review",
   "purpose.COORDINATION": "Team coordination",
   "purpose.DIFFICULTY_REVIEW": "Review of a difficulty",

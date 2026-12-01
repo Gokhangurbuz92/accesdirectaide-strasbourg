@@ -58,6 +58,7 @@
   "pack.question": "Frage:",
   "pack.title": "Vorbereitungsmappe",
   "pack.unreadable": "Die Vorbereitungsmappe kann auf diesem Dienst nicht gelesen werden.",
+  "pack.withdrawn": "Diese Vorbereitungsmappe ist nicht mehr verfügbar: Der Zugang zur Akte ist beendet.",
   "purpose.CASE_REVIEW": "Fallbesprechung",
   "purpose.COORDINATION": "Teamabstimmung",
   "purpose.DIFFICULTY_REVIEW": "Analyse einer Schwierigkeit",

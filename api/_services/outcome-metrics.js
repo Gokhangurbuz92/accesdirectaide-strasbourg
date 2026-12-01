@@ -372,9 +372,21 @@ export async function absCsv(ctx, q = {}, deps = {}) {
     lines.push([ABS_SCHEMA, id, d.version, d.unit, p.period.from, p.period.to, TIME_ZONE, detail, value, denominator ?? '', status]);
   };
   const masked = (n) => (n === null || n === undefined ? ['', 'NON_MESURE'] : n > 0 && n < k ? [`<${k}`, 'MASQUE'] : [n, 'PUBLIE']);
+  // AUD-118: rows that add up (or overlap) are masked TOGETHER, so a masked cell is never recovered by subtraction:
+  //   attended + no_show + not_recorded = appointments_past  → one small part masks the three parts;
+  //   the interruption reasons are a subset of the closure reasons → any masked closure cell withholds the interruption total and its breakdown.
+  const small = (n) => typeof n === 'number' && n > 0 && n < k;
+  const rowOf = (id) => p.rows.find((x) => x.id === id);
+  const forced = new Set();
+  const parts = ['att.attended', 'att.no_show', 'att.not_recorded'];
+  if (parts.some((id) => small(rowOf(id)?.value))) parts.forEach((id) => forced.add(id));
+  const closedBreakdown = rowOf('out.episodes_closed')?.breakdown;
+  const closedHasMask = closedBreakdown && suppressBreakdown(Object.fromEntries(Object.entries(closedBreakdown).map(([c, n]) => [c, Number(n || 0)])), k).masked > 0;
   for (const id of ABS_INDICATORS) {
     const r = p.rows.find((x) => x.id === id);
     if (!r) continue;
+    if (forced.has(id) && r.value !== null && r.value !== undefined && r.value > 0) { put(id, 'total', '', '', 'MASQUE'); continue; }
+    if (id === 'out.interruptions' && closedHasMask) { put(id, 'total', '', '', 'MASQUE'); continue; }
     if (id === 'ref.reply_hours') {
       if (r.value === null) { put(id, 'mediane', '', '', 'NON_MESURE'); continue; }
       put(id, 'n', ...masked(r.value.n).slice(0, 1), '', masked(r.value.n)[1]);

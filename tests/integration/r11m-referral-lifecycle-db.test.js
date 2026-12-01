@@ -108,6 +108,8 @@ describe.skipIf(!hasDatabase)('R11-M — referral lifecycle on both paths (real 
     expect(it1).toMatchObject({ what: 'REFERRAL', family: 'pro', side: 'SENDER', why: 'ENDED_WITHOUT_FOLLOW_UP', next: 'OUR_ORGANISATION', nextAction: 'SENDER_NEXT',
       responsible: { kind: 'MEMBER', id: P.a1.id }, backup: { kind: 'MANAGERS', count: 1 } });
     expect(it1.days).toBeGreaterThanOrEqual(14);
+    // AUD-116: a member without a display name is « Membre xxxx », never the local part of an e-mail address
+    expect(it1.responsible.label).toBe(`Membre ${P.a1.id.slice(-4)}`);
     // the receiver is not flagged for a referral it declined; another tenant sees nothing
     expect((await L.stalledReferralItems(ctx(P.bAdm), db, { now: later })).some((x) => x.referralId === r1)).toBe(false);
     expect(await L.stalledReferralItems(ctx(P.dAdm), db, { now: later })).toEqual([]);

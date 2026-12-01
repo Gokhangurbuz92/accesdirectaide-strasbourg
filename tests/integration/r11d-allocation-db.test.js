@@ -250,6 +250,19 @@ describe.skipIf(!hasDatabase)('R11-D v2 allocation (real DB)', () => {
     expect(b.statusCode).toBe(409);
   });
 
+  it('AUD-114: a booking contact e-mail that is a staff login is never given to the public; an organisational address is', async () => {
+    try {
+      await db.execute(sql`UPDATE "StructureRdvSettings" SET "contactEmail" = ${M1.email.toUpperCase()} WHERE "structureId" = ${V.id}`);
+      const r = await slotsOf(V, S4, C[0]);
+      expect(r.body.alternatives.contact).toMatchObject({ phone: '03 00 00 00 00', email: null });
+      expect(JSON.stringify(r.body)).not.toContain(M1.email);
+      await db.execute(sql`UPDATE "StructureRdvSettings" SET "contactEmail" = 'accueil@example.test' WHERE "structureId" = ${V.id}`);
+      expect((await slotsOf(V, S4, C[0])).body.alternatives.contact.email).toBe('accueil@example.test');
+    } finally {
+      await db.execute(sql`UPDATE "StructureRdvSettings" SET "contactEmail" = NULL WHERE "structureId" = ${V.id}`);
+    }
+  });
+
   it('shared resources: a service needing the only room cannot be double-booked at the same time even with two free members', async () => {
     await setBooking(db, sql, R.id, { v: 2, confirmation: 'DIRECT', services: { [RS]: { resources: [{ kind: 'ROOM', units: 1 }] } },
       team: { enabled: true, members: { [R1.id]: { bookable: true, serviceIds: [RS] }, [R2.id]: { bookable: true, serviceIds: [RS] } } }, allocation: { engine: 'V2' }, publicChoice: { nominative: false, previous: false } });

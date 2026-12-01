@@ -105,6 +105,13 @@ function cellOf(input, today) {
   return { ok: true, channel, purpose, day, unit };
 }
 
+/** AUD-111: the unit of a counter cell belongs to the caller's structure ('_' = no unit) @param {any} tx @param {{ structureId: string }} ctx @param {string} unit */
+async function unitOk(tx, ctx, unit) {
+  return unit === '_' || Boolean(await one(tx, sql`SELECT 1 AS ok FROM "OrgUnit" WHERE id = ${unit} AND "structureId" = ${ctx.structureId}`));
+}
+/** a refusal thrown inside a transaction so that it rolls back (AUD-110) */
+class Refusal extends Error { constructor(result) { super(result.code); this.result = result; } }
+
 /** record N anonymous visits (no identity at all) */
 export async function recordAnonymous(input, ctx, deps = {}) {
   const db = deps.db || defaultDb;
@@ -114,7 +121,7 @@ export async function recordAnonymous(input, ctx, deps = {}) {
   if (!Number.isInteger(n) || n < 1 || n > MAX_BATCH) return bad('INVALID_COUNT', `Entre 1 et ${MAX_BATCH} passages à la fois.`);
   return db.transaction(async (tx) => {
     if (!(await member(ctx, tx))) return bad('forbidden', 'Accès refusé.', 403);
-    if (c.unit !== '_' && !(await one(tx, sql`SELECT 1 AS ok FROM "OrgUnit" WHERE id = ${c.unit} AND "structureId" = ${ctx.structureId}`))) return bad('INVALID_UNIT', 'Site ou équipe inconnu.');
+    if (!(await unitOk(tx, ctx, c.unit))) return bad('INVALID_UNIT', 'Site ou équipe inconnu.');
     const applied = await bump(tx, ctx, { day: c.day, unit: c.unit, key: `AN:${c.channel}:${c.purpose}`, n });
     await tx.execute(sql`INSERT INTO "AuditLog" (id, action, actor, actor_id, entity, entity_id, details) VALUES (${crypto.randomUUID()}, 'RECEPTION_VISITS_COUNTED', ${ctx.userId}, ${ctx.userId}, 'Structure', ${ctx.structureId},
       ${JSON.stringify({ day: c.day, unit: c.unit, channel: c.channel, purpose: c.purpose, n: applied })}::jsonb)`);
@@ -133,6 +140,7 @@ export async function correctCount(input, ctx, deps = {}) {
   if (!Number.isInteger(n) || n < 1 || n > MAX_BATCH) return bad('INVALID_COUNT', `Entre 1 et ${MAX_BATCH} passages à la fois.`);
   return db.transaction(async (tx) => {
     if (!(await member(ctx, tx))) return bad('forbidden', 'Accès refusé.', 403);
+    if (!(await unitOk(tx, ctx, c.unit))) return bad('INVALID_UNIT', 'Site ou équipe inconnu.');
     const applied = await bump(tx, ctx, { day: c.day, unit: c.unit, key: `AN:${c.channel}:${c.purpose}`, n: -n });
     await tx.execute(sql`INSERT INTO "AuditLog" (id, action, actor, actor_id, entity, entity_id, details) VALUES (${crypto.randomUUID()}, 'RECEPTION_COUNT_CORRECTED', ${ctx.userId}, ${ctx.userId}, 'Structure', ${ctx.structureId},
       ${JSON.stringify({ day: c.day, unit: c.unit, channel: c.channel, purpose: c.purpose, n: applied, reason })}::jsonb)`);
@@ -211,6 +219,7 @@ export async function linkVisit(input, ctx, deps = {}) {
   if (!code) return INVALID;
   return db.transaction(async (tx) => {
     if (!(await member(ctx, tx))) return bad('forbidden', 'Accès refusé.', 403);
+    if (!(await unitOk(tx, ctx, c.unit))) return bad('INVALID_UNIT', 'Site ou équipe inconnu.');
     const tok = await one(tx, sql`UPDATE "AuthToken" SET "usedAt" = NOW() WHERE "tokenHash" = ${linkTokenHash(code)} AND type = ${LINK_TOKEN_TYPE} AND "usedAt" IS NULL AND "expiresAt" > NOW() RETURNING id, "userId"`);
     if (!tok) return INVALID;
     const person = tok.userId;
@@ -222,8 +231,9 @@ export async function linkVisit(input, ctx, deps = {}) {
       ORDER BY anchor DESC, c."openedAt"`));
     // the same case rule as the casework intake: the organisation's anchor for this person, else her one shared dossier, else a new content-free anchor
     let cs = cands.find((x) => x.anchor) || cands[0] || null;
-    if (cs?.restricted) return bad('PROCESSING_RESTRICTED', 'La personne a demandé la limitation du traitement : enregistrez le passage de façon anonyme.', 409);
-    if (cs && !cs.canOpen) return bad('CASE_FOLLOWED_BY_COLLEAGUE', 'Le dossier de cette personne est suivi par un·e collègue : le passage est à enregistrer par cette personne ou un·e responsable.', 409);
+    // AUD-110: a refusal ROLLS BACK (thrown): the person's code is not spent when nothing is recorded
+    if (cs?.restricted) throw new Refusal(bad('PROCESSING_RESTRICTED', 'La personne a demandé la limitation du traitement : enregistrez le passage de façon anonyme.', 409));
+    if (cs && !cs.canOpen) throw new Refusal(bad('CASE_FOLLOWED_BY_COLLEAGUE', 'Le dossier de cette personne est suivi par un·e collègue : le passage est à enregistrer par cette personne ou un·e responsable.', 409));
     if (!cs) {
       const dossierId = crypto.randomUUID(); const caseId = crypto.randomUUID();
       await tx.execute(sql`INSERT INTO "SharedDiagnostic" (id, "expiresAt", situation, results, "viewCount", "subjectType", "ownerCitizenId", "privacySubjectId")
@@ -248,5 +258,5 @@ export async function linkVisit(input, ctx, deps = {}) {
     await tx.execute(sql`INSERT INTO "AuditLog" (id, action, actor, actor_id, entity, entity_id, details) VALUES (${crypto.randomUUID()}, 'RECEPTION_VISIT_LINKED', ${ctx.userId}, ${ctx.userId}, 'CitizenUser', ${person},
       ${JSON.stringify({ structureId: ctx.structureId, caseId: cs.id, channel: c.channel, purpose: c.purpose })}::jsonb)`);
     return { ok: true, status: 201, caseId: cs.id, episodeId: out.episode.id, contactId };
-  });
+  }).catch((e) => { if (e instanceof Refusal) return e.result; throw e; });
 }

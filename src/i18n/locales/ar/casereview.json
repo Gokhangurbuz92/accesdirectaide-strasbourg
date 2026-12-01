@@ -58,6 +58,7 @@
   "pack.question": "السؤال:",
   "pack.title": "ملف التحضير",
   "pack.unreadable": "لا يمكن قراءة ملف التحضير على هذه الخدمة.",
+  "pack.withdrawn": "لم يعد ملف التحضير هذا متاحًا: انتهى الوصول إلى الملف.",
   "purpose.CASE_REVIEW": "مراجعة ملف",
   "purpose.COORDINATION": "تنسيق الفريق",
   "purpose.DIFFICULTY_REVIEW": "تحليل صعوبة",

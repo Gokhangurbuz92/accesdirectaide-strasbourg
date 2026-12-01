@@ -1,4 +1,5 @@
 // @ts-nocheck
+/* AUD-116: a member without a display name is labelled « Membre xxxx » (pro-org.js memberLabel), never from the e-mail address */
 /**
  * R11-M (directive 01 §11B CC:OPP-12/20/26, GPT:O001/O002/O005; directive 03 M09 « seamless reorientation », M10 « stalled situations »; register
  * D1-§11B-07 … D1-§11B-11, D3-M09, D3-M10) — what the two EXISTING referral families share about their lifecycle, without collapsing them:
@@ -91,7 +92,7 @@ export function socialNextActionOf(r, { hasNext = false, now = new Date() } = {}
 /** the active administrators and unit managers of a structure (the backup of every stalled item) */
 export async function backupManagers(db, structureId) {
   const units = await caseworkSchemaInstalled(db);
-  return rowsOf(await db.execute(sql`SELECT DISTINCT u.id, coalesce(nullif(btrim(p."displayName"), ''), split_part(u.email, '@', 1)) AS label FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id
+  return rowsOf(await db.execute(sql`SELECT DISTINCT u.id, coalesce(nullif(btrim(p."displayName"), ''), 'Membre ' || right(u.id, 4)) AS label FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id
     WHERE u."structureId" = ${structureId} AND u.status = 'active' AND (upper(u.role) = 'STRUCTURE_ADMIN'
       ${units ? sql`OR EXISTS (SELECT 1 FROM "OrgUnitMember" om WHERE om."proUserId" = u.id AND om."structureId" = ${structureId} AND om."roleInUnit" = 'MANAGER'
         AND om."validFrom" <= now() AND (om."validTo" IS NULL OR om."validTo" > now()))` : sql``})
@@ -112,7 +113,7 @@ function responsibleOf(candidates, members, managers) {
  */
 export async function stalledReferralItems(ctx, db = defaultDb, { now = new Date(), limit = 200 } = {}) {
   const admin = String(ctx?.role || '').toUpperCase() === 'STRUCTURE_ADMIN';
-  const members = new Map(rowsOf(await db.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), split_part(u.email, '@', 1)) AS label FROM "ProUser" u
+  const members = new Map(rowsOf(await db.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), 'Membre ' || right(u.id, 4)) AS label FROM "ProUser" u
     LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${ctx.structureId} AND u.status = 'active'`)).map((m) => [m.id, m.label]));
   const managers = await backupManagers(db, ctx.structureId);
   const backup = managers.length ? { kind: 'MANAGERS', count: managers.length } : { kind: 'NONE' };

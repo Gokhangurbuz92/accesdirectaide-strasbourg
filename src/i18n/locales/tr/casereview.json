@@ -58,6 +58,7 @@
   "pack.question": "Soru:",
   "pack.title": "Hazırlık dosyası",
   "pack.unreadable": "Hazırlık dosyası bu hizmette okunamıyor.",
+  "pack.withdrawn": "Bu hazırlık dosyası artık kullanılamıyor: dosyaya erişim sona erdi.",
   "purpose.CASE_REVIEW": "Dosya değerlendirmesi",
   "purpose.COORDINATION": "Ekip koordinasyonu",
   "purpose.DIFFICULTY_REVIEW": "Bir güçlüğün incelenmesi",

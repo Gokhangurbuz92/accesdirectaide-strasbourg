@@ -109,7 +109,7 @@ export async function withdrawShare(versionId, input, ctx, deps = {}) {
     if (!o) return notFound();
     const { v, c } = o;
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`casedoc:${v.documentId}`}, 0))`);
-    const which = scope === 'share' ? sql`"signerOrder" = ${SHARE_SIGNER_ORDER} AND status IN ('PENDING', 'ACKNOWLEDGED')` : sql`"signerOrder" < ${SHARE_SIGNER_ORDER} AND status = 'PENDING'`;
+    const which = scope === 'share' ? sql`"signerOrder" = ${SHARE_SIGNER_ORDER} AND status IN ('PENDING', 'ACKNOWLEDGED', 'DECLINED')` : sql`"signerOrder" < ${SHARE_SIGNER_ORDER} AND status = 'PENDING'`;
     const r = await rows(tx, sql`UPDATE "AcknowledgementRequest" SET status = 'CANCELLED', "decidedAt" = NOW(), "declineReasonCode" = ${reason}, "updatedAt" = NOW()
       WHERE "documentVersionId" = ${v.id} AND ${which} RETURNING id, "structureId"`);
     for (const x of r) await event(tx, x, 'CANCELLED', 'PROFESSIONAL', ctx.userId);
@@ -221,6 +221,7 @@ export async function openRequest(who, requestId, deps = {}) {
     if (x.err) return x.err;
     const { r, v } = x;
     if (!['PENDING', 'ACKNOWLEDGED', 'DECLINED'].includes(r.status)) return bad('REQUEST_CLOSED', r.status === 'CANCELLED' ? 'La structure a retiré ce document ou cette demande : il n’est plus consultable ici.' : 'Ce document n’est plus disponible ici (délai dépassé).', 410);
+    if (await withdrawnForPerson(tx, r)) return bad('REQUEST_CLOSED', 'La structure a retiré ce document ou cette demande : il n’est plus consultable ici.', 410);
     const nonce = r.status === 'PENDING' ? newNonce() : null;
     if (nonce) await tx.execute(sql`UPDATE "AcknowledgementRequest" SET "nonceHash" = ${sha(nonce)}, "updatedAt" = NOW() WHERE id = ${r.id} AND status = 'PENDING' AND "nonceUsedAt" IS NULL`);
     await event(tx, r, 'VIEWED', who.kind, who.kind === 'CITIZEN' ? who.userId : who.ctx.userId);   // each opening is evidence of the review before assent
@@ -254,6 +255,17 @@ async function signerRow(who, requestId, db) {
   const v = await one(db, sql`SELECT v.*, d.status AS "documentStatus", d."documentTypeCode" FROM "ProCaseDocumentVersion" v JOIN "ProCaseDocument" d ON d.id = v."documentId" WHERE v.id = ${r.documentVersionId}`);
   if (!v || v.documentStatus !== 'ACTIVE') return { err: bad('REQUEST_CLOSED', 'La structure a retiré ce document : il n’est plus consultable ici.', 410) };
   return { r, v };
+}
+
+/**
+ * AUD-105: « withdrawal closes access » — an ANSWERED acknowledgement request (not the share row) of a version whose share the structure withdrew, with no
+ * live share left, no longer serves the body to the person (its answer stays as evidence). @param {any} db @param {any} r
+ */
+async function withdrawnForPerson(db, r) {
+  if (r.signerOrder === SHARE_SIGNER_ORDER || r.status === 'PENDING' || r.signerKind !== 'CITIZEN') return false;
+  const s = await one(db, sql`SELECT count(*) FILTER (WHERE status = 'CANCELLED')::int AS withdrawn, count(*) FILTER (WHERE status IN ('PENDING', 'ACKNOWLEDGED'))::int AS live
+    FROM "AcknowledgementRequest" WHERE "documentVersionId" = ${r.documentVersionId} AND "signerOrder" = ${SHARE_SIGNER_ORDER} AND "signerCitizenUserId" = ${r.signerCitizenUserId}`);
+  return Number(s?.withdrawn || 0) > 0 && Number(s?.live || 0) === 0;
 }
 
 const publicRequest = (r, v) => ({ id: r.id, caseId: r.caseId, versionId: r.documentVersionId, kind: r.signerOrder === SHARE_SIGNER_ORDER ? 'SHARE' : 'ACKNOWLEDGEMENT', intent: r.intent, purpose: r.signerOrder === SHARE_SIGNER_ORDER ? purposeOf(r.textVersion) : null,
@@ -323,6 +335,7 @@ export async function downloadRequest(who, requestId, format, deps = {}) {
     if (x.err) return x.err;
     const { r, v } = x;
     if (!['PENDING', 'ACKNOWLEDGED', 'DECLINED'].includes(r.status)) return bad('REQUEST_CLOSED', 'Ce document n’est plus disponible ici.', 410);
+    if (await withdrawnForPerson(tx, r)) return bad('REQUEST_CLOSED', 'Ce document n’est plus disponible ici.', 410);
     const bytes = await bodyBytesOf(v, r.caseId, deps);
     if (sha256Hex(bytes) !== r.contentSha256) return bad('INTEGRITY_FAILURE', 'Le contenu stocké ne correspond plus à son empreinte.', 409);
     await event(tx, r, 'DOWNLOADED', who.kind, who.kind === 'CITIZEN' ? who.userId : who.ctx.userId);
@@ -393,6 +406,10 @@ export async function recordPaper(versionId, input, ctx, deps = {}) {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`casedoc:${v.documentId}`}, 0))`);
     const policy = typePolicy(v.documentTypeCode);
     if (!policy?.intents.includes(intent) && intent !== 'AGREE_CONTENT') return bad('INTENT_NOT_ALLOWED', 'Intention inconnue pour ce document.', 422);
+    // AUD-106: the professional named on a paper signature is an active member of the case's structure (as for a native request)
+    if (kind === 'PROFESSIONAL' && !(await one(tx, sql`SELECT 1 AS ok FROM "ProUser" WHERE id = ${String(input?.proUserId || ctx.userId)} AND "structureId" = ${c.structureId} AND status = 'active'`))) {
+      return bad('INVALID_SIGNER', 'Ce professionnel n’est pas un membre actif de la structure.', 422);
+    }
     if (kind === 'CITIZEN' && !c.ownerCitizenId && input?.withoutAccount !== true) return bad('NO_CITIZEN_ACCOUNT', 'La personne n’a pas de compte : cochez « sans compte » pour enregistrer la signature papier.', 422);
     const order = (await one(tx, sql`SELECT COALESCE(max("signerOrder"), 0)::int m FROM "AcknowledgementRequest" WHERE "documentVersionId" = ${v.id} AND "signerOrder" < ${SHARE_SIGNER_ORDER}`)).m + 1;
     if (order >= SHARE_SIGNER_ORDER) return bad('TOO_MANY_REQUESTS', 'Trop de réponses sur cette version.', 409);

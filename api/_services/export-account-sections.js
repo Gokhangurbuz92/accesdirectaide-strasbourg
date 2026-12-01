@@ -28,6 +28,8 @@
  *   serviceWaitlistEntries  ServiceWaitlistEntry    (citizenUserId) R11: service, organisation, state, opt-in and offer times — with 0066
  *   acknowledgementRequests AcknowledgementRequest  (signerCitizenUserId) R11: what the person was asked to acknowledge (organisation, intent, exact
  *                                                  document hash, state, times, assurance) — with 0066; never the one-time token hash nor the staff identity
+ *   caseOutcomeAnswers      OutcomeObservation      (case of the person's dossier, source CITIZEN) AUD-117: the person's own answers — codes and dates
+ *   caseEpisodes            ProCaseEpisode          (case of the person's dossier) AUD-117: follow-up periods — kind, state, decision, closure code, dates
  *
  * EXPORT_SECTION_TABLES is the contract read by tests/unit/a14-export-covers-account-tables.test.js: a new table with a foreign key to CitizenUser must be
  * exported (here or in privacy.js) or the test fails.
@@ -54,6 +56,10 @@ export const EXPORT_SECTION_TABLES = Object.freeze({
   // R11 (0066): the person's waiting-list entries and the acknowledgements asked of them (the case records themselves follow the case: caseFollowUps)
   serviceWaitlistEntries: 'ServiceWaitlistEntry',
   acknowledgementRequests: 'AcknowledgementRequest',
+  // AUD-117 (R11 audit, art. 15): reached through the person's dossier (SharedDiagnostic.ownerCitizenId → ProCase), not by a foreign key to CitizenUser —
+  // the person's own answers (receipt, feedback, goal achievement, their corrections) and the follow-up periods of her cases (codes and dates only)
+  caseOutcomeAnswers: 'OutcomeObservation',
+  caseEpisodes: 'ProCaseEpisode',
 });
 
 /** columns that must never appear in these sections */
@@ -138,9 +144,16 @@ export async function accountLinkedSections(userId, rows, deps = {}) {
       a."requiredAssurance", a."achievedAssurance", a."textVersion", a.language, a."expiresAt", a."decidedAt", a."declineReasonCode", a."createdAt"
     FROM "AcknowledgementRequest" a JOIN "Structure" s ON s.id = a."structureId"
     WHERE a."signerCitizenUserId" = ${userId} ORDER BY a."createdAt"`) : [];
+  const caseOutcomeAnswers = withCasework ? await rows(sql`SELECT o.id, s.nom AS organization, o.dimension, o."valueCode", o."goalKey", o."observedAt", o."correctionOfId", o."correctionReasonCode", o."createdAt"
+    FROM "OutcomeObservation" o JOIN "ProCase" c ON c.id = o."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" JOIN "Structure" s ON s.id = o."structureId"
+    WHERE d."ownerCitizenId" = ${userId} AND o.source = 'CITIZEN' ORDER BY o."observedAt"`) : [];
+  const caseEpisodes = withCasework ? await rows(sql`SELECT e.id, s.nom AS organization, e.sequence, e.kind, e.status, e."nextStepCode", e."citizenDecision", e."citizenDecisionAt", e."openedAt",
+      e."closedAt", e."closureReasonCode"
+    FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" JOIN "Structure" s ON s.id = e."structureId"
+    WHERE d."ownerCitizenId" = ${userId} ORDER BY e."openedAt"`) : [];
   return { pushSubscriptions, emailChangeRequests, ownershipRecoveryCases, parcoursReminders, appointmentNotices, eventRegistrations, testimonials, testimonialReports,
     communityMember, communityStories, communityStoryReports,
     entraideMember, entraideOffers, entraideRequests, entraideRequestsReceived, entraideContactShares, entraideReports, entraideBlocks,
     moderationDecisions, moderationAppeals, moderationSanctions, socialReferrals, legalProtectionMandates, telegramLinks,
-    serviceWaitlistEntries, acknowledgementRequests };
+    serviceWaitlistEntries, acknowledgementRequests, caseOutcomeAnswers, caseEpisodes };
 }

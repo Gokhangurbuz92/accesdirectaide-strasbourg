@@ -119,6 +119,23 @@ describe.skipIf(!hasDatabase)('R11-X — carers and representatives, walk-in rec
     expect(mine.body.visits.map((v) => v.structureName)).toEqual([`Org ${S.A}`]);
   });
 
+  it('AUD-110 / AUD-111: a refused link does not spend the person\'s code; a counter cell of a unit outside the structure is refused', async () => {
+    await db.execute(sql`UPDATE "ProCase" SET "assigneeProUserId" = ${P.a2.id} WHERE id = ${caseA}`);
+    try {
+      const code = (await cit(H.code, C.person, { method: 'POST', body: { action: 'issue' } })).body.code;
+      const refused = await pro(H.rcp, P.a1, { method: 'POST', body: { action: 'link', code, purpose: 'INFORMATION' } });
+      expect(refused.statusCode, JSON.stringify(refused.body)).toBe(409); expect(refused.body.error).toBe('CASE_FOLLOWED_BY_COLLEAGUE');
+      expect(await count(sql`SELECT count(*)::int n FROM "AuthToken" WHERE "userId" = ${C.person.id} AND type = 'RECEPTION_LINK' AND "usedAt" IS NULL AND "expiresAt" > NOW()`), 'the code is still live').toBe(1);
+      expect((await cit(H.code, C.person, { method: 'POST', body: { action: 'cancel' } })).body.cancelled).toBe(1);
+    } finally {
+      await db.execute(sql`UPDATE "ProCase" SET "assigneeProUserId" = NULL WHERE id = ${caseA}`);
+    }
+    for (const action of ['count', 'correct', 'link']) {
+      const r = await pro(H.rcp, P.a1, { method: 'POST', body: { action, unitId: `foreign-unit-${TS}`, purpose: 'INFORMATION', reason: 'ENTERED_TWICE', code: 'AAAABBBB' } });
+      expect(r.body.error, action).toBe('INVALID_UNIT');
+    }
+  });
+
   it('M01 / §18 the person\'s view: distinct identities, verified vs claimed authority, holds with a human step', async () => {
     const r = await cit(H.rel, C.person);
     expect(r.statusCode, JSON.stringify(r.body)).toBe(200);

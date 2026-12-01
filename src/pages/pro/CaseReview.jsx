@@ -229,6 +229,7 @@ function MeetingDetail({ id, t, L, onChanged }) {
         {data.packState === 'none' && <p>{t('casereview:pack.none', 'Aucun élément n’a été partagé pour cette réunion.')}</p>}
         {data.packState === 'unavailable' && <DegradedNotice failure={{ kind: 'PROTECTED_STORE', retryable: true, writeLost: false }} onRetry={load} />}
         {data.packState === 'unreadable' && <p role="alert">{t('casereview:pack.unreadable', 'Le dossier de préparation ne peut pas être lu sur ce service.')}</p>}
+        {data.packState === 'withdrawn' && <p role="status">{t('casereview:pack.withdrawn', 'Ce dossier de préparation n’est plus consultable : l’accès au dossier a pris fin.')}</p>}
         {data.pack && (
           <div className="space-y-2">
             {data.pack.question && <p><strong>{t('casereview:pack.question', 'Question :')}</strong> {data.pack.question}</p>}

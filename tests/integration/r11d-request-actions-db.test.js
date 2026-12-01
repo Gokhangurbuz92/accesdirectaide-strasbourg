@@ -178,6 +178,20 @@ describe.skipIf(!hasDatabase)('R11-D request actions and waiting list (real DB)'
     expect((await act(outsider, { id, kind: 'REASSIGN_INTERNAL', targetProUserId: outsider.id })).statusCode).toBe(403);
   });
 
+  it('AUD-115: an UNASSIGNED request is reassigned / transferred only by a coordinator or an administrator; a replay key is no oracle for a non-authorised member', async () => {
+    const id = await request(C[8]);
+    await db.execute(sql`UPDATE "ProAppointment" SET "createdByProUserId" = NULL WHERE id = ${id}`);
+    expect((await act(M1, { id, kind: 'REASSIGN_INTERNAL', targetProUserId: M2.id })).statusCode).toBe(403);
+    expect((await act(M1, { id, kind: 'PROPOSE_TRANSFER', toStructureId: T.id })).statusCode).toBe(403);
+    expect((await row(id)).createdByProUserId).toBeNull();
+    // the administrator assigns it to M2 with a key; M1 (not assigned, not privileged) replaying that key is refused, not told the recorded status
+    const k = `key-aud115-${TS}`;
+    const r = await act(ADMIN, { id, kind: 'REASSIGN_INTERNAL', targetProUserId: M2.id, idempotencyKey: k });
+    expect(r.statusCode, JSON.stringify(r.body)).toBe(200);
+    const probe = await act(M1, { id, kind: 'REASSIGN_INTERNAL', targetProUserId: M1.id, idempotencyKey: k });
+    expect(probe.statusCode).toBe(403); expect(probe.body.replay).toBeUndefined();
+  });
+
   it('wrong-service request: reassignment to another service needs the person’s confirmation; accepted → confirmed in the new service', async () => {
     const id = await request(C[6]);
     const r = await act(ADMIN, { id, kind: 'REASSIGN_INTERNAL', targetProUserId: M3.id, serviceId: S2 });
@@ -283,7 +297,7 @@ describe.skipIf(!hasDatabase)('R11-D request actions and waiting list (real DB)'
     expect(r.body.counts.clarificationsRequested).toBe(1);
     expect(r.body.counts.slotsProposed).toBe(2);
     expect(r.body.counts.transfersProposed).toBe(1);
-    expect(r.body.counts.internallyReassigned).toBe(2);
+    expect(r.body.counts.internallyReassigned).toBe(3);   // AUD-115 test: + one administrator reassignment
     expect(r.body.counts.waitlistJoined).toBe(2);
     expect(r.body.counts.waitlistAccepted).toBe(1);
     expect(r.body.counts.autoAllocated).toBeGreaterThanOrEqual(8);

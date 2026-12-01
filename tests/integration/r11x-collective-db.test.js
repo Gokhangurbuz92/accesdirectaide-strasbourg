@@ -161,6 +161,25 @@ describe.skipIf(!hasDatabase)('R11-X M03 — collective actions (real DB, two st
     await db.execute(sql`DELETE FROM "AcademyItem" WHERE id = ${ada.id}`);
   });
 
+  it('AUD-112: the ADA approval publishes only the version that was reviewed (an edit + resubmission in between is refused)', async () => {
+    const wf = academy.academyEditorial({ db });
+    const d = await act(P.resp, { action: 'create', ...draft({ title: 'Atelier logement AUD' }) });
+    expect(d.statusCode, JSON.stringify(d.body)).toBe(201);
+    expect((await act(P.resp, { action: 'submit', id: d.body.id })).statusCode).toBe(200);
+    const reviewed = await wf.get(d.body.id);
+    expect(reviewed.status).toBe('review');
+    // the structure swaps the content while the administrator has the reviewed version open
+    expect((await act(P.resp, { action: 'update', id: d.body.id, title: 'Contenu remplacé AUD' })).statusCode).toBe(200);
+    expect((await act(P.resp, { action: 'submit', id: d.body.id })).statusCode).toBe(200);
+    await expect(wf.approve('admin-qa@example.test', d.body.id, reviewed.updatedAt)).rejects.toMatchObject({ code: 'CHANGED_SINCE_REVIEW', status: 409 });
+    expect((await one(sql`SELECT status, title FROM "AcademyItem" WHERE id = ${d.body.id}`))).toMatchObject({ status: 'review', title: 'Contenu remplacé AUD' });
+    const fresh = await wf.get(d.body.id);
+    expect((await wf.approve('admin-qa@example.test', d.body.id, fresh.updatedAt)).status).toBe('published');
+    // a published item is never rewritten by a late save (the state is part of the UPDATE)
+    await expect(wf.save('admin-qa@example.test', { title: 'Réécrit après publication' }, d.body.id)).rejects.toMatchObject({ code: 'PUBLISHED_ITEM_NOT_EDITABLE' });
+    expect((await act(P.resp, { action: 'cancel', id: d.body.id, note: 'Séance de test annulée (audit).' })).statusCode).toBe(200);
+  });
+
   it('cancel a published session (registered persons told by X04); delete only an unpublished draft', async () => {
     const d = await act(P.resp, { action: 'create', ...draft({ title: 'Atelier emploi' , programmeCode: 'EMPLOYMENT' }) });
     expect((await act(P.resp, { action: 'delete', id: d.body.id })).statusCode).toBe(200);
