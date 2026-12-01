@@ -44,3 +44,5 @@ e8c7c0f146c9ae0c208fd3358859010fedb26f26:tests/unit/sentry-eu-scrub.test.js:gene
 # 01/12/2026 (R11): the HDS ticket private-key env entry in two HDS integration tests points to a key pair generated at test run time (generateTicketKeyPair), not a credential
 fb08fe4b8878d7712c9fd93fc536df18eec7b489:tests/integration/r11c-hds-documents-db.test.js:generic-api-key:134
 d47553d25feaed11d35b61fce1b51da3a1979888:tests/integration/r11b-hds-casework-db.test.js:generic-api-key:126
+# 01/12/2026 (R11): the previous wording of the comment above (commit 61b824ef) quoted the variable name itself and was flagged — documentation, not a credential
+61b824ef25a2fa23aa63775c1468fcaee87f5bdc:.gitleaksignore:generic-api-key:44
