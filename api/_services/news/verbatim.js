@@ -94,8 +94,6 @@ export function verbatimSourceProblems(s) {
 /** the attribution block of a verbatim source, as the API returns it @param {VerbatimSource} s */
 export const verbatimAttribution = (s) => ({ attribution: String(s.attribution), licence: String(s.licence), licenceUrl: String(s.licenceUrl), evidenceUrl: String(s.evidenceUrl), publisher: String(s.publisher || s.name || '') });
 
-const hostOf = (/** @type {unknown} */ u) => { try { return new URL(String(u)).hostname.toLowerCase(); } catch { return ''; } };
-
 /**
  * Is this row a verbatim item? Either the ingestion marked it (raw_payload_json.verbatim) or its original address is on a verbatim source of the
  * registry (so an item ingested before the mark, or a mark lost, is still protected). @param {any} row

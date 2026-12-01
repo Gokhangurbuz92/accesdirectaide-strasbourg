@@ -29,8 +29,8 @@ describe('B21 — notice v17', () => {
     expect(p17.map((t, i) => (t === p16[i] ? null : i)).filter((x) => x !== null)).toEqual([7]);
     expect(p17[7]).toMatch(/lorsque les orientations entre professionnels sont ouvertes \(section 3, P8\)/);
   });
-  it('is proposed (not approved) and comes after v16', () => {
-    expect(L.LEGAL_DRAFTS_V17_NOTICE_STATUS).toMatch(/^PROPOSED/);
+  it('is approved by the owner (01/12/2026) and comes after v16; in force only once VITE_LEGAL_DOCS_APPROVED_VERSION names it', () => {
+    expect(L.LEGAL_DRAFTS_V17_NOTICE_STATUS).toMatch(/^APPROVED — approuvée le 01\/12\/2026/);
     const v = L.LEGAL_DRAFT_VERSIONS; expect(v.indexOf(L.LEGAL_DRAFTS_V17_NOTICE)).toBeGreaterThan(v.indexOf(L.LEGAL_DRAFTS_TG_NOTICE));
     expect(L.approvedAtLeast('notice-confidentialite', L.LEGAL_DRAFTS_V17_NOTICE, 'notice-confidentialite@v16-2026-11-25')).toBe(false);
   });
