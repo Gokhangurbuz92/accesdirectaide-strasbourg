@@ -15,6 +15,8 @@ import { needLabel } from '@/lib/rightsPublicView';
 import { NEED_BY_ID, needBookingHref, needName } from '@/lib/socialNeeds';
 import { EMERGENCY_FICHE, EMERGENCY_NUMBERS, FAMILIES, SITUATIONS, SITUATION_BY_ID, directoryHref, searchSituations } from '@/lib/lifeSituations';
 import { familyLabel, situationLabel } from '@/lib/situationLabels';
+import { QuickExitButton } from '@/components/safety/QuickExit';
+import { sensitiveSituation } from '@/lib/safety';
 import SituationSignalOptIn from '@/components/observatoire/SituationSignalOptIn';
 import { sendSituationSignal, situationSignalsOpened } from '@/lib/observatoire';
 import serviceTerritory from '../../data/geography/service-territory.v1.json';
@@ -320,6 +322,8 @@ export default function Situation() {
       <PageHeader eyebrow={s ? t('situation:title', 'Ma situation : par où commencer ?') : null} title={title} width="reading"
         description={s ? null : t('situation:intro', 'Choisissez ce qui vous arrive. Vous verrez sur une seule page les aides à vérifier, les démarches et les lieux près de chez vous.')} />
       <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
+        {/* R11-E (CC:OPP-10): « Quitter rapidement » on a situation of danger or violence (honest: it does not erase the history) */}
+        {s && sensitiveSituation(s.id) ? <QuickExitButton /> : null}
         <section aria-labelledby="situation-about" className="rounded-lg border border-blue-200 bg-blue-50/70 p-4 text-slate-900" data-testid="situation-about">
           <h2 id="situation-about" className="flex items-center gap-2 text-base font-semibold"><Info className="h-5 w-5 shrink-0" aria-hidden="true" />{t('situation:about.title', 'À savoir')}</h2>
           <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">

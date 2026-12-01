@@ -159,4 +159,76 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
       ] },
     ],
   },
+  // R11-E (directive 03 §4, §3.1, §3.2, §3.4): the critical steps of the citizen journey — same rules, same provisional status
+  startHere: {
+    id: 'startHere', page: '/par-ou-commencer', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-01',
+    title: 'Par où commencer ?',
+    blocks: [
+      { heading: 'Choisissez ce qui vous ressemble', lines: [
+        'Vous connaissez le nom de l’aide ?',
+        'Cherchez ce nom.',
+        'Vous avez un problème ?',
+        'Choisissez votre situation, par exemple « loyer ».',
+      ] },
+      { heading: 'Vous ne savez pas à qui parler', lines: [
+        'Des personnes peuvent vous aider.',
+        'Allez dans une France services, au CCAS ou à la mairie.',
+        'Vous n’avez pas besoin d’Internet pour cela.',
+      ] },
+      { heading: 'Le site ne décide pas', lines: [
+        'Le site vous montre des informations.',
+        'C’est l’organisme qui décide pour votre aide.',
+      ] },
+    ],
+  },
+  monEspace: {
+    id: 'monEspace', page: '/compte', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-01',
+    title: 'Mon Espace, c’est quoi ?',
+    blocks: [
+      { heading: 'En haut de la page', lines: [
+        'Vous voyez ce que vous devez faire.',
+        'Vous voyez votre prochain rendez-vous.',
+        'Vous voyez vos dates importantes.',
+      ] },
+      { heading: 'Si vous avez besoin d’aide', lines: [
+        'Appuyez sur « J’ai besoin d’aide ».',
+        'Le site vous montre où trouver une personne.',
+      ] },
+    ],
+  },
+  actionPlan: {
+    id: 'actionPlan', page: '/compte/parcours', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-01',
+    title: 'Mon plan d’action',
+    blocks: [
+      { heading: 'À quoi sert le plan', lines: [
+        'Le plan montre vos démarches.',
+        'Une démarche, c’est ce qu’il faut faire pour demander une aide.',
+        'Vous dites vous-même où vous en êtes.',
+      ] },
+      { heading: 'Les dates', lines: [
+        'Une date officielle vient d’un site officiel.',
+        'Un rappel, c’est une date que vous choisissez.',
+        'Un rappel n’est pas une date officielle.',
+      ] },
+      { heading: 'Personne ne voit votre plan', lines: [
+        'Seulement vous voyez votre plan.',
+        'Le site ne dépose rien à votre place.',
+      ] },
+    ],
+  },
+  appointmentPrep: {
+    id: 'appointmentPrep', page: '/compte/rendez-vous', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-01',
+    title: 'Préparer mon rendez-vous',
+    blocks: [
+      { heading: 'Avant le rendez-vous', lines: [
+        'Regardez la date et l’heure.',
+        'Regardez l’adresse.',
+        'Demandez à la structure quels papiers apporter.',
+      ] },
+      { heading: 'Si vous ne pouvez pas venir', lines: [
+        'Vous pouvez déplacer le rendez-vous jusqu’à un jour avant.',
+        'Vous pouvez aussi l’annuler.',
+      ] },
+    ],
+  },
 });

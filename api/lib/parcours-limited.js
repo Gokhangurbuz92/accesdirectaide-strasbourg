@@ -38,6 +38,8 @@ export const LIMITED_POST_FIELDS = Object.freeze({
   status: ['action', 'id', 'status'],
   deadline: ['action', 'id', 'dueDate', 'dueSourceUrl'],
   note: ['action', 'id', 'note'],
+  // R11-E: the coded follow-up of a step (capability citizen.action_plan, checked by the handler; values by api/lib/parcours-followup.js)
+  followup: ['action', 'id', 'followup', 'confirmSubmitted', 'dependsOnItemId'],
 });
 export const LIMITED_REFUSED_ACTIONS = Object.freeze(['import', 'plan']);
 export const LIMITED_GET_QUERY = Object.freeze(['path', 'history', 'structuresFor', 'q']);
@@ -80,6 +82,7 @@ export function limitedRequestRefusal({ method, body, query }, env = process.env
     return null;
   }
   if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return bad('INVALID_ID', 'Identifiant invalide.');
+  if (action === 'followup') return plain(b.followup) && (b.confirmSubmitted === undefined || typeof b.confirmSubmitted === 'boolean') ? null : bad('INVALID_FOLLOWUP', 'Les informations de suivi ne sont pas valides.');
   if (action === 'status') return typeof b.status === 'string' && b.status.length <= 40 ? null : bad('INVALID_STATUS', 'État inconnu.');
   if (action === 'deadline') {
     if (b.dueDate === null) return b.dueSourceUrl === undefined || b.dueSourceUrl === null ? null : notAllowed(['dueSourceUrl']);

@@ -9,6 +9,12 @@ import { PARCOURS_DONE } from '@/lib/monEspace';
 import { useMonEspaceLabels } from '@/lib/monEspaceLabels';
 import { formatDate, useT } from '@/i18n';
 import { PLAN_CLOSURES } from '@/lib/parcoursPlan';
+// R11-E (directive 03 §3.2, §3.5, §3.6, §3.8): « Mon plan d'action » over these same steps, the coded follow-up of each step (citizen.action_plan) and
+// « Ma situation a changé » (device-side comparison with the sourced life-event checklists)
+import ActionPlanSummary from '@/components/parcours/ActionPlanSummary';
+import StepFollowUp from '@/components/parcours/StepFollowUp';
+import LifeChangeCheck from '@/components/parcours/LifeChangeCheck';
+import FalcPageDraft from '@/components/FalcPageDraft';
 
 /** the longest personal note the server keeps (api/_services/mon-espace.js MAX_PARCOURS_NOTE) */
 const NOTE_MAX = 500;
@@ -114,6 +120,7 @@ export default function CompteParcoursLimited({ data, reload }) {
                   onBlur={(e) => { if ((e.target.value || '') !== (i.note || '')) run(() => citizenApi.parcours({ action: 'note', id: i.id, note: e.target.value || null }), t('compte:parcours.note_saved', 'Note enregistrée.')); }} />
               </div>
             ) : null}
+            {data.actionPlan ? <StepFollowUp key={i.id} item={i} items={data.items} onSaved={reload} /> : null}
             <div>
               <h3 className="text-sm font-medium text-slate-800">{t('compte:parcours.historique_etape', 'Historique de l’étape')}</h3>
               <ol className="mt-1 space-y-1 text-sm text-slate-700" data-testid="parcours-history">
@@ -142,6 +149,9 @@ export default function CompteParcoursLimited({ data, reload }) {
         <p className="mt-1">{t('compte:parcours.limited.notice_rights', 'Vos étapes ne sont visibles que par vous : ni une structure, ni un professionnel, ni une personne de confiance n’y a accès. Vous pouvez supprimer une étape à tout moment et télécharger vos données depuis Mon profil.')}</p>
         <p className="mt-1"><Link to="/politique-confidentialite" className="font-medium text-blue-800 underline">{t('compte:parcours.limited.privacy_link', 'En savoir plus sur vos données')}</Link></p>
       </section>
+
+      <FalcPageDraft id="actionPlan" />
+      <ActionPlanSummary items={data.items} typeLabel={typeLabel} domainOf={(code) => typeOf(code)?.domain || null} domainLabel={domainLabel} />
 
       <Card>
         <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:parcours.limited.add_title', 'Ajouter une démarche')}</CardTitle></CardHeader>
@@ -189,6 +199,7 @@ export default function CompteParcoursLimited({ data, reload }) {
       {done.length ? (
         <Card><CardHeader><CardTitle as="h2" className="text-lg">{t('compte:parcours.etapes_terminees', 'Étapes terminées')}</CardTitle></CardHeader><CardContent><ul className="space-y-3" data-testid="parcours-done">{done.map(renderItem)}</ul></CardContent></Card>
       ) : null}
+      <LifeChangeCheck items={data.items} onAdded={reload} />
     </div>
   );
 }

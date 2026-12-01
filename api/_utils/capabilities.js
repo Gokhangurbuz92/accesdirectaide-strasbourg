@@ -158,6 +158,12 @@ export const CAPABILITIES = Object.freeze({
   // already held by pro.agenda): outside the AIPD until its line is signed. No citizen data, no case content (docs/adr/R11-pro-workspace-and-org-templates.md).
   'pro.workspace_v2': { description: 'adaptive professional workspace (composition from confirmed functions, saved views) and internal organisation (units, memberships with validity, functions, templates, readiness)',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (staff membership and function codes only; no citizen or case data)', surface: 'pro', aipdRef: 'R11-P (AIPD line to sign)' },
+  // R11-E (owner programme 01/12/2026, directive 03 §3.2, §3.5, §3.8): the citizen's own follow-up of each Mon Parcours step — priority, who acts, the
+  // awaited response, documents state, obstacles, a personal follow-up reminder, the citizen-confirmed submission date, a dependency — all CODES (no free
+  // text), stored in "ParcoursItem"."planStep" (no migration) — and the opt-in « ma situation a changé » prompt. New citizen data beside the limited
+  // Mon Parcours contract (citizen.parcours, signed for the step list only): outside the AIPD until its line is signed (docs/adr/R11-citizen-journey.md).
+  'citizen.action_plan': { description: 'Mon plan d’action: coded follow-up of each Mon Parcours step (priority, who acts, awaited response, documents, obstacles, reminder, confirmed submission, dependency) and the opt-in re-check prompt',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: self-tracking codes only, no free text; sensitive steps stay excluded by the limited list', surface: 'accounts', accountsFull: true, aipdRef: 'R11-E (AIPD line to sign)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });

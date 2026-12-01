@@ -238,6 +238,10 @@ export const ACCOUNTS_EXTRAS = Object.freeze({
   // B4 (owner 30/11/2026: open referrals): « Mes orientations », the person's answer to a referral proposal (GET / POST citizen/referrals) — capability
   // citizen.orientation_records (HDS: ported module, attested host), which still needs its name in ADA_CAPABILITIES_OPEN and notice v17 approved
   orientations: Object.freeze({ routes: Object.freeze(['citizen/referrals']), capabilities: Object.freeze(['citizen.orientation_records']) }),
+  // R11-E (owner programme 01/12/2026, directive 03 §3.2, §3.5, §3.8): « Mon plan d'action » — the coded follow-up of each Mon Parcours step and the opt-in
+  // re-check prompt. No route of its own (the action « followup » of citizen/parcours, the privacy choice of citizen/preferences): the addition only lets
+  // citizen.action_plan pass the « full scope » condition; it still needs its name in ADA_CAPABILITIES_OPEN (AIPD line to sign) and « parcours ».
+  action_plan: Object.freeze({ routes: Object.freeze([]), capabilities: Object.freeze(['citizen.action_plan']) }),
 });
 /** the additions to the narrow accounts scope named in this environment (empty in the full scope) @param {Record<string, string | undefined>} [envVars] @returns {Set<string>} */
 export function accountsExtras(envVars = process.env) {

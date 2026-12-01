@@ -18,6 +18,8 @@ import { refusalReasonText } from '@/lib/refusalReasons';
 // R11 phase D: the structure's answer to a request (explanation, question, proposal, transfer) and the person's waiting lists
 import RequestAnswerPanel from '@/components/rdv/RequestAnswerPanel.jsx';
 import WaitlistPanel from '@/components/rdv/WaitlistPanel.jsx';
+import AppointmentPreparation from '@/components/rdv/AppointmentPreparation.jsx';
+import FalcPageDraft from '@/components/FalcPageDraft';
 import { stateLabel } from '@/lib/rdvRequestText';
 import { BOOKING_WINDOW_DAYS, MAX_WINDOW_OFFSET, parisBookingWindow } from '@/lib/parisCalendar';
 
@@ -143,6 +145,7 @@ export default function CompteRendezVous() {
       {problem ? <p role="alert" data-testid="rdv-problem" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{problem}</p> : null}
       <div aria-live="polite" role="status" data-testid="rdv-status">{message ? <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">{message}</p> : null}{message && withdrawnNote === message ? <p className="mt-2 text-sm text-slate-800" data-testid="rdv-message-withdrawn-scope">{t('booking:message.withdrawn_scope_r45', 'Le message est effacé de la plateforme dès maintenant. Si la structure l’a déjà lu ou l’a reporté dans ses propres dossiers, cette copie relève de sa responsabilité, car elle gère son propre fichier : vous pouvez lui demander directement de l’effacer.')}</p> : null}{message && mailOutcome ? <MailOutcomeNote outcome={mailOutcome} /> : null}</div>
       {!state.error && !state.items.length ? <p className="text-sm text-slate-700" data-testid="rdv-empty">{t('compte:rdv.aucun_rendez_vous', 'Aucun rendez-vous.')}</p> : null}
+      <FalcPageDraft id="appointmentPrep" />
       <WaitlistPanel onChanged={async (m) => { setProblem(''); setMessage(m); await load(); }} onProblem={setProblem} />
       <ul className="space-y-3">
         {state.items.map((a) => (
@@ -154,6 +157,8 @@ export default function CompteRendezVous() {
                 {/* R44: the structure's fixed reason (optional for the team; none chosen = the neutral sentence), in the person's language */}
                 {a.state === 'REFUSED' && !a.request ? <p className="text-slate-800" data-testid="rdv-refusal-reason">{refusalReasonText(t, a.refusal?.reasonCode)}</p> : null}
                 <RequestAnswerPanel appointment={a} onChanged={async (m) => { setProblem(''); setMessage(m); await load(); }} onProblem={setProblem} />
+                {/* R11-E (directive 03 §3.4, M05): what to know before going — from this appointment only */}
+                <AppointmentPreparation appointment={a} onWrite={() => writeTo(a)} />
                 {(a.mode || 'IN_PERSON') === 'IN_PERSON' ? (
                   <p data-testid="rdv-address">{a.location ? `${a.location.address}${a.location.verified ? '' : ` ${t('compte:rdv.address_unverified', '(adresse non encore vérifiée : confirmez-la auprès de la structure)')}`}${a.location.stepFreeAccess ? ` — ${t('compte:rdv.step_free', 'accessible aux personnes à mobilité réduite')}` : ''}` : t('compte:rdv.address_tbc', 'Adresse : à confirmer auprès de la structure.')}</p>
                 ) : null}

@@ -31,7 +31,7 @@ const capOpen = (env) => Object.keys(CAPABILITIES).filter((c) => capabilityState
 
 describe('G4 server — ADA_BETA_ACCOUNTS_EXTRA', () => {
   it('reads exact names only: unknown, wildcard and look-alikes add nothing; the full scope makes it moot', () => {
-    expect(Object.keys(ACCOUNTS_EXTRAS)).toEqual(['parcours', 'push', 'assist', 'household', 'guardians', 'delegations', 'legal_protection', 'telegram', 'orientations']);   // TG: telegram; G14-CHAN: push; G14-AID: assist; G14-R3: household, guardians, delegations; G14-R3G: legal_protection
+    expect(Object.keys(ACCOUNTS_EXTRAS)).toEqual(['parcours', 'push', 'assist', 'household', 'guardians', 'delegations', 'legal_protection', 'telegram', 'orientations', 'action_plan']);   // R11-E: action_plan (no route of its own)   // TG: telegram; G14-CHAN: push; G14-AID: assist; G14-R3: household, guardians, delegations; G14-R3G: legal_protection
     expect([...accountsExtras({ ADA_BETA_ACCOUNTS_EXTRA: ' Parcours , foyer,*' })]).toEqual(['parcours']);
     for (const v of ['', '*', 'all', 'full', 'parcour', 'parcours-reminder', 'citizen/parcours', 'citizen.parcours', 'favorites,history', 'household-members']) {
       expect([...accountsExtras({ ADA_BETA_ACCOUNTS_EXTRA: v })], v).toEqual([]);

@@ -20,6 +20,10 @@ import TermsChangeNotice from '@/components/account/TermsChangeNotice';
 import { ToneIcon } from '@/components/ui/Tone';
 import { sectionTone } from '@/design/categoryTone';
 import { cn } from '@/lib/utils';
+// R11-E (directive 03 §4, §3.7): the action-oriented top of the page and « Mes choix et mes recours »
+import ActionDashboard from '@/components/account/ActionDashboard';
+import CitizenControlPanel from '@/components/account/CitizenControlPanel';
+import FalcPageDraft from '@/components/FalcPageDraft';
 
 /**
  * PKG-2 / C13 — Mon Espace (/compte): one page that says where the person stands — Mon Parcours, the next deadline and appointment, Mon Coffre, favourites and the dossiers
@@ -148,6 +152,8 @@ export default function MonEspace() {
       <div className="space-y-6">
         {/* Release 3 (owner 24/11/2026): the account holders are told here that the citizen terms changed — once, only when the build puts them in force */}
         <TermsChangeNotice focusAfterDismiss={() => headingRef.current?.focus()} />
+        <FalcPageDraft id="monEspace" />
+        <ActionDashboard summary={s} />
         <div className="ada-fold-split grid gap-6 lg:grid-cols-3 lg:items-start">
           {/* G14-FIND: « find and book » first — the page was empty in the restricted beta (every tile closed): now a real search and open screens */}
           <div className="lg:col-span-2">
@@ -179,6 +185,7 @@ export default function MonEspace() {
             })}
           </ul>
         </nav>}
+        <CitizenControlPanel />
         {/* 24/11/2026: install Mon Espace as an app on this phone / computer */}
         <div className="mt-8 max-w-2xl"><InstallApp /></div>
       </div>

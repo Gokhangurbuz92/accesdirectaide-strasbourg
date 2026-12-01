@@ -64,6 +64,9 @@ export const citizenApi = {
   listGuardians: () => call('/api/citizen/guardians'),
   guardianAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/guardians', { method: 'POST', body }),
   setPreference: (/** @type {Record<string, unknown>} */ pref) => call('/api/citizen/preferences', { method: 'PUT', body: pref }),
+  // R11-E: « Messages discrets » and the opt-in re-check prompt (api/_services/citizen-privacy-prefs.js)
+  privacyPrefs: () => call('/api/citizen/preferences?privacy=1'),
+  setPrivacyPref: (/** @type {'neutral_notices' | 'situation_recheck'} */ privacy, /** @type {boolean} */ enabled) => call('/api/citizen/preferences', { method: 'PUT', body: { privacy, enabled } }),
   // R11 / N04: notifications on this device (Web Push)
   pushStatus: () => call('/api/citizen/push'),
   pushSubscribe: (/** @type {unknown} */ subscription) => call('/api/citizen/push', { method: 'POST', body: { subscription } }),
@@ -88,6 +91,8 @@ export const citizenApi = {
   listParcours: () => call('/api/citizen/parcours'),
   parcoursHistory: (/** @type {string} */ id) => call(`/api/citizen/parcours?history=${encodeURIComponent(id)}`),
   parcours: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/parcours', { method: 'POST', body }),
+  // R11-E « Mon plan d'action »: the coded follow-up of one step (capability citizen.action_plan)
+  parcoursFollowup: (/** @type {string} */ id, /** @type {Record<string, unknown>} */ followup, /** @type {{ confirmSubmitted?: boolean, dependsOnItemId?: string | null }} */ extra = {}) => call('/api/citizen/parcours', { method: 'POST', body: { action: 'followup', id, followup, ...extra } }),
   removeParcours: (/** @type {string} */ id) => call('/api/citizen/parcours', { method: 'DELETE', body: { id } }),
   // G14 (limited Mon Parcours): the published places of an allowed kind for one step type, by name or town (nothing stored)
   parcoursStructures: (/** @type {string} */ stepType, /** @type {string} */ q) => call(`/api/citizen/parcours?structuresFor=${encodeURIComponent(stepType)}&q=${encodeURIComponent(q)}`),

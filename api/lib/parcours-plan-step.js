@@ -15,12 +15,15 @@
  *   closure         'ABANDONED' | 'OUTCOME_UNKNOWN', set by the status action only, meaningful while the status is CLOSED
  *   sensitive       G8: { at } — the person's explicit consent (art. 9.2.a) to keep THIS step although it reveals a sensitive fact
  *                   (api/lib/parcours-sensitivity.js); set by the server only, never accepted from the request (not in PLAN_STEP_INPUT_KEYS)
+ *   followup        R11-E: the person's coded follow-up (priority, who acts, awaited response, documents, channel, obstacles, reminder / estimate /
+ *                   confirmed-submission days, help wanted) — written only by api/_services/mon-espace.js setFollowup (api/lib/parcours-followup.js)
  * Nothing here states or decides a right: the content is the person's own organisation of their steps.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { PLAN_ACTOR_KINDS, PLAN_CLOSURES, PLAN_NEXT_ACTIONS, PLAN_STEP_VERSION } from '../../src/lib/parcoursPlan.js';
 import { evidenceUrlAllowed } from '../_services/content-verification.js';
+import { readFollowup } from '../../src/lib/parcoursFollowup.js';
 
 export const MAX_PLAN_STEP_BYTES = 8192;
 export const MAX_PLAN_LINKS = 5;          // what a person may attach
@@ -142,7 +145,10 @@ export function readPlanStep(raw, env = process.env) {
     closure: PLAN_CLOSURES.includes(o.closure) ? String(o.closure) : null };
   // G8: the consent to keep a sensitive step — a key of its own only when it is there (the former shape is unchanged for every other step)
   const sensitive = plain(o.sensitive) && typeof o.sensitive.at === 'string' && !Number.isNaN(Date.parse(o.sensitive.at)) ? { at: String(o.sensitive.at) } : null;
-  if (sensitive) return { ...out, sensitive };
+  // R11-E: the person's coded follow-up of the step (src/lib/parcoursFollowup.js) — a key of its own only when it is there
+  const followup = readFollowup(o.followup);
+  const withExtras = { ...out, ...(sensitive ? { sensitive } : {}), ...(followup ? { followup } : {}) };
+  if (sensitive || followup) return withExtras;
   return out.need || out.actor || out.links.length || out.dependsOnItemId || out.nextActionKey || out.detail || out.closure ? out : null;
 }
 

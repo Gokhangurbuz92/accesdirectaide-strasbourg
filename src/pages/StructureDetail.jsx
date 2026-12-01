@@ -49,6 +49,7 @@ import FeedbackButton from '@/components/FeedbackButton';
 import StructureBookingBlock from '@/components/StructureBookingBlock';
 import ExternalBookingBlock from '@/components/ExternalBookingBlock';
 import { fetchBookingProfile, openServices } from '@/lib/bookingProfile';
+import AccessConditions, { StructureAlternatives } from '@/components/structures/AccessConditions';
 
 // R32: the French labels (a badge is shown only for these types); typeLabel() gives them in the interface language — the names of public bodies and the
 // acronyms are not translated
@@ -440,6 +441,9 @@ export default function StructureDetail() {
                 )}
               </>
             )}
+            {/* R11-E (directive 03 §3.3, M15): the real access conditions as known, with their trust state, and the same-type places nearby to compare */}
+            <AccessConditions structure={structure} onlineBooking={bookable} />
+            <StructureAlternatives structure={structure} />
           </div>
 
           {/* Sidebar */}
