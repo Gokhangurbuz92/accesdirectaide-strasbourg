@@ -172,6 +172,9 @@ export const citizenApi = {
   // R11 phase B — « Mes accompagnements »: proposals (accept / refuse), withdrawal, goals, tasks, confirmations, a request for another professional
   accompaniments: () => call('/api/citizen/accompaniments'),
   accompanimentAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/accompaniments', { method: 'POST', body }),
+  // R11 phase C — documents of my accompaniments: shared with me, acknowledgements asked of me (open, download, acknowledge, decline, comment)
+  caseDocuments: () => call('/api/citizen/case-documents'),
+  caseDocumentAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/case-documents', { method: 'POST', body }),
   decideReferral: (/** @type {string} */ id, /** @type {'accept'|'refuse'} */ decision) => call('/api/citizen/referrals', { method: 'POST', body: { id, decision } }),
   // G14-PS — social referrals (non-HDS): claim a one-time code, decide (with the contact to share), withdraw
   socialReferrals: () => call('/api/citizen/social-referrals'),

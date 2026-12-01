@@ -34,7 +34,7 @@ const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 const mk = () => ({ statusCode: 200, body: null, headers: {}, status(c) { this.statusCode = c; return this; }, json(d) { this.body = d; return this; }, send(d) { this.body = d; return this; }, setHeader(k, v) { this.headers[k] = v; }, end() { return this; } });
 
 describe.skipIf(!hasDatabase)('R11 phase C — reports, sharing and native acknowledgement (real DB)', () => {
-  let db, auth, userAuth, H, docs, acks, trames;
+  let db, auth, userAuth, H, docs, acks;
   const tok = (p) => auth.signProToken({ id: p.id, email: `${p.id}@example.test`, structureId: p.st, role: p.role });
   const pro = async (h, p, { method = 'GET', query = {}, body } = {}) => { const r = mk(); await h({ method, url: '/api/pro/x', query, body, headers: { host: 'localhost', authorization: `Bearer ${tok(p)}` } }, r); return r; };
   const dget = (p, query) => pro(H.docs, p, { query });
@@ -66,7 +66,7 @@ describe.skipIf(!hasDatabase)('R11 phase C — reports, sharing and native ackno
   beforeAll(async () => {
     ({ db } = await import('../../src/db/index.js'));
     auth = await import('../../api/_utils/auth.js'); userAuth = await import('../../api/_utils/user-auth.js');
-    docs = await import('../../api/_services/case-documents.js'); acks = await import('../../api/_services/case-acknowledgements.js'); trames = await import('../../api/_services/trames.js');
+    docs = await import('../../api/_services/case-documents.js'); acks = await import('../../api/_services/case-acknowledgements.js');
     H = { docs: (await import('../../api/_handlers/pro/case-documents.js')).default, cdocs: (await import('../../api/_handlers/citizen/case-documents.js')).default,
       casework: (await import('../../api/_handlers/pro/casework.js')).default };
     for (const id of [S.A, S.B]) {
@@ -474,6 +474,25 @@ describe.skipIf(!hasDatabase)('R11 phase C — reports, sharing and native ackno
     // no upgraded label anywhere in the evidence: only the two 0066 levels exist
     expect(new Set(ev.body.evidence.requests.map((r) => r.evidenceLevel))).toEqual(new Set(['PAPER_RECORDED']));
     await expect(db.execute(sql`UPDATE "AcknowledgementRequest" SET "evidenceLevel" = 'QUALIFIED' WHERE id = ${p.body.requestId}`)).rejects.toThrow();
+  });
+
+  it('6f. the person is told in her inbox (kind + link only, re-raised by a reminder); organisation closure ends pending requests with their evidence', async () => {
+    const v = await finalDoc('resume_citoyen', { document_date: { value: '2026-11-30' }, readable_summary: { value: `Point ${CANARY}-INBOX` } });
+    const rq = await dpost(P.pro1, { action: 'request_ack', versionId: v, intent: 'CONFIRM_READ', signers: [{ kind: 'CITIZEN' }] });
+    const id = rq.body.requestIds[0];
+    const { listInbox } = await import('../../api/_services/citizen-inbox.js');
+    const inbox = await listInbox(CIT.id, db, { isOpen: () => true });
+    const item = inbox.notifications.find((x) => x.kind === 'ACCOMPANIMENT_DOCUMENT');
+    expect(item).toMatchObject({ unread: true });
+    expect(Object.keys(item).sort()).toEqual(['at', 'id', 'kind', 'link', 'unread']);   // kind + link only, an opaque id
+    expect(JSON.stringify(inbox)).not.toContain(CANARY);
+    expect(item.link).toBe('/compte/documents-accompagnement');
+    const { closeCaseworkForTest } = await import('../../api/_services/org-closure.js');
+    const summary = await db.transaction((tx) => closeCaseworkForTest(tx, S.A));
+    expect(summary.acknowledgementRequestsCancelled).toBeGreaterThanOrEqual(1);
+    expect(await one(sql`SELECT status, "declineReasonCode" FROM "AcknowledgementRequest" WHERE id = ${id}`)).toMatchObject({ status: 'CANCELLED', declineReasonCode: 'ACCESS_ENDED' });
+    expect(await count(sql`SELECT count(*)::int n FROM "AcknowledgementEvent" WHERE "requestId" = ${id} AND kind = 'CANCELLED' AND "actorKind" = 'SYSTEM'`)).toBe(1);
+    expect(await count(sql`SELECT count(*)::int n FROM "AcknowledgementRequest" WHERE "structureId" = ${S.A} AND status = 'PENDING' AND "signerOrder" < 20`)).toBe(0);
   });
 
   it('5k. draft deletion is real (body erased), a final version is never deleted', async () => {

@@ -229,6 +229,12 @@ async function closeCasework(tx, sid) {
   }
   out.episodesClosed = eps.length;
   out.savedViewsErased = await n(sql`DELETE FROM "ProWorkspacePreference" WHERE "structureId" = ${sid}`);
+  // R11 phase C: the acknowledgement requests still waiting for an answer end (ACCESS_ENDED, with their evidence event); documents already shared stay
+  // readable by the person while the case exists (her copy); the INTERNAL document bodies at the HDS service are erased with the INTERNAL texts (system call)
+  const acks = (await tx.execute(sql`UPDATE "AcknowledgementRequest" SET status = 'CANCELLED', "decidedAt" = NOW(), "declineReasonCode" = 'ACCESS_ENDED', "updatedAt" = NOW()
+    WHERE "structureId" = ${sid} AND status = 'PENDING' AND "signerOrder" < 20 RETURNING id`)).rows;
+  for (const a of acks) await tx.execute(sql`INSERT INTO "AcknowledgementEvent" (id, "structureId", "requestId", kind, "actorKind") VALUES (${crypto.randomUUID()}, ${sid}, ${a.id}, 'CANCELLED', 'SYSTEM')`);
+  out.acknowledgementRequestsCancelled = acks.length;
   return out;
 }
 

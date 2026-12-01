@@ -628,7 +628,7 @@ export async function aiSuggest(versionId, input, ctx, deps = {}) {
   });
 }
 export async function aiDecide(versionId, input, ctx, deps = {}) {
-  const db = deps.db || defaultDb; const env = deps.env || process.env;
+  const env = deps.env || process.env;
   const decision = String(input?.decision || '');
   if (!['adopt', 'discard'].includes(decision)) return bad('INVALID_DECISION', 'Décision inconnue.');
   return transition(versionId, ctx, deps, async (tx, v, c) => {

@@ -16,7 +16,7 @@ export const hdsVaultMode = () => mode;
 export const resetHdsMode = () => { mode = null; gatewayProbe = null; };
 
 /** @typedef {{ status: number, code: string, serverMessage: string }} HdsFailure */
-/** @typedef {{ side?: 'citizen' | 'pro', conversation?: string, caseId?: string }} TicketOptions */
+/** @typedef {{ side?: 'citizen' | 'pro', conversation?: string, caseId?: string, doc?: string }} TicketOptions */   // R11 phase C: doc = ONE shared document version (citizen)
 
 /** @param {number} status @param {any} data @returns {HdsFailure} */
 const failure = (status, data) => ({ status, code: typeof data?.error === 'string' ? data.error : '', serverMessage: typeof data?.message === 'string' ? data.message : '' });
@@ -48,7 +48,7 @@ export async function hdsTicket(cap, o = {}) {
   let data = {};
   if (o.side === 'pro') { const r = await proTicket(cap, o); status = r.status; data = /** @type {any} */ (r.data); }
   else {
-    const q = `cap=${encodeURIComponent(cap)}${o.conversation ? `&conversation=${encodeURIComponent(o.conversation)}` : ''}${o.caseId ? `&case=${encodeURIComponent(o.caseId)}` : ''}`;
+    const q = `cap=${encodeURIComponent(cap)}${o.conversation ? `&conversation=${encodeURIComponent(o.conversation)}` : ''}${o.caseId ? `&case=${encodeURIComponent(o.caseId)}` : ''}${o.doc ? `&doc=${encodeURIComponent(o.doc)}` : ''}`;
     let res;
     try { res = await fetch(`/api/citizen/hds-ticket?${q}`, { credentials: 'same-origin' }); } catch { throw failure(0, { error: 'network' }); }
     status = res.status; data = /** @type {any} */ (await res.json().catch(() => ({})));

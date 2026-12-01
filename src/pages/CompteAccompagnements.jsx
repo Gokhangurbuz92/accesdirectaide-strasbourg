@@ -54,6 +54,7 @@ export default function CompteAccompagnements() {
       <SEO title={t('casework:citizen.title', 'Mes accompagnements')} noindex />
       <h1 className="text-2xl font-bold text-ada-ink">{t('casework:citizen.title', 'Mes accompagnements')}</h1>
       <p className="text-ada-ink-2">{t('casework:citizen.intro', 'Une structure peut vous proposer un suivi après un rendez-vous. Vous choisissez : accepter, refuser, ou arrêter plus tard. Refuser ou arrêter ne change rien à vos autres rendez-vous, droits ou démarches.')}</p>
+      <p><Link className="underline" to="/compte/documents-accompagnement" data-testid="link-case-documents">{t('casework:citizen.documents_link', 'Documents de mes accompagnements (à lire, à confirmer)')}</Link></p>
       {state.error ? (state.auth
         ? <p className="rounded-md border border-ada-line bg-ada-sunken p-3 text-ada-ink">{state.error} <Link className="underline" to="/auth/login?next=/compte/accompagnements">{t('casework:citizen.sign_in', 'Se connecter')}</Link></p>
         : <p role="alert" className="rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{state.error} <Button size="sm" variant="outline" onClick={load}>{t('casework:common.retry', 'Réessayer')}</Button></p>) : null}

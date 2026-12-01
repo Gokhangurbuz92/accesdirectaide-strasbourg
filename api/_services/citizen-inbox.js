@@ -38,7 +38,7 @@ export const INBOX_LIMIT = 50;
 export const APPOINTMENT_KINDS = ['BOOKED_BY_STRUCTURE', 'CANCELLED_BY_STRUCTURE', 'RESCHEDULED', 'REMINDER_J1', 'VISIO_APPROVED', 'VISIO_REVOKED', 'REQUEST_ACCEPTED', 'REQUEST_REFUSED', 'BOOKED_BY_CITIZEN', 'REQUEST_RECEIVED'];
 export const INBOX_KINDS = [...APPOINTMENT_KINDS.map((k) => `APPOINTMENT_${k}`), 'MESSAGE_FROM_STRUCTURE', 'DOSSIER_MESSAGE', 'PARCOURS_DEADLINE_SOON', 'PARCOURS_CLOSED_STEP_EXPIRING', 'DOCUMENT_EXPIRING', 'GUARDIAN_REQUEST',
   'REFERRAL_DECISION_NEEDED', 'REFERRAL_ANSWER', 'REFERRAL_ENDED', 'EVENT_REMINDER', 'EVENT_CANCELLED', 'DELEGATION_ACTION_REQUEST',
-  'LEGAL_PROTECTION_DECLARED', 'LEGAL_PROTECTION_ACTION_REQUEST', 'ACCOMPANIMENT_PROPOSAL', 'ACCOMPANIMENT_TASK'];
+  'LEGAL_PROTECTION_DECLARED', 'LEGAL_PROTECTION_ACTION_REQUEST', 'ACCOMPANIMENT_PROPOSAL', 'ACCOMPANIMENT_TASK', 'ACCOMPANIMENT_DOCUMENT'];
 /** E7: the referral transitions the person is told about in the centre (ReferralEvent, append-only), by who made them */
 export const REFERRAL_ANSWER_STATUSES = Object.freeze(['ACKNOWLEDGED', 'NEEDS_INFO', 'ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED']);
 export const REFERRAL_ENDED_STATUSES = Object.freeze(['CANCELLED', 'EXPIRED']);
@@ -125,6 +125,13 @@ export async function listInbox(userId, db = defaultDb, opts = {}) {
     for (const r of await rows(db, sql`SELECT t.id, t."createdAt" AS at FROM "ProTask" t JOIN "ProCase" c ON c.id = t."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
         WHERE d."ownerCitizenId" = ${userId} AND t."assigneeKind" = 'CITIZEN' AND t.status IN ('OPEN', 'IN_PROGRESS') ORDER BY t."createdAt" DESC LIMIT ${INBOX_LIMIT}`).catch(() => [])) {
       items.push({ ref: `at:${r.id}`, kind: 'ACCOMPANIMENT_TASK', at: r.at, link: '/compte/accompagnements' });
+    }
+    // R11 phase C: a document shared with the person or a pending acknowledgement (a reminder re-raises it: its ref counts the reminders); kind + link only
+    for (const r of await rows(db, sql`SELECT r.id, GREATEST(r."createdAt", COALESCE((SELECT max(e."createdAt") FROM "AcknowledgementEvent" e WHERE e."requestId" = r.id AND e.kind = 'REMINDED'), r."createdAt")) AS at,
+        (SELECT count(*)::int FROM "AcknowledgementEvent" e WHERE e."requestId" = r.id AND e.kind = 'REMINDED') AS n
+        FROM "AcknowledgementRequest" r JOIN "ProCase" c ON c.id = r."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+        WHERE r."signerCitizenUserId" = ${userId} AND d."ownerCitizenId" = ${userId} AND r.status = 'PENDING' AND r."expiresAt" > NOW() ORDER BY r."createdAt" DESC LIMIT ${INBOX_LIMIT}`).catch(() => [])) {
+      items.push({ ref: `ad:${r.id}:${r.n}`, kind: 'ACCOMPANIMENT_DOCUMENT', at: r.at, link: '/compte/documents-accompagnement' });
     }
   }
   if (isOpen('citizen.delegations') && isOpen('citizen.assisted_mode')) {

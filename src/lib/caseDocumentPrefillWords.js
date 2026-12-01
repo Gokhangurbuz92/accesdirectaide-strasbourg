@@ -4,6 +4,7 @@
  * dates, counts, statuses — never an inference). An unknown code is written as the code itself, never guessed. French is the reference; the other
  * languages are drafts awaiting human review.
  */
+/** @param {string} fr @param {string} en @param {string} de @param {string} tr @param {string} uk @param {string} ar */
 const L = (fr, en, de, tr, uk, ar) => ({ fr, en, de, tr, uk, ar });
 
 const WORDS = {
@@ -41,7 +42,7 @@ const CODES = {
 /** @param {keyof typeof WORDS} key @param {string} lang @param {Record<string, string | number>} [v] */
 export function prefillWord(key, lang, v = {}) {
   const s = WORDS[key]?.[/** @type {'fr'} */ (lang)] || WORDS[key]?.fr || String(key);
-  return s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
+  return s.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ k) => String(v[k] ?? ''));
 }
 /** @param {string} code @param {string} lang */
 export const codeWord = (code, lang) => (/** @type {any} */ (CODES)[code]?.[lang] || /** @type {any} */ (CODES)[code]?.fr || String(code || ''));

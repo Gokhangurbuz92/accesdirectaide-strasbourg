@@ -43,7 +43,6 @@ export const ACK_REAUTH_MINUTES = 15;
 export const REMINDER_MIN_HOURS = 72;
 export const PAPER_MAX_BYTES = 5 * 1024 * 1024;
 export const PAPER_VERIFICATION = Object.freeze(['RECORDED', 'CHECKED_AGAINST_ORIGINAL']);
-const LIVE = ['PENDING', 'ACKNOWLEDGED'];
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const newNonce = () => crypto.randomBytes(24).toString('base64url');
 const purposeOf = (tv) => String(tv || '').split('.')[2] || null;
@@ -122,8 +121,8 @@ export async function withdrawShare(versionId, input, ctx, deps = {}) {
 // ───────────── acknowledgement requests (pro side)
 /** a verified authority for a representative to act on case documents. The verified legal-protection areas are RDV and PARCOURS (legal-protection.js): none
  *  covers case documents, so this answers « not verified » until an owner-approved area exists — never inferred from a household or a delegation. */
-export async function representativeAuthority(_personId, _representativeId, _db = defaultDb) {
-  return { verified: false, reason: 'NO_VERIFIED_AREA_FOR_CASE_DOCUMENTS' };
+export async function representativeAuthority(personId, representativeId) {
+  return { verified: false, reason: 'NO_VERIFIED_AREA_FOR_CASE_DOCUMENTS', personId: personId || null, representativeId: representativeId || null };
 }
 
 export async function requestAcknowledgement(versionId, input, ctx, deps = {}) {
@@ -163,7 +162,7 @@ export async function requestAcknowledgement(versionId, input, ctx, deps = {}) {
         if (!m) return bad('INVALID_SIGNER', 'Ce professionnel n’est pas un membre actif de la structure.', 422);
         prepared.push({ kind, citizen: null, pro: proId, order, assurance: proMfaRequired() ? 'SESSION_MFA' : 'SESSION' });
       } else if (kind === 'REPRESENTATIVE') {
-        const auth = await representativeAuthority(c.ownerCitizenId, s.citizenUserId, tx);
+        const auth = await representativeAuthority(c.ownerCitizenId, s.citizenUserId);
         if (!auth.verified) return bad('REPRESENTATIVE_AUTHORITY_NOT_VERIFIED', 'Aucune autorité vérifiée ne permet à un représentant de répondre pour la personne sur ces documents. La signature sur papier, avec la décision de justice présentée à la structure, reste possible.', 422);
       } else return bad('INVALID_SIGNERS', 'Type de signataire inconnu.', 422);
     }
@@ -257,7 +256,7 @@ async function signerRow(who, requestId, db) {
   return { r, v };
 }
 
-const publicRequest = (r, v) => ({ id: r.id, kind: r.signerOrder === SHARE_SIGNER_ORDER ? 'SHARE' : 'ACKNOWLEDGEMENT', intent: r.intent, purpose: r.signerOrder === SHARE_SIGNER_ORDER ? purposeOf(r.textVersion) : null,
+const publicRequest = (r, v) => ({ id: r.id, caseId: r.caseId, versionId: r.documentVersionId, kind: r.signerOrder === SHARE_SIGNER_ORDER ? 'SHARE' : 'ACKNOWLEDGEMENT', intent: r.intent, purpose: r.signerOrder === SHARE_SIGNER_ORDER ? purposeOf(r.textVersion) : null,
   status: r.status, evidenceLevel: r.evidenceLevel, expiresAt: r.expiresAt, decidedAt: r.decidedAt, declineReasonCode: r.declineReasonCode, structureName: r.structureName, language: r.language,
   versionNumber: v?.versionNumber, documentType: v?.documentTypeCode, superseded: v?.status === 'SUPERSEDED', contentSha256: r.contentSha256 });
 
@@ -366,7 +365,7 @@ export async function citizenComment(userId, requestId, input, deps = {}) {
       VALUES (${id}, ${r.structureId}, ${r.caseId}, 'DOCUMENT_CORRECTION_REQUEST', ${col.ok ? col.value : null}, 'PROFESSIONAL', ${v.authorProUserId}, 'OPEN', ${kind === 'CORRECTION' ? 'HIGH' : 'NORMAL'},
       ${`document_version:${v.id}`}, ${`doccomment-${id}`}, NOW())`);
     await caseEvent(tx, { id: r.caseId, structureId: r.structureId }, null, 'ACKNOWLEDGEMENT', 'CITIZEN', `${kind}_REQUESTED`);
-    return { ok: true, status: 201, taskId: id, ...(col.ok ? {} : { narrativeRef: `docc:${id}` }), note: 'Votre demande est transmise à la structure. Le document reste tel quel tant qu’une nouvelle version n’est pas établie.' };
+    return { ok: true, status: 201, taskId: id, ...(narrativeState(env).mode === 'hds' ? { narrativeRef: `docc:${id}` } : {}), note: 'Votre demande est transmise à la structure. Le document reste tel quel tant qu’une nouvelle version n’est pas établie.' };
   });
 }
 

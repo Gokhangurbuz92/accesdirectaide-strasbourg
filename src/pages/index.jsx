@@ -250,10 +250,14 @@ const ProVisio = lazy(() => import("./pro/Visio.jsx"));
 const ProMfaSettings = lazy(() => import("./pro/MfaSettings.jsx"));
 const ProCases = lazy(() => import("./pro/Cases.jsx"));
 const ProTasks = lazy(() => import("./pro/Tasks.jsx"));   // R11 phase B: « Tâches & suivi »
+const ProCaseDocumentsList = lazy(() => import("./pro/CaseDocumentsList.jsx"));   // R11 phase C: « Rapports & documents »
+const ProTramesAdmin = lazy(() => import("./pro/TramesAdmin.jsx"));   // R11 phase C: trames of the structure
+const ProCaseDocumentPrint = lazy(() => import("./pro/CaseDocumentPrint.jsx"));   // R11 phase C: printable view of a case document
 const ProReferrals = lazy(() => import("./pro/Referrals.jsx"));
 const ProSelections = lazy(() => import("./pro/Selections.jsx"));
 const CompteOrientations = lazy(() => import("./CompteOrientations.jsx"));
 const CompteAccompagnements = lazy(() => import("./CompteAccompagnements.jsx"));   // R11 phase B: « Mes accompagnements »
+const CompteDocuments = lazy(() => import("./CompteDocuments.jsx"));   // R11 phase C: documents of my accompaniments, acknowledgements
 // G14-PS: social referrals (non-HDS) and the local-first Passeport Social
 const CompteOrientationsSociales = lazy(() => import("./CompteOrientationsSociales.jsx"));
 const ProSocialReferrals = lazy(() => import("./pro/SocialReferrals.jsx"));
@@ -526,6 +530,9 @@ function PagesContent() {
                                     <Route path="appointments/:id" element={<ProGuard><ProAppointmentDetail /></ProGuard>} />
                                     <Route path="dossier/:shareId" element={<ProGuard><SharedDossier /></ProGuard>} />
                                     <Route path="dossiers" element={<ProGuard><ProCases /></ProGuard>} />
+                                    <Route path="dossiers/documents" element={<ProGuard><ProCaseDocumentsList /></ProGuard>} />
+                                    <Route path="dossiers/documents/:versionId/imprimer" element={<ProGuard><ProCaseDocumentPrint /></ProGuard>} />
+                                    <Route path="dossiers/trames" element={<ProGuard><ProTramesAdmin /></ProGuard>} />
                                     <Route path="dossiers/:id" element={<ProGuard><ProCases /></ProGuard>} />
                                     <Route path="taches" element={<ProGuard><ProTasks /></ProGuard>} />
                                     <Route path="orientations" element={<ProGuard><ProReferrals /></ProGuard>} />
@@ -604,6 +611,7 @@ function PagesContent() {
                                 <Route path="/compte/rendez-vous" element={<CompteRendezVous />} />
                                 <Route path="/compte/orientations" element={<CompteOrientations />} />
                                 <Route path="/compte/accompagnements" element={<CompteAccompagnements />} />
+                                <Route path="/compte/documents-accompagnement" element={<CompteDocuments />} />
                                 <Route path="/compte/orientations-sociales" element={<CompteOrientationsSociales />} />
                                 <Route path="/passeport-social" element={<PasseportSocial />} />
                                 <Route path="/compte/partages/:shareId" element={<ComptePartageDetail />} />

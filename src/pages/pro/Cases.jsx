@@ -36,6 +36,7 @@ function CaseQueue() {
       <SEO title={t('pro:cases.title', 'Dossiers suivis')} noindex />
       <h1 className="text-xl font-bold text-ada-ink">{t('pro:cases.title', 'Dossiers suivis')}</h1>
       <p className="text-sm text-ada-ink-2">{t('casework:list.intro', 'Un dossier apparaît ici quand la personne l’a partagé avec votre structure, ou quand un entretien a été enregistré à la suite d’un rendez-vous. Un dossier attribué n’est ouvert que par la personne qui en a la charge et les responsables.')}</p>
+      <p className="text-sm"><Link className="underline" to="/pro/dossiers/documents" data-testid="link-case-documents-list">{t('casework:list.documents_link', 'Rapports & documents de la structure')}</Link></p>
       <Caseload />
     </div>
   );
