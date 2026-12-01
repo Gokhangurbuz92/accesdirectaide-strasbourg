@@ -46,6 +46,9 @@ export const CATALOGUE = Object.freeze({
   rdv_cancelled_by_citizen: ev('appointments', 'Rendez-vous annulé par la personne'),
   rdv_cancelled_by_structure: ev('appointments', 'Rendez-vous annulé par la structure'),
   rdv_rescheduled: ev('appointments', 'Rendez-vous déplacé'),
+  // R11 phase D: the person's answer to a proposal (slot, reassignment, clarification) and waiting-list steps — in-app only, never a reason or a text
+  rdv_request_update: ev('appointments', 'Demande de rendez-vous : nouvelle étape', false),
+  rdv_waitlist_update: ev('appointments', 'Liste d’attente : nouvelle étape', false),
   message_received: ev('appointments', 'Nouveau message d’une personne'),   // A01: a person wrote in an appointment conversation — never the content
   rdv_message_withdrawn: ev('appointments', 'Message retiré par la personne', false),   // R45 (ENG-LR-1): in-app only, never the content
   team_role_change: ev('team', 'Votre rôle a changé'),

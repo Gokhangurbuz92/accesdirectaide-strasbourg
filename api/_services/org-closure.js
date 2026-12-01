@@ -96,7 +96,7 @@ async function counts(db, sid) {
     openCases: await one(sql`SELECT count(*)::int AS n FROM "ProCase" WHERE "structureId" = ${sid} AND status <> 'CLOSED'`),
     internalNotes: await one(sql`SELECT count(*)::int AS n FROM "ProCaseNote" WHERE "structureId" = ${sid} AND visibility = 'INTERNAL'`),
     liveReferrals: await one(sql`SELECT count(*)::int AS n FROM "Referral" WHERE (("fromStructureId" = ${sid} AND status NOT IN ('ACCEPTED', 'IN_PROGRESS')) OR "toStructureId" = ${sid}) AND status IN (${list(LIVE_REFERRALS)})`),
-    futureAppointments: await one(sql`SELECT count(*)::int AS n FROM "ProAppointment" WHERE "structureId" = ${sid} AND status IN ('booked', 'requested', 'confirmed') AND "startAt" > NOW()`),
+    futureAppointments: await one(sql`SELECT count(*)::int AS n FROM "ProAppointment" WHERE "structureId" = ${sid} AND status IN ('booked', 'requested', 'confirmed', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered') AND "startAt" > NOW()`),
     activeLegalHolds: await one(sql`SELECT count(*)::int AS n FROM "LegalHold" WHERE status = 'ACTIVE' AND "dataCategory" = 'Structure' AND "recordId" = ${sid}`),
   };
 }
@@ -171,8 +171,15 @@ async function execute(tx, sid, requestId, reviewer) {
   // FA-D5 / F2: the purposes (PURP-05/06/07) those accesses carried end in the consent ledger — channel organisation_closed, never the person's withdrawal
   summary.consentLedgerRows = await recordAccessEnded(tx, endedAccesses, ACCESS_ENDED_BY.ORGANISATION_CLOSED, logger);
   const appts = (await tx.execute(sql`UPDATE "ProAppointment" SET status = 'cancelled', "cancelledAt" = NOW(), "cancelledBy" = 'ORGANIZATION_CLOSED', "updatedAt" = NOW()
-    WHERE "structureId" = ${sid} AND status IN ('booked', 'requested', 'confirmed') AND "startAt" > NOW() RETURNING id, "citizenUserId", "startAt"`)).rows;   // R47: the account bookings (confirmed, requested) too, not only the legacy « booked »
+    WHERE "structureId" = ${sid} AND status IN ('booked', 'requested', 'confirmed', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered') AND "startAt" > NOW() RETURNING id, "citizenUserId", "startAt"`)).rows;   // R47: the account bookings (confirmed, requested) too, not only the legacy « booked »
   summary.appointmentsCancelled = appts.length;
+  // R11 phase D (ADR R11-0066 « organisation closure »): the live waiting-list entries end, and the request actions carrying an INTERNAL note are erased
+  // (the table is append-only: a DELETE of the row, as for the internal case notes; the person's appointments themselves are cancelled above)
+  if ((await tx.execute(sql`SELECT to_regclass('"ServiceWaitlistEntry"') IS NOT NULL AS ok`)).rows[0]?.ok === true) {
+    summary.waitlistEntriesClosed = await n(sql`UPDATE "ServiceWaitlistEntry" SET status = 'CANCELLED', "offeredAppointmentId" = NULL, "offeredAt" = NULL, "offerExpiresAt" = NULL,
+      "closedAt" = NOW(), "closeReasonCode" = 'ORGANIZATION_CLOSED', "updatedAt" = NOW() WHERE "structureId" = ${sid} AND status IN ('OPEN', 'OFFERED')`);
+    summary.requestInternalNotesErased = await n(sql`DELETE FROM "AppointmentRequestAction" WHERE "structureId" = ${sid} AND "internalNoteSealed" IS NOT NULL`);
+  }
   summary.servicesDeactivated = await n(sql`UPDATE "ProRdvService" SET "isActive" = false, "updatedAt" = NOW() WHERE "structureId" = ${sid} AND "isActive" = true`);
   await tx.execute(sql`UPDATE "StructureRdvSettings" SET "isPublished" = false, "contactEmail" = NULL, "contactPhone" = NULL, "updatedAt" = NOW() WHERE "structureId" = ${sid}`);
   summary.proposalsWithdrawn = await n(sql`UPDATE "StructureProposal" SET status = 'WITHDRAWN' WHERE "structureId" = ${sid} AND status = 'PENDING'`);

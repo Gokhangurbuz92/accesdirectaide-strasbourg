@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { db } from '../../../../src/db/index.js';
 import { ProAppointment, ProRdvService, ProAvailabilityRule, ProTimeOff, StructureRdvSettings } from '../../../../src/db/schema.js';
 import { eq, inArray, lt, gt, and, gte, lte, count, desc, asc, sql, or, isNull } from 'drizzle-orm';
@@ -128,6 +129,9 @@ async function handler(req, res) {
   if (req.method === 'GET') {
     // R43 (E4): an unanswered request of this structure whose start passed is written `expired` before the agenda is read
     await (await import('../../../_services/rdv-requests.js')).expireStaleRequests({ structureId: proCtx.structureId });
+    // R11 phase D: the v2 pending states (question asked, slot / service proposed, waiting-list offer) expire the same lazy way (no-op without 0066)
+    await (await import('../../../_services/rdv-request-actions.js')).expirePending({ structureId: proCtx.structureId });
+    await (await import('../../../_services/rdv-waitlist.js')).expireWaitlist({ structureId: proCtx.structureId });
     const page = Math.max(1, toInt(req.query.page || 1) || 1);
     const pageSize = Math.min(50, Math.max(1, toInt(req.query.pageSize || req.query.limit || 20) || 20));
     const skip = (page - 1) * pageSize;
@@ -180,12 +184,17 @@ async function handler(req, res) {
     for (const item of items) item.teamMoves = moves.get(item.id) || null;
     if (id && items.length === 1) items[0].notices = await listNotices(items[0].id);   // honest delivery record of the notices about this appointment
 
+    // R11 phase D: whether this structure handles requests with the v2 actions (and whether the caller coordinates) — the agenda shows the matching panels
+    const alloc = await import('../../../_services/rdv-allocation.js');
+    const { readBookingConfig } = await import('../../../_services/rdv-booking-config.js');
+    const v2 = await alloc.allocationV2Active(await readBookingConfig(proCtx.structureId), db);
     return res.status(200).json({
       items,
       page,
       pageSize,
       total,
       totalPages: Math.ceil(total / pageSize),
+      allocation: { v2, coordinator: v2 ? await alloc.isAllocationCoordinator(proCtx, db) : false, manager: v2 ? await alloc.isAllocationManager(proCtx, db) : false },
     });
   }
 
@@ -325,6 +334,16 @@ async function handler(req, res) {
       const { clientIp } = await import('../../../_utils/client-ip.js');
       const id = String(req.query.id || req.body.id || '').trim();
       if (!id) return res.status(400).json({ error: 'id is required' });
+      // R11 phase D (AUD-008): on a structure using the v2 allocation the same decision goes through the request actions — a refusal then REQUIRES a
+      // structured reason and the person's standard explanation (validated here, server-side); every other structure keeps the R44 contract unchanged
+      const { allocationV2Active } = await import('../../../_services/rdv-allocation.js');
+      const { readBookingConfig } = await import('../../../_services/rdv-booking-config.js');
+      if (await allocationV2Active(await readBookingConfig(proCtx.structureId), db)) {
+        const { requestAction } = await import('../../../_services/rdv-request-actions.js');
+        const kind = req.body.decision === 'ACCEPT' ? 'ACCEPT' : req.body.decision === 'REFUSE' ? 'REFUSE' : '';
+        const v2out = await requestAction(proCtx, { ...req.body, id, kind, idempotencyKey: typeof req.body.idempotencyKey === 'string' ? req.body.idempotencyKey : `legacy-${crypto.randomUUID()}`, ip: clientIp(req) });
+        return res.status(v2out.status).json(v2out.body);
+      }
       const out = await decideRequest(proCtx, { id, decision: req.body.decision, reasonCode: req.body.reasonCode, expectedStartAt: req.body.expectedStartAt, ip: clientIp(req) });
       return res.status(out.status).json(out.body);
     }

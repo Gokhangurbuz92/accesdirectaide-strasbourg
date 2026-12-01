@@ -7,7 +7,7 @@ import { clientIp } from '../../_utils/client-ip.js';
 import { getProRdvReadiness } from '../../_utils/pro-rdv-readiness.js';
 import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { flagsOf, requestGuestSchema, settingsTable } from '../../_utils/schema-features.js';
-import { asConfirmation, parseBookingConfig, readBookingConfig, writeBookingConfig } from '../../_services/rdv-booking-config.js';
+import { RESOURCE_KINDS, MEMBER_MODES, asConfirmation, parseBookingConfig, parseCapacity, readBookingConfig, unconfirmedServiceScopes, writeBookingConfig } from '../../_services/rdv-booking-config.js';
 import { sql } from 'drizzle-orm';
 
 const BOOKING_MODES = new Set(['IN_PERSON', 'VIDEO', 'BOTH']);
@@ -208,12 +208,15 @@ async function handler(req, res) {
 
   // R42-A03 / A04: confirmation mode (structure / per service) and team choice — validated against this structure's services and members
   const booking = await readBookingPatch(structureId, body);
-  if ('error' in booking) return res.status(400).json({ error: booking.error, code: 'INVALID_BOOKING_CONFIG' });
+  if ('error' in booking) return res.status(booking.status || 400).json({ error: booking.error, code: booking.code || 'INVALID_BOOKING_CONFIG', ...(booking.members ? { members: booking.members } : {}) });
   if (booking.changed) {
     const saved = await writeBookingConfig(structureId, booking.config);
     await logProAudit('RDV_BOOKING_CONFIG_UPDATED', proCtx.userId, structureId, { confirmation: saved.confirmation, serviceOverrides: Object.keys(saved.services).length,
       teamEnabled: saved.team.enabled, bookableMembers: Object.values(saved.team.members).filter((m) => m.bookable).length,
-      selectableMembers: Object.values(saved.team.members).filter((m) => m.selectable).length }, clientIp(req));
+      selectableMembers: Object.values(saved.team.members).filter((m) => m.selectable).length,
+      // R11: the v2 switches (codes and counts only)
+      engine: saved.allocation.engine, continuity: saved.allocation.continuity, waitlist: saved.allocation.waitlist,
+      nominative: saved.publicChoice.nominative === null ? 'LEGACY' : String(saved.publicChoice.nominative), previous: saved.publicChoice.previous === null ? 'LEGACY' : String(saved.publicChoice.previous) }, clientIp(req));
   }
 
   const noChanges =
@@ -262,9 +265,18 @@ async function bookingView(structureId) {
   const members = await db.execute(sql`SELECT u.id, u.email, u.role, u.mfa_enabled AS "mfaEnabled", p."displayName" AS "displayName", p."jobTitle" AS "jobTitle"
     FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${structureId} AND u.status = 'active' ORDER BY u.email`);
   const services = await db.execute(sql`SELECT id, name FROM "ProRdvService" WHERE "structureId" = ${structureId} ORDER BY name`);
+  // R11 phase D: the v2 settings, whether they can be used here, and the members whose empty service list would need an explicit confirmation
+  const { caseworkSchemaInstalled } = await import('../../_utils/schema-features.js');
+  const { capabilityOpen } = await import('../../_utils/capabilities.js');
+  const v2Available = capabilityOpen('rdv.allocation_v2') && (await caseworkSchemaInstalled(db));
   return {
     confirmation: config.confirmation,
-    serviceConfirmation: Object.fromEntries(Object.entries(config.services).map(([id, v]) => [id, v.confirmation])),
+    serviceConfirmation: Object.fromEntries(Object.entries(config.services).filter(([, v]) => v.confirmation).map(([id, v]) => [id, v.confirmation])),
+    serviceAllocation: Object.fromEntries(Object.entries(config.services).filter(([, v]) => v.requiredFunctions || v.resources || v.external)
+      .map(([id, v]) => [id, { requiredFunctions: v.requiredFunctions || [], resources: v.resources || [], external: v.external || [] }])),
+    allocation: { ...config.allocation, auto: config.team.enabled, available: v2Available },
+    publicChoice: config.publicChoice,
+    scopeToConfirm: unconfirmedServiceScopes(config),
     team: config.team,
     members: members.rows.map((m) => ({ id: String(m.id), email: String(m.email), role: String(m.role), verified: m.mfaEnabled === true,
       displayName: typeof m.displayName === 'string' ? m.displayName : null, jobTitle: typeof m.jobTitle === 'string' ? m.jobTitle : null })),
@@ -276,10 +288,10 @@ async function bookingView(structureId) {
  * The next booking configuration from a PUT / PATCH body: `confirmation` ('DIRECT' | 'APPROVAL'), `serviceConfirmation` ({ serviceId: mode | null }),
  * `team` ({ enabled, members: { proUserId: { bookable, selectable, serviceIds } } }). Only this structure's services and active members are accepted.
  * @param {string} structureId @param {Record<string, unknown>} body
- * @returns {Promise<{ error: string } | { changed: boolean, config: import('../../_services/rdv-booking-config.js').BookingConfig }>}
+ * @returns {Promise<{ error: string, code?: string, status?: number, members?: string[] } | { changed: boolean, config: import('../../_services/rdv-booking-config.js').BookingConfig }>}
  */
 async function readBookingPatch(structureId, body) {
-  const touches = ['confirmation', 'serviceConfirmation', 'team'].some((k) => typeof body[k] !== 'undefined');
+  const touches = ['confirmation', 'serviceConfirmation', 'team', 'allocation', 'publicChoice', 'serviceAllocation'].some((k) => typeof body[k] !== 'undefined');
   const current = await readBookingConfig(structureId);
   if (!touches) return { changed: false, config: current };
   const serviceRows = await db.execute(sql`SELECT id FROM "ProRdvService" WHERE "structureId" = ${structureId}`);
@@ -297,10 +309,10 @@ async function readBookingPatch(structureId, body) {
     if (typeof map !== 'object' || map === null || Array.isArray(map)) return { error: 'serviceConfirmation doit être un objet { service: mode }.' };
     for (const [id, value] of Object.entries(map)) {
       if (!serviceIds.has(id)) return { error: 'Service inconnu pour cette structure.' };
-      if (value === null) { delete next.services[id]; continue; }
+      if (value === null) { if (next.services[id]) { delete next.services[id].confirmation; if (!Object.keys(next.services[id]).length) delete next.services[id]; } continue; }
       const mode = asConfirmation(value);
       if (!mode) return { error: 'Le mode de confirmation d’un service doit valoir DIRECT ou APPROVAL.' };
-      next.services[id] = { confirmation: mode };
+      next.services[id] = { ...(next.services[id] || {}), confirmation: mode };
     }
   }
   if (typeof body.team !== 'undefined') {
@@ -323,9 +335,87 @@ async function readBookingPatch(structureId, body) {
         if (!Array.isArray(ids) || ids.some((x) => typeof x !== 'string' || !serviceIds.has(x))) return { error: 'serviceIds doit lister des services de cette structure.' };
         const bookable = typeof m.bookable === 'boolean' ? m.bookable : Boolean(next.team.members[id]?.bookable);
         const selectable = typeof m.selectable === 'boolean' ? m.selectable : Boolean(next.team.members[id]?.selectable);
-        next.team.members[id] = { bookable, selectable: bookable && selectable, serviceIds: ids.map(String) };
+        const prev = next.team.members[id] || {};
+        /** @type {import('../../_services/rdv-booking-config.js').MemberConfig} */
+        const member = { bookable, selectable: bookable && selectable, serviceIds: ids.map(String) };
+        // R11 v2 fields: explicit « every service » confirmation, the member's modalities, declared capacity (kept when not sent)
+        const all = typeof m.allServices === 'undefined' ? prev.allServices === true : m.allServices;
+        if (typeof all !== 'boolean') return { error: 'allServices doit être vrai ou faux.' };
+        if (all) member.allServices = true;
+        const modes = typeof m.modes === 'undefined' ? prev.modes : m.modes;
+        if (modes !== undefined && modes !== null) {
+          if (!Array.isArray(modes) || modes.some((x) => !MEMBER_MODES.includes(String(x)))) return { error: 'modes doit lister IN_PERSON et / ou VIDEO.' };
+          if (modes.length) member.modes = modes.map(String);
+        }
+        const capacity = typeof m.capacity === 'undefined' ? prev.capacity : m.capacity === null ? undefined : parseCapacity(m.capacity);
+        if (typeof m.capacity !== 'undefined' && m.capacity !== null && !capacity) return { error: 'Capacité invalide (minutes par semaine, rendez-vous par jour ou par semaine : nombres entiers positifs).' };
+        if (capacity) member.capacity = capacity;
+        next.team.members[id] = member;
       }
     }
+  }
+  // R11 phase D: the v2 switches — allocation (engine, continuity, waiting list, offer duration) and the public choice (nominative, previous)
+  if (typeof body.allocation !== 'undefined') {
+    const a = body.allocation;
+    if (typeof a !== 'object' || a === null || Array.isArray(a)) return { error: 'allocation doit être un objet.' };
+    const al = /** @type {Record<string, unknown>} */ (a);
+    if (typeof al.auto !== 'undefined') { if (typeof al.auto !== 'boolean') return { error: 'allocation.auto doit être vrai ou faux.' }; next.team.enabled = al.auto; }
+    if (typeof al.engine !== 'undefined') { if (al.engine !== 'LEGACY' && al.engine !== 'V2') return { error: 'allocation.engine doit valoir LEGACY ou V2.' }; next.allocation.engine = al.engine; }
+    for (const k of /** @type {const} */ (['continuity', 'waitlist'])) {
+      if (typeof al[k] !== 'undefined') { if (typeof al[k] !== 'boolean') return { error: `allocation.${k} doit être vrai ou faux.` }; next.allocation[k] = /** @type {boolean} */ (al[k]); }
+    }
+    if (typeof al.offerHours !== 'undefined') {
+      if (!Number.isInteger(al.offerHours) || Number(al.offerHours) < 1 || Number(al.offerHours) > 24 * 14) return { error: 'allocation.offerHours doit être un nombre d’heures entre 1 et 336.' };
+      next.allocation.offerHours = Number(al.offerHours);
+    }
+  }
+  if (typeof body.publicChoice !== 'undefined') {
+    const p = body.publicChoice;
+    if (typeof p !== 'object' || p === null || Array.isArray(p)) return { error: 'publicChoice doit être un objet.' };
+    const pc = /** @type {Record<string, unknown>} */ (p);
+    for (const k of /** @type {const} */ (['nominative', 'previous'])) {
+      if (typeof pc[k] !== 'undefined') { if (typeof pc[k] !== 'boolean') return { error: `publicChoice.${k} doit être vrai ou faux.` }; next.publicChoice[k] = /** @type {boolean} */ (pc[k]); }
+    }
+  }
+  if (typeof body.serviceAllocation !== 'undefined') {
+    const map = body.serviceAllocation;
+    if (typeof map !== 'object' || map === null || Array.isArray(map)) return { error: 'serviceAllocation doit être un objet { service: réglages }.' };
+    for (const [id, value] of Object.entries(map)) {
+      if (!serviceIds.has(id)) return { error: 'Service inconnu pour cette structure.' };
+      const cur = { ...(next.services[id] || {}) };
+      delete cur.requiredFunctions; delete cur.resources; delete cur.external;
+      if (value !== null) {
+        if (typeof value !== 'object' || Array.isArray(value)) return { error: 'Réglage de service invalide.' };
+        const v = /** @type {Record<string, unknown>} */ (value);
+        if (typeof v.requiredFunctions !== 'undefined') {
+          if (!Array.isArray(v.requiredFunctions) || v.requiredFunctions.some((x) => typeof x !== 'string' || !/^[a-z][a-z0-9_.-]{1,63}$/.test(x))) return { error: 'requiredFunctions doit lister des codes de fonction.' };
+          if (v.requiredFunctions.length) cur.requiredFunctions = v.requiredFunctions.map(String).slice(0, 20);
+        }
+        if (typeof v.resources !== 'undefined') {
+          if (!Array.isArray(v.resources) || v.resources.some((r) => typeof r !== 'object' || r === null || !RESOURCE_KINDS.includes(String(r.kind)) || !Number.isInteger(r.units ?? 1) || Number(r.units ?? 1) < 1)) return { error: 'resources doit lister { kind, units }.' };
+          if (v.resources.length) cur.resources = v.resources.map((r) => ({ kind: String(r.kind), units: Number(r.units ?? 1) })).slice(0, 5);
+        }
+        if (typeof v.external !== 'undefined') {
+          if (!Array.isArray(v.external) || v.external.some((x) => typeof x !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(x) || x === structureId)) return { error: 'external doit lister d’autres structures.' };
+          const ext = /** @type {string[]} */ (v.external).slice(0, 5);
+          if (ext.length) {
+            const ok = await db.execute(sql`SELECT id FROM "Structure" WHERE id = ANY(${`{${ext.join(',')}}`}::text[]) AND statut = 'actif' AND verification_status = 'VERIFIED'`);
+            if (ok.rows.length !== ext.length) return { error: 'Une structure recommandée n’est pas vérifiée ou pas active dans l’annuaire.' };
+            cur.external = ext;
+          }
+        }
+      }
+      if (Object.keys(cur).length) next.services[id] = cur; else delete next.services[id];
+    }
+  }
+  // R11 (D2-§3-04, D2-§2-07): switching to the V2 engine never silently narrows nor widens anyone's services — refused while a bookable member has an
+  // empty service list without the explicit « every service » confirmation; and refused where the v2 engine cannot run (capability closed, no 0066)
+  if (next.allocation.engine === 'V2' && current.allocation.engine !== 'V2') {
+    const { caseworkSchemaInstalled } = await import('../../_utils/schema-features.js');
+    const { capabilityOpen } = await import('../../_utils/capabilities.js');
+    if (!capabilityOpen('rdv.allocation_v2') || !(await caseworkSchemaInstalled(db))) return { error: 'L’allocation v2 n’est pas encore disponible sur ce service.', code: 'ALLOCATION_V2_UNAVAILABLE', status: 409 };
+    const unconfirmed = unconfirmedServiceScopes(next);
+    if (unconfirmed.length) return { error: 'Avant de passer à l’allocation v2, indiquez pour chaque membre les services qu’il assure (ou confirmez « tous les services »).', code: 'SERVICE_SCOPE_CONFIRMATION_REQUIRED', status: 409, members: unconfirmed };
   }
   return { changed: true, config: next };
 }
