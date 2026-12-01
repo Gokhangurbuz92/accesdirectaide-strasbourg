@@ -41,7 +41,7 @@ export function renderReviewPack(register, proposed) {
   L.push(`${statusLine} Ce document est généré à partir des données du produit ; il ne contient aucune décision. Pour chaque droit,`,
     'l\'expert (nom, fonction, date) accepte, corrige ou rejette chaque condition, chaque lecture automatique et chaque cas proposé, et tranche les ambiguïtés.',
     st('OWNER_VALIDATED').length
-      ? 'Une règle approuvée par le responsable du traitement n\'est lue que par l\'orientation dans le navigateur (« règle relue par l\'équipe ADA ; l\'organisme décide ») ; le serveur n\'applique que les règles relues par un expert. Les résultats restent « à faire vérifier » et l\'organisme compétent décide.'
+      ? 'Une règle approuvée par le responsable du traitement n\'est lue que par l\'orientation dans le navigateur (« règle relue par AccesDirectAide ; l\'organisme décide ») ; le serveur n\'applique que les règles relues par un expert. Les résultats restent « à faire vérifier » et l\'organisme compétent décide.'
       : 'Tant que ce n\'est pas fait, ADA n\'utilise pas ces règles pour orienter : les résultats restent « à faire vérifier » et l\'organisme compétent décide.', '');
   L.push('Légende des résultats : MET = condition remplie d\'après les réponses ; NOT_MET = non remplie ; UNKNOWN = ADA ne peut pas le dire.', '');
   for (const r of register.rights) {

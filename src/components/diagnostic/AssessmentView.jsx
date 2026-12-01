@@ -226,7 +226,7 @@ function OfficialInfo({ code }) {
             </p>
             {info.ownerValidated && (
                 <p className="mt-1 text-slate-800" data-testid={`official-info-owner-${code}`}>
-                    {t('diagnostic:official.owner_reviewed', "Règle relue par l'équipe ADA à partir de ces pages officielles (pas par un expert indépendant). L'organisme décide.")}
+                    {t('diagnostic:official.owner_reviewed', "Règle relue par AccesDirectAide à partir de ces pages officielles (pas par un expert indépendant). L'organisme décide.")}
                 </p>
             )}
             {!info.validated && !info.ownerValidated && (

@@ -259,3 +259,23 @@ export function entraideOpened(beta, open = builtOpen(), sub = builtSub()) {
 export function noticesOpened(beta, open = builtOpen(), sub = builtSub()) {
   return !beta || !isBetaRestrictedPath('/signaler-un-contenu', open, sub);
 }
+
+/**
+ * R11 (W7 / W8, live audit 01/12/2026) — are the citizen messages usable in this build: outside the beta, or when the build opens the personal accounts and
+ * the « communications » surface (server: « messages » belongs to communications, api/_utils/public-beta.js). The legal pages list messages as « not open »
+ * only when this is false, so their text follows the build instead of a date.
+ * @param {boolean} beta @param {string[]} [open]
+ */
+export function messagesOpened(beta, open = builtOpen()) {
+  return !beta || (open.includes('accounts') && open.includes('communications'));
+}
+
+/**
+ * R11 (W7 / W8) — are Mon Coffre and the shared dossiers usable in this build: outside the beta, or when the build opens the personal accounts and the
+ * « documents » surface (server: « citizen/coffre », « citizen/dossier », « share » belong to documents). Deployed, the server serves them only through the
+ * certified HDS service (api/_utils/capabilities.js, hds-gateway.js), so the legal notice names that host only then.
+ * @param {boolean} beta @param {string[]} [open]
+ */
+export function documentsOpened(beta, open = builtOpen()) {
+  return !beta || (open.includes('accounts') && open.includes('documents'));
+}

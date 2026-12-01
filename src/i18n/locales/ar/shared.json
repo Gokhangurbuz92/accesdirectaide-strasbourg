@@ -75,7 +75,7 @@
  "feedback.failed": "تعذّر إرسال البلاغ.",
  "feedback.byEmail": "الإبلاغ عن خطأ عبر البريد الإلكتروني",
  "feedback.button": "الإبلاغ عن معلومة غير صحيحة",
- "feedback.description": "صِف المعلومة التي يجب تصحيحها. سيعالج فريق التحرير رسالتك.",
+ "feedback.description": "صِف المعلومة التي يجب تصحيحها. ستقرأ AccesDirectAide رسالتك وتعالجها.",
  "feedback.message": "رسالتك",
  "feedback.messagePlaceholder": "مثال: شرط السن لم يعد محدَّثًا.",
  "feedback.email": "بريدك الإلكتروني <0>(اختياري)</0>",

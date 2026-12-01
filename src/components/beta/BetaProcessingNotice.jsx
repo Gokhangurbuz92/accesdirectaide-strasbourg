@@ -1,9 +1,15 @@
 import { Trans } from 'react-i18next';
 import { errorTrackingActive, frontendEnv } from '@/config/env';
-import i18n, { useT } from '@/i18n';
+import i18n, { useLanguage, useT } from '@/i18n';
 import { publicContactEmail } from '@/lib/contactEmail';
 import { Link } from 'react-router-dom';
-import { accountsOpened, assistantOpened, bookingOpened } from '@/lib/publicBeta';
+import { accountsOpened, assistantOpened, bookingOpened, documentsOpened, messagesOpened } from '@/lib/publicBeta';
+
+/**
+ * R11-W8: « a, b et c » in the interface language (Intl.ListFormat, ES2021: not in the strict type library of this project, hence the cast).
+ * @param {string[]} items @param {string} locale
+ */
+const listOf = (items, locale) => new (/** @type {any} */ (Intl).ListFormat)(locale, { style: 'long', type: 'conjunction' }).format(items);
 
 /**
  * R26: on the privacy, security, cookie and terms pages, what is actually processed TODAY during the restricted public beta — the rest of each page also
@@ -12,6 +18,7 @@ import { accountsOpened, assistantOpened, bookingOpened } from '@/lib/publicBeta
  */
 export default function BetaProcessingNotice() {
   const { t } = useT('legal');
+  const { intl } = useLanguage();
   if (!frontendEnv.flags.publicBeta) return null;
   const email = publicContactEmail();
   const accounts = accountsOpened();   // V2: personal accounts open in this build
@@ -19,6 +26,20 @@ export default function BetaProcessingNotice() {
   const rdv = accounts && bookingOpened(true);
   const assistant = assistantOpened(true);
   const errors = errorTrackingActive();   // R5-S1: Sentry EU (errors only) active in this build — no longer listed as « not open »
+  // R11-W8 (live audit 01/12/2026): the « not open » sentence said « dossiers, messages, documents » after Mon Coffre and the messages opened — one fixed
+  // sentence per combination of flags went stale. It is now built from the same build flags as the screens (src/lib/publicBeta.js), item by item.
+  const messages = accounts && messagesOpened(true);
+  const documents = accounts && documentsOpened(true);
+  const closed = [
+    !accounts && t('legal:beta.item.accounts', 'comptes'),
+    !documents && t('legal:beta.item.dossiers', 'dossiers'),
+    !messages && t('legal:beta.item.messages', 'messages'),
+    !documents && t('legal:beta.item.documents', 'documents'),
+    !rdv && t('legal:beta.item.rdv', 'rendez-vous'),
+    !assistant && t('legal:beta.item.assistant', 'assistant'),
+    t('legal:beta.item.audience', 'mesure d’audience'),
+    !errors && t('legal:beta.item.errors', 'suivi des erreurs (Sentry)'),
+  ].filter(/** @param {string | false} x @returns {x is string} */ (x) => typeof x === 'string' && x !== '');
   const notice = <Link key="notice" to="/confidentialite/notice" className="underline underline-offset-2" />;
   return (
     <section className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-950 shadow-sm" aria-labelledby="beta-processing-title" data-testid="beta-processing-notice">
@@ -44,6 +65,18 @@ export default function BetaProcessingNotice() {
               components={[notice]} />
           </li>
         )}
+        {messages && (
+          <li data-testid="beta-messages-open">
+            <Trans i18n={i18n} i18nKey="legal:beta.open_messages" defaults="Les messages liés à vos rendez-vous sont ouverts (avec un compte personnel) : ce qui est échangé et combien de temps c’est gardé est décrit dans la <0>notice des comptes</0>."
+              components={[notice]} />
+          </li>
+        )}
+        {documents && (
+          <li data-testid="beta-documents-open">
+            <Trans i18n={i18n} i18nKey="legal:beta.open_documents" defaults="Mon Coffre et les dossiers partagés sont ouverts (avec un compte personnel) : ce qui est conservé, où et combien de temps est décrit dans la <0>notice des comptes</0>."
+              components={[notice]} />
+          </li>
+        )}
         {assistant && (
           <li data-testid="beta-assistant-open">
             <Trans i18n={i18n} i18nKey="legal:beta.open_assistant" defaults="L’assistant citoyen est ouvert : aucune conversation n’est enregistrée ; le prestataire qui produit les réponses est indiqué dans la <0>notice des comptes</0>."
@@ -58,27 +91,12 @@ export default function BetaProcessingNotice() {
         )}
         {email && <li>{t('legal:beta.email', 'Si vous nous écrivez à {{email}}, votre message est reçu dans notre messagerie (Microsoft Outlook) et sert seulement à vous répondre.', { email })}</li>}
       </ul>
-      <p className="mt-3 text-sm leading-relaxed">
-        {accounts && rdv && assistant
-          ? (errors
-                    ? <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_rdv_assistant_errorsOn" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents et mesure d’audience. Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />
-                    : <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_rdv_assistant" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, mesure d’audience et suivi des erreurs (Sentry). Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />)
-          : accounts && rdv
-          ? (errors
-                    ? <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_rdv_errorsOn" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, assistant et mesure d’audience. Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />
-                    : <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_rdv" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, assistant, mesure d’audience et suivi des erreurs (Sentry). Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />)
-          : accounts && assistant
-          ? (errors
-                    ? <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_assistant_errorsOn" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, rendez-vous et mesure d’audience. Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />
-                    : <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_assistant" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, rendez-vous, mesure d’audience et suivi des erreurs (Sentry). Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />)
-          : accounts
-          ? (errors
-                    ? <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts_errorsOn" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, rendez-vous, assistant et mesure d’audience. Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />
-                    : <Trans i18n={i18n} i18nKey="legal:beta.closed_accounts" defaults="Ne sont <strong>pas</strong> ouverts : dossiers, messages, documents, rendez-vous, assistant, mesure d’audience et suivi des erreurs (Sentry). Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />)
-          : (errors
-                    ? <Trans i18n={i18n} i18nKey="legal:beta.closed_errorsOn" defaults="Ne sont <strong>pas</strong> ouverts : comptes, dossiers, messages, documents, rendez-vous, assistant et mesure d’audience. Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />
-                    : <Trans i18n={i18n} i18nKey="legal:beta.closed" defaults="Ne sont <strong>pas</strong> ouverts : comptes, dossiers, messages, documents, rendez-vous, assistant, mesure d’audience et suivi des erreurs (Sentry). Les passages de cette page qui les décrivent s’appliqueront à leur ouverture." />)}
-      </p>
+      {closed.length > 0 && (
+        <p className="mt-3 text-sm leading-relaxed" data-testid="beta-closed">
+          <Trans i18n={i18n} i18nKey="legal:beta.closed_list" defaults="Ne sont <strong>pas</strong> ouverts : {{list}}. Les passages de cette page qui les décrivent s’appliqueront à leur ouverture."
+            values={{ list: listOf(closed, intl) }} />
+        </p>
+      )}
     </section>
   );
 }

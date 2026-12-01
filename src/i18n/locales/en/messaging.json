@@ -160,7 +160,7 @@
   "report.submit": "Send the report",
   "report.sending": "Sending…",
   "report.cancel": "Cancel",
-  "report.done": "Thank you: the message has been reported to the AccesDirectAide team. The text of the message is not passed on to it; it may contact you again through this conversation.",
+  "report.done": "Thank you: the message has been reported to AccesDirectAide. The text of the message is not passed on to us; we may contact you again through this conversation.",
   "report.failed": "The report could not be sent. Try again later.",
   "attachments.hds_citizen_key": "This person has not activated Mon Coffre yet: the encrypted attachment cannot be sent to them.",
   "attachments.hds_org_key": "The organisation has not created its encryption key yet: send your message without an attachment.",

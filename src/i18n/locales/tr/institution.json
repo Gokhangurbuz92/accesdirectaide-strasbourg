@@ -65,7 +65,7 @@
  "space.pw_mismatch": "Yeni şifrenin iki girişi farklı.",
  "space.recevoir_lien_par_mail": "E-postayla bağlantı al",
  "space.reserve_aux_partenaires_ayant": "Accès Direct Aide ile sözleşme imzalamış ortaklara ayrılmıştır. Bu alan yalnızca toplu istatistikler gösterir.",
- "space.sans_acces_cette_adresse": ". Bu adrese erişiminiz yoksa ADA ekibine şu sayfadan yazın:",
+ "space.sans_acces_cette_adresse": ". Bu adrese erişiminiz yoksa AccesDirectAide’e şu sayfadan yazın:",
  "space.session_ended": "Oturumunuz sona erdi (çıkış, şifre değişikliği, sözleşmenin bitmesi veya 8 saatin dolması). Yeniden giriş yapın.",
  "space.statistiques_territoriales_agregees": "Toplu bölgesel istatistikler",
  "space.telecharger_csv": "İndir (CSV)",

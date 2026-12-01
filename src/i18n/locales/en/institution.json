@@ -65,7 +65,7 @@
  "space.pw_mismatch": "The two entries of the new password are different.",
  "space.recevoir_lien_par_mail": "Receive a link by e-mail",
  "space.reserve_aux_partenaires_ayant": "Reserved for partners who have signed an agreement with Accès Direct Aide. This space only shows aggregated statistics.",
- "space.sans_acces_cette_adresse": ". Without access to this address, write to the ADA team from the page",
+ "space.sans_acces_cette_adresse": ". Without access to this address, write to AccesDirectAide from the page",
  "space.session_ended": "Your session has ended (sign-out, password change, end of agreement or 8 hours elapsed). Sign in again.",
  "space.statistiques_territoriales_agregees": "Aggregated local statistics",
  "space.telecharger_csv": "Download (CSV)",

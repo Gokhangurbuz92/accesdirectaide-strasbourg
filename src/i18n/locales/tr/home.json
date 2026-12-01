@@ -27,7 +27,7 @@
   "territory.communes-note": "Belediyenin adı, o belediyede bulunan kuruluşların rehberini açar. Bir belediyede bulunmak, tüm sakinlerine hizmet vermek anlamına gelmez: kuruluşa danışarak doğrulayın.",
   "territory.intro_one": "AccesDirectAide şimdilik {{territory}} bünyesindeki {{count}} belediye için yerel bilgiler sunmaktadır. Başka bir belediye için belediye binanıza (mairie) veya CCAS'ye (belediye sosyal yardım merkezi) danışın.",
   "territory.intro_other": "AccesDirectAide şimdilik {{territory}} bünyesindeki {{count}} belediye için yerel bilgiler sunmaktadır. Başka bir belediye için belediye binanıza (mairie) veya CCAS'ye (belediye sosyal yardım merkezi) danışın.",
-  "territory.not-validated": "Bu liste henüz ekipten bir kişi tarafından doğrulanmadı.",
+  "territory.not-validated": "Bu liste henüz bir kişi tarafından doğrulanmadı.",
   "territory.scope-approved": "Bu liste Eurométropole'ün resmî bileşimini izler (30/11/2026'da devlet verileriyle karşılaştırıldı); kapsamı hizmet sorumlusu onayladı.",
   "territory.seo-description_one": "AccesDirectAide'in kapsadığı, {{territory}} bünyesindeki {{count}} belediye.",
   "territory.seo-description_other": "AccesDirectAide'in kapsadığı, {{territory}} bünyesindeki {{count}} belediye.",

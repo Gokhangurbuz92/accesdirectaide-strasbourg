@@ -42,7 +42,7 @@ export default function Security() {
                                     <Lock className="w-6 h-6" />
                                 </div>
                                 <h3 className="font-bold text-lg text-green-900 mb-2">{t('legal:security.pillars.encrypted.title', 'Données Chiffrées')}</h3>
-                                <p className="text-sm text-green-800">{t('legal:security.pillars.encrypted.text', "Les messages, les documents et les réponses des dossiers partagés sont chiffrés à l'enregistrement (AES-256-GCM), en plus du chiffrement du transport (HTTPS). Ce n'est pas un chiffrement de bout en bout : nos serveurs détiennent les clés.")}</p>
+                                <p className="text-sm text-green-800">{t('legal:security.pillars.encrypted.text', "Les messages des rendez-vous sont chiffrés sur nos serveurs (AES-256-GCM) avec une clé que détient le service : ce n'est pas un chiffrement de bout en bout. Les documents de Mon Coffre, les dossiers partagés avec une structure et les pièces jointes des conversations, lorsque ces fonctions sont ouvertes, sont chiffrés dans votre navigateur avant tout envoi et conservés en France par Scalingo SAS, hébergeur certifié pour les données de santé (certificat HDS n° 38436) : ni AccesDirectAide ni l'hébergeur ne peuvent les lire (chiffrement de bout en bout). Tous les échanges passent par une connexion chiffrée (HTTPS).")}</p>
                             </div>
                             <div className="p-4">
                                 <div className="w-12 h-12 bg-orange-100 text-orange-600 rounded-xl flex items-center justify-center mx-auto mb-4">
@@ -168,7 +168,7 @@ export default function Security() {
                                     <li><Trans i18n={i18n} i18nKey="legal:security.technical.inTransit" defaults="<strong>Chiffrement en transit</strong> : HTTPS (TLS) pour tous les échanges." /></li>
                                 </ul>
                                 <p className="text-sm mt-8 text-slate-500 border-t border-slate-100 pt-4">
-                                    {t('legal:security.updated', 'Dernière mise à jour : {{date}}', { date: formatDate('2026-10-23') })}
+                                    {t('legal:security.updated', 'Dernière mise à jour : {{date}}', { date: formatDate('2026-12-01') })}
                                 </p>
                             </div>
                         </section>

@@ -122,7 +122,7 @@ export default function FeedbackButton({
           <DialogHeader>
             <DialogTitle>{t('shared:feedback.button', 'Signaler une info')}</DialogTitle>
             <DialogDescription>
-              {t('shared:feedback.description', 'Décrivez l’information à corriger. Votre message sera traité par l’équipe éditoriale.')}
+              {t('shared:feedback.description', 'Décrivez l’information à corriger. Votre message sera lu et traité par AccesDirectAide.')}
             </DialogDescription>
           </DialogHeader>
 

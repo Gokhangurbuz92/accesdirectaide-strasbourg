@@ -77,7 +77,7 @@
  "sources.red_lines.eligibility": "Stating that a user is formally eligible (only official calculators such as mes-droits-sociaux.gouv.fr are authoritative)",
  "sources.red_lines.premium_numbers": "Offering paid \"premium-rate\" phone numbers to reach public administrations",
  "sources.loop.title": "Human improvement loop",
- "sources.loop.text": "Institutions and citizens can at any time correct a benefit page that may contain a typo, using the <0>Report</0> button. The team reads every report and corrects the page if necessary; no time frame is guaranteed for now.",
+ "sources.loop.text": "Institutions and citizens can at any time correct a benefit page that may contain a typo, using the <0>Report</0> button. We read every report and correct the page if necessary; no time frame is guaranteed for now.",
  "sources.loop.report": "Report an error in the database",
  "apropos.seo_title": "About us & our story",
  "apropos.seo_description": "Discover the origins, mission and commitments of Accès Direct Aide in tackling the non-take-up of rights.",
@@ -257,7 +257,7 @@
  "impact.observatoire": "The rights searched for on the site and the published help places, quarter by quarter:",
  "impact.observatoire_link": "see the Observatory",
  "method.report.text_email": "Anyone can make a mistake. If you see an error, <0>report it by e-mail</0>: every report is read, and the page is checked again against its source.",
- "sources.loop.text_email": "Institutions and citizens can at any time report a benefit page that may contain a typo by writing to <0/>. The team reads every report and corrects the page if necessary; no time frame is guaranteed for now.",
+ "sources.loop.text_email": "Institutions and citizens can at any time report a benefit page that may contain a typo by writing to <0/>. We read every report and correct the page if necessary; no time frame is guaranteed for now.",
  "partners.beta.text_pro_open": "Your organisation can ask for its Pro area to be opened: it opens only after the organisation has been checked against an official source. Your organisation may already be in the directory: support centres are taken from official registers (FINESS, Annuaire de l’administration, SIRENE) and checked before publication.",
  "partners.beta.rdv_open": "An organisation whose Pro area is open can offer appointments online."
 }

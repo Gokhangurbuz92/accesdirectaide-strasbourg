@@ -132,9 +132,9 @@ export function validatedReadings(register, answers = {}, referenceDate = null) 
     const owner = right.status === 'OWNER_VALIDATED';
     const day = rev.date.split('-').reverse().join('/');
     out[right.id] = {
-      // G14: an owner-approved rule never says « expert »: « règle relue par l'équipe ADA », and the organism decides
+      // G14: an owner-approved rule never says « expert »: « règle relue par AccesDirectAide », and the organism decides
       rule: owner
-        ? `règle « ${right.label} » du registre ADA (${register.builtAt}), relue par l'équipe ADA le ${day} à partir des pages officielles (analyse documentaire assistée par IA, sans expert indépendant) ; l'organisme décide`
+        ? `règle « ${right.label} » du registre ADA (${register.builtAt}), relue par AccesDirectAide le ${day} à partir des pages officielles (analyse documentaire assistée par IA, sans expert indépendant) ; l'organisme décide`
         : `règle « ${right.label} » du registre ADA (${register.builtAt}), relue par ${rev.role} le ${day}`,
       validation: owner ? 'OWNER' : 'EXPERT',
       source: `${page.url}${page.pageVerifiedOn ? ` (page vérifiée le ${page.pageVerifiedOn.split('-').reverse().join('/')})` : ''}`,

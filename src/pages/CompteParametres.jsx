@@ -540,7 +540,7 @@ function DataTab() {
                             <div className="flex-1">
                                 <span className="text-base font-semibold text-red-800">{t('compte:settings.supprimer_mon_compte', 'Supprimer mon compte')}</span>
                                 <p className="text-xs text-red-700 mt-1">
-                                    {t('compte:settings.votre_demande_est_enregistree', 'Votre demande est enregistrée puis traitée par notre équipe : vos données personnelles, rendez-vous et messages sont alors supprimés, sauf ce que la loi oblige à conserver.')}
+                                    {t('compte:settings.votre_demande_est_enregistree', 'Votre demande est enregistrée, puis nous la traitons : vos données personnelles, rendez-vous et messages sont alors supprimés, sauf ce que la loi oblige à conserver.')}
                                 </p>
                                 {deletionRequest && deletionRequest.status === 'REJECTED' ? (
                                     <p role="status" data-testid="deletion-rejected" className="mt-3 rounded-md border border-slate-300 bg-white p-3 text-sm text-slate-900">

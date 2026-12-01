@@ -124,7 +124,7 @@ export default function Contact() {
               {t('contact:sent.title', 'Message transmis')}
             </h1>
             <p className="text-slate-600 leading-relaxed" data-testid="contact-sent">
-              {t('contact:sent.text', "Merci pour votre message. Il a bien été transmis à l'équipe, qui vous répondra dès que possible à l'adresse indiquée.")}
+              {t('contact:sent.text', "Merci pour votre message. Il a bien été transmis : nous vous répondrons dès que possible à l'adresse indiquée.")}
             </p>
             {testRecorded && (
               <p className="text-sm text-slate-700" data-testid="contact-sent-test">
@@ -144,7 +144,7 @@ export default function Contact() {
     <div className="min-h-screen bg-slate-50 pb-20">
       <SEO
         title={t('contact:seo_title', 'Contact & Signaler une erreur')}
-        description={t('contact:seo_description', 'Une question, une suggestion ou une erreur à signaler ? Écrivez à l’équipe d’Accès Direct Aide.')}
+        description={t('contact:seo_description', 'Une question, une suggestion ou une erreur à signaler ? Écrivez à Accès Direct Aide.')}
         path="/contact"
       />
 
@@ -156,7 +156,7 @@ export default function Contact() {
           </div>
           <h1 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight text-slate-50">{t('contact:title', 'Nous contacter')}</h1>
           <p className="text-lg md:text-xl text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            {t('contact:intro', 'Une question, une suggestion de partenariat, ou une erreur à nous signaler ? Notre équipe vous répond avec bienveillance.')}
+            {t('contact:intro', 'Une question, une suggestion de partenariat, ou une erreur à nous signaler ? Nous vous répondons dès que possible.')}
           </p>
         </div>
       </div>
@@ -165,7 +165,7 @@ export default function Contact() {
         <Card className="border-slate-200 shadow-xl overflow-hidden">
           <div className="bg-blue-50 border-b border-blue-100 p-4 sm:px-8 flex items-center gap-3">
             <AlertCircle className="w-5 h-5 text-blue-600 shrink-0" />
-            <p className="text-sm text-blue-800 font-medium">{t('contact:read_by_team', "Chaque message est lu par l'équipe, qui vous répond dès que possible.")}</p>
+            <p className="text-sm text-blue-800 font-medium">{t('contact:read_by_team', "Chaque message est lu par une personne, qui vous répond dès que possible.")}</p>
           </div>
           <CardContent className="p-6 md:p-8 bg-white">
 
@@ -330,7 +330,7 @@ export default function Contact() {
 
               <p className="text-xs text-slate-500 mt-6 md:text-center px-4">
                 <Trans i18n={i18n} i18nKey="contact:form.privacy"
-                  defaults="Vos coordonnées et votre message servent uniquement à vous répondre. Ils sont transmis par e-mail à l'équipe et ne sont pas enregistrés sur la plateforme. Pas de publicité. Consultez notre <0>politique de confidentialité</0>."
+                  defaults="Vos coordonnées et votre message servent uniquement à vous répondre. Ils nous sont transmis par e-mail et ne sont pas enregistrés sur la plateforme. Pas de publicité. Consultez notre <0>politique de confidentialité</0>."
                   components={[<a key="privacy" href="/politique-confidentialite" className="text-blue-600 underline underline-offset-2 hover:text-blue-800">politique de confidentialité</a>]} />
               </p>
             </form>

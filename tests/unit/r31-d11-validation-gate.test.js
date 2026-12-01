@@ -92,7 +92,7 @@ describe('P13 — the whole chain once a right is validated (synthetic review)',
     expect(rsa.whoToAsk).toBe('votre CAF');
     for (const v of ['1990', '900', '517', '67000']) expect(JSON.stringify(rsa)).not.toContain(v);
     // the other rights are untouched
-    expect(a.items.find((i) => i.code === 'apl').provenance.rule).toMatch(/relue par l'équipe ADA .* l'organisme décide/);   // G14: owner-approved, never « expert »
+    expect(a.items.find((i) => i.code === 'apl').provenance.rule).toMatch(/relue par AccesDirectAide .* l'organisme décide/);   // G14: owner-approved, never « expert »
   });
   it('an unmet condition stays a check, not a refusal; missing answers still ask for the answers first', () => {
     const young = validatedReadings(validated, { ...FULL, birthDate: '2010-01-01' }, '2026-11-20');

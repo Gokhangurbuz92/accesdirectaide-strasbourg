@@ -310,6 +310,6 @@
   "page.badge_v2": "Bilgi amaçlı tahmin — bağlayıcı değildir, bir karar değildir",
   "page.meta_description_v2": "Bazı yardımlar için yönlendirme ve bilgi amaçlı bir tahmin alın. Bu hesaplama resmî ya da bağlayıcı değildir ve başvurunuzun kurum tarafından incelenmesinin yerini tutmaz.",
   "official.amounts_note": "Tutarlar ve tavanlar: Yalnızca resmî sayfadakiler, sayfada belirtilen tarih itibarıyla geçerlidir. ADA bunları yukarıdaki sonuç için kullanmaz.",
-  "official.owner_reviewed": "Kural, ADA ekibi tarafından bu resmî sayfalara dayanarak incelendi (bağımsız bir uzman tarafından değil). Kararı yetkili kurum verir.",
+  "official.owner_reviewed": "Kural, AccesDirectAide tarafından bu resmî sayfalara dayanarak incelendi (bağımsız bir uzman tarafından değil). Kararı yetkili kurum verir.",
   "item.verify_with_body": "Yetkili kurumla doğrulanmalıdır."
 }

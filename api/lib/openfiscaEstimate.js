@@ -135,7 +135,7 @@ export function qualifyEstimates(rights, answers, ctx) {
     // R46 (D11): the AUTHORITATIVE reading of a right needs its rule to pass the expert gate; an engine order of magnitude stays an estimate even then
     d11Gate: { validatedRules: [...validated].sort(), ...(ownerValidated.size ? { ownerValidatedRules: [...ownerValidated].sort() } : {}),
       statement: validated.size ? 'Règles relues par un expert pour les seules aides indiquées ; le montant reste une estimation.'
-        : ownerValidated.size ? 'Règles relues par l’équipe ADA (sans expert indépendant) pour les seules aides indiquées ; l’organisme décide ; le montant reste une estimation.'
+        : ownerValidated.size ? 'Règles relues par AccesDirectAide (sans expert indépendant) pour les seules aides indiquées ; l’organisme décide ; le montant reste une estimation.'
           : 'Aucune règle n’est encore validée par un expert des droits sociaux.' },
     period: ctx.period,
     computedAt: ctx.computedAt || new Date().toISOString(),

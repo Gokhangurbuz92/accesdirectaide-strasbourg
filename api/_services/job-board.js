@@ -178,7 +178,7 @@ async function expireDue(db, today) {
 
 const MANAGER_ROLES = ['structure_admin'];
 const ROLE_REFUSED = refusal(403, 'STRUCTURE_ADMIN_REQUIRED', 'Seul un administrateur de la structure gère ses offres d’emploi.');
-const NOT_VERIFIED = refusal(403, 'EMPLOYER_NOT_VERIFIED', 'Seule une structure active et vérifiée par l’équipe ADA peut publier une offre d’emploi.');
+const NOT_VERIFIED = refusal(403, 'EMPLOYER_NOT_VERIFIED', 'Seule une structure active et vérifiée par AccesDirectAide peut publier une offre d’emploi.');
 const NOT_FOUND = refusal(404, 'LISTING_NOT_FOUND', 'Offre introuvable.');
 
 /**

@@ -50,7 +50,7 @@ export default function JobBoard() {
   }, [attempt]);
 
   const title = t('employment:list.title', 'Offres d’emploi inclusives');
-  const intro = t('employment:list.intro', 'Des offres d’emploi publiées par des structures vérifiées par l’équipe ADA, après relecture. Chaque offre indique les aménagements que l’employeur propose.');
+  const intro = t('employment:list.intro', 'Des offres d’emploi publiées par des structures vérifiées par AccesDirectAide, après relecture. Chaque offre indique les aménagements que l’employeur propose.');
   return (
     <div className="container mx-auto max-w-3xl space-y-6 px-4 py-8" data-testid="jobs-page">
       <SEO title={title} description={intro} path="/offres-emploi" />

@@ -40,7 +40,7 @@ export default function MessageReportButton({ messageId, when, onReport, testid 
     try {
       await onReport(category);
       setDone(true); setOpen(false);
-      setStatus(t('messaging:report.done', 'Merci : le message a été signalé à l’équipe d’AccesDirectAide. Le texte du message ne lui est pas transmis ; elle peut vous recontacter par cette conversation.'));
+      setStatus(t('messaging:report.done', 'Merci : le message a été signalé à AccesDirectAide. Le texte du message ne nous est pas transmis ; nous pouvons vous recontacter par cette conversation.'));
     } catch (err) {
       setStatus(messagingErrorText(err, t('messaging:report.failed', 'Le signalement n’a pas pu être envoyé. Réessayez plus tard.')));
     } finally { setBusy(false); }
