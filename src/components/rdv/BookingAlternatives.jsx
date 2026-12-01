@@ -31,7 +31,7 @@ export default function BookingAlternatives({ alternatives, structureSlug, servi
         <div className="space-y-2 rounded-md border border-ada-line bg-white p-3">
           <p className="font-medium">{t('booking:alternatives.waitlist_title', 'Liste d’attente')}</p>
           <p>{t('booking:alternatives.waitlist_rules', 'Ce n’est pas un rendez-vous. Si un créneau se libère, il vous est proposé dans l’ordre d’inscription et réservé pour vous pendant {{hours}} heures au plus ; vous l’acceptez ou le refusez dans Mes rendez-vous.', { hours: alternatives.waitlist.offerHours || 48 })}</p>
-          {joined ? <p role="status" className="text-emerald-900">{t('booking:alternatives.joined', 'Vous êtes inscrit(e) sur la liste d’attente. Suivi dans Mes rendez-vous.')}</p> : (
+          {joined ? <p role="status" className="text-ada-success">{t('booking:alternatives.joined', 'Vous êtes inscrit(e) sur la liste d’attente. Suivi dans Mes rendez-vous.')}</p> : (
             <>
               <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} aria-describedby={problem ? `${id}-err` : undefined} />
                 <span>{t('booking:alternatives.optin', 'Je souhaite être inscrit(e) sur la liste d’attente de ce service (je peux la quitter à tout moment).')}</span></label>

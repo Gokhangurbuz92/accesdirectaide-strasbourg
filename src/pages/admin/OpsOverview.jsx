@@ -7,12 +7,12 @@ import { useT, formatDateTime } from '@/i18n';
 
 /** state → badge colours (the six states of D4 § 8; UNKNOWN is grey, never green) */
 const TONE = {
-  HEALTHY: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  DEGRADED: 'border-amber-200 bg-amber-50 text-amber-900',
+  HEALTHY: 'border-ada-success/40 bg-ada-success-soft text-ada-success',
+  DEGRADED: 'border-ada-warning/40 bg-ada-warning-soft text-ada-warning',
   UNAVAILABLE: 'border-ada-danger/40 bg-ada-danger-soft text-ada-danger',
   UNKNOWN: 'border-ada-line-strong bg-ada-sunken text-ada-ink',
   DISABLED: 'border-ada-line bg-white text-ada-ink-2',
-  AWAITING_CONFIGURATION: 'border-sky-200 bg-sky-50 text-sky-900',
+  AWAITING_CONFIGURATION: 'border-ada-info/40 bg-ada-info-soft text-ada-info',
 };
 
 /** @param {{ state?: string, labels: Record<string, string>, testId?: string }} p */

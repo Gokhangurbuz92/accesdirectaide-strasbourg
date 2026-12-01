@@ -36,7 +36,7 @@ export function SuitabilityQuestions({ value, onChange, teamChoice }) {
 export function WrongStructure({ structureSlug, onBack }) {
   const { t } = useT('booking');
   return (
-    <section className="space-y-3 rounded-2xl border border-amber-300 bg-amber-50 p-6" data-testid="booking-wrong-structure" aria-labelledby="wrong-structure-title">
+    <section className="space-y-3 rounded-2xl border border-ada-warning/40 bg-ada-warning-soft p-6" data-testid="booking-wrong-structure" aria-labelledby="wrong-structure-title">
       <h2 id="wrong-structure-title" className="text-lg font-semibold text-slate-900">{t('booking:suitability.wrong_title', 'Cette structure ne propose peut-être pas ce dont vous avez besoin')}</h2>
       <p className="text-sm text-slate-800">{t('booking:suitability.wrong_text', 'Les services ci-dessus sont les seuls qu’elle propose en ligne. D’autres pistes :')}</p>
       <ul className="list-disc space-y-1 pl-5 text-sm">

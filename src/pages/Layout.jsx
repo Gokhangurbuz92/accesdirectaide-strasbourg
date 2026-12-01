@@ -430,7 +430,10 @@ export default function Layout({ children }) {   // R26: the active menu entry c
           />
         </div>
 
-        <div className={`relative z-10 ${PAGE} py-12`}>
+        {/* AUD-315: below md the floating « Masquer l’écran » button (and the assistant button under it, when shown) sit over the end of the page; the
+            footer — the last text of every page — reserves their height so nothing stays under them (hide-screen 1.5 rem + 2.75 rem; with the assistant
+            5.5 rem + 2.75 rem; HideScreenButton.jsx / ChatAssistant.jsx) */}
+        <div className={`relative z-10 ${PAGE} pt-12 ${assistantOpened(frontendEnv.flags.publicBeta) ? 'pb-40' : 'pb-24'} md:pb-12`} data-testid="footer-inner">
           {/* R34: the official emergency numbers on every page (they were only on « Trouver de l'aide par besoin ») */}
           <section aria-labelledby="footer-emergency" className="mb-8 rounded-lg border border-white/20 bg-white/5 p-4" data-testid="footer-emergency">
             <h2 id="footer-emergency" className="text-base font-semibold text-white">{t('layout:footer.emergency', 'En cas d’urgence ou de danger')}</h2>

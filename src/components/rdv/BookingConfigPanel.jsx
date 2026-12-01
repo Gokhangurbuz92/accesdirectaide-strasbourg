@@ -101,7 +101,7 @@ export default function BookingConfigPanel({ canEdit }) {
                 <tr key={m.id} className="border-t border-slate-200">
                   <td className="py-2">
                     <span dir="ltr" {...(m.displayName ? fr : {})}>{m.displayName || m.email}</span>
-                    {blocked ? <span className="block text-xs text-amber-900">{t('pro:booking_config.needs_mfa', 'Connexion à double facteur non activée : ne peut pas recevoir de rendez-vous en ligne.')}</span> : null}
+                    {blocked ? <span className="block text-xs text-ada-warning">{t('pro:booking_config.needs_mfa', 'Connexion à double facteur non activée : ne peut pas recevoir de rendez-vous en ligne.')}</span> : null}
                     {!m.displayName ? <span className="block text-xs text-slate-600">{t('pro:booking_config.needs_name', 'Sans nom public : jamais affiché aux personnes (adresse e-mail jamais montrée).')}</span> : null}
                   </td>
                   <td className="py-2"><input type="checkbox" aria-label={t('pro:booking_config.bookable_for', 'Reçoit des rendez-vous : {{who}}', { who: m.displayName || m.email })} disabled={!canEdit || blocked || state === 'saving'}
@@ -118,7 +118,7 @@ export default function BookingConfigPanel({ canEdit }) {
       {view.team.enabled ? <AllocationSettingsPanel view={view} canEdit={canEdit} onSaved={(b) => { if (b) setView(b); }} /> : null}
 
       <div aria-live="polite" className="text-sm">
-        {state === 'saved' ? <p className="text-emerald-900">{t('pro:booking_config.saved', 'Règles enregistrées.')}</p> : null}
+        {state === 'saved' ? <p className="text-ada-success">{t('pro:booking_config.saved', 'Règles enregistrées.')}</p> : null}
         {state === 'error' ? <p className="text-red-800" role="alert">{t('pro:booking_config.error', 'Les règles de prise de rendez-vous n’ont pas pu être chargées ou enregistrées.')}</p> : null}
       </div>
       {state === 'error' ? <Button type="button" variant="outline" onClick={load}>{t('pro:booking_config.retry', 'Réessayer')}</Button> : null}

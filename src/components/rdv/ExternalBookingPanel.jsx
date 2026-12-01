@@ -84,7 +84,7 @@ export default function ExternalBookingPanel({ canEdit }) {
           </p>
         ) : null}
         {error ? <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800" data-testid="pro-external-booking-error">{error}</p> : null}
-        {notice ? <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">{notice}</p> : null}
+        {notice ? <p role="status" className="rounded-md border border-ada-success/40 bg-ada-success-soft px-3 py-2 text-ada-success">{notice}</p> : null}
         {canEdit ? (
           <form className="space-y-4" onSubmit={save}>
             <div className="space-y-1">

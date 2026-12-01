@@ -41,7 +41,7 @@ export function VideoNote({ sandbox, testid = 'booking-video-status' }) {
         <span>{t('booking:modality.video_how', 'À distance : l’accès se fait depuis « Mes rendez-vous », 15 minutes avant, une fois la visio validée par la structure. Aucun lien n’est envoyé par e-mail.')}</span>
       </p>
       {sandbox ? (
-        <p className="rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-950" data-testid="booking-video-sandbox">
+        <p className="rounded-md border border-ada-warning/40 bg-ada-warning-soft p-2 text-ada-warning" data-testid="booking-video-sandbox">
           {t('booking:modality.video_sandbox', 'Environnement de test : la connexion au fournisseur de visio n’est pas vérifiée ici. Ce n’est pas un service de visio en fonctionnement.')}
         </p>
       ) : null}

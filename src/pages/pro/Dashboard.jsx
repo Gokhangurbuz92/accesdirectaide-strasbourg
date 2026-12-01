@@ -45,27 +45,31 @@ export default function ProDashboard() {
     // G3: the modules this deployment serves (from /api/pro/me) — a closed one is said « pas encore ouvert » and not requested (no 503 shown as an outage)
     const casesOpen = moduleOpen(modules, 'cases'); const referralsOpen = moduleOpen(modules, 'referrals'); const agendaOpen = moduleOpen(modules, 'agenda');
     const outlookOpen = moduleOpen(modules, 'outlook'); const videoOpen = moduleOpen(modules, 'video'); const messagesOpen = moduleOpen(modules, 'messages');
+    // AUD-316: only administrators can read the team (/api/pro/team answers 403 to a PRO member): the request is not made for the others
+    const isTeamAdmin = ['STRUCTURE_ADMIN', 'SUPERADMIN'].includes(user?.role);
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const [appointments, setAppointments] = useState([]);
     const [teamMembers, setTeamMembers] = useState([]);
     const [structure, setStructure] = useState(null);   // owner usefulness pass: the real state of the structure (it was a hard-coded « Actif »)
-    const [teamAccess, setTeamAccess] = useState('loading');   // R18: 'ok' | 'admins' (the team is managed by admins: a PRO member gets 403) | 'error'
+    const [teamAccess, setTeamAccess] = useState(isTeamAdmin ? 'loading' : 'admins');   // R18: 'ok' | 'admins' (the team is managed by admins: a PRO member gets 403) | 'error'
     const [loading, setLoading] = useState(true);
     // PKG-11 audit pass 2: the Outlook state comes from the server (it used to follow any ?outlook=connected in the address)
     const [outlook, setOutlook] = useState({ status: 'unknown', message: '' });
     const outlookConnected = outlook.status === 'connected';
     const outlookOff = ['not_configured', 'disabled', 'not_open'].includes(outlook.status);
-    // PKG-4 / R03: the work queue (the same server rules as the Dossiers suivis / Orientations screens; counts only, no dossier content)
-    const [queue, setQueue] = useState({ loading: true, error: '', notOpen: false, mine: null, unassigned: null, toHandle: null, overdue: null });
+    // PKG-4 / R03: the work queue (the same server rules as the Orientations screen; counts only, no dossier content).
+    // AUD-312: one set of counters — the case counts (« Mes dossiers actifs », « Dossiers à attribuer ») come from « Mon bureau du jour » (ProDesk) when the
+    // case work is open; the dashboard no longer reads /api/pro/cases for the same numbers and only adds the referral counters to the desk.
+    const [queue, setQueue] = useState({ loading: true, error: '', notOpen: false, toHandle: null, overdue: null });
     useEffect(() => {
         let alive = true;
-        if (!casesOpen && !referralsOpen) { setQueue((q) => ({ ...q, loading: false, notOpen: true })); return () => { alive = false; }; }
-        Promise.all([casesOpen ? proRdvRequest('/api/pro/cases', { query: { scope: 'mine' } }) : null, referralsOpen ? proRdvRequest('/api/pro/referrals', { query: { box: 'inbox' } }) : null])
-            .then(([cases, refs]) => {
+        if (!referralsOpen) { setQueue((q) => ({ ...q, loading: false, notOpen: !casesOpen })); return () => { alive = false; }; }
+        proRdvRequest('/api/pro/referrals', { query: { box: 'inbox' } })
+            .then((refs) => {
                 if (!alive) return;
                 const open = (refs?.referrals || []).filter((r) => ['SENT', 'ACKNOWLEDGED', 'NEEDS_INFO'].includes(r.status));
-                setQueue({ loading: false, error: '', notOpen: false, mine: cases?.counts?.mine ?? 0, unassigned: cases?.counts?.unassigned ?? 0, toHandle: open.length, overdue: open.filter((r) => r.overdue).length });
+                setQueue({ loading: false, error: '', notOpen: false, toHandle: open.length, overdue: open.filter((r) => r.overdue).length });
             })
             .catch((e) => alive && setQueue((q) => (isNotOpenRefusal(e) ? { ...q, loading: false, notOpen: true } : { ...q, loading: false,
                 // R18: an organization not (or no longer) activated by ADA has no work queue yet — said as such, not as an outage
@@ -93,7 +97,7 @@ export default function ProDashboard() {
             // 'booked'); the query asked for 'booked' only, oldest first and with no date, so citizen bookings never showed and past ones counted as « à venir »
             const [apptRes, teamRes, structRes] = await Promise.allSettled([
                 agendaOpen ? fetch(`/api/pro/appointments?limit=20&from=${encodeURIComponent(new Date().toISOString())}`, { headers }) : Promise.reject(new Error('not open')),
-                fetch('/api/pro/team?limit=50', { headers }),
+                isTeamAdmin ? fetch('/api/pro/team?limit=50', { headers }) : Promise.reject(new Error('administrators only')),
                 fetch('/api/pro/structure', { headers }),
             ]);
 
@@ -102,7 +106,8 @@ export default function ProDashboard() {
                 setAppointments((data.items || data.appointments || []).filter((a) => ['booked', 'confirmed', 'requested', 'pending'].includes(String(a.status || '').toLowerCase())));
             }
 
-            if (teamRes.status === 'fulfilled' && teamRes.value.ok) {
+            if (!isTeamAdmin) setTeamAccess('admins');
+            else if (teamRes.status === 'fulfilled' && teamRes.value.ok) {
                 const data = await teamRes.value.json();
                 setTeamMembers((data.users || []).filter((u) => String(u.status || '').toLowerCase() === 'active'));
                 setTeamAccess('ok');
@@ -116,7 +121,7 @@ export default function ProDashboard() {
         } finally {
             setLoading(false);
         }
-    }, [agendaOpen]);
+    }, [agendaOpen, isTeamAdmin]);
 
     useEffect(() => {
         fetchDashboardData();
@@ -141,28 +146,10 @@ export default function ProDashboard() {
 
     return (
         <div className="space-y-8">
-            {/* PKG-4 / R03: work queue */}
-            <section aria-labelledby="pro-queue-title" data-testid="pro-dashboard-queue" className="order-first">
-                <h2 id="pro-queue-title" className="sr-only">{t('pro:dashboard.file_travail', 'File de travail')}</h2>
-                {queue.notOpen ? (
-                    <p className="rounded-xl border border-ada-line bg-ada-sunken px-4 py-3 text-sm text-ada-ink-2" data-testid="pro-queue-not-open">{t('pro:dashboard.queue_not_open', 'Dossiers suivis et orientations : pas encore ouverts. Ils le seront lorsque leur cadre de protection des données (et un hébergement certifié des données de santé) sera en place.')}</p>
-                ) : queue.error ? <p role="alert" className="text-sm text-red-800">{queue.error}</p> : (
-                    <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        {[['mine', t('pro:dashboard.q_mine', 'Mes dossiers'), '/pro/dossiers', casesOpen], ['unassigned', t('pro:dashboard.q_unassigned', 'Dossiers à attribuer'), '/pro/dossiers', casesOpen], ['toHandle', t('pro:dashboard.q_to_handle', 'Orientations à traiter'), '/pro/orientations', referralsOpen], ['overdue', t('pro:dashboard.q_overdue', 'Orientations en retard'), '/pro/orientations', referralsOpen]].filter((x) => x[3]).map(([k, label, to]) => (
-                            <li key={k}><Link to={to} data-testid={`pro-queue-${k}`} className="block rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-600">
-                                <span className="block text-xs text-slate-600">{label}</span>
-                                <span className="text-2xl font-bold text-slate-900" data-testid={`pro-queue-${k}-value`}>{queue.loading ? '…' : queue[k]}</span>
-                            </Link></li>
-                        ))}
-                    </ul>
-                )}
-            </section>
-            {/* R11 phase B: « Mon bureau du jour » — counters of real lists (tasks, deadlines, stalled situations, proposals), each opening its list */}
-            {casesOpen ? <ProDesk /> : null}
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                    <h1 className="text-2xl font-bold text-ada-ink tracking-tight">
                         {t('pro:dashboard.tableau_bord', 'Tableau de bord')}
                     </h1>
                     <p className="text-sm text-slate-700">
@@ -194,6 +181,26 @@ export default function ProDashboard() {
                 </div>
                 ) : null}
             </div>
+
+            {/* AUD-312: the page title comes first, then ONE set of counters: « Mon bureau du jour » when the case work is open (with the referral counters as
+                tiles of the same desk), otherwise the referral queue alone, or the « pas encore ouverts » notice */}
+            {casesOpen ? <ProDesk inactiveText={t('pro:dashboard.queue_inactive', 'La file de travail s’ouvrira quand ADA aura activé votre structure (voir « Ma structure »).')}
+                extra={referralsOpen ? [['toHandle', t('pro:dashboard.q_to_handle', 'Orientations à traiter')], ['overdue', t('pro:dashboard.q_overdue', 'Orientations en retard')]].map(([key, label]) => ({ key, label, to: '/pro/orientations', value: queue.error ? null : queue[key], loading: queue.loading })) : []} /> : (
+            <section aria-labelledby="pro-queue-title" data-testid="pro-dashboard-queue">
+                <h2 id="pro-queue-title" className="sr-only">{t('pro:dashboard.file_travail', 'File de travail')}</h2>
+                {queue.notOpen ? (
+                    <p className="rounded-xl border border-ada-line bg-ada-sunken px-4 py-3 text-sm text-ada-ink-2" data-testid="pro-queue-not-open">{t('pro:dashboard.queue_not_open', 'Dossiers suivis et orientations : pas encore ouverts. Ils le seront lorsque leur cadre de protection des données (et un hébergement certifié des données de santé) sera en place.')}</p>
+                ) : queue.error ? <p role="alert" className="text-sm text-ada-danger">{queue.error}</p> : (
+                    <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        {[['toHandle', t('pro:dashboard.q_to_handle', 'Orientations à traiter')], ['overdue', t('pro:dashboard.q_overdue', 'Orientations en retard')]].map(([k, label]) => (
+                            <li key={k}><Link to="/pro/orientations" data-testid={`pro-queue-${k}`} className="block min-h-11 rounded-lg border border-ada-line bg-ada-surface p-3 hover:bg-ada-sunken focus:outline-none focus-visible:ring-2 focus-visible:ring-ada-action">
+                                <span className="block text-xs text-ada-ink-2">{label}</span>
+                                <span className="text-2xl font-bold text-ada-ink" data-testid={`pro-queue-${k}-value`}>{queue.loading ? '…' : queue[k]}</span>
+                            </Link></li>
+                        ))}
+                    </ul>
+                )}
+            </section>)}
 
             {/* UI modernisation (24/11/2026): a new structure sees its first steps (links to the screens that exist), while it has no appointment yet.
                 Nothing is ticked: the page does not know whether a step is complete, so it does not claim it. */}

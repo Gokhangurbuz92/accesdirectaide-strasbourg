@@ -96,7 +96,8 @@ describe('A23 — 429 before the handler', () => {
       const { env } = await import('../../api/_utils/env.js');
       const { PRO_SESSION_READ_FACTOR } = await import('../../api/_utils/pro-rate-limit.js');
       const limit = env.proRdv.readPerMinute; const sessionLimit = limit * PRO_SESSION_READ_FACTOR;
-      expect(PRO_SESSION_READ_FACTOR).toBe(3);
+      expect(PRO_SESSION_READ_FACTOR).toBe(1);   // AUD-313: read budget 180 (was 60), session bucket unchanged at 180 (was 3 × 60)
+      expect(sessionLimit).toBe(180);
       const inner = vi.fn(async (req, res) => res.status(200).json({ ok: true }));
       const page = authed(withProRateLimit('pro.test.page', inner));
       const session = authed(withProRateLimit('pro.test.session', inner, { budget: 'session' }));
