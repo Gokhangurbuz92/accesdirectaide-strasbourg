@@ -39,8 +39,8 @@ function useLabels(t) {
       DONE: t('casereview:status.DONE', 'Terminée'), CANCELLED: t('casereview:status.CANCELLED', 'Annulée'),
     },
     reason: {
-      CASE_ACCESS: t('casereview:reason.CASE_ACCESS', 'suit déjà le dossier'), CONFIRMED_FUNCTION: t('casereview:reason.CONFIRMED_FUNCTION', 'fonction confirmée'),
-      TEAM_MEMBER: t('casereview:reason.TEAM_MEMBER', 'membre de l’équipe'), NO_LEGITIMATE_ROLE: t('casereview:reason.NO_LEGITIMATE_ROLE', 'aucune fonction confirmée : ne peut pas participer'),
+      CASE_ACCESS: t('casereview:reason.CASE_ACCESS', 'suit déjà le dossier'),
+      TEAM_MEMBER: t('casereview:reason.TEAM_MEMBER', 'membre de l’équipe'), NO_LEGITIMATE_ROLE: t('casereview:reason.NO_LEGITIMATE_ROLE', 'ni accès au dossier ni membre de l’équipe : ne peut pas participer'),
       NOT_A_MEMBER: t('casereview:reason.NOT_A_MEMBER', 'pas membre actif de la structure'),
     },
     summary: {

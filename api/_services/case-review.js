@@ -17,8 +17,8 @@
  *   - who reads the pack: the organiser and the participants (meeting); the requester and the supervisor (supervision). An administrator who is neither
  *     reads nothing of it (« l'autorité hiérarchique n'est pas un accès ») — the task row's codes are all the ordinary task list shows. Reading opens
  *     no case: caseRecordAccessSql / taskVisibleSql are unchanged.
- *   - a legitimate participant: an active PRO / STRUCTURE_ADMIN of the SAME structure who either may open the case record or holds a confirmed, current
- *     occupational function (team meeting: a current member of the unit, or a confirmed function). A supervisor: an active member of the same structure
+ *   - a legitimate participant: an active PRO / STRUCTURE_ADMIN of the SAME structure who may open the case record now or is a current member of the
+ *     meeting's unit — never a job title / occupational function alone (AUD-122, owner rule « a function never grants case access »). A supervisor: an active member of the same structure
  *     who is STRUCTURE_ADMIN, MANAGER / COORDINATOR of a unit now, or holds a confirmed `encadrement.*` function or `resp.gestion_equipe`.
  *   - storage: the packs exist only in the LAB narrative mode « sealed-row » (casework-narrative.js). Deployed (« hds » / « refused ») a pack, a decision
  *     text, a question or an advice is refused 503 PACK_STORE_UNAVAILABLE (a meeting-bound HDS ticket does not exist yet — open item); the codes-only
@@ -76,12 +76,12 @@ export function minimiseItem(kind, row, text = null) {
   }
 }
 
-/** may this member take part (same structure, active, role, and case access or a confirmed current function) */
+/** may this member take part (same structure, active, role, and case access or current membership of the unit — never a function alone, AUD-122) */
 export function participantEligible(m) {
   if (!m || !m.sameStructure || !m.active || !['PRO', 'STRUCTURE_ADMIN'].includes(String(m.role || '').toUpperCase())) return { ok: false, reason: 'NOT_A_MEMBER' };
   if (m.canOpenCase) return { ok: true, reason: 'CASE_ACCESS' };
   if (m.unitMember) return { ok: true, reason: 'TEAM_MEMBER' };
-  if (m.confirmedFunction) return { ok: true, reason: 'CONFIRMED_FUNCTION' };
+  // AUD-122 (owner rule « a job title / function never grants case access »): a confirmed occupational function alone no longer makes a participant
   return { ok: false, reason: 'NO_LEGITIMATE_ROLE' };
 }
 

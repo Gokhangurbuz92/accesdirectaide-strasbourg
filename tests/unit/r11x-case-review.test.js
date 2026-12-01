@@ -49,9 +49,9 @@ describe('minimisation (allow-list per kind)', () => {
 
 describe('eligibility: a role never opens the case', () => {
   const base = { sameStructure: true, active: true, role: 'PRO' };
-  it('participants: same structure, active, and case access / team membership / confirmed function', () => {
+  it('participants: same structure, active, and case access / team membership — never a function alone (AUD-122)', () => {
     expect(participantEligible({ ...base, canOpenCase: true })).toEqual({ ok: true, reason: 'CASE_ACCESS' });
-    expect(participantEligible({ ...base, confirmedFunction: true })).toEqual({ ok: true, reason: 'CONFIRMED_FUNCTION' });
+    expect(participantEligible({ ...base, confirmedFunction: true })).toEqual({ ok: false, reason: 'NO_LEGITIMATE_ROLE' });   // AUD-122: a function never grants
     expect(participantEligible({ ...base, unitMember: true })).toEqual({ ok: true, reason: 'TEAM_MEMBER' });
     expect(participantEligible({ ...base })).toEqual({ ok: false, reason: 'NO_LEGITIMATE_ROLE' });
     expect(participantEligible({ ...base, sameStructure: false, canOpenCase: true }).ok).toBe(false);

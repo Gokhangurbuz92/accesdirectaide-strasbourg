@@ -1,8 +1,9 @@
 /**
  * R11-X — directive 03 §7.5 (synthesis meetings) and §7.6 (supervision) on REAL PostgreSQL through the real handlers (pro/case-review, pro/casework,
  * pro/cases, pro/case-documents). Synthetic organisations A and B; in A: an administrator, the case holder (pro1), a colleague with a confirmed function
- * but no case access (pro2), a colleague without function nor access (pro3), a supervisor (encadrement.chef_service); in B: one member.
- * Checks: a participant reads the minimised pack, never the case; no ProCaseNote / INTERNAL summary unless selected; cross-tenant participants and
+ * but no case access (pro2: never a participant, AUD-122), a colleague without function nor access (pro3), a supervisor (encadrement.chef_service);
+ * in B: one member.
+ * Checks: a function alone never makes a participant (AUD-122); a participant reads the minimised pack; a refused member never gets the case; no ProCaseNote / INTERNAL summary unless selected; cross-tenant participants and
  * supervisors refused with nothing written; actions only to people who may open the case; the summary is a case document of the existing editor that
  * reaches FINALISED; the supervision excerpt is invisible to an administrator who is not the supervisor; deployed: packs refused 503, codes still work;
  * idempotent creation. Skipped without DATABASE_URL.
@@ -83,7 +84,7 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     const c = await rget(P.pro1, { view: 'candidates', caseId: caseA });
     expect(c.statusCode, JSON.stringify(c.body)).toBe(200);
     const by = Object.fromEntries(c.body.members.map((m) => [m.id, m]));
-    expect(by[P.pro2.id]).toMatchObject({ participant: true, participantReason: 'CONFIRMED_FUNCTION', canOpenCase: false, supervisor: false });
+    expect(by[P.pro2.id]).toMatchObject({ participant: false, participantReason: 'NO_LEGITIMATE_ROLE', canOpenCase: false, supervisor: false });   // AUD-122
     expect(by[P.pro3.id]).toMatchObject({ participant: false, participantReason: 'NO_LEGITIMATE_ROLE' });
     expect(by[P.sup.id]).toMatchObject({ supervisor: true, supervisorReason: 'FUNCTION' });
     expect(by[P.admin.id]).toMatchObject({ participant: true, canOpenCase: true, supervisor: true });
@@ -99,53 +100,59 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     expect((await rget(P.pro2, { view: 'items', caseId: caseA })).statusCode).toBe(404);   // pro2 cannot open the case: nothing to select
   });
 
-  it('meeting: cross-tenant / illegitimate participants refused with nothing written; idempotent creation; the participant reads the pack, never the case', async () => {
+  it('meeting: cross-tenant / illegitimate / function-only participants refused with nothing written; idempotent creation; the participant reads the pack', async () => {
     const before = await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "structureId" = ${S.A}`);
     const base = { action: 'meeting_create', caseId: caseA, purposeCode: 'SYNTHESIS', at: new Date(Date.now() + 2 * 864e5).toISOString(), items: [`goal:${goalKey}`, `contact:${contactId}`], question: 'Quelle suite pour le logement ?' };
-    const cross = await rpost(P.pro1, { ...base, participantIds: [P.pro2.id, P.b.id], idempotencyKey: key() });
+    const cross = await rpost(P.pro1, { ...base, participantIds: [P.admin.id, P.b.id], idempotencyKey: key() });
     expect(cross.statusCode).toBe(422); expect(cross.body.error).toBe('PARTICIPANT_NOT_ELIGIBLE');
     expect(cross.body.refused).toEqual([{ id: P.b.id, reason: 'NOT_A_MEMBER' }]);
     const noRole = await rpost(P.pro1, { ...base, participantIds: [P.pro3.id], idempotencyKey: key() });
     expect(noRole.body.error).toBe('PARTICIPANT_NOT_ELIGIBLE');
+    // AUD-122: a confirmed occupational function alone (pro2: social.cesf, no case access) never makes a participant
+    const fnOnly = await rpost(P.pro1, { ...base, participantIds: [P.admin.id, P.pro2.id], idempotencyKey: key() });
+    expect(fnOnly.statusCode).toBe(422); expect(fnOnly.body.error).toBe('PARTICIPANT_NOT_ELIGIBLE');
+    expect(fnOnly.body.refused).toEqual([{ id: P.pro2.id, reason: 'NO_LEGITIMATE_ROLE' }]);
     expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "structureId" = ${S.A}`)).toBe(before);
     // a foreign item refuses everything
-    const foreign = await rpost(P.pro1, { ...base, participantIds: [P.pro2.id], items: ['goal:not-a-goal-123'], idempotencyKey: key() });
+    const foreign = await rpost(P.pro1, { ...base, participantIds: [P.admin.id], items: ['goal:not-a-goal-123'], idempotencyKey: key() });
     expect(foreign.statusCode).toBe(422); expect(foreign.body.error).toBe('INVALID_ITEM');
     const k = key();
-    const created = await rpost(P.pro1, { ...base, participantIds: [P.pro2.id, P.admin.id], idempotencyKey: k });
+    const created = await rpost(P.pro1, { ...base, participantIds: [P.admin.id], idempotencyKey: k });
     expect(created.statusCode, JSON.stringify(created.body)).toBe(201);
     meetingId = created.body.meetingId;
-    const again = await rpost(P.pro1, { ...base, participantIds: [P.pro2.id, P.admin.id], idempotencyKey: k });
+    const again = await rpost(P.pro1, { ...base, participantIds: [P.admin.id], idempotencyKey: k });
     expect(again.body).toMatchObject({ replay: true, meetingId });
     expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "taskTypeCode" = 'SYNTHESIS_MEETING' AND "structureId" = ${S.A}`)).toBe(1);
-    expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "dependsOnTaskId" = ${meetingId} AND "taskTypeCode" = 'SYNTHESIS_PARTICIPATION' AND "caseId" IS NULL`)).toBe(2);
+    expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "dependsOnTaskId" = ${meetingId} AND "taskTypeCode" = 'SYNTHESIS_PARTICIPATION' AND "caseId" IS NULL`)).toBe(1);
     // the pack is sealed under the meeting's own context (never in clear)
     const stored = await one(sql`SELECT "detailSealed" AS d FROM "ProTask" WHERE id = ${meetingId}`);
     expect(stored.d.startsWith('v2:')).toBe(true); expect(stored.d).not.toContain('logement');
-    // pro2 (participant without case access) reads the pack
-    const m2 = await rget(P.pro2, { view: 'meeting', id: meetingId });
+    // the participant (the administrator, not the organiser) reads the pack
+    const m2 = await rget(P.admin, { view: 'meeting', id: meetingId });
     expect(m2.statusCode, JSON.stringify(m2.body)).toBe(200);
     expect(m2.body.role).toBe('participant');
     expect(m2.body.pack.items.map((i) => i.kind).sort()).toEqual(['contact', 'goal']);
     expect(m2.body.pack.items.find((i) => i.kind === 'goal').label).toBe('Stabiliser le logement');
     const s = JSON.stringify(m2.body);
     expect(s).not.toContain(NOTE_CANARY); expect(s).not.toContain(SUMMARY_CANARY);   // the INTERNAL summary was not selected
-    expect(await count(sql`SELECT count(*)::int n FROM "ProAuditLog" WHERE "entityId" = ${meetingId} AND action = 'CASE_REVIEW_PACK_VIEWED' AND "proUserId" = ${P.pro2.id}`)).toBe(1);
+    expect(await count(sql`SELECT count(*)::int n FROM "ProAuditLog" WHERE "entityId" = ${meetingId} AND action = 'CASE_REVIEW_PACK_VIEWED' AND "proUserId" = ${P.admin.id}`)).toBe(1);
     expect(await count(sql`SELECT count(*)::int n FROM "ProCaseEvent" WHERE "caseId" = ${caseA} AND "fromValue" = 'MEETING_PACK_VIEWED'`)).toBeGreaterThanOrEqual(1);
-    // … and still never the case: page, sections, documents, the generic task update
+    // the function-only member refused above gets neither the meeting nor the case: page, sections, documents
+    expect((await rget(P.pro2, { view: 'meeting', id: meetingId })).statusCode).toBe(404);
     const cases = await pro(H.cases, P.pro2, { query: { id: caseA } });
     expect([403, 404]).toContain(cases.statusCode);
     const sections = await pro(H.casework, P.pro2, { query: { view: 'sections', id: caseA } });
     expect(sections.statusCode).toBe(404);
     const docs = await pro(H.docs, P.pro2, { query: { view: 'list', caseId: caseA } });
     expect(docs.body.documents || []).toEqual([]);
-    const part = await one(sql`SELECT id FROM "ProTask" WHERE "dependsOnTaskId" = ${meetingId} AND "assigneeProUserId" = ${P.pro2.id}`);
-    const reassign = await cw(P.pro2, { action: 'task_update', taskId: part.id, assigneeProUserId: P.pro3.id });
+    // a participation is never reassigned through the generic task update (its assignee is who may read the pack)
+    const part = await one(sql`SELECT id FROM "ProTask" WHERE "dependsOnTaskId" = ${meetingId} AND "assigneeProUserId" = ${P.admin.id}`);
+    const reassign = await cw(P.admin, { action: 'task_update', taskId: part.id, assigneeProUserId: P.pro3.id });
     expect(reassign.statusCode).toBe(409); expect(reassign.body.error).toBe('MANAGED_BY_CASE_REVIEW');
     // a non-participant colleague and another structure see nothing
     expect((await rget(P.pro3, { view: 'meeting', id: meetingId })).statusCode).toBe(404);
     expect((await rget(P.b, { view: 'meeting', id: meetingId })).statusCode).toBe(404);
-    const ov = await rget(P.pro2, { view: 'overview' });
+    const ov = await rget(P.admin, { view: 'overview' });
     expect(ov.body.meetings.map((x) => x.id)).toContain(meetingId);
   });
 
@@ -166,8 +173,8 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     const ok = await rpost(P.pro1, { action: 'meeting_close', id: meetingId, decisions: ['Relancer le bailleur'], actions: [{ taskTypeCode: 'FOLLOW_UP', assigneeProUserId: P.pro1.id, dueAt: at }] });
     expect(ok.statusCode, JSON.stringify(ok.body)).toBe(200);
     expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "dependsOnTaskId" = ${meetingId} AND "taskTypeCode" = 'FOLLOW_UP' AND "caseId" = ${caseA}`)).toBe(1);
-    expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE (id = ${meetingId} OR "dependsOnTaskId" = ${meetingId}) AND "taskTypeCode" IN ('SYNTHESIS_MEETING', 'SYNTHESIS_PARTICIPATION') AND status = 'DONE'`)).toBe(3);
-    const m = await rget(P.pro2, { view: 'meeting', id: meetingId });
+    expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE (id = ${meetingId} OR "dependsOnTaskId" = ${meetingId}) AND "taskTypeCode" IN ('SYNTHESIS_MEETING', 'SYNTHESIS_PARTICIPATION') AND status = 'DONE'`)).toBe(2);
+    const m = await rget(P.admin, { view: 'meeting', id: meetingId });
     expect(m.body.pack.decisions.map((d) => d.text)).toEqual(['Relancer le bailleur']);
     // the approved summary through the existing editor
     const s1 = await rpost(P.pro1, { action: 'meeting_summary', id: meetingId, templateKey: 'revue_periodique' });
@@ -185,18 +192,23 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     expect((await rget(P.pro1, { view: 'meeting', id: meetingId })).body.summary.state).toBe('APPROVED');
     const fin = await pro(H.docs, P.pro1, { method: 'POST', body: { action: 'finalise', versionId: s1.body.versionId, acknowledgeStale: true } });
     expect(fin.statusCode, JSON.stringify(fin.body)).toBe(200);
-    expect((await rget(P.pro2, { view: 'meeting', id: meetingId })).body.summary.state).toBe('FINALISED');
+    expect((await rget(P.admin, { view: 'meeting', id: meetingId })).body.summary.state).toBe('FINALISED');
   });
 
   it('team meeting: no case items, no case document', async () => {
     const unit = key();
     await db.execute(sql`INSERT INTO "OrgUnit" (id, "structureId", kind, name, "isActive", "updatedAt") VALUES (${unit}, ${S.A}, 'TEAM', 'Équipe accueil', true, NOW())`);
+    // AUD-122: a team meeting is open to the CURRENT members of the unit — pro2 (function only) is refused until she is a member, then accepted
+    expect((await rpost(P.pro1, { action: 'meeting_create', orgUnitId: unit, purposeCode: 'COORDINATION', at: new Date(Date.now() + 864e5).toISOString(), participantIds: [P.pro2.id], idempotencyKey: key() })).body.refused)
+      .toEqual([{ id: P.pro2.id, reason: 'NO_LEGITIMATE_ROLE' }]);
+    await db.execute(sql`INSERT INTO "OrgUnitMember" (id, "structureId", "orgUnitId", "proUserId", "updatedAt") VALUES (${key()}, ${S.A}, ${unit}, ${P.pro2.id}, NOW())`);
     const out = await rpost(P.pro1, { action: 'meeting_create', orgUnitId: unit, purposeCode: 'COORDINATION', at: new Date(Date.now() + 864e5).toISOString(), participantIds: [P.pro2.id], idempotencyKey: key() });
     expect(out.statusCode, JSON.stringify(out.body)).toBe(201);
     expect((await rpost(P.pro1, { action: 'meeting_summary', id: out.body.meetingId })).body.error).toBe('SUMMARY_NEEDS_CASE');
     expect((await rpost(P.pro1, { action: 'meeting_create', orgUnitId: unit, purposeCode: 'COORDINATION', at: new Date(Date.now() + 864e5).toISOString(), participantIds: [P.pro2.id], items: [`goal:${goalKey}`] })).body.error).toBe('ITEMS_NEED_CASE');
     await rpost(P.pro1, { action: 'meeting_cancel', id: out.body.meetingId });
     await db.execute(sql`DELETE FROM "ProTask" WHERE "assigneeOrgUnitId" = ${unit}`);
+    await db.execute(sql`DELETE FROM "OrgUnitMember" WHERE "orgUnitId" = ${unit}`);
     await db.execute(sql`DELETE FROM "OrgUnit" WHERE id = ${unit}`);
   });
 

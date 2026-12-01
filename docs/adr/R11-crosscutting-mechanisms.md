@@ -201,8 +201,9 @@ under `meeting:` / `supervision:` for these types (one-line change).
   Each item keeps its source ref and time. An INTERNAL contact summary is included only as the explicit `contact_summary` item. Never included: a
   `ProCaseNote`, a document body or vault file, a sealed column, a hash or an author. An unknown or foreign ref refuses the whole request (422
   `INVALID_ITEM`). At most 40 items; the question has at most 1 000 characters.
-- **Participants.** A participant is an active PRO or STRUCTURE_ADMIN of the **same** structure who either may open the case, is a current member of
-  the team unit, or holds a confirmed, current `ProUserFunction`.
+- **Participants.** A participant is an active PRO or STRUCTURE_ADMIN of the **same** structure who either may open the case now or is a current member
+  of the team unit. A job title or confirmed `ProUserFunction` alone never qualifies (AUD-122, 01/12/2026, owner rule « a function never grants case
+  access »): such a member is refused `NO_LEGITIMATE_ROLE`.
   - One ineligible participant refuses the whole request (422 `PARTICIPANT_NOT_ELIGIBLE`); nothing is written.
   - A member of another structure is answered like an unknown id (`NOT_A_MEMBER`).
   - Member labels are display names or a neutral handle, never an e-mail address.
