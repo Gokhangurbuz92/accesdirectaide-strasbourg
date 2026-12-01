@@ -3,12 +3,12 @@
  * R11 UX / accessibility review — a minimal SYNTHETIC R11 layer on top of the fictional « CDGG Conseil » pilot (scripts/lab/seed-cdgg-conseil.mjs seed),
  * so every R11 screen renders with content instead of only its empty state: an accompaniment (intake → follow-up proposal accepted by the person → goal,
  * tasks, contact, démarche), a case document (draft + finalised + shared for acknowledgement), a collective action, an anonymous reception count, an
- * organisation template applied, two « Mon plan d'action » steps, a support ticket. Every write goes through the REAL API of the running LAB server (R11UX_BASE,
+ * organisation template applied, two « Mon plan d'action » steps, a support ticket. Every write goes through the REAL API of the running LAB server (--base,
  * e2e-r47/journeys/serve.mjs; capability enforcement OFF as in a development LAB), so the stored rows are exactly what the product writes. Idempotent enough for a disposable DB: run
  * it once on a fresh one. Ids « r11ux- », addresses …@example.test, texts « synthétique ».
  *
  *   DATABASE_URL=postgres://ada_test@127.0.0.1:55434/ada_hux_<…>_test ADA_PUBLIC_CONTENT_MODE=lab MAILER_PROVIDER=test \
- *     node --import tsx scripts/lab/r11-ux-seed.mjs [--out <file>]
+ *     node --import tsx scripts/lab/r11-ux-seed.mjs [--base http://127.0.0.1:4175] [--out <file>]
  * Refuses anything but a loopback *_test database, a non-production profile, and ADA_CAPABILITY_ENFORCEMENT set.
  */
 import crypto from 'node:crypto';
@@ -18,7 +18,7 @@ const u = new URL(process.env.DATABASE_URL || 'postgres://none/none');
 if (!['127.0.0.1', 'localhost'].includes(u.hostname) || !u.pathname.endsWith('_test')) { console.error('refusing: loopback *_test database only'); process.exit(3); }
 if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview') { console.error('refusing: production profile'); process.exit(3); }
 if (process.env.ADA_CAPABILITY_ENFORCEMENT) { console.error('refusing: this seed is for an enforcement-OFF LAB'); process.exit(3); }
-const BASE = process.env.R11UX_BASE || 'http://127.0.0.1:4175';
+const baseIdx = process.argv.indexOf('--base'); const BASE = baseIdx > 0 ? process.argv[baseIdx + 1] : 'http://127.0.0.1:4175';   // a flag, not an environment variable
 if (/:3000\b/.test(BASE)) { console.error('refusing: port 3000 is the owner LAB'); process.exit(3); }
 const outIdx = process.argv.indexOf('--out'); const out = outIdx > 0 ? process.argv[outIdx + 1] : null;
 

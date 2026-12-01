@@ -32,7 +32,7 @@ node --import tsx e2e-r47/quality/seed.mjs --out "$WORK/catalogue.json"
 node --import tsx e2e-r47/quality/load-accounts.mjs --out "$WORK/load.json"
 R47_PORT="$PORT" R47_DIST="$WORK/dist" node --import tsx e2e-r47/journeys/serve.mjs > "$WORK/server.log" 2>&1 & SERVER=$!
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT/__lab/health" >/dev/null && break; sleep 1; done
-R11UX_BASE="http://127.0.0.1:$PORT" node --import tsx scripts/lab/r11-ux-seed.mjs --out "$WORK/r11seed.json" | grep -E '^(FAIL|R11)' || true
+node --import tsx scripts/lab/r11-ux-seed.mjs --base "http://127.0.0.1:$PORT" --out "$WORK/r11seed.json" | grep -E '^(FAIL|R11)' || true
 node --import tsx e2e-r47/quality/mint.mjs --out "$WORK/tokens.json"
 R11UX_BASE="http://127.0.0.1:$PORT" R11UX_TOKENS="$WORK/tokens.json" R11UX_SEED="$WORK/r11seed.json" R11UX_OUT="${R11UX_OUT:-$ROOT/test-results/r11-ux}" \
   npx playwright test -c e2e-r11/playwright.config.mjs "$@"
