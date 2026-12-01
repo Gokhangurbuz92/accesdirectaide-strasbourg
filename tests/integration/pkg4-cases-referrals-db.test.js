@@ -284,7 +284,7 @@ describe.skipIf(!hasDatabase)('PKG-4 cases and referrals (real DB, four organiza
 
   // R11 phase B (AUD-006, owner programme 01/12/2026 directive 02 §5): obsolete expectation changed — a departure no longer TRANSFERS the open cases to the
   // successor; it creates one hand-over task per open case for the manager and the case stays with the departed (now inactive) account until a manager
-  // reassigns it. Recorded in CONTROL/master/completion/AUDIT_2026-12-01/TEST_CHANGES_REGISTER.csv.
+  // reassigns it. Reason recorded in docs/adr/R11-casework-core.md § 9 (to be added to AUDIT_2026-12-01/TEST_CHANGES_REGISTER.csv).
   it('departure: the leaving member loses access at once; their open cases are NOT transferred (hand-over tasks for the manager); the database refuses bad states', async () => {
     await caseAct(P.admin, { action: 'assign', id: caseId, userId: P.pro2.id });
     // A03: the departing member's Outlook link (tokens, Outlook address) is deleted with the departure; a colleague's link is untouched

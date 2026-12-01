@@ -714,6 +714,12 @@ export async function espaceSummary(userId, db = defaultDb, opts = {}) {
       WHERE d."ownerCitizenId" = ${userId} AND r.status = 'PENDING_CITIZEN'`)).rows;
     summary.orientations = { pending: o };
   }
+  // R11 phase B: « Mes accompagnements » only where pro.case_management is open; proposals waiting for the person's answer and live accompaniments
+  if (isOpen('pro.case_management')) {
+    const [a] = (await db.execute(sql`SELECT count(*) FILTER (WHERE e.status = 'PROPOSED' AND e.kind IN ('FOLLOW_UP', 'ONGOING'))::int AS pending, count(*) FILTER (WHERE e.status IN ('ACTIVE', 'PAUSED') AND e.kind IN ('FOLLOW_UP', 'ONGOING'))::int AS live
+      FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE d."ownerCitizenId" = ${userId}`).catch(() => ({ rows: [null] }))).rows;
+    if (a) summary.accompaniments = { pending: a.pending, live: a.live };
+  }
   if (isOpen('citizen.booking')) {
     const appts = await db.select({ id: ProAppointment.id, startAt: ProAppointment.startAt, status: ProAppointment.status }).from(ProAppointment)
       .where(and(eq(ProAppointment.citizenUserId, userId), sql`${ProAppointment.startAt} > NOW()`, sql`${ProAppointment.status} <> 'cancelled'`)).orderBy(asc(ProAppointment.startAt)).limit(1);

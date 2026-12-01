@@ -16,7 +16,7 @@ export const hdsVaultMode = () => mode;
 export const resetHdsMode = () => { mode = null; gatewayProbe = null; };
 
 /** @typedef {{ status: number, code: string, serverMessage: string }} HdsFailure */
-/** @typedef {{ side?: 'citizen' | 'pro', conversation?: string }} TicketOptions */
+/** @typedef {{ side?: 'citizen' | 'pro', conversation?: string, caseId?: string }} TicketOptions */
 
 /** @param {number} status @param {any} data @returns {HdsFailure} */
 const failure = (status, data) => ({ status, code: typeof data?.error === 'string' ? data.error : '', serverMessage: typeof data?.message === 'string' ? data.message : '' });
@@ -25,7 +25,7 @@ const failure = (status, data) => ({ status, code: typeof data?.error === 'strin
 async function proTicket(cap, o) {
   const { proRdvRequest } = await import('@/api/pro-rdv-client');
   try {
-    const data = await proRdvRequest('/api/pro/hds-ticket', { query: { cap, ...(o.conversation ? { conversation: o.conversation } : {}) } });
+    const data = await proRdvRequest('/api/pro/hds-ticket', { query: { cap, ...(o.conversation ? { conversation: o.conversation } : {}), ...(o.caseId ? { case: o.caseId } : {}) } });
     return { status: 200, data };
   } catch (e) {
     const err = /** @type {any} */ (e);
@@ -48,12 +48,12 @@ export async function hdsTicket(cap, o = {}) {
   let data = {};
   if (o.side === 'pro') { const r = await proTicket(cap, o); status = r.status; data = /** @type {any} */ (r.data); }
   else {
-    const q = `cap=${encodeURIComponent(cap)}${o.conversation ? `&conversation=${encodeURIComponent(o.conversation)}` : ''}`;
+    const q = `cap=${encodeURIComponent(cap)}${o.conversation ? `&conversation=${encodeURIComponent(o.conversation)}` : ''}${o.caseId ? `&case=${encodeURIComponent(o.caseId)}` : ''}`;
     let res;
     try { res = await fetch(`/api/citizen/hds-ticket?${q}`, { credentials: 'same-origin' }); } catch { throw failure(0, { error: 'network' }); }
     status = res.status; data = /** @type {any} */ (await res.json().catch(() => ({})));
   }
-  if ((status === 503 && data?.error === 'HDS_GATEWAY_NOT_CONFIGURED') || (status === 404 && !o.conversation)) { mode = 'legacy'; return null; }
+  if ((status === 503 && data?.error === 'HDS_GATEWAY_NOT_CONFIGURED') || (status === 404 && !o.conversation && !o.caseId)) { mode = 'legacy'; return null; }
   if (status !== 200 || typeof data?.ticket !== 'string' || typeof data?.origin !== 'string') throw failure(status, data);
   mode = 'hds';
   return { ticket: data.ticket, origin: data.origin, ...(data.role ? { role: String(data.role) } : {}) };

@@ -169,6 +169,9 @@ export const citizenApi = {
   // PKG-3 / K3 — my appointments: list, cancel, reschedule (D-2), free slots of the same service
   // PKG-4 — referrals proposed by organizations (nothing is shared before 'accept') and the follow-ups of a dossier
   referrals: () => call('/api/citizen/referrals'),
+  // R11 phase B — « Mes accompagnements »: proposals (accept / refuse), withdrawal, goals, tasks, confirmations, a request for another professional
+  accompaniments: () => call('/api/citizen/accompaniments'),
+  accompanimentAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/accompaniments', { method: 'POST', body }),
   decideReferral: (/** @type {string} */ id, /** @type {'accept'|'refuse'} */ decision) => call('/api/citizen/referrals', { method: 'POST', body: { id, decision } }),
   // G14-PS — social referrals (non-HDS): claim a one-time code, decide (with the contact to share), withdraw
   socialReferrals: () => call('/api/citizen/social-referrals'),

@@ -8,6 +8,7 @@
 /** console screen prefix → module (the longest matching prefix wins; « /pro/dossier » is not « /pro/dossiers ») */
 export const PRO_SCREEN_MODULES = Object.freeze({
   '/pro/dossiers': 'cases',
+  '/pro/taches': 'cases',   // R11 phase B: « Tâches & suivi » (pro.case_management)
   '/pro/orientations': 'referrals',
   '/pro/selections': 'selections',
   '/pro/dossier': 'dossiers',

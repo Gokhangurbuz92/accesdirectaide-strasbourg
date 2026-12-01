@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import ChatWindow from '@/components/Messaging/ChatWindow';
 import VisioTrigger from '@/components/pro/VisioTrigger';
 import ProReschedulePanel from '@/components/rdv/ProReschedulePanel';
+import CaseIntakePanel from '@/components/casework/CaseIntakePanel';
 
 import { getCsrfHeaders } from '@/lib/csrf';
 import { useProLabels } from '@/lib/proLabelsI18n';
@@ -179,6 +180,13 @@ export default function ProAppointmentDetail() {
                         <div className="border-t border-slate-200 pt-4">
                             <h3 className="font-semibold text-slate-900 mb-3">{t('pro:appointment_detail.visio', 'Visioconférence')}</h3>
                             <VisioTrigger appointment={appointment} onChange={() => setReloadKey((k) => k + 1)} />
+                        </div>
+                    )}
+
+                    {/* R11 phase B (PRO-01): the meeting record and its explicit next step — through ProCaseAppointmentLink, never a column of the appointment */}
+                    {appointment.status !== 'cancelled' && (
+                        <div className="border-t border-slate-200 pt-4" data-testid="pro-appt-intake">
+                            <CaseIntakePanel appointmentId={id} />
                         </div>
                     )}
                 </div>

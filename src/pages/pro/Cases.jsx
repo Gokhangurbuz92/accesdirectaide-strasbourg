@@ -12,6 +12,9 @@ import { useT, formatDateTime } from '@/i18n';
 import { ErrorSummary, FieldError } from '@/components/forms/FieldErrors';
 import { useFormErrors } from '@/components/forms/useFormErrors';
 import { chooseMessage, fieldA11y, minLengthMessage, requiredMessage } from '@/lib/fieldErrors';
+import Caseload from '@/components/casework/Caseload';
+import CaseSections from '@/components/casework/CaseSections';
+import { listNarratives, putNarrative } from '@/lib/caseworkNarrative';
 
 const msgOf = (e, fallback) => e?.payload?.message || fallback;
 const when = (d) => (d ? formatDateTime(d) : '');
@@ -27,35 +30,13 @@ export default function ProCases() {
 
 function CaseQueue() {
   const { t } = useT('pro');
-  const { caseStatus: CASE_STATUS_LABELS } = useCaseLabels();
-  const [scope, setScope] = useState('mine');
-  const [state, setState] = useState({ loading: true, error: '', cases: [], counts: {} });
-  const load = useCallback(async (s) => {
-    setState((x) => ({ ...x, loading: true }));
-    try { const out = await proRdvRequest('/api/pro/cases', { query: { scope: s } }); setState({ loading: false, error: '', cases: out.cases || [], counts: out.counts || {} }); }
-    catch (e) { setState({ loading: false, error: msgOf(e, t('pro:cases.load_failed', 'Impossible de charger les dossiers.')), cases: [], counts: {} }); }
-  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- the message follows the language at load time
-  useEffect(() => { load(scope); }, [scope, load]);
-  const tabs = [['mine', t('pro:cases.tab_mine', 'Mes dossiers ({{n}})', { n: state.counts.mine ?? '…' })], ['unassigned', t('pro:cases.tab_unassigned', 'À attribuer ({{n}})', { n: state.counts.unassigned ?? '…' })], ['all', t('pro:cases.tab_all', 'Tous')]];
+  // R11 phase B: the SAME list, now served by the caseload views of /api/pro/casework (views, filters, sort, pagination, saved views)
   return (
-    <div className="space-y-4" data-testid="pro-cases">
+    <div className="space-y-4">
       <SEO title={t('pro:cases.title', 'Dossiers suivis')} noindex />
-      <h1 className="text-xl font-bold text-slate-900">{t('pro:cases.title', 'Dossiers suivis')}</h1>
-      <p className="text-sm text-slate-700">{t('pro:cases.intro', 'Un dossier n’apparaît ici que si la personne l’a partagé avec votre structure. Un dossier attribué n’est ouvert que par la personne qui en a la charge et les responsables.')}</p>
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {tabs.map(([k, lbl]) => <Button key={k} type="button" role="tab" aria-selected={scope === k} variant={scope === k ? 'default' : 'outline'} data-testid={`pro-cases-tab-${k}`} onClick={() => setScope(k)}>{lbl}</Button>)}
-      </div>
-      {state.error ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{state.error}</p> : null}
-      {state.loading ? <p role="status">{t('pro:cases.loading', 'Chargement…')}</p> : state.cases.length ? (
-        <ul className="space-y-2">
-          {state.cases.map((c) => (
-            <li key={c.id} data-testid="pro-case-item" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-3 text-sm">
-              <span><strong>{t('pro:cases.item_title', 'Dossier {{id}}', { id: c.dossierId.slice(0, 8) })}</strong> — <span data-testid="pro-case-status">{label(CASE_STATUS_LABELS, c.status)}</span> — {c.assigneeEmail ? t('pro:cases.followed_by', 'suivi par {{email}}', { email: c.assigneeEmail }) : t('pro:cases.not_assigned', 'non attribué')}{c.openReferrals ? ` — ${t('pro:cases.open_referrals', { count: c.openReferrals, defaultValue_one: '{{count}} orientation(s) en cours', defaultValue_other: '{{count}} orientation(s) en cours' })}` : ''}</span>
-              <Button asChild size="sm" variant="outline"><Link to={`/pro/dossiers/${encodeURIComponent(c.id)}`} data-testid="pro-case-open">{t('pro:cases.open', 'Ouvrir')}</Link></Button>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="text-sm text-slate-700" data-testid="pro-cases-empty">{scope === 'unassigned' ? t('pro:cases.empty_unassigned', 'Aucun dossier à attribuer.') : scope === 'mine' ? t('pro:cases.empty_mine', 'Aucun dossier ne vous est attribué.') : t('pro:cases.empty_all', 'Aucun dossier partagé avec votre structure.')}</p>}
+      <h1 className="text-xl font-bold text-ada-ink">{t('pro:cases.title', 'Dossiers suivis')}</h1>
+      <p className="text-sm text-ada-ink-2">{t('casework:list.intro', 'Un dossier apparaît ici quand la personne l’a partagé avec votre structure, ou quand un entretien a été enregistré à la suite d’un rendez-vous. Un dossier attribué n’est ouvert que par la personne qui en a la charge et les responsables.')}</p>
+      <Caseload />
     </div>
   );
 }
@@ -112,6 +93,16 @@ function CaseDetail({ id }) {
         ? t('pro:cases.referral_no_citizen_account', 'Cette orientation ne peut pas être proposée : le dossier n’est rattaché à aucun compte vérifié, personne ne pourrait donner son accord.')
         : msgOf(err, t('pro:cases.referral_failed', 'Orientation impossible.')));
     } finally { setBusy(false); }
+  };
+  // R11 phase B: deployed (HDS mode) the note text goes to the HDS service under the reference the server returns; the LAB keeps the sealed row
+  const runNote = async (n, ok) => {
+    if (data?.narrative !== 'hds') return run({ action: 'note', ...n }, ok);
+    setBusy(true); setMessage(''); setProblem('');
+    try {
+      const out = await proRdvRequest('/api/pro/cases', { method: 'POST', body: { id, action: 'note', visibility: n.visibility, mentions: n.mentions } });
+      await putNarrative({ side: 'pro', caseId: id, ref: out.narrativeRef, visibility: n.visibility, body: n.body });
+      setMessage(ok); await load(); return true;
+    } catch (e) { setProblem(e?.payload?.message || e?.serverMessage || t('pro:cases.action_failed', 'Action impossible.')); return false; } finally { setBusy(false); }
   };
   if (error) return <div className="space-y-3" data-testid="pro-case-detail"><h1 className="text-xl font-bold text-slate-900">{t('pro:cases.detail_title', 'Dossier suivi')}</h1><p role="alert" data-testid="pro-case-error" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{error}</p><Button variant="outline" onClick={() => navigate('/pro/dossiers')}>{t('pro:cases.back_to_list', 'Retour aux dossiers')}</Button></div>;
   if (!data) return <p role="status">{t('pro:cases.loading', 'Chargement…')}</p>;
@@ -179,7 +170,7 @@ function CaseDetail({ id }) {
 
       <Card><CardHeader><CardTitle className="text-lg">{t('pro:cases.card_notes', 'Notes')}</CardTitle></CardHeader><CardContent className="space-y-3">
         {!closed ? (
-          <form className="space-y-2" data-testid="pro-case-note-form" noValidate aria-busy={busy || undefined} onSubmit={async (e) => { e.preventDefault(); if (!noteErr.check(note.body.trim().length >= 2 ? {} : { 'case-note-body': note.body.trim() ? minLengthMessage(t, t('pro:cases.note', 'Note'), 2) : requiredMessage(t, t('pro:cases.note', 'Note')) })) return; if (await run({ action: 'note', ...note }, note.visibility === 'CITIZEN' ? t('pro:cases.note_citizen_added', 'Note visible par la personne ajoutée.') : t('pro:cases.note_internal_added', 'Note interne ajoutée.'))) setNote({ visibility: 'INTERNAL', body: '', mentions: [] }); }}>
+          <form className="space-y-2" data-testid="pro-case-note-form" noValidate aria-busy={busy || undefined} onSubmit={async (e) => { e.preventDefault(); if (!noteErr.check(note.body.trim().length >= 2 ? {} : { 'case-note-body': note.body.trim() ? minLengthMessage(t, t('pro:cases.note', 'Note'), 2) : requiredMessage(t, t('pro:cases.note', 'Note')) })) return; if (await runNote(note, note.visibility === 'CITIZEN' ? t('pro:cases.note_citizen_added', 'Note visible par la personne ajoutée.') : t('pro:cases.note_internal_added', 'Note interne ajoutée.'))) setNote({ visibility: 'INTERNAL', body: '', mentions: [] }); }}>
             <ErrorSummary ref={noteErr.summaryRef} errors={noteErr.errors} order={['case-note-body']} testid="pro-case-note-errors" />
             <fieldset className="flex flex-wrap gap-4 text-sm"><legend className="sr-only">{t('pro:cases.visibility', 'Visibilité')}</legend>
               <label className="flex items-center gap-1"><input type="radio" name="vis" data-testid="pro-note-internal" checked={note.visibility === 'INTERNAL'} onChange={() => setNote({ ...note, visibility: 'INTERNAL' })} />{t('pro:cases.vis_internal', 'Interne à l’équipe (jamais montrée à la personne ni à une autre structure)')}</label>
@@ -243,9 +234,28 @@ function CaseDetail({ id }) {
         </CardContent></Card>
       ) : null}
 
+      {/* R11 phase B: the sections of the case (episodes, plan, interventions, démarches, coordination, documents, tasks, closure, timeline) */}
+      <CaseSections caseId={id} onChanged={load} />
+      {data.narrative === 'hds' ? <HdsNotes caseId={id} /> : null}
+
       <Card><CardHeader><CardTitle className="text-lg">{t('pro:cases.card_history', 'Historique')}</CardTitle></CardHeader><CardContent>
         <ol className="space-y-1 text-sm" data-testid="pro-case-history">{data.events.map((e, i) => <li key={i}>{when(e.at)} — {label(CASE_EVENT_LABELS, e.kind)}{e.toValue ? ` → ${label(CASE_STATUS_LABELS, e.toValue) || e.toValue}` : ''}</li>)}</ol>
       </CardContent></Card>
     </div>
+  );
+}
+
+/** R11 phase B — deployed: the notes of the case are read at the HDS service (ticket bound to this case), never on this server */
+function HdsNotes({ caseId }) {
+  const { t } = useT('casework');
+  const [notes, setNotes] = useState(null);
+  useEffect(() => { listNarratives({ side: 'pro', caseId }).then((m) => setNotes(Object.entries(m).filter(([k]) => k.startsWith('note:')).map(([k, v]) => ({ ref: k, ...v })))).catch(() => setNotes([])); }, [caseId]);
+  if (!notes) return <p role="status" className="text-sm text-ada-ink-2">{t('casework:common.loading', 'Chargement…')}</p>;
+  return (
+    <section aria-labelledby="hds-notes-title" className="space-y-2" data-testid="pro-case-hds-notes">
+      <h2 id="hds-notes-title" className="text-lg font-semibold text-ada-ink">{t('casework:notes.hds_title', 'Notes (conservées chez l’hébergeur certifié)')}</h2>
+      {notes.length ? <ul className="space-y-2">{notes.map((n) => <li key={n.ref} className="rounded-md border border-ada-line p-2 text-sm"><span className="text-xs text-ada-ink-3">{n.visibility === 'CITIZEN' ? t('casework:notes.citizen', 'Visible par la personne') : t('casework:notes.internal', 'Interne')} · {when(n.at)}</span><p className="whitespace-pre-wrap">{n.body}</p></li>)}</ul>
+        : <p className="text-sm text-ada-ink-2">{t('casework:notes.none', 'Aucune note.')}</p>}
+    </section>
   );
 }

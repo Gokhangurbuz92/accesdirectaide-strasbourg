@@ -25,7 +25,8 @@ async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const ctx = requireProStructureContext(req, res);
   if (!ctx) return undefined;
-  const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message }) : res.status(out.status || 200).json((({ ok, status, ...b }) => b)(out)));
+  const bodyOf = (out) => { const b = { ...out }; delete b.ok; delete b.status; return b; };
+  const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message }) : res.status(out.status || 200).json(bodyOf(out)));
   const q = req.query || {};
   if (req.method === 'GET') {
     switch (String(q.view || '')) {

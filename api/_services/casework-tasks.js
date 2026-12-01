@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { activeMemberSql, caseRecordAccessSql } from '../_utils/share-access.js';
-import { CODE, ID, KEY, bad, caseEvent, dateOf, isAdmin, notFound, one, openCaseRecord, rows } from './casework.js';
+import { ID, KEY, bad, caseEvent, dateOf, isAdmin, notFound, one, openCaseRecord, rows } from './casework.js';
 import { narrativeColumn, narrativeState, openNarrative } from './casework-narrative.js';
 
 export const TASK_TYPES = Object.freeze(['FOLLOW_UP', 'CALL_BACK', 'DOCUMENT_REQUEST', 'DEMARCHE_FOLLOW_UP', 'REVIEW', 'APPOINTMENT_TO_SCHEDULE', 'PARTNER_FOLLOW_UP',

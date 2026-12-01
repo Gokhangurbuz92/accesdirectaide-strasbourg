@@ -249,9 +249,11 @@ const ProMessageThread = lazy(() => import("./pro/MessageThread.jsx"));
 const ProVisio = lazy(() => import("./pro/Visio.jsx"));
 const ProMfaSettings = lazy(() => import("./pro/MfaSettings.jsx"));
 const ProCases = lazy(() => import("./pro/Cases.jsx"));
+const ProTasks = lazy(() => import("./pro/Tasks.jsx"));   // R11 phase B: « Tâches & suivi »
 const ProReferrals = lazy(() => import("./pro/Referrals.jsx"));
 const ProSelections = lazy(() => import("./pro/Selections.jsx"));
 const CompteOrientations = lazy(() => import("./CompteOrientations.jsx"));
+const CompteAccompagnements = lazy(() => import("./CompteAccompagnements.jsx"));   // R11 phase B: « Mes accompagnements »
 // G14-PS: social referrals (non-HDS) and the local-first Passeport Social
 const CompteOrientationsSociales = lazy(() => import("./CompteOrientationsSociales.jsx"));
 const ProSocialReferrals = lazy(() => import("./pro/SocialReferrals.jsx"));
@@ -525,6 +527,7 @@ function PagesContent() {
                                     <Route path="dossier/:shareId" element={<ProGuard><SharedDossier /></ProGuard>} />
                                     <Route path="dossiers" element={<ProGuard><ProCases /></ProGuard>} />
                                     <Route path="dossiers/:id" element={<ProGuard><ProCases /></ProGuard>} />
+                                    <Route path="taches" element={<ProGuard><ProTasks /></ProGuard>} />
                                     <Route path="orientations" element={<ProGuard><ProReferrals /></ProGuard>} />
                                     <Route path="orientations/:id" element={<ProGuard><ProReferrals /></ProGuard>} />
                                     <Route path="orientations-sociales" element={<ProGuard><ProSocialReferrals /></ProGuard>} />
@@ -600,6 +603,7 @@ function PagesContent() {
                                 <Route path="/compte/protection-juridique" element={<CompteProtectionJuridique />} />
                                 <Route path="/compte/rendez-vous" element={<CompteRendezVous />} />
                                 <Route path="/compte/orientations" element={<CompteOrientations />} />
+                                <Route path="/compte/accompagnements" element={<CompteAccompagnements />} />
                                 <Route path="/compte/orientations-sociales" element={<CompteOrientationsSociales />} />
                                 <Route path="/passeport-social" element={<PasseportSocial />} />
                                 <Route path="/compte/partages/:shareId" element={<ComptePartageDetail />} />

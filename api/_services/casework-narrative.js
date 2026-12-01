@@ -82,7 +82,8 @@ export function openNarrative(caseId, stored, env = process.env) {
   const s = narrativeState(env);
   if (s.mode !== 'sealed-row') return { text: null, atHds: s.mode === 'hds' };
   if (!stored) return { text: null, atHds: false };
-  const t = String(stored).startsWith('v2:') ? openText(String(stored), ctxOf(caseId)) : null;
+  let t = null;
+  try { t = String(stored).startsWith('v2:') ? openText(String(stored), ctxOf(caseId)) : null; } catch { t = null; }   // a value of another case or key never opens (and never breaks the page)
   if (t === HDS_SENTINEL) return { text: null, atHds: true };
   return { text: t, atHds: false };
 }

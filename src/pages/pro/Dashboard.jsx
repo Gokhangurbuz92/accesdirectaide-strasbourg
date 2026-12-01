@@ -27,6 +27,7 @@ import { ToneBar, ToneIcon } from '@/components/ui/Tone';
 import { sectionTone } from '@/design/categoryTone';
 import { cn } from '@/lib/utils';
 import InstallApp from '@/components/pwa/InstallApp';
+import ProDesk from '@/components/casework/ProDesk';
 
 /**
  * ProDashboard — Hub central de l'Espace Professionnel
@@ -156,6 +157,8 @@ export default function ProDashboard() {
                     </ul>
                 )}
             </section>
+            {/* R11 phase B: « Mon bureau du jour » — counters of real lists (tasks, deadlines, stalled situations, proposals), each opening its list */}
+            {casesOpen ? <ProDesk /> : null}
             {/* Header */}
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>

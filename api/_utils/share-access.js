@@ -106,7 +106,7 @@ export function activeMemberSql(ctx) {
 
 /**
  * PKG-4: inside the organization, a case that is ASSIGNED is open only to its assignee and to the organization's administrators; an unassigned case is the organization's
- * triage queue (every active member). Membership alone never opens anything without the citizen's grant (see activeGrantExists). @param {string} dossierId @param {ProCtx} ctx
+ * triage queue (every active member). Membership alone never opens anything without the citizen's grant (see activeGrantExists). @param {string | import('drizzle-orm').SQL} dossierId @param {ProCtx} ctx
  */
 export function caseAccessSql(dossierId, ctx) {
   const admin = ['structure_admin', 'STRUCTURE_ADMIN'].includes(String(ctx.role || ''));

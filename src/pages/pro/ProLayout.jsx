@@ -241,6 +241,7 @@ function ProNavItems({ role, unreadMessages = null, modules = null }) {
         ] },
         { id: 'support', title: t('pro:nav.section.support', 'Accompagnement'), items: [
             { module: 'cases', to: '/pro/dossiers', section: 'cases', icon: FileText, label: t('pro:layout.dossiers_suivis', 'Dossiers suivis') },
+            { module: 'cases', to: '/pro/taches', section: 'cases', icon: ListChecks, label: t('casework:tasks.title', 'Tâches & suivi') },
             // R18 (R31): working baskets of verified aides, démarches and lieux
             { module: 'selections', to: '/pro/selections', section: 'catalogue', icon: ListChecks, label: t('pro:layout.selections_orientation', 'Sélections d’orientation') },
             { module: 'referrals', to: '/pro/orientations', section: 'referrals', icon: Users, label: t('pro:layout.orientations', 'Orientations') },
