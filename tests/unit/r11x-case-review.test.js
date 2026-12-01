@@ -59,12 +59,13 @@ describe('eligibility: a role never opens the case', () => {
     expect(participantEligible({ ...base, role: 'INSTITUTION', canOpenCase: true }).ok).toBe(false);
     expect(participantEligible(null).ok).toBe(false);
   });
-  it('supervisors: administrator, unit manager / coordinator, or a confirmed management function', () => {
+  it('supervisors: administrator or current unit manager / coordinator — never a function alone (AUD-122)', () => {
     expect(supervisorEligible({ ...base, role: 'STRUCTURE_ADMIN' }).reason).toBe('ADMINISTRATOR');
     expect(supervisorEligible({ ...base, unitRoles: ['MANAGER'] }).reason).toBe('UNIT_ROLE');
     expect(supervisorEligible({ ...base, unitRoles: ['MEMBER'] }).ok).toBe(false);
-    expect(supervisorEligible({ ...base, functions: ['encadrement.chef_service'] }).reason).toBe('FUNCTION');
-    expect(supervisorEligible({ ...base, functions: ['resp.gestion_equipe'] }).ok).toBe(true);
+    expect(supervisorEligible({ ...base, functions: ['encadrement.chef_service'] })).toEqual({ ok: false, reason: 'NOT_A_SUPERVISOR' });   // AUD-122
+    expect(supervisorEligible({ ...base, functions: ['resp.gestion_equipe'] }).ok).toBe(false);
+    expect(supervisorEligible({ ...base, unitRoles: ['COORDINATOR'], functions: ['social.cesf'] }).reason).toBe('UNIT_ROLE');
     expect(supervisorEligible({ ...base, functions: ['social.cesf'] }).ok).toBe(false);
     expect(supervisorEligible({ ...base, sameStructure: false, role: 'STRUCTURE_ADMIN' }).ok).toBe(false);
   });

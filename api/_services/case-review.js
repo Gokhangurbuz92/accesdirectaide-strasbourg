@@ -19,7 +19,7 @@
  *     no case: caseRecordAccessSql / taskVisibleSql are unchanged.
  *   - a legitimate participant: an active PRO / STRUCTURE_ADMIN of the SAME structure who may open the case record now or is a current member of the
  *     meeting's unit — never a job title / occupational function alone (AUD-122, owner rule « a function never grants case access »). A supervisor: an active member of the same structure
- *     who is STRUCTURE_ADMIN, MANAGER / COORDINATOR of a unit now, or holds a confirmed `encadrement.*` function or `resp.gestion_equipe`.
+ *     who is STRUCTURE_ADMIN or MANAGER / COORDINATOR of a unit now (organisational authority recorded by the structure) — never by a function alone (AUD-122).
  *   - storage: the packs exist only in the LAB narrative mode « sealed-row » (casework-narrative.js). Deployed (« hds » / « refused ») a pack, a decision
  *     text, a question or an advice is refused 503 PACK_STORE_UNAVAILABLE (a meeting-bound HDS ticket does not exist yet — open item); the codes-only
  *     workflow (date, purpose, participants, actions without text) still runs.
@@ -50,7 +50,6 @@ const notFoundSupervision = () => bad('not_found', 'Demande introuvable.', 404);
 /** the purpose rides in ProTask.completionEvidenceRef (CHECK '^[a-z_]{2,32}:[A-Za-z0-9-]{1,64}$': no underscore after the colon) */
 export const purposeRef = (code) => `purpose:${String(code).replace(/_/g, '-')}`;
 export const purposeOf = (ref) => String(ref || '').replace(/^purpose:/, '').replace(/-/g, '_');
-const SUPERVISOR_FUNCTION = /^(encadrement\.[a-z0-9_]+|resp\.gestion_equipe)$/;
 
 /* ───────────────────────────────────────────────────────────── pure rules (unit-tested) */
 
@@ -90,7 +89,8 @@ export function supervisorEligible(m) {
   if (!m || !m.sameStructure || !m.active || !['PRO', 'STRUCTURE_ADMIN'].includes(String(m.role || '').toUpperCase())) return { ok: false, reason: 'NOT_A_MEMBER' };
   if (String(m.role).toUpperCase() === 'STRUCTURE_ADMIN') return { ok: true, reason: 'ADMINISTRATOR' };
   if ((m.unitRoles || []).some((r) => r === 'MANAGER' || r === 'COORDINATOR')) return { ok: true, reason: 'UNIT_ROLE' };
-  if ((m.functions || []).some((f) => SUPERVISOR_FUNCTION.test(f))) return { ok: true, reason: 'FUNCTION' };
+  // AUD-122 (owner rule « a function never grants case access »): a confirmed encadrement.* / resp.gestion_equipe function alone no longer qualifies —
+  // only the organisational authority the structure recorded (administrator, current unit MANAGER / COORDINATOR)
   return { ok: false, reason: 'NOT_A_SUPERVISOR' };
 }
 

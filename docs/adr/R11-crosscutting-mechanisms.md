@@ -215,8 +215,10 @@ under `meeting:` / `supervision:` for these types (one-line change).
   - The requester must open the case.
   - The supervisor is an active member of the same structure who is one of:
     - STRUCTURE_ADMIN;
-    - a unit MANAGER or COORDINATOR now;
-    - the holder of a confirmed `encadrement.*` function or `resp.gestion_equipe`.
+    - a unit MANAGER or COORDINATOR now (organisational authority recorded by the structure).
+
+    A confirmed `encadrement.*` or `resp.gestion_equipe` function alone never qualifies (AUD-122, lead decision 01/12/2026: « a function never grants
+    case access » applies to the excerpt as well); such a member is refused `NOT_A_SUPERVISOR` (422 `SUPERVISOR_NOT_ELIGIBLE`).
   - Only the requester and the supervisor read the excerpt. An administrator who is not the supervisor gets 404: « l'autorité hiérarchique n'est pas un
     accès ». The ordinary task list shows such an administrator only the codes, never the excerpt.
   - The supervisor answers with advice (sealed) and closes the request; the requester may withdraw it.

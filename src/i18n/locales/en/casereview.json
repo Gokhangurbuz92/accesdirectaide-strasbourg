@@ -91,6 +91,7 @@
   "sup.answer": "Answer and close",
   "sup.answered": "Advice sent.",
   "sup.detail": "Supervision request",
+  "sup.eligible_hint": "Who can be asked: the organisation's administrator, or a person designated manager or coordinator of a team. A job function alone is not enough.",
   "sup.empty": "No request yet.",
   "sup.from": "From {{name}}",
   "sup.help": "Only you and the person asked will read the excerpt and the answer. Being a manager gives no access to the case.",

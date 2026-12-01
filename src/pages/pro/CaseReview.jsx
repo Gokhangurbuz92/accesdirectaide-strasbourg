@@ -349,6 +349,7 @@ function SupervisionPanel({ t, L, overview, reload }) {
             <option value="">{t('casereview:common.choose', 'Choisir…')}</option>
             {(cand?.members || []).filter((m) => m.supervisor).map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
+          <p className="text-sm text-ada-ink-2">{t('casereview:sup.eligible_hint', 'Peut être sollicitée : l’administratrice ou l’administrateur de la structure, ou une personne désignée responsable ou coordinatrice d’une équipe. Une fonction seule ne suffit pas.')}</p>
         </div>
         <ItemPicker caseId={caseConfirmed} selected={items} setSelected={setItems} t={t} L={L} idp={`${idp}-it`} />
         <div>

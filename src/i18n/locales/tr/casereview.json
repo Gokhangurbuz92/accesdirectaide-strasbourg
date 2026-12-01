@@ -91,6 +91,7 @@
   "sup.answer": "Yanıtla ve kapat",
   "sup.answered": "Görüş gönderildi.",
   "sup.detail": "Süpervizyon talebi",
+  "sup.eligible_hint": "Danışılabilecek kişiler: kurumun yöneticisi veya bir ekibin sorumlusu ya da koordinatörü olarak atanmış kişi. Yalnızca bir görev unvanı yeterli değildir.",
   "sup.empty": "Henüz talep yok.",
   "sup.from": "Gönderen: {{name}}",
   "sup.help": "Alıntıyı ve yanıtı yalnızca siz ve talepte bulunulan kişi okur. Yönetici olmak dosyaya erişim sağlamaz.",

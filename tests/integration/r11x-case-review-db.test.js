@@ -1,7 +1,7 @@
 /**
  * R11-X — directive 03 §7.5 (synthesis meetings) and §7.6 (supervision) on REAL PostgreSQL through the real handlers (pro/case-review, pro/casework,
  * pro/cases, pro/case-documents). Synthetic organisations A and B; in A: an administrator, the case holder (pro1), a colleague with a confirmed function
- * but no case access (pro2: never a participant, AUD-122), a colleague without function nor access (pro3), a supervisor (encadrement.chef_service);
+ * but no case access (pro2: never a participant, AUD-122), a colleague without function nor access (pro3), a supervisor (current unit MANAGER, AUD-122);
  * in B: one member.
  * Checks: a function alone never makes a participant (AUD-122); a participant reads the minimised pack; a refused member never gets the case; no ProCaseNote / INTERNAL summary unless selected; cross-tenant participants and
  * supervisors refused with nothing written; actions only to people who may open the case; the summary is a case document of the existing editor that
@@ -23,7 +23,7 @@ const S = { A: `r11x-rA-${TS}`, B: `r11x-rB-${TS}` };
 const P = { admin: { id: `r11x-radm-${TS}`, st: S.A, role: 'STRUCTURE_ADMIN' }, pro1: { id: `r11x-rp1-${TS}`, st: S.A, role: 'PRO' }, pro2: { id: `r11x-rp2-${TS}`, st: S.A, role: 'PRO' },
   pro3: { id: `r11x-rp3-${TS}`, st: S.A, role: 'PRO' }, sup: { id: `r11x-rsup-${TS}`, st: S.A, role: 'PRO' }, b: { id: `r11x-rb-${TS}`, st: S.B, role: 'PRO' } };
 const CIT = { id: `r11x-rcit-${TS}`, email: `r11x-rcit-${TS}@example.test` };
-const SVC = `r11x-rsvc-${TS}`; const APPT = `r11x-rap-${TS}`;
+const SVC = `r11x-rsvc-${TS}`; const SUP_UNIT = `r11x-rsu-${TS}`; const APPT = `r11x-rap-${TS}`;
 const key = () => crypto.randomUUID();
 const mk = () => ({ statusCode: 200, body: null, headers: {}, status(c) { this.statusCode = c; return this; }, json(d) { this.body = d; return this; }, send(d) { this.body = d; return this; }, setHeader(k, v) { this.headers[k] = v; }, end() { return this; } });
 
@@ -51,7 +51,10 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     }
     for (const p of Object.values(P)) await db.execute(sql`INSERT INTO "ProUser" (id, email, password_hash, role, status, "structureId", "notificationEmailEnabled", "updatedAt") VALUES (${p.id}, ${p.id + '@example.test'}, 'x', ${p.role}, 'active', ${p.st}, false, NOW())`);
     const fn = (p, code) => db.execute(sql`INSERT INTO "ProUserFunction" (id, "structureId", "proUserId", "functionCode", "libraryVersion", "confirmedAt", "confirmedByProUserId", "updatedAt") VALUES (${key()}, ${p.st}, ${p.id}, ${code}, '2026-12-01.1', NOW(), ${P.admin.id}, NOW())`);
-    await fn(P.pro2, 'social.cesf'); await fn(P.sup, 'encadrement.chef_service'); await fn(P.b, 'encadrement.chef_service');
+    await fn(P.pro2, 'social.cesf'); await fn(P.pro2, 'encadrement.chef_service'); await fn(P.b, 'encadrement.chef_service');
+    // AUD-122: the supervisor's authority is ORGANISATIONAL (a current unit MANAGER membership recorded by the structure), never a function alone
+    await db.execute(sql`INSERT INTO "OrgUnit" (id, "structureId", kind, name, "isActive", "updatedAt") VALUES (${SUP_UNIT}, ${S.A}, 'TEAM', 'Équipe encadrement', true, NOW())`);
+    await db.execute(sql`INSERT INTO "OrgUnitMember" (id, "structureId", "orgUnitId", "proUserId", "roleInUnit", "updatedAt") VALUES (${key()}, ${S.A}, ${SUP_UNIT}, ${P.sup.id}, 'MANAGER', NOW())`);
     await db.execute(sql`INSERT INTO "CitizenUser" (id, email, "passwordHash", "emailVerifiedAt", "updatedAt") VALUES (${CIT.id}, ${CIT.email}, 'x', NOW(), NOW())`);
     await db.execute(sql`INSERT INTO "ProRdvService" (id, "structureId", name, "durationMinutes", "updatedAt") VALUES (${SVC}, ${S.A}, 'Accueil', 30, NOW())`);
     await db.execute(sql`INSERT INTO "ProAppointment" (id, "structureId", "serviceId", "startAt", "endAt", status, "beneficiaryName", "citizenUserId", "updatedAt")
@@ -73,7 +76,7 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     if (!db) return;
     await db.execute(sql`DELETE FROM "SharedDiagnostic" WHERE "ownerCitizenId" = ${CIT.id}`);
     for (const st of [S.A, S.B]) {
-      for (const t of ['ProNotification', 'ProAuditLog', 'ProAppointment', 'ProRdvService', 'ProTask', 'ProUserFunction']) await db.execute(sql`DELETE FROM ${sql.raw(`"${t}"`)} WHERE "structureId" = ${st}`).catch(() => {});
+      for (const t of ['ProNotification', 'ProAuditLog', 'ProAppointment', 'ProRdvService', 'ProTask', 'ProUserFunction', 'OrgUnitMember', 'OrgUnit']) await db.execute(sql`DELETE FROM ${sql.raw(`"${t}"`)} WHERE "structureId" = ${st}`).catch(() => {});
       await db.execute(sql`DELETE FROM "ProUser" WHERE "structureId" = ${st}`);
     }
     await db.execute(sql`DELETE FROM "Structure" WHERE id IN (${S.A}, ${S.B})`);
@@ -86,7 +89,8 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     const by = Object.fromEntries(c.body.members.map((m) => [m.id, m]));
     expect(by[P.pro2.id]).toMatchObject({ participant: false, participantReason: 'NO_LEGITIMATE_ROLE', canOpenCase: false, supervisor: false });   // AUD-122
     expect(by[P.pro3.id]).toMatchObject({ participant: false, participantReason: 'NO_LEGITIMATE_ROLE' });
-    expect(by[P.sup.id]).toMatchObject({ supervisor: true, supervisorReason: 'FUNCTION' });
+    expect(by[P.sup.id]).toMatchObject({ supervisor: true, supervisorReason: 'UNIT_ROLE' });   // AUD-122: the unit MANAGER role, not a function
+    expect(by[P.pro2.id]).toMatchObject({ supervisor: false, supervisorReason: 'NOT_A_SUPERVISOR' });   // encadrement.chef_service alone
     expect(by[P.admin.id]).toMatchObject({ participant: true, canOpenCase: true, supervisor: true });
     expect(by[P.b.id]).toBeUndefined();
     expect(JSON.stringify(c.body)).not.toContain('@example.test');
@@ -215,6 +219,11 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
   it('supervision: eligible supervisor only, excerpt for requester and supervisor only (an administrator gets nothing), no case access gained', async () => {
     expect((await rpost(P.pro1, { action: 'supervision_request', caseId: caseA, supervisorId: P.pro3.id, question: 'Votre avis ?', items: [`goal:${goalKey}`] })).body.error).toBe('SUPERVISOR_NOT_ELIGIBLE');
     expect((await rpost(P.pro1, { action: 'supervision_request', caseId: caseA, supervisorId: P.b.id, question: 'Votre avis ?', items: [`goal:${goalKey}`] })).body.error).toBe('SUPERVISOR_NOT_ELIGIBLE');
+    // AUD-122: a confirmed encadrement.* function alone (pro2) is refused, nothing written
+    const supBefore = await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "structureId" = ${S.A} AND "taskTypeCode" = 'SUPERVISION_REQUEST'`);
+    const fnOnly = await rpost(P.pro1, { action: 'supervision_request', caseId: caseA, supervisorId: P.pro2.id, question: 'Votre avis ?', items: [`goal:${goalKey}`], idempotencyKey: key() });
+    expect(fnOnly.statusCode).toBe(422); expect(fnOnly.body.error).toBe('SUPERVISOR_NOT_ELIGIBLE');
+    expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "structureId" = ${S.A} AND "taskTypeCode" = 'SUPERVISION_REQUEST'`)).toBe(supBefore);
     expect((await rpost(P.pro2, { action: 'supervision_request', caseId: caseA, supervisorId: P.sup.id, question: 'Votre avis ?' })).statusCode).toBe(404);   // cannot open the case
     const r = await rpost(P.pro1, { action: 'supervision_request', caseId: caseA, supervisorId: P.sup.id, question: 'Comment présenter la situation au bailleur ?', items: [`goal:${goalKey}`, `contact:${contactId}`], idempotencyKey: key() });
     expect(r.statusCode, JSON.stringify(r.body)).toBe(201);

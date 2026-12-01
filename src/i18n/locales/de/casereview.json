@@ -91,6 +91,7 @@
   "sup.answer": "Antworten und abschließen",
   "sup.answered": "Rat gesendet.",
   "sup.detail": "Supervisionsanfrage",
+  "sup.eligible_hint": "Angefragt werden können: die Administration der Einrichtung oder eine als Leitung oder Koordination eines Teams benannte Person. Eine Funktion allein genügt nicht.",
   "sup.empty": "Noch keine Anfrage.",
   "sup.from": "Von {{name}}",
   "sup.help": "Nur Sie und die angefragte Person lesen den Auszug und die Antwort. Leitungsfunktion gibt keinen Zugang zur Akte.",
