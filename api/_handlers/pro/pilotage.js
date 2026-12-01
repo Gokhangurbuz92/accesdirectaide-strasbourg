@@ -24,7 +24,7 @@ async function handler(req, res) {
   const q = req.query || {};
   const extra = Object.keys(q).filter((k) => !QUERY.includes(k));
   if (extra.length) return res.status(400).json({ error: 'FIELD_NOT_ALLOWED', fields: extra });
-  const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message }) : res.status(out.status || 200).json((({ ok, status, ...b }) => b)(out)));
+  const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message }) : res.status(out.status || 200).json(Object.fromEntries(Object.entries(out).filter(([k]) => k !== 'ok' && k !== 'status'))));
   if (String(q.format || '') === 'abs') {
     const limit = await checkRateLimit('PRO_EXPORT', `pro:${ctx.userId}`);
     if (!limit.allowed) return res.status(getRateLimitStatus(limit)).json({ ...(limit.error || { error: 'Too Many Requests' }), code: 'PRO_RATE_LIMITED', scope: 'PRO_EXPORT' });
