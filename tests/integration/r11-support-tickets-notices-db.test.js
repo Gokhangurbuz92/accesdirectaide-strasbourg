@@ -114,6 +114,16 @@ describe.skipIf(!hasDatabase)('R11 / 0067: support tickets and the notice ledger
     expect((await support.addMessage(c, { visibility: 'INTERNAL', body: 'après clôture' }, ACTOR, db, OPEN_ENV)).code).toBe('REQUEST_CLOSED');
   });
 
+  it('AUD-401: a thread keeps the order written even when messages are appended within the same millisecond', async () => {
+    const r = await support.createRequest({ category: 'OTHER', message: 'Demande de test synthétique (ordre du fil)', contact: 'x@example.test' }, db, OPEN_ENV);
+    expect(r.ok).toBe(true); ids.push(r.id);
+    const bodies = Array.from({ length: 12 }, (_, i) => `Message ${i + 1} (synthétique)`);
+    for (const [i, body] of bodies.entries()) expect((await support.addMessage(r.id, { visibility: i % 2 ? 'REPLY' : 'INTERNAL', body }, ACTOR, db, OPEN_ENV)).ok).toBe(true);
+    const at = (await db.execute(sql`SELECT "createdAt" AS t FROM "SupportMessage" WHERE "requestId" = ${r.id} ORDER BY "createdAt"`)).rows.map((x) => new Date(x.t).getTime());
+    expect(new Set(at).size, 'every message has its own instant').toBe(bodies.length);
+    expect((await support.getThread(r.id, ACTOR, db, OPEN_ENV)).messages.map((m) => m.body)).toEqual(bodies);
+  });
+
   it('notice ledger: the three R11 kinds are recorded on a 0067 database; a notice without an appointment is skipped and counted (NO_APPOINTMENT)', async () => {
     const ap = 'r11t-ap-' + TS;
     const before = notices.ledgerSkipCounts();

@@ -122,8 +122,11 @@ export async function addMessage(id, { visibility, body }, actor, db = defaultDb
   if (!req) return bad(404, 'not_found', 'Demande introuvable.');
   if (req.status === 'CLOSED') return bad(409, 'REQUEST_CLOSED', 'Demande close : rouvrez-la avant d’ajouter un message.');
   const mid = crypto.randomUUID();
+  // AUD-401: "createdAt" is timestamp(3) and the thread is read ORDER BY "createdAt", id — two messages appended within the same millisecond came back in
+  // the order of their random ids. Each message now takes a "createdAt" strictly after the latest one of its thread, so the thread keeps the order written.
   await db.execute(sql`INSERT INTO "SupportMessage" (id, "requestId", "authorKind", "authorRef", visibility, "bodySealed", "createdAt")
-    VALUES (${mid}, ${rid}, 'ADMIN', ${actor}, ${vis}, ${sealText(text, { purpose: 'support-request', context: `support-message:${rid}` })}, NOW())`);
+    VALUES (${mid}, ${rid}, 'ADMIN', ${actor}, ${vis}, ${sealText(text, { purpose: 'support-request', context: `support-message:${rid}` })},
+      GREATEST(clock_timestamp()::timestamp(3), (SELECT max(m."createdAt") + interval '1 millisecond' FROM "SupportMessage" m WHERE m."requestId" = ${rid})))`);
   await db.execute(sql`UPDATE "SupportRequest" SET "updatedAt" = NOW() WHERE id = ${rid}`);
   await db.insert(AuditLog).values({ action: 'SUPPORT_MESSAGE_ADDED', actor, actor_id: actor, entity: 'SupportRequest', entity_id: rid, details: { visibility: vis, messageId: mid } });
   return { ok: true, message: { id: mid, visibility: vis } };

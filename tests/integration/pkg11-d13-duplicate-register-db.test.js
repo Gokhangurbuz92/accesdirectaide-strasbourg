@@ -41,7 +41,9 @@ describe.skipIf(!hasDatabase)('D13 duplicate register (real DB)', () => {
   });
 
   it('proposes same-SIRET, same-address and similar-name pairs, never an unrelated record', async () => {
-    const { candidates } = await reg.candidates();
+    // R11 integration (order-dependence): earlier suites keep fixture structures on purpose (append-only ledgers) — many share « 1 rue Fictive, 67000 »;
+    // their same-address pairs rank before a name-only pair and filled the default first 100. Read the whole register (its maximum), as register() does.
+    const { candidates } = await reg.candidates({ limit: 1000 });
     expect(pairOf(candidates, S[1], S[2])?.sameSiret).toBe(true);
     expect(pairOf(candidates, S[3], S[4])?.sameAddress).toBe(true);
     expect(Number(pairOf(candidates, S[5], S[6])?.nameSimilarity)).toBeGreaterThanOrEqual(0.6);

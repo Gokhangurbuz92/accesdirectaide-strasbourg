@@ -62,7 +62,13 @@ describe.skipIf(!hasDatabase)('R45 key-rotation gaps (real DB, synthetic keys)',
     expect(st.safeToRetireOldKeys).toBe(false);
     const run = await rot.rewrapAll({ apply: true });
     expect(run.failed).toBe(0);
-    expect((await rot.rotationStatus()).safeToRetireOldKeys).toBe(true);
+    // R11 integration (order-dependence): a FINALISED LAB case-document body left in the shared ProtectedStore by an earlier suite is frozen by the 0066
+    // trigger and keeps the status « not safe » by design (AUD-021). The guest contact itself is fully re-wrapped; « safe » is required whenever no such body exists.
+    const after = await rot.rotationStatus();
+    expect(Object.keys(after.byKind).filter((k) => k !== 'ProCaseDocumentVersion.body')).toEqual([]);
+    expect(after.failedToRead).toBe(0);
+    expect(after.stillOnOldKeys).toBe(after.frozenDocumentBodies);
+    expect(after.safeToRetireOldKeys).toBe(after.frozenDocumentBodies === 0);
     ring(B, [ORIG]);                                   // A retired
     const row = await guestRow();
     expect(c.decrypt(row.e)).toBe(GUEST_EMAIL);
