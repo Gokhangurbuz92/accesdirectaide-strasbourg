@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { useT } from '@/i18n';
+import { RecoveryCodeList } from '@/pages/admin/RecoveryCodes.jsx';
 
 /**
  * PKG-5 / A16 — administrator login (separate surface: POST /api/admin/login), then the MFA step: a 6-digit code when MFA is active, or the first setup
@@ -21,7 +22,11 @@ export default function AdminLogin() {
     const { t } = useT('admin');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [step, setStep] = useState(/** @type {'credentials'|'mfa'|'setup'} */ ('credentials'));
+    const [step, setStep] = useState(/** @type {'credentials'|'mfa'|'setup'|'recover'|'codes'} */ ('credentials'));
+    // R11 / B11 part B: a recovery code (sealed kit) → re-enrolment of a new authenticator → new codes shown once
+    const [recoveryCode, setRecoveryCode] = useState('');
+    const [recovering, setRecovering] = useState(false);
+    const [codes, setCodes] = useState(/** @type {string[]} */ ([]));
     const [code, setCode] = useState('');
     const [otpauth, setOtpauth] = useState('');
     const [problem, setProblem] = useState('');
@@ -52,11 +57,25 @@ export default function AdminLogin() {
     const handleCode = async (/** @type {{ preventDefault: () => void; }} */ e) => {
         e.preventDefault(); setProblem('');
         try {
-            await apiClient.auth.adminMfaVerify(code.trim());
+            const out = await apiClient.auth.adminMfaVerify(code.trim());
             toast.success(t('admin:login.verified', 'Connexion vérifiée (MFA)'));
+            if (Array.isArray(out?.recoveryCodes) && out.recoveryCodes.length) { setCodes(out.recoveryCodes); setStep('codes'); return; }
             navigate('/admin');
         } catch {
             setProblem(t('admin:login.invalid_code', 'Code invalide ou expiré.'));
+        }
+    };
+
+    const handleRecover = async (/** @type {{ preventDefault: () => void; }} */ e) => {
+        e.preventDefault(); setProblem('');
+        try {
+            await apiClient.auth.adminMfaRecover(recoveryCode.trim());
+            setRecoveryCode('');
+            const setup = await apiClient.auth.adminMfaSetup();
+            if (!setup?.otpauth) throw new Error('setup');
+            setOtpauth(setup.otpauth); setRecovering(true); setCode(''); setStep('setup');
+        } catch {
+            setProblem(t('admin:login.recovery_refused', 'Code de secours refusé (déjà utilisé, mal recopié, ou trop d’essais). Après 5 erreurs le compte est verrouillé 15 minutes.'));
         }
     };
 
@@ -83,11 +102,28 @@ export default function AdminLogin() {
                             </div>
                             <Button type="submit" className="w-full">{t('admin:login.submit', 'Se connecter')}</Button>
                         </form>
+                    ) : step === 'codes' ? (
+                        <div className="space-y-4">
+                            <RecoveryCodeList codes={codes} />
+                            <Button type="button" className="w-full" onClick={() => navigate('/admin')} data-testid="admin-recovery-codes-done">{t('admin:login.codes_stored', 'J’ai recopié ces codes : continuer')}</Button>
+                        </div>
+                    ) : step === 'recover' ? (
+                        <form onSubmit={handleRecover} className="space-y-4" data-testid="admin-recovery-form">
+                            <p className="text-sm">{t('admin:login.recover_intro', 'Application d’authentification perdue : saisissez un code de secours du kit scellé. Vous configurerez ensuite une nouvelle application ; toutes les autres sessions seront fermées et de nouveaux codes remplaceront les anciens.')}</p>
+                            <div className="space-y-2">
+                                <label htmlFor="recovery-code">{t('admin:login.recovery_code', 'Code de secours')}</label>
+                                <Input id="recovery-code" autoComplete="off" spellCheck={false} maxLength={24} value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} required />
+                            </div>
+                            <Button type="submit" className="w-full">{t('admin:login.validate', 'Valider')}</Button>
+                            <button type="button" className="text-sm underline" onClick={() => { setProblem(''); setStep('mfa'); }}>{t('admin:login.back_to_code', 'Revenir au code à 6 chiffres')}</button>
+                        </form>
                     ) : (
                         <form onSubmit={handleCode} className="space-y-4" data-testid="admin-mfa-form">
                             {step === 'setup' ? (
                                 <div className="space-y-2 text-sm">
-                                    <p>{t('admin:login.first_setup', 'Première connexion : ajoutez ce compte dans votre application d’authentification (scannez le code), puis saisissez le code à 6 chiffres affiché.')}</p>
+                                    <p>{recovering
+                                        ? t('admin:login.recovery_setup', 'Code de secours accepté : ajoutez ce compte dans votre nouvelle application d’authentification (scannez le code), puis saisissez le code à 6 chiffres affiché. Vous avez 10 minutes.')
+                                        : t('admin:login.first_setup', 'Première connexion : ajoutez ce compte dans votre application d’authentification (scannez le code), puis saisissez le code à 6 chiffres affiché.')}</p>
                                     <div className="flex justify-center bg-white p-2"><QRCode value={otpauth} size={160} aria-label={t('admin:login.qr_label', 'Code QR de configuration MFA')} /></div>
                                     <details data-testid="admin-mfa-manual">
                                         <summary className="cursor-pointer underline">{t('admin:login.manual_summary', 'Impossible de scanner ? Saisir la clé à la main')}</summary>
@@ -102,6 +138,7 @@ export default function AdminLogin() {
                                 <Input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} required />
                             </div>
                             <Button type="submit" className="w-full">{t('admin:login.validate', 'Valider')}</Button>
+                            {step === 'mfa' ? <button type="button" className="text-sm underline" data-testid="admin-use-recovery" onClick={() => { setProblem(''); setStep('recover'); }}>{t('admin:login.use_recovery', 'Application perdue ? Utiliser un code de secours')}</button> : null}
                         </form>
                     )}
                 </CardContent>

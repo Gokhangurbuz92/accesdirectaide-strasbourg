@@ -323,3 +323,28 @@ export function caseworkSchemaInstalled(database) {
 }
 /** for the tests: forget what was read (a migration applied or rolled back inside one process) */
 export function forgetCaseworkSchema(database) { caseworkCache.delete(database); }
+
+/**
+ * R11 — migration 0067 (one transaction, so the SupportMessage table answers for all of it): administrator MFA recovery codes, the support ticket
+ * lifecycle (SupportRequest priority / reference / assignee role / independent routing / follow-up hint / reopening, SupportMessage thread, widened
+ * category and state CHECKs), the append-only re-wrap trigger and the three notice-ledger kinds. Production may run the code before the owner applies 0067:
+ * the support queue then keeps its 0026 four-state lifecycle. Same caching rules as caseworkSchemaInstalled.
+ */
+const supportTicketCache = new WeakMap();
+/** @param {any} database @returns {Promise<boolean>} */
+export function supportTicketSchemaInstalled(database) {
+  if (!database || typeof database.execute !== 'function') return Promise.resolve(false);
+  const hit = supportTicketCache.get(database);
+  if (hit && Date.now() - hit.at < GUEST_SCHEMA_TTL_MS) return hit.value;
+  const read = Promise.resolve().then(() => database.execute(sql`SELECT to_regclass('"SupportMessage"') IS NOT NULL AS ok`))
+    .then((res) => ((res?.rows || res || [])[0] || {}).ok === true);
+  const value = read.catch(() => false);
+  supportTicketCache.set(database, { at: Date.now(), value });
+  read.catch(() => { if (supportTicketCache.get(database)?.value === value) supportTicketCache.delete(database); });
+  return value;
+}
+/** for the tests: forget what was read (a migration applied or rolled back inside one process) */
+export function forgetSupportTicketSchema(database) { supportTicketCache.delete(database); }
+
+/** R11 / 0067: the three notice kinds of the request actions and the waiting list (ledger from migration 0067; asked like NOTICE_KINDS_0045) */
+export const NOTICE_KINDS_0067 = Object.freeze(['REQUEST_UPDATE', 'WAITLIST_OFFER', 'WAITLIST_UPDATE']);

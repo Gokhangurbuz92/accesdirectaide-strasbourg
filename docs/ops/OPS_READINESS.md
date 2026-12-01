@@ -55,7 +55,7 @@ verifier evidence. **No scheduled external report delivery is activated** — it
 | OD-7 | Appoint support staff (or accept « stored, not answered » during absence) | staffing | queue + overview | requests wait | yes, honestly stated |
 | OD-8 | Private storage for CONTROL records (decision records, provisioning, evidence) | account ids/personal data | — | handover needs the owner's machine | yes |
 | OD-9 | Approve B11 part B (admin recovery codes: migration on `AdminUser`) | schema change | design (B11), kit design | lost phone + lost console = lockout | partly (console path) |
-| OD-10 | Approve the support schema extension (priority, messages, queues) + notice/AIPD line | schema + legal text | model + gaps | lifecycle stays 4-state | yes |
+| OD-10 | Approve the support ticket lifecycle (migration 0067: priority, thread, queues, complaint routing; capability `support.tickets`) + notice/AIPD line | legal text + opening | built, closed in Production (LAB runs it) | lifecycle stays 4-state | yes |
 | OD-11 | Run the yearly Neon restore drill and a Scalingo HDS restore drill | consoles | K3 path tested in LAB | those two procedures stay theoretical | yes |
 | OD-12 | Scheduled operational summary e-mail (daily/weekly) | external delivery + mail quota | overview on demand | reports stay on demand | yes |
 | OD-13 | Independent copy of non-HDS `STORAGE_*` objects | storage cost | gap documented | object loss = no recovery | yes while unused/low |

@@ -25,10 +25,10 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { SharedDiagnostic, SharedDossierMessage } from '../../src/db/schema.js';
 import { isSealedJson } from '../../src/db/sealed-json.js';
 import { SITUATION_SEAL } from '../lib/situation-codec.js';
-import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
+import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, openText, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
 import { bufferKeyIndex, isV1Text, reencryptBuffer, reencryptV1, v1KeyIndex } from '../lib/crypto.js';
 import { storage as defaultStorage } from '../lib/storage.js';
-import { appointmentGuestSchema, caseworkSchemaInstalled, readReferralChainSchema } from '../_utils/schema-features.js';
+import { appointmentGuestSchema, caseworkSchemaInstalled, readReferralChainSchema, supportTicketSchemaInstalled } from '../_utils/schema-features.js';
 
 /** @param {{ apply?: boolean, batch?: number }} [options] */
 export async function rewrapMessages({ apply = false, batch = 200 } = {}) {
@@ -58,7 +58,7 @@ export async function rewrapMessages({ apply = false, batch = 200 } = {}) {
 
 /**
  * @typedef {import('../lib/data-keys.js').Purpose} Purpose
- * @typedef {{ table: string, idCol: string, col: string, purpose: Purpose, ctx: (row: any) => string, select: string }} TextColumn
+ * @typedef {{ table: string, idCol: string, col: string, purpose: Purpose, ctx: (row: any) => string, select: string, appendOnly?: boolean }} TextColumn
  */
 /** @type {TextColumn[]} */
 const TEXT_COLUMNS = [
@@ -90,29 +90,57 @@ const TEXT_COLUMNS = [
 const REFERRAL_MESSAGE_COLUMN = { table: 'ReferralMessage', idCol: 'id', col: 'bodyEncrypted', purpose: 'referral-message', ctx: (r) => `referral:${r.referralId}`, select: '"referralId"' };
 /**
  * R11 phase B — the sealed columns of the case work (drizzle/0066; seal purpose « case-note », context « case:<caseId> »), added ONLY when the database has
- * the 0066 tables. ProTask is mutable and is re-wrapped like the others. ProCaseContact and ProCaseGoal are APPEND-ONLY ledgers (trigger ada_append_only
- * refuses every UPDATE): their rows under a previous key are counted and their re-wrap FAILS on purpose, so the status never says « safe to retire » while
- * such a row exists. Re-keying an append-only ledger needs a reviewed procedure (owner decision recorded in docs/adr/R11-casework-core.md); in a deployed
- * environment these columns hold no narrative (the HDS service does) — only the sealed sentinel of ProCaseGoal.labelSealed.
+ * the 0066 tables. ProTask is mutable and is re-wrapped like the others. ProCaseContact and ProCaseGoal are APPEND-ONLY ledgers (`appendOnly`): since
+ * migration 0067 their sealed columns are re-wrapped through rewrapAppendOnlySealed (below) — the plaintext is checked unchanged in the application, then
+ * the UPDATE runs in a transaction that sets ada.key_rotation = 'on', the only UPDATE the trigger ada_append_only_sealed_rewrap lets through (sealed columns
+ * only, sealed value to sealed value). On a database without 0067 the trigger is still ada_append_only: the re-wrap is refused and counted as `failed`, so
+ * the status never says « safe to retire » there (fail closed).
  * @type {TextColumn[]}
  */
 const CASEWORK_COLUMNS = [
   { table: 'ProTask', idCol: 'id', col: 'detailSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
-  { table: 'ProCaseContact', idCol: 'id', col: 'summarySealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
-  { table: 'ProCaseGoal', idCol: 'id', col: 'labelSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
-  { table: 'ProCaseGoal', idCol: 'id', col: 'citizenCommentSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
+  { table: 'ProCaseContact', idCol: 'id', col: 'summarySealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"', appendOnly: true },
+  { table: 'ProCaseGoal', idCol: 'id', col: 'labelSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"', appendOnly: true },
+  { table: 'ProCaseGoal', idCol: 'id', col: 'citizenCommentSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"', appendOnly: true },
 ];
 /**
  * R11 phase D: the sealed texts of the appointment request actions (drizzle/0066 AppointmentRequestAction, written by api/_services/rdv-request-actions.js
- * through pro-protected-records.js sealRequestText). Added ONLY when the database has 0066 (caseworkSchemaInstalled). The table is APPEND-ONLY (trigger
- * ada_append_only refuses every UPDATE): a re-wrap of these rows is refused by the database and counted as `failed`, so the rotation status never says
- * « safe to retire » while such a row is wrapped by an old key (fail closed). Re-wrapping them needs a schema decision (open item, ADR R11 allocation).
+ * through pro-protected-records.js sealRequestText). Added ONLY when the database has 0066 (caseworkSchemaInstalled). APPEND-ONLY: re-wrapped like the
+ * ledgers above (0067), refused and counted as `failed` on a database without 0067.
  * @type {TextColumn[]}
  */
 const REQUEST_ACTION_COLUMNS = [
-  { table: 'AppointmentRequestAction', idCol: 'id', col: 'citizenExtraSealed', purpose: 'case-note', ctx: (r) => `rdv-request:${r.appointmentId}`, select: '"appointmentId"' },
-  { table: 'AppointmentRequestAction', idCol: 'id', col: 'internalNoteSealed', purpose: 'case-note', ctx: (r) => `rdv-request:${r.appointmentId}`, select: '"appointmentId"' },
+  { table: 'AppointmentRequestAction', idCol: 'id', col: 'citizenExtraSealed', purpose: 'case-note', ctx: (r) => `rdv-request:${r.appointmentId}`, select: '"appointmentId"', appendOnly: true },
+  { table: 'AppointmentRequestAction', idCol: 'id', col: 'internalNoteSealed', purpose: 'case-note', ctx: (r) => `rdv-request:${r.appointmentId}`, select: '"appointmentId"', appendOnly: true },
 ];
+/**
+ * R11 (0067): the support thread (SupportMessage.bodySealed, append-only, purpose « support-request », context « support-message:<requestId> »). Added ONLY
+ * when the database has 0067 (supportTicketSchemaInstalled).
+ * @type {TextColumn[]}
+ */
+const SUPPORT_THREAD_COLUMNS = [
+  { table: 'SupportMessage', idCol: 'id', col: 'bodySealed', purpose: 'support-request', ctx: (r) => `support-message:${r.requestId}`, select: '"requestId"', appendOnly: true },
+];
+
+export const APPEND_ONLY_REWRAP_GUC = 'ada.key_rotation';
+/**
+ * R11 (0067) — the narrowly-scoped re-wrap of ONE sealed value of an append-only ledger. Refused (throws, nothing written) unless both envelopes open to
+ * the SAME plaintext with the column's purpose and context; then, in one transaction, SET LOCAL ada.key_rotation = 'on' and a compare-and-set UPDATE of
+ * that column only. The database trigger refuses anything else (another column, a NULL or unsealed value, no GUC). Returns true when the row was updated,
+ * false when a concurrent writer changed it first. Never logs a value.
+ * @param {any} db @param {{ table: string, idCol: string, col: string, purpose: Purpose }} c @param {string} id @param {string} oldValue @param {string} nextValue @param {string} context
+ */
+export async function rewrapAppendOnlySealed(db, c, id, oldValue, nextValue, context) {
+  const before = openText(oldValue, { purpose: c.purpose, context });
+  const after = openText(nextValue, { purpose: c.purpose, context });
+  if (before === null || after === null || before !== after) throw Object.assign(new Error('REWRAP_PLAINTEXT_MISMATCH'), { code: 'REWRAP_PLAINTEXT_MISMATCH' });
+  if (typeof db?.transaction !== 'function') throw Object.assign(new Error('REWRAP_NEEDS_TRANSACTION'), { code: 'REWRAP_NEEDS_TRANSACTION' });
+  return db.transaction(async (/** @type {any} */ tx) => {
+    await tx.execute(sql`SELECT set_config(${APPEND_ONLY_REWRAP_GUC}, 'on', true)`);
+    const done = (await tx.execute(sql`UPDATE ${q(c.table)} SET ${q(c.col)} = ${nextValue} WHERE ${q(c.idCol)} = ${id} AND ${q(c.col)} = ${oldValue} RETURNING ${q(c.idCol)}`)).rows;
+    return done.length === 1;
+  });
+}
 /** v1-only text columns (api/lib/crypto.ts encrypt): no envelope, re-encrypted with the primary key when a previous key wrote them */
 const V1_TEXT_COLUMNS = [
   { table: 'RdvConversationMessage', idCol: 'id', col: 'body' },
@@ -151,7 +179,8 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
   // fail closed: when the schema cannot be read, the run counts a failure (status never says « safe to retire » on an unknown schema)
   const history = await readReferralChainSchema(db).catch(() => { s.failed += 1; bump(s, 'ReferralMessage.bodyEncrypted', 'failed'); return { messages: false }; });
   const casework = await caseworkSchemaInstalled(db).catch(() => { s.failed += 1; bump(s, 'AppointmentRequestAction', 'failed'); return false; });
-  for (const c of [...TEXT_COLUMNS, ...(history.messages ? [REFERRAL_MESSAGE_COLUMN] : []), ...(casework ? [...CASEWORK_COLUMNS, ...REQUEST_ACTION_COLUMNS] : [])]) {
+  const supportThread = await supportTicketSchemaInstalled(db).catch(() => { s.failed += 1; bump(s, 'SupportMessage.bodySealed', 'failed'); return false; });
+  for (const c of [...TEXT_COLUMNS, ...(history.messages ? [REFERRAL_MESSAGE_COLUMN] : []), ...(casework ? [...CASEWORK_COLUMNS, ...REQUEST_ACTION_COLUMNS] : []), ...(supportThread ? SUPPORT_THREAD_COLUMNS : [])]) {
     const kind = `${c.table}.${c.col}`; let last = '';
     for (;;) {
       if (interrupted()) return { ...s, interrupted: true };
@@ -167,8 +196,10 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
         if (interrupted()) return { ...s, interrupted: true };
         try {
           const next = legacy ? reencryptV1(r.v) : rewrapText(r.v, { purpose: c.purpose, context: c.ctx(r) });
-          const done = (await db.execute(sql`UPDATE ${q(c.table)} SET ${q(c.col)} = ${next} WHERE ${q(c.idCol)} = ${r.id} AND ${q(c.col)} = ${r.v} RETURNING ${q(c.idCol)}`)).rows;
-          if (done.length) { s.updated += 1; bump(s, kind, 'updated'); writes += 1; } else s.skippedConcurrent += 1;
+          const updated = c.appendOnly && !legacy
+            ? await rewrapAppendOnlySealed(db, c, r.id, r.v, next, c.ctx(r))
+            : (await db.execute(sql`UPDATE ${q(c.table)} SET ${q(c.col)} = ${next} WHERE ${q(c.idCol)} = ${r.id} AND ${q(c.col)} = ${r.v} RETURNING ${q(c.idCol)}`)).rows.length > 0;
+          if (updated) { s.updated += 1; bump(s, kind, 'updated'); writes += 1; } else s.skippedConcurrent += 1;
         } catch { s.failed += 1; bump(s, kind, 'failed'); }
       }
     }

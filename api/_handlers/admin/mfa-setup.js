@@ -1,6 +1,6 @@
 import { generateSecret, generateURI } from 'otplib';
 import { db } from '../../../src/db/index.js';
-import { AdminUser } from '../../../src/db/schema.js';
+import { AdminUser, AuditLog } from '../../../src/db/schema.js';
 import { eq } from 'drizzle-orm';
 import { encryptToken, isVaultReady } from '../../_utils/vault.js';
 import logger from '../../_utils/logger.js';
@@ -40,8 +40,10 @@ async function setupHandler(/** @type {import('../../_utils/http-types').ApiRequ
             return res.status(404).json({ error: 'Admin account not found' });
         }
 
-        // 2. Check if MFA already enabled
-        if (admin.mfaEnabled) {
+        // 2. Check if MFA already enabled — R11 / B11 part B: only a recovery session (a spent recovery code, ≤ 10 min) may replace an active secret.
+        //    MFA stays ENABLED meanwhile (a password alone never reaches the first-enrolment path); the new secret takes effect at its first code (mfa-verify).
+        const recovering = Number(req.auth?.mfaRecoveryUntil || 0) * 1000 > Date.now();
+        if (admin.mfaEnabled && !recovering) {
             return res.status(409).json({
                 error: 'MFA already active. Disable first to reconfigure.',
                 mfaEnabled: true,
@@ -55,11 +57,15 @@ async function setupHandler(/** @type {import('../../_utils/http-types').ApiRequ
         const encrypted = encryptToken(secret);
 
         // 5. Persist encrypted secret in DB
-        await db.update(AdminUser).set({
+        await db.update(AdminUser).set(admin.mfaEnabled
+            // recovery re-enrolment: new secret, a fresh time-step window; still enabled (lost device: the old secret is gone with it)
+            ? { mfaSecret: encrypted.content, mfaIv: encrypted.iv, mfaLastTimeStep: null }
+            : {
                 mfaSecret: encrypted.content,
                 mfaIv: encrypted.iv,
                 mfaEnabled: false, // Not active until first verification
-        }).where(eq(AdminUser.id, admin.id));
+            }).where(eq(AdminUser.id, admin.id));
+        if (admin.mfaEnabled) await db.insert(AuditLog).values({ action: 'ADMIN_MFA_RECOVERY_SETUP', actor: adminEmail, actor_id: adminEmail, entity: 'AdminSession', details: {} }).catch(() => {});
 
         // 6. Generate Provisioning URI for authenticator apps
         const otpauth = generateURI({

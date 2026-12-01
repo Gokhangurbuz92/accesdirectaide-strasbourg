@@ -208,6 +208,16 @@ export const apiClient = {
             return data;
         },
         adminMfaSetup: function () { return apiRequest('/api/admin/mfa-setup', { method: 'POST', body: {} }); },
+        /** R11 / B11 part B — one code of the sealed emergency kit: a 10-minute session that can only re-enrol. @param {string} recoveryCode */
+        adminMfaRecover: async function (recoveryCode) {
+            var data = await apiRequest('/api/admin/mfa-verify', { method: 'POST', body: { recoveryCode: recoveryCode } });
+            sessionStorage.setItem('access_token', data.token);
+            return data;
+        },
+        /** R11 / B11 part B — state of the recovery codes (never a code) */
+        adminRecoveryCodesStatus: function () { return apiRequest('/api/admin/mfa-recovery-codes'); },
+        /** R11 / B11 part B — a new set (fresh 6-digit code); the earlier codes stop working. @param {string} code */
+        adminRegenerateRecoveryCodes: function (code) { return apiRequest('/api/admin/mfa-recovery-codes', { method: 'POST', body: { code: code } }); },
         logout: async function () {
             // PKG-11 / ADM-10: the server ends every session of this administrator (best effort: the local token is dropped in any case)
             try { await apiRequest('/api/admin/sessions', { method: 'POST', body: { action: 'logout' } }); } catch { /* already signed out or offline */ }

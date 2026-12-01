@@ -152,6 +152,12 @@ export const CAPABILITIES = Object.freeze({
   // its line is signed. The structure-level opt-in (rdvBooking.allocation.engine = 'V2') is needed as well; LAB runs it (enforcement off).
   'rdv.allocation_v2': { description: 'v2 appointment allocation (explainable internal allocation record, capacity-relative balancing), request actions with structured refusal and sealed explanation, opt-in waiting list, shared resources',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (codes; short sealed explanations on the protected-records driver, production-locked like case notes)', surface: 'appointments', aipdRef: 'R11-D (AIPD line to sign)' },
+  // R11 (0067, D4 § 22–25, D3 § 3.7): the support TICKET lifecycle beyond the 0026 queue — priority, the reference given to the requester, queue role,
+  // the complaint categories with independent routing (a complaint about the person's current professional is handled by the platform only, never
+  // forwarded to that structure), the internal / reply thread (sealed), awaiting-requester and escalated states, reopening, follow-up hints (no SLA).
+  // Owner item OD-10: the schema, privacy-notice and AIPD lines are to approve — outside the AIPD until then; the 0026 four-state queue stays as it is.
+  'support.tickets': { description: 'support ticket lifecycle: priority, requester reference, queue role, complaint / correction / security / technical categories with independent routing, sealed internal and reply thread, awaiting-requester and escalated states, reopening',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data asked (the form says not to send any); text sealed, never linked to a dossier', surface: 'communications', aipdRef: 'OD-10 (privacy-notice / AIPD line to approve)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });

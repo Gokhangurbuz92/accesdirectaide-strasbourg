@@ -176,6 +176,8 @@ describe('a self-registered citizen never obtains a professional, structure, ter
       'api/_services/pro-notifications.js': 'notification preferences of the signed-in professional',
       'api/_handlers/admin/mfa-setup.js': 'administration console (admin surface, MFA)',
       'api/_handlers/admin/mfa-verify.js': 'administration console (admin surface, MFA)',
+      'api/_handlers/admin/mfa-recovery-codes.js': 'R11 / B11 part B: recovery codes of an EXISTING administrator (MFA + fresh code; failure counter only, never a role)',
+      'api/_services/admin-mfa-recovery.js': 'R11 / B11 part B: stores / spends the hashed recovery codes of an existing administrator (never a role, never an account)',
       'api/_services/admin-identity.js': 'administration console, elevated superadmin only',
       'api/_services/institutions.js': 'institution accounts are created by an administrator under a signed agreement',
       'api/_utils/totp-guard.js': 'TOTP replay guard of an existing account',

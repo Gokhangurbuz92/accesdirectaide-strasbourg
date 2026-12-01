@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 
 import SEO from '@/components/SEO';
+import RecoveryCodesCard from './RecoveryCodes.jsx';
 import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
@@ -131,6 +132,9 @@ function SecurityTab() {
                     </Badge>
                 </div>
 
+                {/* R11 / B11 part B: the sealed emergency kit's recovery codes (owner decision Y05) */}
+                <RecoveryCodesCard />
+
                 <div className="p-4 rounded-lg border bg-white">
                     <div className="flex items-start gap-4 mb-3">
                         <Eye className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
@@ -176,7 +180,9 @@ function SecurityTab() {
 const eventLabels = (t) => ({ ADMIN_LOGIN_SUCCEEDED: t('admin:parametres.ev.login_succeeded', 'Connexion'), ADMIN_LOGIN_FAILED: t('admin:parametres.ev.login_failed', 'Échec de connexion'), ADMIN_LOGIN_LOCKED: t('admin:parametres.ev.login_locked', 'Compte verrouillé'), ADMIN_LOGIN_DISABLED: t('admin:parametres.ev.login_disabled', 'Connexion refusée (compte désactivé)'),
     ADMIN_LOGOUT: t('admin:parametres.ev.logout', 'Fin de toutes les sessions'), ADMIN_SESSIONS_REVOKED: t('admin:parametres.ev.sessions_revoked', 'Sessions terminées par un super-administrateur'), ADMIN_DISABLED: t('admin:parametres.ev.disabled', 'Compte désactivé'), ADMIN_ENABLED: t('admin:parametres.ev.enabled', 'Compte réactivé'),
     ADMIN_MFA_ENROLLED: t('admin:parametres.ev.mfa_enrolled', 'MFA configurée'), ADMIN_MFA_VERIFIED: t('admin:parametres.ev.mfa_verified', 'Code MFA validé'), ADMIN_MFA_FAILED: t('admin:parametres.ev.mfa_failed', 'Code MFA refusé'), ADMIN_ACCOUNT_CREATED_LOCAL: t('admin:parametres.ev.account_created_local', 'Compte créé sur cette machine'), ADMIN_ACCOUNT_BOOTSTRAP: t('admin:parametres.ev.account_bootstrap', 'Compte créé par l’amorçage sécurisé'),
-    ADMIN_MFA_RESET_LOCAL: t('admin:parametres.ev.mfa_reset_local', 'MFA réinitialisée sur cette machine'), ADMIN_PASSWORD_RESET_LOCAL: t('admin:parametres.ev.password_reset_local', 'Mot de passe remplacé sur cette machine') });
+    ADMIN_MFA_RESET_LOCAL: t('admin:parametres.ev.mfa_reset_local', 'MFA réinitialisée sur cette machine'),
+    ADMIN_MFA_RECOVERY_CODE_USED: t('admin:parametres.ev.mfa_recovery_used', 'Code de secours utilisé'), ADMIN_MFA_RECOVERY_FAILED: t('admin:parametres.ev.mfa_recovery_failed', 'Code de secours refusé'), ADMIN_MFA_RECOVERY_SETUP: t('admin:parametres.ev.mfa_recovery_setup', 'Nouvelle application d’authentification (secours)'),
+    ADMIN_MFA_REENROLLED: t('admin:parametres.ev.mfa_reenrolled', 'MFA reconfigurée après un code de secours'), ADMIN_MFA_RECOVERY_CODES_ISSUED: t('admin:parametres.ev.mfa_recovery_issued', 'Codes de secours créés'), ADMIN_PASSWORD_RESET_LOCAL: t('admin:parametres.ev.password_reset_local', 'Mot de passe remplacé sur cette machine') });
 const when = (d) => (d ? formatDateTime(d) : '—');
 
 function SessionsTab() {

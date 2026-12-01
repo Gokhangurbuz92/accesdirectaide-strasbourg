@@ -551,7 +551,12 @@ export const AdminUser = pgTable('AdminUser', {
 	/** PKG-11 / owner LAB audit: the TOTP time step (30 s) of the last accepted code: a code is accepted once (RFC 6238 §5.2), at sign-in as at elevation */
 	mfaLastTimeStep: integer('mfaLastTimeStep'),
 	/** owner LAB audit: the NAME of the person who holds the account (one person, one account — attested at creation, scripts/lab-local.mjs admin-create) */
-	displayName: text('displayName')
+	displayName: text('displayName'),
+	/** R11 / B11 part B (0067, owner decision Y05: sealed emergency kit, no second administrator): the one-time MFA recovery codes, stored HASHED
+	 * (HMAC-SHA256 keyed per administrator, « r1$<hex> »), each spent once (array_remove compare-and-set); NULL = never issued. Shown once. */
+	mfaRecoveryCodes: text('mfaRecoveryCodes').array(),
+	/** R11 / B11 part B: when the current set was issued (a regeneration replaces the whole set) */
+	mfaRecoveryCodesIssuedAt: timestamp('mfaRecoveryCodesIssuedAt', { precision: 3 })
 });
 
 export const CitizenUser = pgTable('CitizenUser', {
@@ -3226,9 +3231,47 @@ export const SupportRequest = pgTable('SupportRequest', {
 	resolutionNote: text('resolutionNote'),
 	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
 	updatedAt: timestamp('updatedAt', { precision: 3 }).notNull().defaultNow(),
-	closedAt: timestamp('closedAt', { precision: 3 })
+	closedAt: timestamp('closedAt', { precision: 3 }),
+	/** R11 (0067, D4 § 22–25, support ticket lifecycle — capability support.tickets, closed in Production until OD-10): */
+	/** human priority (never a response-time promise) */
+	priority: text('priority').notNull().default('NORMAL'),
+	/** the reference shown to the requester (new requests; earlier ones are referred to by the first 8 characters of their id) */
+	reference: text('reference'),
+	/** the role expected to handle it (queue), never a permission */
+	assigneeRole: text('assigneeRole'),
+	/** D3 § 3.7: the complaint concerns the person's current professional → handled by the platform only, never forwarded to that structure */
+	independentRouting: boolean('independentRouting').notNull().default(false),
+	/** an internal follow-up hint (no SLA, never shown as a promised delay) */
+	followUpAt: timestamp('followUpAt', { precision: 3 }),
+	reopenedAt: timestamp('reopenedAt', { precision: 3 })
 }, (t) => ({
-	'SupportRequest_status_idx': index('SupportRequest_status_idx').on(t.status, t.createdAt)
+	'SupportRequest_status_idx': index('SupportRequest_status_idx').on(t.status, t.createdAt),
+	'SupportRequest_reference_key': uniqueIndex('SupportRequest_reference_key').on(t.reference),
+	'SupportRequest_priority_check': check('SupportRequest_priority_check', sql`"priority" IN ('LOW', 'NORMAL', 'HIGH', 'URGENT')`),
+	'SupportRequest_assignee_role_check': check('SupportRequest_assignee_role_check', sql`"assigneeRole" IS NULL OR "assigneeRole" IN ('SUPPORT', 'PRIVACY', 'SECURITY', 'ACCESSIBILITY', 'CONTENT')`),
+	'SupportRequest_reference_check': check('SupportRequest_reference_check', sql`"reference" IS NULL OR "reference" ~ '^S-[0-9A-HJKMNP-TV-Z]{10}$'`)
+}));
+
+/**
+ * R11 (0067): the thread of a support request — internal notes and the replies recorded as sent to the requester (through the contact they left; there is
+ * no requester view). Text sealed (purpose support-request, context « support-message:<requestId> »). APPEND-ONLY (trigger ada_append_only_sealed_rewrap:
+ * only a key-rotation re-wrap of bodySealed may update a row); deleted with its request (retention E9b).
+ */
+export const SupportMessage = pgTable('SupportMessage', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	requestId: text('requestId').notNull(),
+	authorKind: text('authorKind').notNull(),
+	/** the administrator e-mail of an ADMIN message (the AuditLog actor convention), NULL otherwise */
+	authorRef: text('authorRef'),
+	visibility: text('visibility').notNull(),
+	bodySealed: text('bodySealed').notNull(),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'SupportMessage_request_fkey': foreignKey({ name: 'SupportMessage_request_fkey', columns: [t.requestId], foreignColumns: [SupportRequest.id] }).onDelete('cascade').onUpdate('cascade'),
+	'SupportMessage_request_idx': index('SupportMessage_request_idx').on(t.requestId, t.createdAt),
+	'SupportMessage_author_check': check('SupportMessage_author_check', sql`"authorKind" IN ('ADMIN', 'REQUESTER', 'SYSTEM') AND ("authorKind" = 'ADMIN') = ("authorRef" IS NOT NULL)`),
+	'SupportMessage_visibility_check': check('SupportMessage_visibility_check', sql`"visibility" IN ('INTERNAL', 'REPLY')`),
+	'SupportMessage_sealed_check': check('SupportMessage_sealed_check', sql`"bodySealed" LIKE 'v2:%'`)
 }));
 
 /** PKG-5 / I05: a partner agreement as RECORDED by an administrator from a real signed document (reference only); nothing is pre-filled. */
