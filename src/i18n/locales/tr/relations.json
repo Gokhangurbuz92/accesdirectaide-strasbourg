@@ -75,5 +75,6 @@
   "pro.hold": "Bir temsil doğrulanıyor: yalnızca kişinin kendisiyle işlem yapın.",
   "pro.none": "Kişinin bildirdiği bir temsil yok. Aile bağı yasal temsil değildir.",
   "pro.until": "{{date}} tarihine kadar",
-  "tile_body": "Size kimin yardım edebileceği veya sizi temsil edebileceği ve her birinin neleri görebileceği."
+  "tile_body": "Size kimin yardım edebileceği veya sizi temsil edebileceği ve her birinin neleri görebileceği.",
+  "hold.authority_conflict": "Yasal temsilcilerinizle olan bağlantılar birbiriyle uyuşmuyor (örneğin tek başına kullanılan bir yetki ve başka bir bağlantı): bir yönetici durumu inceleyene kadar hiçbirinin etkisi yoktur."
 }

@@ -420,5 +420,10 @@
  "alternatives.join": "Mich anmelden",
  "alternatives.contact_phone": "Sie können die Einrichtung auch anrufen ({{phone}}) oder zum Empfang gehen: Sie kann Sie ohne Online-Schritt anmelden oder empfangen.",
  "alternatives.contact": "Sie können die Einrichtung auch kontaktieren oder zum Empfang gehen: Sie kann Sie ohne Online-Schritt empfangen.",
- "alternatives.external": "Von der Einrichtung empfohlene geprüfte Angebote:"
+ "alternatives.external": "Von der Einrichtung empfohlene geprüfte Angebote:",
+ "auth.minors_public_heading": "Ohne Konto zugänglich, in jedem Alter:",
+ "auth.minors_public_aides": "Hilfen und Behördengänge",
+ "auth.minors_public_besoins": "Hilfe nach Ihrem Bedarf finden",
+ "auth.minors_public_tools": "Offizielle Werkzeuge und Rechner",
+ "auth.minors_public_structures": "Verzeichnis der Anlaufstellen"
 }

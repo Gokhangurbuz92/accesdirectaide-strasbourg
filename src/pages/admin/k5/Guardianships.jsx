@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { apiClient } from '@/api/client';
 import { useT, formatDate } from '@/i18n';
 import { explain } from './helpers.js';
-import { REASON_MAX, REASON_MIN, validate } from './guardians-validate.js';
+import { REASON_MAX, REASON_MIN, validate, validateReview } from './guardians-validate.js';
 
 /**
  * R46 / C05 — « Représentants légaux : vérification renforcée » (/admin/representants-legaux): the verifier's side of the guardian state machine
@@ -12,6 +12,9 @@ import { REASON_MAX, REASON_MIN, validate } from './guardians-validate.js';
  * wait for the strong check — an identifier and a date only, never a name, an e-mail or an account — and records the check with a method the DPO's age
  * policy allows and the reason (10 to 500 characters, kept in the audit trail). While the DPO has not set the policy, no method exists: the page says so
  * and offers no record form (the server answers POLICY_PENDING anyway, fail-closed).
+ * R12 / B12: the evidence of parental authority or guardianship is examined OUTSIDE the platform (nothing is uploaded); the form records the facts it
+ * confirms (authority, joint or sole exercise, kind of evidence, the date of the minor's 18th birthday, an earlier end). Contested links and verified links
+ * held by a conflict (separated parents, sole authority next to another link) are reviewed here: reinstate, refuse or end — never decided by the platform.
  */
 
 function methodLabel(t, m) {
@@ -19,8 +22,38 @@ function methodLabel(t, m) {
     PROFESSIONAL_ATTESTATION: t('admin:k5.guardians.method.professional_attestation', 'Attestation d’un professionnel habilité'),
     IDENTITY_DOCUMENT_CHECK: t('admin:k5.guardians.method.identity_document_check', 'Contrôle des pièces d’identité et du justificatif de représentation légale'),
     OFFICIAL_IDENTITY_SERVICE: t('admin:k5.guardians.method.official_identity_service', 'Service d’identité officiel'),
+    ORIGINAL_SHOWN: t('admin:k5.guardians.method.original_shown', 'Original présenté en personne (rien n’est copié ni conservé)'),
+    CERTIFIED_COPY_EXAMINED: t('admin:k5.guardians.method.certified_copy', 'Copie certifiée examinée (rien n’est conservé)'),
+    COURT_CONFIRMATION: t('admin:k5.guardians.method.court_confirmation', 'Confirmation obtenue auprès du greffe'),
   }[m] || m;
 }
+
+const authorityLabel = (t, k) => ({
+  AUTORITE_PARENTALE: t('admin:k5.guardians.authority.parental', 'Autorité parentale'),
+  TUTELLE_MINEUR: t('admin:k5.guardians.authority.tutelle', 'Tutelle d’un mineur'),
+  DELEGATION_AUTORITE_PARENTALE: t('admin:k5.guardians.authority.delegation', 'Délégation de l’autorité parentale'),
+}[k] || k);
+const exerciseLabel = (t, k) => ({ JOINT: t('admin:k5.guardians.exercise.joint', 'Exercée en commun (chaque titulaire est vérifié séparément)'), SOLE: t('admin:k5.guardians.exercise.sole', 'Exercée par cette personne seule') }[k] || k);
+const evidenceLabel = (t, k) => ({
+  ACTE_NAISSANCE: t('admin:k5.guardians.evidence.birth', 'Acte de naissance'),
+  LIVRET_FAMILLE: t('admin:k5.guardians.evidence.livret', 'Livret de famille'),
+  JUGEMENT_JAF: t('admin:k5.guardians.evidence.jaf', 'Décision du juge aux affaires familiales'),
+  DECISION_TUTELLE: t('admin:k5.guardians.evidence.tutelle', 'Décision d’ouverture de la tutelle'),
+  JUGEMENT_DELEGATION: t('admin:k5.guardians.evidence.delegation', 'Jugement de délégation'),
+}[k] || k);
+const endLabel = (t, k) => ({
+  EMANCIPATION: t('admin:k5.guardians.end.emancipation', 'Émancipation'),
+  AUTHORITY_WITHDRAWN: t('admin:k5.guardians.end.withdrawn', 'Autorité retirée'),
+  DECISION_CHANGED: t('admin:k5.guardians.end.changed', 'Décision modifiée'),
+  DECEASED: t('admin:k5.guardians.end.deceased', 'Décès'),
+  CONTEST_UPHELD: t('admin:k5.guardians.end.contest', 'Contestation reconnue fondée'),
+  OTHER: t('admin:k5.guardians.end.other', 'Autre motif'),
+}[k] || k);
+const holdLabel = (t, k) => ({
+  CONTESTED: t('admin:k5.guardians.hold.contested', 'contesté'),
+  AUTHORITY_CONFLICT: t('admin:k5.guardians.hold.conflict', 'autorité en conflit avec un autre lien'),
+  SEPARATED_PARENTS_PENDING: t('admin:k5.guardians.hold.separated', 'autre titulaire pas encore vérifié'),
+}[k] || k);
 
 /** the server's refusal in the page language (codes of guardianship.js and of the handler); anything else through the shared K5 explanation */
 function refusalText(t, e) {
@@ -32,6 +65,12 @@ function refusalText(t, e) {
     NOT_FOUND: t('admin:k5.guardians.err.not_found', 'Lien introuvable : il a peut-être été retiré.'),
     ALREADY_REVOKED: t('admin:k5.guardians.err.revoked', 'Ce lien a été retiré : rien n’a été enregistré.'),
     reason_required: t('admin:k5.guardians.err.reason', 'Le motif doit faire de 10 à 500 caractères, en texte simple (sans < ni >).'),
+    VERIFICATION_NOT_INSTALLED: t('admin:k5.guardians.err.not_installed', 'La vérification n’est pas encore installée sur cet environnement (migration 0069) : rien n’a été enregistré.'),
+    INVALID_EVIDENCE: t('admin:k5.guardians.err.evidence', 'Ce type de pièce ne correspond pas à l’autorité indiquée : rien n’a été enregistré.'),
+    INVALID_MAJORITY_DATE: t('admin:k5.guardians.err.majority', 'La date des 18 ans doit être postérieure à aujourd’hui et d’au plus 18 ans : rien n’a été enregistré.'),
+    INVALID_END_DATE: t('admin:k5.guardians.err.until', 'La date de fin doit être comprise entre aujourd’hui et la veille des 18 ans : rien n’a été enregistré.'),
+    INVALID_EXERCISE: t('admin:k5.guardians.err.exercise', 'Une tutelle est enregistrée comme exercée par la personne désignée seule : rien n’a été enregistré.'),
+    LINK_ENDED: t('admin:k5.guardians.err.ended', 'Ce lien a pris fin : rien n’a été enregistré.'),
   };
   if (e?.status === 503 && e?.payload?.error === 'CAPABILITY_NOT_OPEN') return t('admin:k5.guardians.err.closed', 'Cette fonction n’est pas ouverte sur cet environnement.');
   return known[code] || explain(e);
@@ -41,7 +80,10 @@ export default function AdminGuardianships() {
   const { t } = useT('admin');
   const uid = useId();
   const [state, setState] = useState({ loading: true, error: '', data: null });
-  const [form, setForm] = useState({ id: '', method: '', reason: '' });
+  const EMPTY = { id: '', authorityKind: '', exercise: '', evidenceKind: '', method: '', majorityOn: '', validUntil: '', reason: '' };
+  const [form, setForm] = useState(EMPTY);
+  const [review, setReview] = useState({ id: '', action: '', endReason: '', reason: '' });
+  const [reviewErrors, setReviewErrors] = useState({});
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState('');
@@ -58,7 +100,10 @@ export default function AdminGuardianships() {
   const pending = data?.pending || [];
   const methods = data?.policy?.methods || [];
   const policyPending = data && data.policy?.strongVerification !== 'CONFIGURED';
-  const ids = { link: `${uid}-link`, method: `${uid}-method`, reason: `${uid}-reason` };
+  const ids = { link: `${uid}-link`, method: `${uid}-method`, reason: `${uid}-reason`, authorityKind: `${uid}-authority`, exercise: `${uid}-exercise`, evidenceKind: `${uid}-evidence`,
+    majorityOn: `${uid}-majority`, validUntil: `${uid}-until` };
+  const voc = data?.vocabulary || { authorityKinds: [], exercises: [], evidenceKinds: [], endReasons: [] };
+  const toReview = [...(data?.contested || []), ...(data?.held || [])];
   const errId = (k) => `${uid}-${k}-error`;
   const fmtDate = (d) => { try { return formatDate(d, { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return String(d); } };
 
@@ -74,17 +119,59 @@ export default function AdminGuardianships() {
     }
     setBusy(true);
     try {
-      const out = await apiClient.admin.k5('guardianships', { action: 'record', id: form.id, method: form.method, reason: form.reason.trim() });
+      const out = await apiClient.admin.k5('guardianships', { action: 'verify', id: form.id, authorityKind: form.authorityKind, exercise: form.exercise, evidenceKind: form.evidenceKind,
+        method: form.method, majorityOn: form.majorityOn, ...(form.validUntil ? { validUntil: form.validUntil } : {}), note: form.reason.trim() });
       setDone(t('admin:k5.guardians.recorded', 'Vérification renforcée enregistrée : le lien est maintenant vérifié ({{status}}). Le motif est conservé dans le journal d’audit.', { status: out?.guardianship?.status || 'VERIFIED_STRONG' }));
-      setForm({ id: '', method: '', reason: '' });
+      setForm(EMPTY);
       await load();
     } catch (e) { setProblem(refusalText(t, e)); }
     finally { setBusy(false); }
   };
 
+  const submitReview = async (ev) => {
+    ev.preventDefault();
+    setDone(''); setProblem('');
+    const v = validateReview(review, t);
+    if (!review.id) v.id = t('admin:k5.guardians.v.link', 'Choisissez le lien vérifié.');
+    setReviewErrors(v);
+    if (Object.keys(v).length) return;
+    setBusy(true);
+    try {
+      await apiClient.admin.k5('guardianships', { action: review.action, id: review.id, ...(review.action === 'end' ? { reason: review.endReason } : {}), note: review.reason.trim() });
+      setDone(t('admin:k5.guardians.reviewed', 'Décision enregistrée. La note est conservée dans le journal d’audit.'));
+      setReview({ id: '', action: '', endReason: '', reason: '' });
+      await load();
+    } catch (e) { setProblem(refusalText(t, e)); }
+    finally { setBusy(false); }
+  };
+  const selectField = (key, label, options, render, required = true) => (
+    <div className="space-y-1">
+      <label htmlFor={ids[key]} className="block text-sm font-medium">{label}{required ? <span aria-hidden="true"> *</span> : null}</label>
+      <select id={ids[key]} value={form[key]} required={required} aria-invalid={errors[key] ? 'true' : undefined} aria-describedby={errors[key] ? errId(key) : undefined}
+        onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} className="min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm">
+        <option value="">{t('admin:k5.guardians.method_choose', '— Choisir —')}</option>
+        {options.map((m) => <option key={m} value={m}>{render(m)}</option>)}
+      </select>
+      {errors[key] ? <p id={errId(key)} className="text-sm text-rose-800">{errors[key]}</p> : null}
+    </div>
+  );
+  const dateField = (key, label, hint, required) => (
+    <div className="space-y-1">
+      <label htmlFor={ids[key]} className="block text-sm font-medium">{label}{required ? <span aria-hidden="true"> *</span> : null}</label>
+      <p id={`${ids[key]}-hint`} className="text-sm text-slate-700">{hint}</p>
+      <input id={ids[key]} type="date" value={form[key]} required={required} aria-invalid={errors[key] ? 'true' : undefined}
+        aria-describedby={`${ids[key]}-hint${errors[key] ? ` ${errId(key)}` : ''}`} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+        className="min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" />
+      {errors[key] ? <p id={errId(key)} className="text-sm text-rose-800">{errors[key]}</p> : null}
+    </div>
+  );
+
   const fieldErrors = Object.entries(errors);
-  const labelOf = { id: t('admin:k5.guardians.link_legend', 'Lien vérifié'), method: t('admin:k5.guardians.method_label', 'Méthode utilisée'), reason: t('admin:k5.guardians.reason_label', 'Motif : comment la vérification a été faite') };
-  const anchorOf = { id: `${ids.link}-0`, method: ids.method, reason: ids.reason };
+  const labelOf = { id: t('admin:k5.guardians.link_legend', 'Lien vérifié'), method: t('admin:k5.guardians.method_label', 'Méthode utilisée'), reason: t('admin:k5.guardians.reason_label', 'Motif : comment la vérification a été faite'),
+    authorityKind: t('admin:k5.guardians.authority_label', 'Autorité établie par la pièce'), exercise: t('admin:k5.guardians.exercise_label', 'Exercice de l’autorité'),
+    evidenceKind: t('admin:k5.guardians.evidence_label', 'Type de pièce examinée (hors du site)'), majorityOn: t('admin:k5.guardians.majority_label', 'Date des 18 ans de la personne mineure'),
+    validUntil: t('admin:k5.guardians.until_label', 'Fin plus proche fixée par la décision (facultatif)') };
+  const anchorOf = { id: `${ids.link}-0`, method: ids.method, reason: ids.reason, authorityKind: ids.authorityKind, exercise: ids.exercise, evidenceKind: ids.evidenceKind, majorityOn: ids.majorityOn, validUntil: ids.validUntil };
 
   return (
     <div className="max-w-3xl space-y-6 p-4" data-testid="admin-guardians">
@@ -153,6 +240,12 @@ export default function AdminGuardianships() {
                 ))}
               </fieldset>
 
+              {selectField('authorityKind', labelOf.authorityKind, voc.authorityKinds, (k) => authorityLabel(t, k))}
+              {selectField('exercise', labelOf.exercise, voc.exercises, (k) => exerciseLabel(t, k))}
+              {selectField('evidenceKind', labelOf.evidenceKind, voc.evidenceKinds, (k) => evidenceLabel(t, k))}
+              {dateField('majorityOn', labelOf.majorityOn, t('admin:k5.guardians.majority_hint', 'Lue sur la pièce. À cette date le lien prend fin de lui-même ; elle n’est jamais montrée dans le journal d’audit.'), true)}
+              {dateField('validUntil', labelOf.validUntil, t('admin:k5.guardians.until_hint', 'Seulement si la décision prévoit une fin plus proche. Sinon : la veille des 18 ans.'), false)}
+
               <div className="space-y-1">
                 <label htmlFor={ids.method} className="block text-sm font-medium">{labelOf.method} <span aria-hidden="true">*</span></label>
                 <select id={ids.method} value={form.method} required aria-invalid={errors.method ? 'true' : undefined} aria-describedby={errors.method ? errId('method') : undefined}
@@ -176,6 +269,53 @@ export default function AdminGuardianships() {
               <Button type="submit" disabled={busy} data-testid="admin-guardians-submit">{busy ? t('admin:k5.guardians.saving', 'Enregistrement…') : t('admin:k5.guardians.submit', 'Enregistrer la vérification')}</Button>
             </form>
           ) : null}
+
+          <section aria-labelledby={`${uid}-review`} className="space-y-2" data-testid="admin-guardians-review">
+            <h2 id={`${uid}-review`} className="font-semibold">{t('admin:k5.guardians.review_heading', 'Liens contestés ou en conflit')}</h2>
+            <p className="text-sm text-slate-700">{t('admin:k5.guardians.review_intro', 'Ces liens n’ont aucun effet tant qu’une personne habilitée ne les a pas examinés. Le site ne choisit jamais entre deux titulaires de l’autorité parentale.')}</p>
+            {toReview.length ? (
+              <form noValidate onSubmit={submitReview} className="space-y-3" data-testid="admin-guardians-review-form">
+                <fieldset className="space-y-2" aria-invalid={reviewErrors.id ? 'true' : undefined}>
+                  <legend className="text-sm font-medium">{labelOf.id}</legend>
+                  {toReview.map((p, i) => (
+                    <label key={p.id} htmlFor={`${uid}-rv-${i}`} className="flex min-h-11 items-start gap-2 rounded border p-2 text-sm">
+                      <input id={`${uid}-rv-${i}`} type="radio" name={`${uid}-rv`} checked={review.id === p.id} onChange={() => setReview((f) => ({ ...f, id: p.id }))} className="mt-1" />
+                      <span className="break-all">{t('admin:k5.guardians.review_item', 'Lien {{id}} ({{ref}}) — {{codes}}', { id: p.id, ref: p.reference, codes: (p.holds || []).map((c) => holdLabel(t, c)).join(', ') || holdLabel(t, 'CONTESTED') })}</span>
+                    </label>
+                  ))}
+                  {reviewErrors.id ? <p className="text-sm text-rose-800">{reviewErrors.id}</p> : null}
+                </fieldset>
+                <div className="space-y-1">
+                  <label htmlFor={`${uid}-rv-action`} className="block text-sm font-medium">{t('admin:k5.guardians.review_action', 'Décision')}</label>
+                  <select id={`${uid}-rv-action`} value={review.action} onChange={(e) => setReview((f) => ({ ...f, action: e.target.value }))} aria-invalid={reviewErrors.action ? 'true' : undefined}
+                    className="min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm">
+                    <option value="">{t('admin:k5.guardians.method_choose', '— Choisir —')}</option>
+                    <option value="reinstate">{t('admin:k5.guardians.review.reinstate', 'Maintenir le lien (examen favorable)')}</option>
+                    <option value="refuse">{t('admin:k5.guardians.review.refuse', 'Refuser le lien')}</option>
+                    <option value="end">{t('admin:k5.guardians.review.end', 'Mettre fin au lien')}</option>
+                  </select>
+                  {reviewErrors.action ? <p className="text-sm text-rose-800">{reviewErrors.action}</p> : null}
+                </div>
+                {review.action === 'end' ? (
+                  <div className="space-y-1">
+                    <label htmlFor={`${uid}-rv-end`} className="block text-sm font-medium">{t('admin:k5.guardians.end_label', 'Motif de fin')}</label>
+                    <select id={`${uid}-rv-end`} value={review.endReason} onChange={(e) => setReview((f) => ({ ...f, endReason: e.target.value }))} className="min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm">
+                      <option value="">{t('admin:k5.guardians.method_choose', '— Choisir —')}</option>
+                      {voc.endReasons.map((k) => <option key={k} value={k}>{endLabel(t, k)}</option>)}
+                    </select>
+                    {reviewErrors.endReason ? <p className="text-sm text-rose-800">{reviewErrors.endReason}</p> : null}
+                  </div>
+                ) : null}
+                <div className="space-y-1">
+                  <label htmlFor={`${uid}-rv-note`} className="block text-sm font-medium">{t('admin:k5.guardians.review_note', 'Note : ce qui a été examiné ou reçu')}</label>
+                  <textarea id={`${uid}-rv-note`} rows={3} value={review.reason} maxLength={REASON_MAX + 50} onChange={(e) => setReview((f) => ({ ...f, reason: e.target.value }))}
+                    aria-invalid={reviewErrors.reason ? 'true' : undefined} className="w-full rounded-md border border-slate-300 p-3 text-sm" />
+                  {reviewErrors.reason ? <p className="text-sm text-rose-800">{reviewErrors.reason}</p> : null}
+                </div>
+                <Button type="submit" disabled={busy} data-testid="admin-guardians-review-submit">{t('admin:k5.guardians.review_submit', 'Enregistrer la décision')}</Button>
+              </form>
+            ) : <p className="text-sm" data-testid="admin-guardians-review-none">{t('admin:k5.guardians.review_none', 'Aucun lien contesté ou en conflit.')}</p>}
+          </section>
         </>
       ) : null}
     </div>

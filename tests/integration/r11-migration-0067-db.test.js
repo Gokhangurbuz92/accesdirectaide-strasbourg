@@ -116,11 +116,12 @@ describe.skipIf(!hasDatabase)('migration 0067 on a fresh database', () => {
     await admin?.end().catch(() => {});
   });
 
-  it('the journal ends with 0067 (idx 67, « when » after 0066) and the rollback forgets exactly that row', () => {
+  it('the journal has 0067 at idx 67 (« when » after 0066; R12: 0068 follows it) and the rollback forgets exactly that row', () => {
     const entries = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
-    const last = entries.at(-1);
+    const last = entries.find((e) => e.tag === TAG);
     expect([last.idx, last.tag]).toEqual([67, TAG]);
-    expect(last.when).toBeGreaterThan(entries.at(-2).when);
+    expect(last.when).toBeGreaterThan(entries[66].when);
+    expect(entries[68]?.tag).toBe('0068_r12_events_waitlist_academy');
     expect(fs.readFileSync(DOWN, 'utf8')).toContain(`DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${last.when};`);
   });
 
@@ -237,10 +238,11 @@ describe.skipIf(!hasDatabase)('migration 0067 on a fresh database', () => {
 describe.skipIf(!hasDatabase)('migration 0067 on an existing database: 0066 → 0067 → rollback → 0067', () => {
   const NAME = `ada_s67_upgrade_${stamp}`;
   const p = 's67u';
-  let admin; let pool; let cut; let before; let noticeDef0066;
-  const journal = () => JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
+  let admin; let pool; let cut; let cut67; let before; let noticeDef0066;
+  // R12: the journal continues with 0068; this scenario is 0066 → 0067 → rollback → 0067, so it migrates from a folder cut at 0067
+  const journal = () => JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries.filter((e) => e.idx <= 67);
   const down = () => pool.query(fs.readFileSync(DOWN, 'utf8'));
-  const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
+  const up = () => migrate(drizzle(pool), { migrationsFolder: cut67 });
   const state = async () => ({ admin: await adminColumns(pool), support: await supportColumns(pool), thread: await hasTable(pool, 'SupportMessage'),
     trigger: await triggerFn(pool, 'ProCaseContact_append_only'), fn: (await pool.query(`SELECT count(*)::int AS n FROM pg_proc WHERE proname = 'ada_append_only_sealed_rewrap'`)).rows[0].n,
     category: (await checkDef(pool, 'SupportRequest_category_check')).includes("'COMPLAINT'"), status: (await checkDef(pool, 'SupportRequest_status_check')).includes("'ESCALATED'"),
@@ -257,6 +259,10 @@ describe.skipIf(!hasDatabase)('migration 0067 on an existing database: 0066 → 
     fs.writeFileSync(path.join(cut, 'meta', '_journal.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')), entries }));
     for (const e of entries) fs.copyFileSync(path.join('drizzle', `${e.tag}.sql`), path.join(cut, `${e.tag}.sql`));
     await migrate(drizzle(pool), { migrationsFolder: cut });
+    cut67 = fs.mkdtempSync(path.join(os.tmpdir(), 'ada-s67b-'));
+    fs.mkdirSync(path.join(cut67, 'meta'));
+    fs.writeFileSync(path.join(cut67, 'meta', '_journal.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')), entries: journal() }));
+    for (const e of journal()) fs.copyFileSync(path.join('drizzle', `${e.tag}.sql`), path.join(cut67, `${e.tag}.sql`));
     await seedLegacy(pool, p);
     before = await existingRows(pool);
     noticeDef0066 = await checkDef(pool, 'AppointmentNotice_kind_check');
@@ -266,6 +272,7 @@ describe.skipIf(!hasDatabase)('migration 0067 on an existing database: 0066 → 
     await admin?.query(`DROP DATABASE IF EXISTS ${NAME} WITH (FORCE)`).catch(() => {});
     await admin?.end().catch(() => {});
     if (cut) fs.rmSync(cut, { recursive: true, force: true });
+    if (cut67) fs.rmSync(cut67, { recursive: true, force: true });
   });
 
   it('before: 0066 is the newest recorded migration, no 0067 object, no drift', async () => {

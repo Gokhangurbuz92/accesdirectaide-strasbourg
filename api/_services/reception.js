@@ -169,6 +169,9 @@ export async function receptionOverview(ctx, q = {}, deps = {}) {
     identified: { available: capabilityOpen('pro.case_management'), codeMinutes: CODE_MINUTES, personPage: '/compte/code-passage' } };
 }
 
+/** R12 (B17): each walk-in figure → its dictionary id (data/reference/metrics.v1.json, rec.*) */
+export const RECEPTION_METRICS = Object.freeze({ total: 'rec.visits_total', anonymous: 'rec.visits_anonymous', identified: 'rec.visits_identified', byChannel: 'rec.visits_by_channel' });
+
 /** the indicators of a period (for org-stats reportCsv and the impact report): null when the capability is closed (« not measured », never 0) */
 export async function receptionIndicators(structureId, sinceDay, db = defaultDb, envVars = process.env) {
   if (!capabilityOpen('pro.reception', envVars)) return null;

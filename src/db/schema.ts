@@ -2755,9 +2755,10 @@ export const EventRegistration = pgTable('EventRegistration', {
 	'EventRegistration_user_fkey': foreignKey({ name: 'EventRegistration_user_fkey', columns: [t.citizenUserId], foreignColumns: [CitizenUser.id] }).onDelete('cascade').onUpdate('cascade'),
 	'EventRegistration_item_user_key': uniqueIndex('EventRegistration_item_user_key').on(t.itemId, t.citizenUserId),
 	'EventRegistration_user_idx': index('EventRegistration_user_idx').on(t.citizenUserId),
-	'EventRegistration_status_check': check('EventRegistration_status_check', sql`${t.status} IN ('REGISTERED', 'CANCELLED')`),
+	// R12 (0068): the waiting-list states (superset); the two 0068 columns, their CHECK and index are reached by raw SQL only (academyV2Available)
+	'EventRegistration_status_check': check('EventRegistration_status_check', sql`${t.status} IN ('REGISTERED', 'CANCELLED', 'WAITLISTED', 'OFFERED', 'EXPIRED')`),
 	'EventRegistration_need_check': check('EventRegistration_need_check', sql`${t.accessibilityNeed} IS NULL OR ${t.accessibilityNeed} IN ('STEP_FREE_ACCESS', 'LSF_INTERPRETATION', 'LIVE_CAPTIONS', 'HEARING_LOOP', 'FALC_MATERIALS', 'LARGE_PRINT_MATERIALS', 'QUIET_SPACE', 'ACCOMPANYING_PERSON')`),
-	'EventRegistration_need_state_check': check('EventRegistration_need_state_check', sql`(${t.accessibilityNeed} IS NULL) = (${t.accessibilityNeedAt} IS NULL) AND (${t.status} = 'REGISTERED' OR ${t.accessibilityNeed} IS NULL)`)
+	'EventRegistration_need_state_check': check('EventRegistration_need_state_check', sql`(${t.accessibilityNeed} IS NULL) = (${t.accessibilityNeedAt} IS NULL) AND (${t.status} IN ('REGISTERED', 'WAITLISTED', 'OFFERED') OR ${t.accessibilityNeed} IS NULL)`)
 }));
 
 /**

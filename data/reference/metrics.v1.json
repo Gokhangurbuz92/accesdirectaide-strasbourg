@@ -1,6 +1,6 @@
 {
   "schema": "ada.metric-dictionary/1",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "date": "2026-12-01",
   "doc": "CONTROL/master/completion/RESEARCH_TO_IMPLEMENTATION_2026-12-01/METRIC_DICTIONARY_AND_DISCLOSURE.md",
   "units": [
@@ -22,13 +22,20 @@
     "OBSERVATIONS",
     "SITUATIONS",
     "MINUTES",
-    "HOURS"
+    "HOURS",
+    "EVENTS",
+    "PLACES",
+    "REGISTRATIONS",
+    "PAGES",
+    "VISITS",
+    "SIGNALS"
   ],
   "levels": [
     "CASE",
     "CASELOAD",
     "STRUCTURE",
-    "TERRITORY"
+    "TERRITORY",
+    "PLATFORM"
   ],
   "statuses": [
     "COMPUTED_INTERNAL",
@@ -88,7 +95,9 @@
     "timeZone": "Europe/Paris",
     "noCausalClaims": true,
     "crossOrganisationPeople": "NOT_COMPUTED (would need central linkage)",
-    "territoryPublication": "Existing observatory mechanisms only; new measures DEFINED_NOT_PUBLISHED until the owner decides (D2-§6-04)"
+    "territoryPublication": "Existing observatory mechanisms only; new measures DEFINED_NOT_PUBLISHED until the owner decides (D2-§6-04)",
+    "platformLevel": "PLATFORM = the ADA administration’s own operating figures (editorial console, adminGate); internal like STRUCTURE, never published",
+    "demandSignals": "sig.* mirror the anonymous demand signals of api/lib/demand-signals.js (drizzle/0062), published only through the frozen quarterly grid of the public observatoire"
   },
   "metrics": [
     {
@@ -2703,6 +2712,1127 @@
       "sources": [],
       "isNot": "L’audience n’est pas mesurée pendant la bêta ; une visite ou une recherche ne sera jamais présentée comme une personne aidée.",
       "observatoryId": "page_view"
+    },
+    {
+      "id": "evt.events_held",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Événements tenus",
+      "definition": "Published (not cancelled) events whose start is past",
+      "numerator": "Published events with startsAt ≤ asOf",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Each event once (by its id)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Recorded states only",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a proof that the event took place as planned (the attendance figures say who came)."
+    },
+    {
+      "id": "evt.events_upcoming",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Événements à venir",
+      "definition": "Published (not cancelled) events whose start is still to come",
+      "numerator": "Published events with startsAt > asOf",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Each event once (by its id)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Recorded states only",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a promise that the event will take place."
+    },
+    {
+      "id": "evt.events_cancelled",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Événements annulés",
+      "definition": "Events the organiser cancelled after publication",
+      "numerator": "Events with status cancelled",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Each event once (by its id)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Recorded states only",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a failure of the persons registered."
+    },
+    {
+      "id": "evt.places_offered",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "PLACES",
+      "dimension": "OPERATIONS",
+      "label": "Places proposées",
+      "definition": "Sum of the capacity of the published (not cancelled) events",
+      "numerator": "Sum of AcademyItem.capacity",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "One capacity per event",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Recorded values only",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a count of people."
+    },
+    {
+      "id": "evt.registrations",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Inscriptions en cours",
+      "definition": "Current registrations (state REGISTERED) to the published (not cancelled) events",
+      "numerator": "EventRegistration rows REGISTERED",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Current state at asOf of the registrations to the events of the period",
+      "dedup": "One registration per account and event (unique key)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Recorded states only",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Not a count of distinct people: one person registered to two events counts twice. Not a presence."
+    },
+    {
+      "id": "evt.fill_rate",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Taux de remplissage",
+      "definition": "evt.registrations / evt.places_offered",
+      "numerator": "evt.registrations",
+      "denominator": "evt.places_offered",
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "As its two terms",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "The value is given only when the numerator and the denominator are both ≥ 5; otherwise both counts are shown and the value is null",
+      "disclosure": {
+        "level": "PLATFORM",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "EventRegistration"
+      ],
+      "isNot": "Not a measure of usefulness or quality."
+    },
+    {
+      "id": "evt.waitlist_joined",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Entrées en liste d’attente",
+      "definition": "Registrations that joined the waiting list of an event (waitlistedAt recorded), whatever happened next",
+      "numerator": "EventRegistration rows with waitlistedAt not null",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Current state at asOf of the registrations to the events of the period",
+      "dedup": "One per account and event; a direct registration clears the provenance",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "null (not measured) on a database without migration 0068",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Not a count of distinct people; leaving the list is not counted apart."
+    },
+    {
+      "id": "evt.waitlist_waiting",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "En attente",
+      "definition": "Registrations currently on the waiting list of a published event (state WAITLISTED)",
+      "numerator": "EventRegistration rows WAITLISTED",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Current state at asOf",
+      "dedup": "One per account and event",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "null (not measured) on a database without migration 0068",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Never a promise of a place."
+    },
+    {
+      "id": "evt.waitlist_accepted",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Places acceptées depuis la liste d’attente",
+      "definition": "Current registrations (REGISTERED) that came from the waiting list (an offered place accepted)",
+      "numerator": "EventRegistration rows REGISTERED with waitlistedAt not null",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Current state at asOf",
+      "dedup": "One per account and event",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "null (not measured) on a database without migration 0068",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Not a presence at the event."
+    },
+    {
+      "id": "evt.waitlist_expired",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Places proposées non acceptées à temps",
+      "definition": "Offered places whose deadline passed without an answer (state EXPIRED)",
+      "numerator": "EventRegistration rows EXPIRED",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Current state at asOf",
+      "dedup": "One per account and event",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "null (not measured) on a database without migration 0068; an expiry is recorded lazily at the next change of the event",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Silence is not a refusal and says nothing about the person."
+    },
+    {
+      "id": "evt.accessibility_needs",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Besoins d’accessibilité indiqués (par besoin)",
+      "definition": "Current registrations to the published events carrying an accessibility need, per need code of the closed list",
+      "numerator": "EventRegistration rows REGISTERED with accessibilityNeed = code",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Current state at asOf",
+      "dedup": "One per registration (one need at most)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "A code with 1–4 registrations is published as « < 5 » (null); the total is the sum of the published cells only",
+      "disclosure": {
+        "level": "PLATFORM",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Not a count of disabled people and never a proof that the need was met."
+    },
+    {
+      "id": "evt.attendance_recorded",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "EVENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Événements avec présence renseignée",
+      "definition": "Held events whose organiser recorded the attendance counts (ADA for its events, the structure for its collective action)",
+      "numerator": "Held events with attendance counts",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Each event once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "An event whose attendance is not measurable here (no 0068, or pro.collective_actions closed) is counted neither here nor as not recorded",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "Structure"
+      ],
+      "isNot": "Not a quality mark."
+    },
+    {
+      "id": "evt.attendance_not_recorded",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "EVENTS",
+      "dimension": "QUALITY",
+      "label": "Événements sans présence renseignée",
+      "definition": "Held events without recorded attendance counts",
+      "numerator": "Held events without attendance counts",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Each event once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "« non renseigné », never zero",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "Structure"
+      ],
+      "isNot": "Not an absence of participants."
+    },
+    {
+      "id": "evt.registered_attended",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Inscrits venus",
+      "definition": "Registered persons who came, as counted by the organiser, over events with recorded attendance",
+      "numerator": "Sum of attendance.registeredAttended",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Counts as recorded (never a list of persons)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Events without recorded attendance excluded",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "Structure"
+      ],
+      "isNot": "Not a count of distinct people."
+    },
+    {
+      "id": "evt.no_show",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Inscrits absents",
+      "definition": "Registered persons who did not come, as counted by the organiser, over events with recorded attendance",
+      "numerator": "Sum of attendance.noShow",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Counts as recorded",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Events without recorded attendance excluded",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "Structure"
+      ],
+      "isNot": "Never a judgement of the person."
+    },
+    {
+      "id": "evt.walk_in",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "VISITS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Venus sans inscription",
+      "definition": "Persons who came without registering, as counted by the organiser",
+      "numerator": "Sum of attendance.walkIn",
+      "denominator": null,
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "Counts as recorded",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "Events without recorded attendance excluded",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "Structure"
+      ],
+      "isNot": "Not a count of distinct people."
+    },
+    {
+      "id": "evt.attendance_rate",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "REGISTRATIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Taux de présence des inscrits",
+      "definition": "evt.registered_attended / (evt.registered_attended + evt.no_show), over events with recorded attendance only",
+      "numerator": "evt.registered_attended",
+      "denominator": "evt.registered_attended + evt.no_show",
+      "cohort": "Events (AcademyItem kind EVENT) that were published (status published or cancelled) and whose start falls in the period; drafts, items in review and structures’ unsubmitted drafts are never counted",
+      "period": "Europe/Paris days [from, to] on the event start; default the last 365 days up to the next 90; at most 2 years",
+      "dedup": "As its terms",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; drafts, pages in review, withdrawn pages and structures’ unsubmitted drafts (on-site-only sessions included) are excluded.",
+      "unknownHandling": "The value is given only when the numerator and the denominator are both ≥ 5; events without recorded attendance are counted apart (evt.attendance_not_recorded)",
+      "disclosure": {
+        "level": "PLATFORM",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem",
+        "Structure"
+      ],
+      "isNot": "Not a measure of usefulness; not computed below 5."
+    },
+    {
+      "id": "evt.lessons_published",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "PLATFORM",
+      "unit": "PAGES",
+      "dimension": "OPERATIONS",
+      "label": "Pages de l’académie publiées (par public)",
+      "definition": "Academy pages currently published, in total and per audience (ALL, CITIZEN, PRO)",
+      "numerator": "AcademyItem kind LESSON status published",
+      "denominator": null,
+      "cohort": "Every published academy page",
+      "period": "Current state at asOf; no period",
+      "dedup": "Each page once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; withdrawn pages excluded.",
+      "unknownHandling": "Per audience: null (not measured) without migration 0068",
+      "disclosure": {
+        "level": "PLATFORM"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: ADA administrators (editorial console /admin/academie-evenements)",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a readership figure: pages views are never counted (no audience tracking)."
+    },
+    {
+      "id": "rec.visits_total",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "VISITS",
+      "dimension": "OPERATIONS",
+      "label": "Passages à l’accueil",
+      "definition": "Physical visits recorded at the structure’s reception (anonymous counts and identified visits together)",
+      "numerator": "Sum of the receptionCounts cells of the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Europe/Paris days from the report start to today (receptionCounts keeps RETENTION_DAYS days)",
+      "dedup": "Each recorded visit once (an identified visit is counted once, in the same aggregate)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "null (not measured, never 0) while pro.reception is closed",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (reception screen) and its administrators (impact report, CSV)",
+      "sources": [
+        "Structure.settings_json.receptionCounts"
+      ],
+      "isNot": "Not a count of people: a person visiting twice counts twice; a visit is not an accompaniment."
+    },
+    {
+      "id": "rec.visits_anonymous",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "VISITS",
+      "dimension": "OPERATIONS",
+      "label": "Passages anonymes",
+      "definition": "Visits counted without any identity (the default)",
+      "numerator": "receptionCounts cells without the ID prefix",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Europe/Paris days from the report start to today (receptionCounts keeps RETENTION_DAYS days)",
+      "dedup": "Each recorded visit once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "null while pro.reception is closed",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (reception screen) and its administrators (impact report, CSV)",
+      "sources": [
+        "Structure.settings_json.receptionCounts"
+      ],
+      "isNot": "Not a count of people."
+    },
+    {
+      "id": "rec.visits_identified",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "VISITS",
+      "dimension": "OPERATIONS",
+      "label": "Passages identifiés (choix de la personne)",
+      "definition": "Visits the person chose to link to her account with a one-time code",
+      "numerator": "receptionCounts cells with the ID prefix",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Europe/Paris days from the report start to today (receptionCounts keeps RETENTION_DAYS days)",
+      "dedup": "Each recorded visit once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "null while pro.reception is closed",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (reception screen) and its administrators (impact report, CSV)",
+      "sources": [
+        "Structure.settings_json.receptionCounts"
+      ],
+      "isNot": "Not a count of people; never a forced identification."
+    },
+    {
+      "id": "rec.visits_by_channel",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "VISITS",
+      "dimension": "OPERATIONS",
+      "label": "Passages par canal",
+      "definition": "Visits per reception channel of the closed list",
+      "numerator": "receptionCounts cells per channel",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Europe/Paris days from the report start to today (receptionCounts keeps RETENTION_DAYS days)",
+      "dedup": "Each recorded visit once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "null while pro.reception is closed",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (reception screen) and its administrators (impact report, CSV)",
+      "sources": [
+        "Structure.settings_json.receptionCounts"
+      ],
+      "isNot": "Not a count of people."
+    },
+    {
+      "id": "col.sessions_planned",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Séances prévues",
+      "definition": "Sessions not cancelled",
+      "numerator": "Sessions not cancelled",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Each session once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "AcademyItem",
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not a count of participants."
+    },
+    {
+      "id": "col.sessions_held",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Séances tenues",
+      "definition": "Sessions not cancelled whose start is past",
+      "numerator": "Sessions with startsAt ≤ asOf",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Each session once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a proof of attendance."
+    },
+    {
+      "id": "col.sessions_cancelled",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Séances annulées",
+      "definition": "Sessions the structure cancelled",
+      "numerator": "Sessions with status cancelled",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Each session once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a failure of the participants."
+    },
+    {
+      "id": "col.sessions_on_site_only",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "EVENTS",
+      "dimension": "OPERATIONS",
+      "label": "Séances sur place uniquement",
+      "definition": "Sessions without online registration (never published)",
+      "numerator": "Sessions with registrationMode ON_SITE_ONLY",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Each session once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not a count of participants."
+    },
+    {
+      "id": "col.places_online",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "PLACES",
+      "dimension": "OPERATIONS",
+      "label": "Places en ligne",
+      "definition": "Capacity of the sessions open to online registration (cancelled excluded)",
+      "numerator": "Sum of capacity (ONLINE sessions)",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "One capacity per session",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "AcademyItem"
+      ],
+      "isNot": "Not a count of people."
+    },
+    {
+      "id": "col.registrations",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Inscriptions",
+      "definition": "Current online registrations (REGISTERED) to the online sessions",
+      "numerator": "EventRegistration rows REGISTERED",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Current state at asOf",
+      "dedup": "One per account and session",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Not a count of distinct people; no participant is ever identified to the structure."
+    },
+    {
+      "id": "col.fill_rate",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Taux de remplissage",
+      "definition": "col.registrations / col.places_online",
+      "numerator": "col.registrations",
+      "denominator": "col.places_online",
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "As its terms",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "CSV: the rate is published only when the numerator and the denominator are both ≥ 5",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "AcademyItem",
+        "EventRegistration"
+      ],
+      "isNot": "Not a measure of usefulness."
+    },
+    {
+      "id": "col.attendance_recorded",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "EVENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Séances avec présence renseignée",
+      "definition": "Held sessions with recorded attendance counts",
+      "numerator": "Held sessions with attendance",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Each session once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not a quality mark."
+    },
+    {
+      "id": "col.attendance_not_recorded",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "EVENTS",
+      "dimension": "QUALITY",
+      "label": "Séances sans présence renseignée",
+      "definition": "Held sessions without attendance counts",
+      "numerator": "Held sessions without attendance",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Each session once",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "« non renseigné », never zero; Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not an absence of participants."
+    },
+    {
+      "id": "col.registered_attended",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Inscrits présents",
+      "definition": "Registered persons who came (counts recorded by the staff)",
+      "numerator": "Sum of attendance.registeredAttended",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Counts as recorded",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not a count of distinct people."
+    },
+    {
+      "id": "col.no_show",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Inscrits absents",
+      "definition": "Registered persons who did not come",
+      "numerator": "Sum of attendance.noShow",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Counts as recorded",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Never a judgement of the person."
+    },
+    {
+      "id": "col.walk_in",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "VISITS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Présents sans inscription",
+      "definition": "Persons who came without registering",
+      "numerator": "Sum of attendance.walkIn",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "Counts as recorded",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not a count of distinct people."
+    },
+    {
+      "id": "col.attendance_rate",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Taux de présence",
+      "definition": "col.registered_attended / (col.registered_attended + col.no_show), over sessions with recorded attendance only",
+      "numerator": "col.registered_attended",
+      "denominator": "col.registered_attended + col.no_show",
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Days [from, to] on the session start; default −90 / +90 days; at most 2 years",
+      "dedup": "As its terms",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Sessions without attendance counted apart; CSV: published only when numerator and denominator are both ≥ 5",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "Structure.settings_json.collectiveActions"
+      ],
+      "isNot": "Not a measure of usefulness."
+    },
+    {
+      "id": "col.accessibility_needs",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Besoins d’accessibilité (par besoin)",
+      "definition": "Current registrations carrying an accessibility need, per code",
+      "numerator": "EventRegistration rows REGISTERED with accessibilityNeed = code",
+      "denominator": null,
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Current state at asOf",
+      "dedup": "One per registration",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "EventRegistration"
+      ],
+      "isNot": "Not a count of disabled people."
+    },
+    {
+      "id": "col.needs_matched",
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "level": "STRUCTURE",
+      "unit": "REGISTRATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Besoins dont l’aménagement était annoncé",
+      "definition": "Accessibility needs whose arrangement the session announced / all accessibility needs",
+      "numerator": "Needs whose code is in the session’s accessibility features (an accompanying person needs none)",
+      "denominator": "col.accessibility_needs total",
+      "cohort": "The collective actions of the caller’s structure whose session start falls in the period",
+      "period": "Current state at asOf",
+      "dedup": "As its terms",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "unknownHandling": "Screen: exact counts (internal); CSV export: 1–4 masked as « <5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: the structure’s members (report) and its CSV export",
+      "sources": [
+        "EventRegistration",
+        "AcademyItem"
+      ],
+      "isNot": "It does not prove that the need was met."
+    },
+    {
+      "id": "sig.search_need",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "SIGNALS",
+      "dimension": "OTHER",
+      "label": "Recherches par besoin",
+      "definition": "A search of the public site for a need of the closed list (subdomain of social-domains.v1), per Eurométropole commune or « HORS » (never for a sensitive subdomain)",
+      "numerator": "DemandSignalDaily.count summed per quarter (closed list code)",
+      "denominator": null,
+      "cohort": "The public site and accounts of the Eurométropole service (no account id, no IP, no session, no time of day is ever stored)",
+      "period": "Last complete calendar quarter, frozen once closed (daily counts deleted after freezing)",
+      "dedup": "Counted once per signal event; no deduplication of people is possible (nothing identifies anyone)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; families not named in ADA_DEMAND_SIGNALS are not counted at all.",
+      "unknownHandling": "Masked cells « < 5 » (k = 5), complementary masking; commune tables only from 20",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Demand-signal registry (api/lib/demand-signals.js); publication: the public observatoire",
+      "sources": [
+        "DemandSignalDaily",
+        "DemandSignalQuarter"
+      ],
+      "isNot": "Not a count of people, nor of needs met: one person may search several times; a search is not a request for help.",
+      "demandSignal": "search_need"
+    },
+    {
+      "id": "sig.search_category",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "SIGNALS",
+      "dimension": "OTHER",
+      "label": "Recherches par catégorie d’aide",
+      "definition": "A search of the public site filtered on an aid category of the closed list",
+      "numerator": "DemandSignalDaily.count summed per quarter (closed list code)",
+      "denominator": null,
+      "cohort": "The public site and accounts of the Eurométropole service (no account id, no IP, no session, no time of day is ever stored)",
+      "period": "Last complete calendar quarter, frozen once closed (daily counts deleted after freezing)",
+      "dedup": "Counted once per signal event; no deduplication of people is possible (nothing identifies anyone)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; families not named in ADA_DEMAND_SIGNALS are not counted at all.",
+      "unknownHandling": "Masked cells « < 5 » (k = 5), complementary masking; commune tables only from 20",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Demand-signal registry (api/lib/demand-signals.js); publication: the public observatoire",
+      "sources": [
+        "DemandSignalDaily",
+        "DemandSignalQuarter"
+      ],
+      "isNot": "Not a count of people, nor of needs met: one person may search several times; a search is not a request for help.",
+      "demandSignal": "search_category"
+    },
+    {
+      "id": "sig.situation",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "SIGNALS",
+      "dimension": "OTHER",
+      "label": "Situations consultées",
+      "definition": "A Rights Graph situation opened on the public site (territory-wide only, never per commune)",
+      "numerator": "DemandSignalDaily.count summed per quarter (closed list code)",
+      "denominator": null,
+      "cohort": "The public site and accounts of the Eurométropole service (no account id, no IP, no session, no time of day is ever stored)",
+      "period": "Last complete calendar quarter, frozen once closed (daily counts deleted after freezing)",
+      "dedup": "Counted once per signal event; no deduplication of people is possible (nothing identifies anyone)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; families not named in ADA_DEMAND_SIGNALS are not counted at all.",
+      "unknownHandling": "Masked cells « < 5 » (k = 5), complementary masking; commune tables only from 20",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Demand-signal registry (api/lib/demand-signals.js); publication: the public observatoire",
+      "sources": [
+        "DemandSignalDaily",
+        "DemandSignalQuarter"
+      ],
+      "isNot": "Not a count of people, nor of needs met: one person may search several times; a search is not a request for help.",
+      "demandSignal": "situation"
+    },
+    {
+      "id": "sig.parcours_added",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "SIGNALS",
+      "dimension": "OTHER",
+      "label": "Étapes ajoutées à Mon Parcours",
+      "definition": "A Mon Parcours step type added by a person (code only)",
+      "numerator": "DemandSignalDaily.count summed per quarter (closed list code)",
+      "denominator": null,
+      "cohort": "The public site and accounts of the Eurométropole service (no account id, no IP, no session, no time of day is ever stored)",
+      "period": "Last complete calendar quarter, frozen once closed (daily counts deleted after freezing)",
+      "dedup": "Counted once per signal event; no deduplication of people is possible (nothing identifies anyone)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; families not named in ADA_DEMAND_SIGNALS are not counted at all.",
+      "unknownHandling": "Masked cells « < 5 » (k = 5), complementary masking; commune tables only from 20",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Demand-signal registry (api/lib/demand-signals.js); publication: the public observatoire",
+      "sources": [
+        "DemandSignalDaily",
+        "DemandSignalQuarter"
+      ],
+      "isNot": "Not a count of people, nor of needs met: one person may search several times; a search is not a request for help.",
+      "demandSignal": "parcours_added"
+    },
+    {
+      "id": "sig.parcours_closed",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "SIGNALS",
+      "dimension": "OTHER",
+      "label": "Étapes clôturées dans Mon Parcours",
+      "definition": "A Mon Parcours step type closed by a person (code only)",
+      "numerator": "DemandSignalDaily.count summed per quarter (closed list code)",
+      "denominator": null,
+      "cohort": "The public site and accounts of the Eurométropole service (no account id, no IP, no session, no time of day is ever stored)",
+      "period": "Last complete calendar quarter, frozen once closed (daily counts deleted after freezing)",
+      "dedup": "Counted once per signal event; no deduplication of people is possible (nothing identifies anyone)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; families not named in ADA_DEMAND_SIGNALS are not counted at all.",
+      "unknownHandling": "Masked cells « < 5 » (k = 5), complementary masking; commune tables only from 20",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Demand-signal registry (api/lib/demand-signals.js); publication: the public observatoire",
+      "sources": [
+        "DemandSignalDaily",
+        "DemandSignalQuarter"
+      ],
+      "isNot": "Not a count of people, nor of needs met: one person may search several times; a search is not a request for help.",
+      "demandSignal": "parcours_closed"
+    },
+    {
+      "id": "sig.social_referral",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "SIGNALS",
+      "dimension": "OTHER",
+      "label": "Orientations sociales (motif)",
+      "definition": "A social referral transmitted, counted by its closed reason code",
+      "numerator": "DemandSignalDaily.count summed per quarter (closed list code)",
+      "denominator": null,
+      "cohort": "The public site and accounts of the Eurométropole service (no account id, no IP, no session, no time of day is ever stored)",
+      "period": "Last complete calendar quarter, frozen once closed (daily counts deleted after freezing)",
+      "dedup": "Counted once per signal event; no deduplication of people is possible (nothing identifies anyone)",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; families not named in ADA_DEMAND_SIGNALS are not counted at all.",
+      "unknownHandling": "Masked cells « < 5 » (k = 5), complementary masking; commune tables only from 20",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Demand-signal registry (api/lib/demand-signals.js); publication: the public observatoire",
+      "sources": [
+        "DemandSignalDaily",
+        "DemandSignalQuarter"
+      ],
+      "isNot": "Not a count of people, nor of needs met: one person may search several times; a search is not a request for help.",
+      "demandSignal": "social_referral"
     }
   ]
 }

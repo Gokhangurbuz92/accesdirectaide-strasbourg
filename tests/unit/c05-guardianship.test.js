@@ -11,7 +11,7 @@ import {
 } from '../../api/_services/guardianship.js';
 import { evaluateAge } from '../../api/lib/agePolicy.js';
 
-const CONFIGURED = { strongMethods: ['PROFESSIONAL_ATTESTATION'], scopes: ['household', 'shares'], configured: true };
+const CONFIGURED = { strongMethods: ['PROFESSIONAL_ATTESTATION'], scopes: ['ACCOUNT_STATUS', 'RDV_READ', 'VAULT'], configured: true };   // R12 B12: purposes; VAULT is never granted
 const PENDING = loadGuardianPolicy({});
 
 /** synthetic accounts in memory (no real person) */
@@ -32,7 +32,12 @@ function memoryStore(policy = PENDING) {
     relationshipsOf: async (id) => rel.filter((r) => r.minorId === id || r.guardianId === id),
     relationship: async (id) => rel.find((r) => r.id === id) || null,
     insertRelationship: async (row) => { const r = { id: `g${(n += 1)}`, createdAt: new Date('2026-10-31T10:00:00Z'), ...row }; rel.push(r); return [r]; },
-    updateRelationship: async (id, patch) => { Object.assign(rel.find((r) => r.id === id), patch); },
+    // R12 B12: a conditional write (only while the link is still in one of `from`), the 0069 columns present, the review queue, the trace
+    updateRelationship: async (id, patch, from = null) => { const r = rel.find((x) => x.id === id); if (!r || (from && !from.includes(r.status))) return 0; Object.assign(r, patch); return 1; },
+    factsInstalled: async () => true,
+    reviewRows: async () => rel,
+    appointmentsOf: async () => [],
+    log: async () => {},
     audit: async (minorId, purpose, decision) => { audits.push({ minorId, purpose, decision }); },
   };
 }
@@ -86,7 +91,8 @@ describe('C05 guardian link on synthetic accounts', () => {
     expect((await confirmAsGuardian('minor', 'g1', s)).status).toBe(404);   // the minor cannot confirm for the guardian
     expect((await confirmAsGuardian('parent', 'g1', s)).guardianship).toEqual({ id: 'g1', status: 'EMAIL_VERIFIED' });
     const seen = await listGuardianships('minor', s);
-    expect(seen.guardianships).toEqual([{ id: 'g1', role: 'minor', status: 'EMAIL_VERIFIED', scopes: [], other: 'Parent Un', createdAt: new Date('2026-10-31T10:00:00Z') }]);
+    expect(seen.guardianships).toHaveLength(1);
+    expect(seen.guardianships[0]).toMatchObject({ id: 'g1', role: 'minor', status: 'EMAIL_VERIFIED', lifecycle: 'DECLARED', effective: false, scopes: [], other: 'Parent Un', createdAt: new Date('2026-10-31T10:00:00Z') });
     expect(JSON.stringify(seen)).not.toMatch(/@example\.test/);
     expect(seen.policy).toEqual({ strongVerification: 'POLICY_PENDING' });
     await declareGuardian('minor', { guardianEmail: 'parent.two@example.test' }, s);
@@ -106,9 +112,13 @@ describe('C05 guardian link on synthetic accounts', () => {
     await confirmAsGuardian('parent', 'g1', s);
     expect((await requestStrongVerification('parent', 'g1', s)).guardianship.status).toBe('STRONGER_VERIFICATION_REQUIRED');
     expect((await recordStrongVerification({ verifierId: 'parent', isVerifier: false }, 'g1', { method: 'PROFESSIONAL_ATTESTATION' }, s)).status).toBe(403);
-    expect((await recordStrongVerification({ verifierId: 'pro-1', isVerifier: true }, 'g1', { method: 'IDENTITY_DOCUMENT_CHECK' }, s)).code).toBe('METHOD_NOT_ALLOWED');
-    expect((await recordStrongVerification({ verifierId: 'pro-1', isVerifier: true }, 'g1', { method: 'PROFESSIONAL_ATTESTATION' }, s)).guardianship.status).toBe('VERIFIED_STRONG');
-    expect(s.rel[0].scopes).toEqual(['household', 'shares']);
+    // R12 B12: a method alone no longer verifies — the facts of the examined evidence are required (authority, exercise, evidence, majority date, note)
+    expect((await recordStrongVerification({ verifierId: 'pro-1', isVerifier: true }, 'g1', { method: 'PROFESSIONAL_ATTESTATION', reason: 'Attestation synthétique vue' }, s)).code).toBe('INVALID_AUTHORITY');
+    const facts = { authorityKind: 'AUTORITE_PARENTALE', exercise: 'JOINT', evidenceKind: 'LIVRET_FAMILLE', majorityOn: '2031-05-01', note: 'Livret de famille synthétique présenté' };
+    expect((await recordStrongVerification({ verifierId: 'pro-1', isVerifier: true }, 'g1', { ...facts, method: 'IDENTITY_DOCUMENT_CHECK' }, s)).code).toBe('METHOD_NOT_ALLOWED');
+    expect((await recordStrongVerification({ verifierId: 'pro-1', isVerifier: true }, 'g1', { ...facts, method: 'PROFESSIONAL_ATTESTATION' }, s, Date.parse('2026-12-01T10:00:00Z'))).guardianship.status).toBe('VERIFIED_STRONG');
+    expect(s.rel[0].scopes).toEqual(['ACCOUNT_STATUS', 'RDV_READ']);
+    expect(s.rel[0]).toMatchObject({ validUntil: '2031-04-30', majorityOn: '2031-05-01' });
     const policy = { status: 'CONFIGURED', version: 't', publicInformation: 'ALL_AGES', bands: { 'moins-de-18': { account: 'GUARDIAN_CONSENT_REQUIRED' }, '18-24': { account: 'ALLOWED' }, '25-59': { account: 'ALLOWED' }, '60-et-plus': { account: 'ALLOWED' } } };
     expect(evaluateAge('moins-de-18', { policy, guardianVerified: true }).allowed).toBe(true);
     expect((await revokeGuardianship('minor', 'g1', s)).guardianship.status).toBe('REVOKED');

@@ -66,7 +66,8 @@ describe('X04 — approval rules', () => {
     expect(approvalProblems(ev({ translations: { en: { title: 'Digital workshop', summary: 'A workshop to do procedures online.', body: '' }, xx: { title: 'ignored' } } }), 'EVENT', NOW)).toEqual([]);
     expect(approvalProblems(ev({ translations: { de: { title: 'Kurz', summary: '' } } }), 'EVENT', NOW)).toContain('TRANSLATION_INCOMPLETE_DE');
     const lesson = normaliseDraft({ title: 'Comprendre un courrier', summary: 'Les rubriques d’un courrier administratif.', body: 'court' }, 'LESSON');
-    expect(approvalProblems(lesson, 'LESSON', NOW)).toEqual(['BODY_TOO_SHORT']);
+    // R12 (B13): a page needs at least one official source (D-5) — see tests/unit/r12-x04-b17.test.js
+    expect(approvalProblems(lesson, 'LESSON', NOW)).toEqual(['BODY_TOO_SHORT', 'SOURCE_REQUIRED']);
     expect(lesson).not.toHaveProperty('capacity');
   });
   it('registration window: published, before the start and before the closing date; a need only with consent === true', () => {

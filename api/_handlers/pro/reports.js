@@ -192,13 +192,18 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
         const casesClosedSuppressed = caseOutcomes.some((o) => o.suppressed);
 
         // R11-X M02: walk-in visits of the period (anonymous aggregate + identified); null = pro.reception not open here (« not measured », never 0)
-        const { receptionIndicators } = await import('../../_services/reception.js');
+        const { receptionIndicators, RECEPTION_METRICS } = await import('../../_services/reception.js');
         const walkIn = await receptionIndicators(structureId, startDate.toISOString().slice(0, 10)).catch(() => null);
+        // R12 (B17): the walk-in figures are metrics of the dictionary (rec.*): their definitions travel with them
+        const { definitionsOf } = await import('../../lib/metric-dictionary.js');
+        const walkInDefinitions = walkIn ? definitionsOf(Object.values(RECEPTION_METRICS)) : null;
 
         return res.status(200).json({
             ok: true,
             period,
             walkIn,
+            walkInMetrics: walkIn ? RECEPTION_METRICS : null,
+            walkInDefinitions,
             startDate: startDate.toISOString(),
             kpis: {
                 totalAppointments,

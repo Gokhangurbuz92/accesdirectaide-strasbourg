@@ -207,6 +207,10 @@ export const CAPABILITIES = Object.freeze({
     aipd: 'out', requiresHds: false, hdsNote: 'case data never leave the server for a model; HDS-hosted dossiers are refused (sealed-row mode only)', surface: 'pro', openable: false, aipdRef: 'R11-E2 (AIPD line and model hosting to decide)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
+  // R12 / B12: what a VERIFIED legal guardian of a minor may see (purposes ACCOUNT_STATUS, RDV_READ; never health, vault, messages, security). Checked inside
+  // GET citizen/guardians?view= (api/_handlers/citizen/guardians.js). Opening it needs the legal validation listed in docs/adr/R12-minors-b12.md §6 and a code change.
+  'citizen.guardian_access': { description: 'read-only view of a minor’s account by a verified legal guardian, by purpose (B12); never health, vault, messages or security',
+    aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'B12 (G-MINORS: legal validation of the verification method and of the purposes)' },
 });
 
 /**

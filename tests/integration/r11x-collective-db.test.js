@@ -106,7 +106,7 @@ describe.skipIf(!hasDatabase)('R11-X M03 — collective actions (real DB, two st
     const text = JSON.stringify(list.body);
     for (const c of CITS) { expect(text).not.toContain(c.id); expect(text).not.toContain(c.email); }
     expect(text).not.toContain('@example.test');
-    expect(list.body.waitlist).toEqual({ available: false });
+    expect(list.body.waitlist).toEqual({ available: true });   // R12: the X04 waiting list exists with migration 0068
   });
 
   it('attendance: counts only, not before the start, bounded by registrations; correction journaled', async () => {

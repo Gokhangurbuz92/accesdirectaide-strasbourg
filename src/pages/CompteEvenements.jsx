@@ -2,6 +2,7 @@
 /**
  * X04 (expansion) — Mes événements (/compte/evenements): the person's own registrations, the accessibility need they chose (change it with its
  * agreement, or remove it) and cancellation (the need is erased with it). Closed by default: 503 → « not open yet ».
+ * R12 (B13): the waiting list — the person sees that she is waiting, accepts or declines a place offered to her before its deadline, or leaves the list.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -66,7 +67,11 @@ export default function CompteEvenements() {
         <ul className="space-y-4" data-testid="mine-list">
           {state.registrations.map((r) => {
             const translatedTitle = code !== 'fr' && r.titles?.[code];
-            const current = r.status === 'REGISTERED' && r.eventStatus === 'published' && new Date(r.startsAt).getTime() > now;
+            const upcoming = r.eventStatus === 'published' && new Date(r.startsAt).getTime() > now;
+            const current = r.status === 'REGISTERED' && upcoming;
+            const waiting = r.status === 'WAITLISTED' && upcoming;
+            const offered = r.status === 'OFFERED' && upcoming;
+            const act = async (action, text) => { try { await citizenApi.eventAction({ action, itemId: r.itemId }); done(text); } catch (e) { done(e.message, true); } };
             return (
               <li key={r.itemId} className="rounded-xl border border-slate-200 bg-white p-4">
                 <h2 className="text-lg font-semibold text-slate-900">
@@ -75,9 +80,22 @@ export default function CompteEvenements() {
                 <p className="text-sm text-slate-800"><time dateTime={r.startsAt}>{formatDate(r.startsAt, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}, {formatTime(r.startsAt)}</time> — <span {...frAttrs(code)}>{r.venueName}, {r.venueCommune}</span></p>
                 <p className="mt-1 text-sm font-medium" data-testid="mine-status">
                   {r.eventStatus === 'cancelled' ? t('events:mine.event_cancelled', 'L’organisateur a annulé cet événement.')
-                    : r.status === 'CANCELLED' ? t('events:mine.you_cancelled', 'Inscription annulée.') : t('events:mine.registered', 'Inscrit ou inscrite.')}
+                    : r.status === 'CANCELLED' ? t('events:mine.you_cancelled', 'Inscription annulée.')
+                      : r.status === 'WAITLISTED' ? t('events:mine.waitlisted', 'Sur la liste d’attente.')
+                        : r.status === 'OFFERED' ? t('events:mine.offered', 'Une place vous est proposée jusqu’au {{date}}, {{time}}.', { date: formatDate(r.offerExpiresAt, { day: 'numeric', month: 'long' }), time: formatTime(r.offerExpiresAt) })
+                          : r.status === 'EXPIRED' ? t('events:mine.offer_expired', 'La place proposée n’a pas été acceptée à temps.')
+                            : t('events:mine.registered', 'Inscrit ou inscrite.')}
                 </p>
                 {r.accessibilityNeed && <p className="text-sm text-slate-800">{t('events:mine.your_need', 'Votre besoin d’accessibilité : {{need}}', { need: accessibilityLabel(r.accessibilityNeed, t) })}</p>}
+                {offered && (
+                  <div className="mt-3 flex flex-wrap gap-2" data-testid="mine-offer">
+                    <Button type="button" size="sm" onClick={() => act('accept', t('events:mine.accepted', 'Place acceptée : vous êtes inscrit ou inscrite.'))}>{t('events:mine.accept', 'Accepter la place')}</Button>
+                    <Button type="button" size="sm" variant="outline" onClick={() => act('cancel', t('events:mine.declined', 'Place refusée. Elle est proposée à la personne suivante.'))}>{t('events:mine.decline', 'Refuser la place')}</Button>
+                  </div>
+                )}
+                {waiting && (
+                  <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => act('cancel', t('events:mine.left_waitlist', 'Vous avez quitté la liste d’attente.'))}>{t('events:mine.leave_waitlist', 'Quitter la liste d’attente')}</Button>
+                )}
                 {current && (
                   <>
                     <NeedEditor reg={r} onDone={done} />

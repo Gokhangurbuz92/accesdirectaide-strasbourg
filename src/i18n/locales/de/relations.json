@@ -75,5 +75,6 @@
   "pro.hold": "Eine Vertretung wird geprüft: Handeln Sie nur mit der Person selbst.",
   "pro.none": "Keine von der Person mitgeteilte Vertretung. Eine familiäre Bindung ist keine gesetzliche Vertretung.",
   "pro.until": "bis {{date}}",
-  "tile_body": "Wer Ihnen helfen oder Sie vertreten kann und was jede Person sehen darf."
+  "tile_body": "Wer Ihnen helfen oder Sie vertreten kann und was jede Person sehen darf.",
+  "hold.authority_conflict": "Die Verbindungen zu Ihren gesetzlichen Vertretungen stimmen nicht überein (zum Beispiel eine allein ausgeübte Sorge und eine weitere Verbindung): Keine hat Wirkung, bis eine Administratorin oder ein Administrator die Lage geprüft hat."
 }

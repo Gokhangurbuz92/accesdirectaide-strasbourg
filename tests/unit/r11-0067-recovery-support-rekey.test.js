@@ -102,8 +102,9 @@ describe('notice ledger and migration bookkeeping', () => {
   it('the rollback refuses while records exist, restores the 0066 triggers and forgets its journal row', () => {
     const down = fs.readFileSync('drizzle/rollback/0067_down.sql', 'utf8');
     const journal = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
-    expect(journal.at(-1)).toMatchObject({ idx: 67, tag: '0067_r11_recovery_support_rekey' });
-    expect(down).toContain(`DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${journal.at(-1).when};`);
+    const e67 = journal.find((e) => e.tag === '0067_r11_recovery_support_rekey');   // R12: 0068 follows it
+    expect(e67).toMatchObject({ idx: 67, tag: '0067_r11_recovery_support_rekey' });
+    expect(down).toContain(`DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${e67.when};`);
     for (const r of ['rows exist in SupportMessage', 'a support request uses a 0067', 'an administrator holds MFA recovery codes']) expect(down).toContain(r);
     for (const t of ['AppointmentRequestAction', 'ProCaseGoal', 'ProCaseContact']) expect(down).toContain(`CREATE TRIGGER "${t}_append_only" BEFORE UPDATE ON "${t}" FOR EACH ROW EXECUTE FUNCTION "ada_append_only"();`);
   });

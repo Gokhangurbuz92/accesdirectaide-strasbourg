@@ -26,7 +26,7 @@ describe.skipIf(!hasDatabase)('migration 0053: up → down → code without it �
   const journalRow = async () => (await q('SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations WHERE created_at = $1', [when]))[0].n;
   const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
   // drizzle re-applies only what is later than the NEWEST recorded migration: the later 0055 (X01) and 0054 (X02) are rolled back first, then 0053
-  const down = async () => { for (const f of ['drizzle/rollback/0067_down.sql', 'drizzle/rollback/0066_down.sql', 'drizzle/rollback/0065_down.sql', 'drizzle/rollback/0064_down.sql', 'drizzle/rollback/0063_down.sql', 'drizzle/rollback/0062_down.sql', 'drizzle/rollback/0061_down.sql', 'drizzle/rollback/0060_down.sql', 'drizzle/rollback/0059_down.sql', 'drizzle/rollback/0058_down.sql', 'drizzle/rollback/0057_down.sql', 'drizzle/rollback/0056_down.sql', 'drizzle/rollback/0055_down.sql', 'drizzle/rollback/0054_down.sql', 'drizzle/rollback/0053_down.sql'].filter((x) => fs.existsSync(x))) await pool.query(fs.readFileSync(f, 'utf8')); };
+  const down = async () => { for (const f of ['drizzle/rollback/0069_down.sql', 'drizzle/rollback/0068_down.sql', 'drizzle/rollback/0067_down.sql', 'drizzle/rollback/0066_down.sql', 'drizzle/rollback/0065_down.sql', 'drizzle/rollback/0064_down.sql', 'drizzle/rollback/0063_down.sql', 'drizzle/rollback/0062_down.sql', 'drizzle/rollback/0061_down.sql', 'drizzle/rollback/0060_down.sql', 'drizzle/rollback/0059_down.sql', 'drizzle/rollback/0058_down.sql', 'drizzle/rollback/0057_down.sql', 'drizzle/rollback/0056_down.sql', 'drizzle/rollback/0055_down.sql', 'drizzle/rollback/0054_down.sql', 'drizzle/rollback/0053_down.sql'].filter((x) => fs.existsSync(x))) await pool.query(fs.readFileSync(f, 'utf8')); };
 
   beforeAll(async () => {
     when = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries.find((e) => e.tag === TAG).when;
@@ -49,8 +49,9 @@ describe.skipIf(!hasDatabase)('migration 0053: up → down → code without it �
     const fks = await q(`SELECT conname, confdeltype FROM pg_constraint WHERE conrelid = '"EventRegistration"'::regclass AND contype = 'f' ORDER BY 1`);
     expect(fks).toEqual([{ conname: 'EventRegistration_item_fkey', confdeltype: 'c' }, { conname: 'EventRegistration_user_fkey', confdeltype: 'c' }]);
     const checks = (await q(`SELECT conname FROM pg_constraint WHERE conrelid IN ('"EventRegistration"'::regclass, '"AcademyItem"'::regclass) AND contype = 'c' ORDER BY 1`)).map((r) => r.conname);
-    expect(checks).toEqual(['AcademyItem_capacity_check', 'AcademyItem_dates_check', 'AcademyItem_event_check', 'AcademyItem_kind_check', 'AcademyItem_published_check', 'AcademyItem_status_check',
-      'EventRegistration_need_check', 'EventRegistration_need_state_check', 'EventRegistration_status_check']);
+    // R12: the later 0068 adds three CHECKs (audience, shape, waiting list) on these tables
+    expect(checks).toEqual(['AcademyItem_audience_check', 'AcademyItem_capacity_check', 'AcademyItem_dates_check', 'AcademyItem_event_check', 'AcademyItem_kind_check', 'AcademyItem_published_check', 'AcademyItem_status_check',
+      'AcademyItem_v2_shape_check', 'EventRegistration_need_check', 'EventRegistration_need_state_check', 'EventRegistration_status_check', 'EventRegistration_waitlist_check']);
     // a published event without a venue or capacity, or a published item without its approver, is refused by the database itself
     await expect(pool.query(`INSERT INTO "AcademyItem" (id, kind, status, slug, title, "createdBy", "updatedBy", "updatedAt", "publishedAt", "approvedBy") VALUES ('e1', 'EVENT', 'published', 'e1', 'T', 'a', 'a', NOW(), NOW(), 'b')`)).rejects.toThrow(/AcademyItem_event_check/);
     await expect(pool.query(`INSERT INTO "AcademyItem" (id, kind, status, slug, title, "createdBy", "updatedBy", "updatedAt") VALUES ('l1', 'LESSON', 'published', 'l1', 'T', 'a', 'a', NOW())`)).rejects.toThrow(/AcademyItem_published_check/);

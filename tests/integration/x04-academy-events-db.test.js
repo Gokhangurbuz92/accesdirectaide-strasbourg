@@ -39,7 +39,10 @@ const eventDraft = (over = {}) => ({ kind: 'EVENT', title: `Atelier accès aux d
   capacity: 2, accessibilityFeatures: ['STEP_FREE_ACCESS', 'LSF_INTERPRETATION'], accessibilityNote: 'Entrée de plain-pied côté parc.',
   translations: { en: { title: 'Rights access workshop', summary: 'A group workshop to understand online procedures and ask questions.', body: 'Free workshop.' } }, ...over });
 const lessonDraft = () => ({ kind: 'LESSON', title: `Comprendre un courrier de la Caf ${TS}`, summary: 'Les rubriques d’un courrier et où trouver la date de réponse attendue.',
-  body: 'Un courrier administratif contient en général une référence, une date, l’objet de la demande et ce qui est attendu de vous. '.repeat(4) });
+  body: 'Un courrier administratif contient en général une référence, une date, l’objet de la demande et ce qui est attendu de vous. '.repeat(4),
+  // R12 (B13, D-5): a page is approved only with an official, dated, recently checked source
+  sources: [{ url: 'https://www.service-public.fr/particuliers/vosdroits/F2', title: 'Fiche Service-Public (synthétique)', sourceDate: new Date(Date.now() - 30 * DAY).toISOString().slice(0, 10),
+    verifiedAt: new Date(Date.now() - DAY).toISOString().slice(0, 10) }] });
 
 describe.skipIf(!hasDatabase)('X04 academy and events (real DB, real API entry)', () => {
   let db; let api; let userAuth; let auth; let schema;
@@ -185,7 +188,7 @@ describe.skipIf(!hasDatabase)('X04 academy and events (real DB, real API entry)'
     });
     it('the organizer sees counts only: registered, remaining, one LSF need — no account, no e-mail', async () => {
       const r = await admin('GET', `?id=${ev.id}`);
-      expect(r.body.attendance).toEqual({ capacity: 2, registered: 2, remaining: 0, needs: { LSF_INTERPRETATION: 1 } });
+      expect(r.body.attendance).toEqual({ capacity: 2, registered: 2, offered: 0, waitlisted: 0, remaining: 0, needs: { LSF_INTERPRETATION: 1 } });   // R12: waiting-list counts
       const raw = JSON.stringify([r.body, (await admin('GET', '')).body]);
       for (const x of [A, B]) { expect(raw).not.toContain(x.id); expect(raw).not.toContain(x.email); }
     });

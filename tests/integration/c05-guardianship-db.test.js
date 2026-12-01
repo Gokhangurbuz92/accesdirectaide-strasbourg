@@ -10,7 +10,9 @@ const hasDatabase = !!process.env.DATABASE_URL;
 const TS = Date.now().toString(36);
 const id = (k) => `c05-${k}-${TS}`;
 const CONFIGURED = JSON.stringify({ status: 'CONFIGURED', version: 'test-dpo', bands: { 'moins-de-18': { account: 'GUARDIAN_CONSENT_REQUIRED' }, '18-24': { account: 'ALLOWED' }, '25-59': { account: 'ALLOWED' }, '60-et-plus': { account: 'ALLOWED' } },
-  guardianVerification: { strongMethods: ['PROFESSIONAL_ATTESTATION'], scopes: ['household'] } });
+  guardianVerification: { strongMethods: ['PROFESSIONAL_ATTESTATION'], scopes: ['ACCOUNT_STATUS'] } });
+// R12 B12: the facts of the evidence examined outside the platform (synthetic; the majority date is 5 years ahead of the run)
+const FACTS = { authorityKind: 'AUTORITE_PARENTALE', exercise: 'JOINT', evidenceKind: 'LIVRET_FAMILLE', majorityOn: new Date(Date.now() + 5 * 365 * 864e5).toISOString().slice(0, 10), note: 'Livret de famille synthétique présenté' };
 
 describe.skipIf(!hasDatabase)('C05 guardian link (real DB)', () => {
   let db, schema, g, account;
@@ -29,6 +31,7 @@ describe.skipIf(!hasDatabase)('C05 guardian link (real DB)', () => {
     if (!db) return;
     const ids = users.map(([k]) => id(k));
     await db.delete(schema.GuardianRelationship).where(inArray(schema.GuardianRelationship.minorId, ids));
+    await db.delete(schema.AuditLog).where(inArray(schema.AuditLog.entity_id, ids));
     await db.delete(schema.ConsentLog).where(inArray(schema.ConsentLog.subject_id, ids));
     await db.delete(schema.CitizenProfile).where(inArray(schema.CitizenProfile.userId, ids));
     await db.delete(schema.CitizenUser).where(inArray(schema.CitizenUser.id, ids));
@@ -55,8 +58,8 @@ describe.skipIf(!hasDatabase)('C05 guardian link (real DB)', () => {
       const s = store(process.env);
       const [rel] = await db.select().from(schema.GuardianRelationship).where(eq(schema.GuardianRelationship.minorId, id('minor')));
       expect((await g.requestStrongVerification(id('parent'), rel.id, s)).guardianship.status).toBe('STRONGER_VERIFICATION_REQUIRED');
-      expect((await g.recordStrongVerification({ verifierId: 'pro-synthetic', isVerifier: true }, rel.id, { method: 'IDENTITY_DOCUMENT_CHECK' }, s)).code).toBe('METHOD_NOT_ALLOWED');
-      expect((await g.recordStrongVerification({ verifierId: 'pro-synthetic', isVerifier: true }, rel.id, { method: 'PROFESSIONAL_ATTESTATION' }, s)).guardianship.status).toBe('VERIFIED_STRONG');
+      expect((await g.recordStrongVerification({ verifierId: 'pro-synthetic', isVerifier: true }, rel.id, { ...FACTS, method: 'IDENTITY_DOCUMENT_CHECK' }, s)).code).toBe('METHOD_NOT_ALLOWED');
+      expect((await g.recordStrongVerification({ verifierId: 'pro-synthetic', isVerifier: true }, rel.id, { ...FACTS, method: 'PROFESSIONAL_ATTESTATION' }, s)).guardianship.status).toBe('VERIFIED_STRONG');
       expect(await account.ageGate(id('minor'), db)).toMatchObject({ accountFeatures: 'GUARDIAN_CONSENT_REQUIRED', allowed: true });
       expect((await g.revokeGuardianship(id('minor'), rel.id, s)).guardianship.status).toBe('REVOKED');
       expect(await account.ageGate(id('minor'), db)).toMatchObject({ allowed: false });

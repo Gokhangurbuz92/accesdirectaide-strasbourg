@@ -38,6 +38,7 @@ const kindLabels = (t) => ({
   // X04 (expansion): the person's event registrations — kind, time and link only (no title, no place, no accessibility need)
   EVENT_REMINDER: t('compte:notifications.kind.event_reminder', 'Rappel : un événement auquel vous êtes inscrit ou inscrite a lieu dans moins de 48 heures.'),
   EVENT_CANCELLED: t('compte:notifications.kind.event_cancelled', 'Un événement auquel vous êtes inscrit ou inscrite a été annulé par l’organisateur.'),
+  EVENT_PLACE_OFFERED: t('compte:notifications.kind.event_place_offered', 'Une place s’est libérée pour un événement complet : elle vous est proposée pour une durée limitée. Acceptez-la dans « Mes événements ».'),
   // G14-AID: a trusted person asks to do something for you — nothing is done before you confirm
   DELEGATION_ACTION_REQUEST: t('compte:notifications.kind.delegation_action_request', 'Une personne de confiance vous demande de confirmer une action. Rien n’est fait sans votre accord.'),
   // G14-R3G: protection juridique — a declaration that names you (not verified yet), a request of your curator / representative to confirm
