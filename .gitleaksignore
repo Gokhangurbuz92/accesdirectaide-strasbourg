@@ -41,3 +41,6 @@ src/i18n/locales/en/admin.json:generic-api-key:765
 # 25/11/2026: synthetic fixture tokens in the Sentry scrub tests (24 random-looking characters, not a credential); replaced by « fixture-share-token-synthetic » in f424c06d
 18329eb3baf283f20c902fa8d1f4db6d9d7d742d:tests/unit/sentry-eu-server.test.js:generic-api-key:9
 e8c7c0f146c9ae0c208fd3358859010fedb26f26:tests/unit/sentry-eu-scrub.test.js:generic-api-key:11
+# 01/12/2026 (R11): « HDS_TICKET_PRIVATE_KEY: kp.privateKeyB64 » — a variable holding a key pair generated at test run time (generateTicketKeyPair), not a credential
+fb08fe4b8878d7712c9fd93fc536df18eec7b489:tests/integration/r11c-hds-documents-db.test.js:generic-api-key:134
+d47553d25feaed11d35b61fce1b51da3a1979888:tests/integration/r11b-hds-casework-db.test.js:generic-api-key:126
