@@ -150,7 +150,7 @@ Waiting-list rules:
 | Internal note | The actor, the assigned professional and coordinators. Never the person. |
 | Member names or handles in public answers | Only with `publicChoice.nominative` (v2) or the v1 coupling. |
 
-Notices use the mail catalogue's neutral kinds (« Réponse à votre demande… »). The body carries only the standard French sentence, never sealed text.
+Notices use the mail catalogue's neutral kinds, one per notice type (R11-H AUD-218): `appointment_confirmation` (accept), `appointment_refusal` « Réponse à votre demande… » (refusal only), `appointment_question`, `appointment_proposal` (other time or professional), `appointment_transfer`, `waitlist_offer`. The body carries only the standard French sentence, never sealed text.
 Structure notifications are in-app only (`rdv_request_update`, `rdv_waitlist_update`) and deduplicated per appointment. A notice failure is reported
 in the answer (`FAILED`) and never undoes an action.
 

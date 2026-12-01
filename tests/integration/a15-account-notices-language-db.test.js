@@ -130,7 +130,7 @@ describe.skipIf(!hasDatabase)('A-15 remainder — account notices in the person�
     expect(d.ok).toBe(true);
     const [link] = to(next); const notice = to(U.de.email).at(-1);
     expect(link.subject).toBe(subjectOf('account_recovery', 'de'));
-    expect(link.text).toMatch(/Notre équipe a rattaché votre compte à cette adresse/);
+    expect(link.text).toMatch(/AccesDirectAide a rattaché votre compte à cette adresse/);
     expect(link.html).toContain('lang="de"'); expect(link.html).toContain('/api/auth/verify-email?token=');
     expect(notice.subject).toBe(subjectOf('account_recovery_notice', 'de'));
     expect(notice.text).toMatch(/L’adresse e-mail de votre compte Accès Direct Aide a été remplacée/);
@@ -145,7 +145,7 @@ describe.skipIf(!hasDatabase)('A-15 remainder — account notices in the person�
     await db.execute(sql`UPDATE "OwnershipRecoveryCase" SET "proposedAt" = NOW() - interval '73 hours' WHERE id = ${p.id}`);
     await pc.decideRecovery(p.id, { decision: 'APPROVE', note: 'Vérification conforme.' }, 'admin-b', db, { sendMail, freshTotp: async () => ({ id: 'fresh' }) });
     expect(to(next)[0].subject).toBe('Récupération de votre compte Accès Direct Aide');
-    expect(to(next)[0].text).toMatch(/^Notre équipe a rattaché votre compte/);
+    expect(to(next)[0].text).toMatch(/^AccesDirectAide a rattaché votre compte/);
     expect(to(next)[0]).not.toHaveProperty('html');
     expect(to(addr('fr2')).at(-1).subject).toBe('L’adresse de votre compte a été changée');
     await db.execute(sql`DELETE FROM "CitizenUser" WHERE id = ${U.fr.id}`);

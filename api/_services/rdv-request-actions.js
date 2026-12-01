@@ -20,6 +20,7 @@
  * no free text in a log, an AuditLog detail, a notice subject or body, or an analytics event (D2-§4-04). Notices: neutral subjects (mail catalogue
  * kinds), a notice failure never undoes an action (it is reported).
  */
+import { mailText } from '../_utils/mail-catalogue.js';
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
@@ -167,6 +168,10 @@ async function simpleTransition(database, row, action, toStatus, set, deps, now)
  * A failure is reported, never thrown (the action stands).
  * @param {any} row @param {string} kind @param {Record<string, any>} action @param {any} deps @param {any} database
  */
+/** R11-H (AUD-218): the neutral mail kind of each request action's notice (api/_utils/mail-catalogue.js) — only a refusal is a « réponse à votre demande » */
+export const MAIL_KIND_OF_ACTION = Object.freeze({ ACCEPT: 'appointment_confirmation', REFUSE: 'appointment_refusal', REQUEST_CLARIFICATION: 'appointment_question',
+  PROPOSE_SLOT: 'appointment_proposal', REASSIGN_INTERNAL: 'appointment_proposal', PROPOSE_TRANSFER: 'appointment_transfer' });
+
 async function tellPerson(row, kind, action, deps, database) {
   if (!row.citizenUserId) return 'NO_RECIPIENT';
   const notice = deps.notice ?? noticeCitizen;
@@ -181,10 +186,10 @@ async function tellPerson(row, kind, action, deps, database) {
     PROPOSE_TRANSFER: `${NEXT_STEP_TEXT.TRANSFER_PROPOSED}\n\nVous pouvez accepter ou refuser cette orientation dans Mon Espace (Mes orientations sociales).`,
   };
   const noticeKind = kind === 'ACCEPT' ? 'REQUEST_ACCEPTED' : kind === 'REFUSE' ? 'REQUEST_REFUSED' : 'REQUEST_UPDATE';
+  const mailKind = MAIL_KIND_OF_ACTION[/** @type {keyof typeof MAIL_KIND_OF_ACTION} */ (kind)] || 'appointment_refusal';
   try {
     return String(await notice({ id: row.id, structureId: row.structureId, citizenUserId: row.citizenUserId }, noticeKind, {
-      subject: 'Réponse à votre demande de rendez-vous - Accès Direct Aide', text: texts[/** @type {keyof typeof texts} */ (kind)] || link,
-      mailKind: kind === 'ACCEPT' ? 'appointment_confirmation' : 'appointment_refusal',
+      subject: mailText(mailKind, 'fr').subject, text: texts[/** @type {keyof typeof texts} */ (kind)] || link, mailKind,
     }, { db: database }));
   } catch (/** @type {any} */ error) {
     logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' }, kind }, '[rdv-request-actions] citizen notice failed');

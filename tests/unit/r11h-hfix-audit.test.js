@@ -59,3 +59,27 @@ describe('AUD-217 / AUD-219 / AUD-224 / AUD-227 — one definition per indicator
     for (const id of ['allocation-queue-degraded', 'allocation-fairness-degraded', 'allocation-indicators-degraded']) expect(src).toContain(id);
   });
 });
+
+describe('AUD-218 / AUD-229 — notices say what they are, and who sends them', async () => {
+  const { mailCatalogue } = await import('../../api/_utils/mail-catalogue.js');
+  const { MAIL_KIND_OF_ACTION } = await import('../../api/_services/rdv-request-actions.js');
+  const cat = mailCatalogue();
+  it('AUD-218: a question, a proposal, an orientation proposal and a waiting-list offer are never sent as a refusal kind', () => {
+    expect(MAIL_KIND_OF_ACTION).toEqual({ ACCEPT: 'appointment_confirmation', REFUSE: 'appointment_refusal', REQUEST_CLARIFICATION: 'appointment_question',
+      PROPOSE_SLOT: 'appointment_proposal', REASSIGN_INTERNAL: 'appointment_proposal', PROPOSE_TRANSFER: 'appointment_transfer' });
+    expect(read('api/_services/rdv-waitlist.js')).toMatch(/mailKind: 'waitlist_offer'/);
+    expect(read('api/_services/rdv-waitlist.js')).not.toMatch(/mailKind: 'appointment_refusal'/);
+    for (const lang of ['fr', 'en', 'tr', 'ar', 'de', 'uk']) for (const k of ['appointment_question', 'appointment_proposal', 'appointment_transfer', 'waitlist_offer']) {
+      expect(cat[lang][k].subject, `${lang}/${k}`).toContain('Accès Direct Aide');
+      expect(cat[lang][k].subject).not.toMatch(/refus|declin|reject|abgelehnt|ret|رفض|відмов/i);
+    }
+  });
+  it('AUD-229: the recovery e-mails and notices name the single operator, never « Notre équipe » (six languages)', () => {
+    const team = /Notre équipe|notre équipe|L’équipe va|Our team|our team|The team is|Ekibimiz|ekibimizin|Ekip,|فريقنا|الفريق|Unser Team|unserem Team|Das Team|Наша команда|нашою командою|Команда/;
+    for (const lang of ['fr', 'en', 'tr', 'ar', 'de', 'uk']) for (const k of ['account_recovery', 'account_recovery_notice', 'account_recovery_pending', 'restriction_lift']) {
+      expect(cat[lang][k].intro, `${lang}/${k}`).not.toMatch(team);
+      expect(cat[lang][k].intro, `${lang}/${k}`).toContain('AccesDirectAide');
+    }
+    expect(read('api/_services/privacy-console.js')).not.toMatch(/[Nn]otre équipe/);
+  });
+});
