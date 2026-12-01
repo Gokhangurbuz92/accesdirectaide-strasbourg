@@ -6,7 +6,10 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 
-const DOCS = ['docs/runbooks.md', 'docs/deployment.md', 'docs/security.md', 'docs/monitoring.md', 'docs/disaster-recovery.md', 'docs/database.md', 'docs/ops/EXTERNAL_WATCHDOG.md', 'ops/cloud-backup/README.md'];
+const DOCS = ['docs/runbooks.md', 'docs/deployment.md', 'docs/security.md', 'docs/monitoring.md', 'docs/disaster-recovery.md', 'docs/database.md', 'docs/ops/EXTERNAL_WATCHDOG.md', 'ops/cloud-backup/README.md',
+  // R11-F (D4 phase F): the operational acceptance package
+  ...['OPS_READINESS', 'DEPENDENCY_INVENTORY', 'SCHEDULED_JOBS_REGISTER', 'BACKUP_AND_DR', 'SECURITY_AND_CONTINUITY', 'SUPPORT_OPERATING_MODEL', 'GOVERNANCE_AND_DELEGATION',
+    'PROVIDER_EXIT_PLANS', 'RUNBOOK_INDEX', 'HANDOVER', 'COST_QUOTA_CAPACITY', 'FOUNDER_ABSENCE', 'RPO_RTO'].map((n) => `docs/ops/${n}.md`)];
 const read = (f) => fs.readFileSync(f, 'utf8');
 /** repository paths cited in back-ticks: `scripts/x.mjs`, `api/_utils/y.js`, `.github/workflows/z.yml`, `ops/…`, `drizzle/…`, `docs/…`, `src/…`, `config/…` */
 const cited = (text) => [...text.matchAll(/`((?:scripts|api|\.github|ops|drizzle|docs|src|config|tests)\/[A-Za-z0-9_./-]+\.[a-z]{2,5}(?:\.proposed)?)`/g)].map((m) => m[1]).filter((p) => !/[<>*]|NNNN/.test(p));

@@ -9,6 +9,9 @@ these are **objectives, not guarantees**, and they are validated **with evidence
 | RTO (recovery time) | 1 business day | the service is back (on a restored database, erasures replayed) within one business day of the decision to restore |
 | Drill | once a year | a real restore with Neon's own restore feature, timed and recorded (§ 4) |
 
+*R11-F, 01/12/2026: LAB restore drill re-run at the current migration shape (64 migrations, 141 tables) — restore path 2.2 s (synthetic seed) and 4.8 s
+(Production-like, 13.4 MB dump), every check PASS; coverage matrix, DR scenarios and tested-vs-theoretical status in `docs/ops/BACKUP_AND_DR.md`.*
+
 ## 1. How the RPO is met
 
 Two independent recovery points exist:

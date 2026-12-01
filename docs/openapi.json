@@ -993,6 +993,34 @@
         "responses": { "201": { "description": "Contestation enregistrée" }, "400": { "description": "ID_REQUIRED, APPEAL_TEXT_REQUIRED" }, "401": { "description": "Session requise" }, "403": { "description": "ACCOUNT_RESTRICTED" }, "404": { "description": "DECISION_NOT_FOUND" }, "409": { "description": "APPEAL_PERIOD_OVER, ALREADY_APPEALED" }, "503": { "description": "CAPABILITY_NOT_OPEN" } }
       }
     },
+    "/admin/ops-overview": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Vue d’ensemble des opérations (R11-F, D4 § 8) — lecture seule",
+        "description": "Six états (HEALTHY, DEGRADED, UNAVAILABLE, UNKNOWN, DISABLED, AWAITING_CONFIGURATION) calculés à partir des signaux enregistrés : ping base et KV, dernière vérification horaire (health-alert) et ses indicateurs, tâches planifiées, alertes (noms et dates), quota e-mail, demandes d’aide (comptes), file P1, fournisseurs (noms de variables). Sans mesure récente : UNKNOWN, jamais HEALTHY. Rien n’est écrit ni envoyé. Session administrateur nominative avec MFA.",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "vue d’ensemble"
+          },
+          "401": {
+            "description": "session administrateur requise"
+          },
+          "403": {
+            "description": "HUMAN_MFA_SESSION_REQUIRED"
+          },
+          "500": {
+            "description": "OPS_OVERVIEW_FAILED"
+          }
+        }
+      }
+    },
     "/admin/legal-protection": {
       "post": {
         "tags": [

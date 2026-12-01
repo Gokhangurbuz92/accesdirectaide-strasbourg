@@ -2,18 +2,24 @@
 
 ## Setup local
 
-1. Cloner le repo
+1. Cloner le repo (Node 22 : `.nvmrc`)
 2. Copier `.env.example` → `.env.local`
-3. Remplir les variables (voir `.env.example` pour la documentation de chaque variable)
-4. `npm install`
-5. `npm run dev`
+3. Remplir les variables (voir `.env.example` pour la documentation de chaque variable). Minimum local : `DATABASE_URL` (base locale,
+   `postgresql://…@127.0.0.1:…/…`), `JWT_SECRET`, `ADA_ENCRYPTION_KEY` et `ADA_VAULT_KEY` (**64 caractères hexadécimaux**, valeurs jetables du LAB),
+   `SESSION_SECRET`, `CRON_SECRET`. Attention : `drizzle.config.ts` recharge `.env.local` **par-dessus** l'environnement — une ligne `DATABASE_URL=`
+   laissée vide dans `.env.local` annule celle du terminal (clean-room R11-F, 01/12/2026).
+4. `npm ci`
+5. `npm run dev` (interface) et `npm run dev:api` (API)
+
+`npm run doctor` vérifie une configuration liée à Vercel (il demande `POSTGRES_URL_NON_POOLING` et propose `vercel env pull`) : en local pur, donner à
+`POSTGRES_URL_NON_POOLING` la même valeur que `DATABASE_URL`. Ne jamais tirer les variables de Production sur un poste de développement.
 
 ### Base de données locale (optionnel)
 
 ```bash
 docker compose up -d          # PostgreSQL + pgvector
-npm run db:migrate            # Appliquer les migrations Drizzle (drizzle/)
-npm run db:seed               # Données de test (optionnel)
+npm run db:migrate            # Appliquer les migrations Drizzle (drizzle/) — lit DATABASE_URL de .env.local
+DATABASE_URL=postgresql://…@127.0.0.1:…/… npm run db:seed   # 49 fiches en brouillon, base locale seulement (le script ne lit pas .env.local)
 ```
 
 En production, la base est hébergée sur **Neon** (PostgreSQL managé). Dans tout environnement déployé, le schéma ne change que par `drizzle-kit migrate` avec les fichiers de `drizzle/` — jamais `drizzle-kit push` (réservé à une base locale jetable).

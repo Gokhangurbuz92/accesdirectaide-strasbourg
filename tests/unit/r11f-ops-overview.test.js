@@ -138,3 +138,25 @@ describe('R11-F interrupted runs: bounded self-healing on the scheduler’s own 
     expect(fs.readFileSync(path.join(root, 'api/_handlers/admin/ops-overview.js'), 'utf8')).toMatch(/adminGate\(req, res, \{ write: true \}\)/);
   });
 });
+
+describe('R11-F public monitoring heartbeat and reproducible seed', () => {
+  it('/api/status « monitoring »: fresh within 135 min, stale after, unknown without a record', async () => {
+    const { monitoringFreshness, MONITORING_STALE_MINUTES } = await import('../../api/_handlers/public-status.js');
+    expect(MONITORING_STALE_MINUTES).toBe(HEARTBEAT_MAX_MINUTES);
+    expect(monitoringFreshness(ago(30), NOW)).toBe('fresh'); expect(monitoringFreshness(new Date(NOW - 200 * 60_000), NOW)).toBe('stale');
+    expect(monitoringFreshness(null, NOW)).toBe('unknown'); expect(monitoringFreshness('not a date', NOW)).toBe('unknown');
+  });
+  it('the watchdog fails on a stale heartbeat, a DNS failure and a certificate under 14 days', () => {
+    const wf = fs.readFileSync(path.join(root, '.github/workflows/healthcheck.yml'), 'utf8');
+    expect(wf).toMatch(/\[ "\$mon" = stale \]/); expect(wf).toMatch(/getent hosts "\$host"/); expect(wf).toMatch(/-lt 14/);
+    const mw = fs.readFileSync(path.join(root, '.github/workflows/maintenance-weekly.yml'), 'utf8');
+    expect(mw).toMatch(/npm audit --omit=dev --audit-level=high/); expect(mw).toMatch(/permissions:\n {2}contents: read/); expect(mw).not.toMatch(/secrets\./);
+  });
+  it('`npm run db:seed` imports a function the seed module really exports (clean-room finding)', async () => {
+    const src = fs.readFileSync(path.join(root, 'scripts/seed.mjs'), 'utf8');
+    const names = [...src.matchAll(/import \{([^}]+)\} from '\.\/seed-strasbourg\.mjs'/g)].flatMap((m) => m[1].split(',').map((x) => x.trim()).filter(Boolean));
+    const mod = fs.readFileSync(path.join(root, 'scripts/seed-strasbourg.mjs'), 'utf8');
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(mod, n).toMatch(new RegExp(`export (async )?function ${n}\\b`));
+  });
+});
