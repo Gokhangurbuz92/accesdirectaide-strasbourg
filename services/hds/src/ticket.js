@@ -67,6 +67,8 @@ export function verifyTicket(token, o) {
   if (claims.role !== undefined && !['PRO', 'STRUCTURE_ADMIN'].includes(claims.role)) return { ok: false, reason: 'TICKET_ROLE' };
   // R11 phase B: … or ONE case of the case work (procase: professional, procasecit: the person) — services/hds/src/casework.js
   if (claims.obj !== undefined && (typeof claims.obj !== 'string' || !(/^rdvconv:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_.-]{1,64}:[A-Za-z0-9_-]{1,64}$/.test(claims.obj)
-    || /^(procase|procasecit):[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_.:-]{1,128}$/.test(claims.obj)))) return { ok: false, reason: 'TICKET_OBJECT' };
+    || /^(procase|procasecit):[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_.:-]{1,128}$/.test(claims.obj)
+    // R11 phase C: … or ONE shared version of a case document for the person (procasecitdoc:<case>:<structure>:<person>:<version>) — src/documents.js
+    || /^procasecitdoc:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_-]{1,64}:[A-Za-z0-9_.:-]{1,128}:[A-Za-z0-9_-]{8,64}$/.test(claims.obj)))) return { ok: false, reason: 'TICKET_OBJECT' };
   return { ok: true, claims };
 }

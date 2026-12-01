@@ -206,7 +206,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   'pro/team': ['pro.structure_admin'], 'pro/regional-stats': ['pro.structure_admin'], 'pro/invite': ['pro.structure_admin'], 'pro/resend-invite': ['pro.structure_admin'],
   'pro/structure': ['pro.structure_admin'], 'pro/reports': ['pro.structure_admin'],
   'pro/health-check': ['pro.platform_ops'], 'pro/system-maintenance': ['pro.platform_ops'],
-  'pro/cases': ['pro.case_management'], 'pro/casework': ['pro.case_management'], 'citizen/accompaniments': ['pro.case_management'], 'pro/referrals': ['pro.referrals'], 'pro/selections': ['pro.orientation_selections'],
+  'pro/cases': ['pro.case_management'], 'pro/casework': ['pro.case_management'], 'citizen/accompaniments': ['pro.case_management'], 'pro/case-documents': ['pro.case_management'], 'citizen/case-documents': ['pro.case_management'], 'pro/referrals': ['pro.referrals'], 'pro/selections': ['pro.orientation_selections'],
   'pro/consent': ['citizen.shared_dossier'], 'pro/attestation-data': ['citizen.shared_dossier'],
   'pro/interop-siao': ['pro.siao_interop', 'citizen.shared_dossier'],
   // FA-D7: the partner's signed answers apply referral steps (refused 503 before the handler while closed)

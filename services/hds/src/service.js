@@ -275,8 +275,9 @@ export async function eraseSubject(pool, subjectId) {
     await c.query('DELETE FROM hds.org_key_member WHERE member_id = $1', [subjectId]);
     // R11 phase B: the case-work texts about the person (the organisation's case goes with the person's dossier on the main side)
     const caseworkNarratives = (await c.query('DELETE FROM hds.case_narrative WHERE owner_id = $1', [subjectId])).rowCount;
+    const caseDocuments = (await c.query('DELETE FROM hds.case_document_body WHERE owner_id = $1', [subjectId])).rowCount;   // R11 phase C
     await c.query('INSERT INTO hds.erasure_tombstone (subject_hash) VALUES ($1) ON CONFLICT DO NOTHING', [subjectHash(subjectId)]);
-    return { vaultDocuments: vault, dossiers, attachments, memberKeys, caseworkNarratives, blobs: blobs.length };
+    return { vaultDocuments: vault, dossiers, attachments, memberKeys, caseworkNarratives, caseDocuments, blobs: blobs.length };
   });
 }
 

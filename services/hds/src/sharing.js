@@ -756,8 +756,10 @@ export async function exportOwn(ctx, p) {
   // R11 phase B: the case-work texts written for the person or by the person (CITIZEN records), as text (server-sealed, not end-to-end encrypted)
   const { exportCaseworkOf } = await import('./casework.js');
   const casework = await exportCaseworkOf(ctx, p.sub);
+  const { exportDocumentsOf } = await import('./documents.js');   // R11 phase C: the final documents written for the person
+  const caseDocuments = await exportDocumentsOf(ctx, p.sub);
   await event(ctx, ctx.pool, { owner: p.sub, actor: p, action: 'HDS_EXPORT', objectType: 'export' });
-  return { status: 200, body: { format: 'ada-hds-export/1', exportedAt: new Date().toISOString(), vault, boxKey: box, dossiers, attachments, consents, accessEvents: events, casework } };
+  return { status: 200, body: { format: 'ada-hds-export/1', exportedAt: new Date().toISOString(), vault, boxKey: box, dossiers, attachments, consents, accessEvents: events, casework, caseDocuments } };
 }
 
 // ───────────── retention: expired dossiers are erased (with their files, threads and grants) — run by scripts/maintenance.js

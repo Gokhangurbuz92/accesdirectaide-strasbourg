@@ -1,0 +1,144 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "budget",
+ "documentType": "OUTIL_SUIVI",
+ "form": "SHORT",
+ "audiences": [
+  "INTERNAL",
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Budget (outil de calcul)",
+  "en": "Budget (calculation tool)",
+  "de": "Budget (Rechenhilfe)",
+  "tr": "Bütçe (hesaplama aracı)",
+  "uk": "Бюджет (інструмент розрахунку)",
+  "ar": "الميزانية (أداة حساب)"
+ },
+ "description": {
+  "fr": "Montants déclarés par la personne, facultatifs. Aucune donnée bancaire n’est demandée. Le calcul est une simple addition ; il ne dit rien des droits.",
+  "en": "Amounts declared by the person, optional. No bank data is requested. The calculation is plain arithmetic; it says nothing about entitlements.",
+  "de": "Von der Person angegebene, freiwillige Beträge. Keine Bankdaten. Die Berechnung ist reine Arithmetik und sagt nichts über Ansprüche.",
+  "tr": "Kişinin beyan ettiği, isteğe bağlı tutarlar. Banka bilgisi istenmez. Hesap yalnızca aritmetiktir; haklar hakkında bir şey söylemez.",
+  "uk": "Суми, заявлені особою, необов’язкові. Банківські дані не запитуються. Розрахунок — проста арифметика, він нічого не каже про права.",
+  "ar": "مبالغ يصرّح بها الشخص، اختيارية. لا تُطلب أي بيانات مصرفية. الحساب عملية حسابية بسيطة ولا يحدد أي حق."
+ },
+ "sections": [
+  {
+   "key": "income",
+   "label": {
+    "fr": "Ressources déclarées",
+    "en": "Declared resources",
+    "de": "Angegebene Mittel",
+    "tr": "Beyan edilen gelirler",
+    "uk": "Заявлені ресурси",
+    "ar": "الموارد المُصرَّح بها"
+   },
+   "fields": [
+    {
+     "ref": "income_work",
+     "requirement": "optional"
+    },
+    {
+     "ref": "income_benefits",
+     "requirement": "optional"
+    },
+    {
+     "ref": "income_other",
+     "requirement": "optional"
+    }
+   ]
+  },
+  {
+   "key": "expense",
+   "label": {
+    "fr": "Dépenses déclarées",
+    "en": "Declared expenses",
+    "de": "Angegebene Ausgaben",
+    "tr": "Beyan edilen giderler",
+    "uk": "Заявлені витрати",
+    "ar": "النفقات المُصرَّح بها"
+   },
+   "fields": [
+    {
+     "ref": "expense_housing",
+     "requirement": "optional"
+    },
+    {
+     "ref": "expense_energy",
+     "requirement": "optional"
+    },
+    {
+     "ref": "expense_food",
+     "requirement": "optional"
+    },
+    {
+     "ref": "expense_transport",
+     "requirement": "optional"
+    },
+    {
+     "ref": "expense_debts",
+     "requirement": "optional"
+    },
+    {
+     "ref": "expense_other",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ],
+ "computed": [
+  {
+   "key": "total_income",
+   "op": "sum",
+   "group": "income",
+   "label": {
+    "fr": "Total des ressources déclarées",
+    "en": "Total declared resources",
+    "de": "Summe der angegebenen Mittel",
+    "tr": "Beyan edilen gelir toplamı",
+    "uk": "Разом заявлені ресурси",
+    "ar": "مجموع الموارد المُصرَّح بها"
+   }
+  },
+  {
+   "key": "total_expense",
+   "op": "sum",
+   "group": "expense",
+   "label": {
+    "fr": "Total des dépenses déclarées",
+    "en": "Total declared expenses",
+    "de": "Summe der angegebenen Ausgaben",
+    "tr": "Beyan edilen gider toplamı",
+    "uk": "Разом заявлені витрати",
+    "ar": "مجموع النفقات المُصرَّح بها"
+   }
+  },
+  {
+   "key": "balance",
+   "op": "subtract",
+   "args": [
+    "total_income",
+    "total_expense"
+   ],
+   "label": {
+    "fr": "Reste après dépenses déclarées",
+    "en": "Remaining after declared expenses",
+    "de": "Rest nach angegebenen Ausgaben",
+    "tr": "Beyan edilen giderlerden sonra kalan",
+    "uk": "Залишок після заявлених витрат",
+    "ar": "المتبقي بعد النفقات المُصرَّح بها"
+   }
+  }
+ ]
+}

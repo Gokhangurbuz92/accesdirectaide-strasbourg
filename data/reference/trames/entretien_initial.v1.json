@@ -1,0 +1,117 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "entretien_initial",
+ "documentType": "COMPTE_RENDU_ENTRETIEN",
+ "form": "SHORT",
+ "audiences": [
+  "INTERNAL",
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Entretien initial",
+  "en": "Initial interview",
+  "de": "Erstgespräch",
+  "tr": "İlk görüşme",
+  "uk": "Первинна зустріч",
+  "ar": "المقابلة الأولى"
+ },
+ "sections": [
+  {
+   "key": "ident",
+   "label": {
+    "fr": "Identification",
+    "en": "Identification",
+    "de": "Angaben",
+    "tr": "Kimlik bilgileri",
+    "uk": "Ідентифікація",
+    "ar": "التعريف"
+   },
+   "fields": [
+    {
+     "ref": "structure_name",
+     "requirement": "optional"
+    },
+    {
+     "ref": "person_display",
+     "requirement": "optional"
+    },
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "author_line",
+     "requirement": "optional"
+    },
+    {
+     "ref": "channel",
+     "requirement": "optional"
+    }
+   ]
+  },
+  {
+   "key": "facts",
+   "label": {
+    "fr": "Faits et situation",
+    "en": "Facts and situation",
+    "de": "Fakten und Situation",
+    "tr": "Olgular ve durum",
+    "uk": "Факти та ситуація",
+    "ar": "الوقائع والوضع"
+   },
+   "fields": [
+    {
+     "ref": "reason_for_contact",
+     "requirement": "required"
+    },
+    {
+     "ref": "person_expressed_needs",
+     "requirement": "optional"
+    },
+    {
+     "ref": "situation_summary",
+     "requirement": "optional"
+    },
+    {
+     "ref": "needs_domains",
+     "requirement": "optional"
+    }
+   ]
+  },
+  {
+   "key": "plan",
+   "label": {
+    "fr": "Plan et suite",
+    "en": "Plan and next steps",
+    "de": "Plan und nächste Schritte",
+    "tr": "Plan ve devamı",
+    "uk": "План і подальші кроки",
+    "ar": "الخطة والخطوات التالية"
+   },
+   "fields": [
+    {
+     "ref": "agreed_actions",
+     "requirement": "optional"
+    },
+    {
+     "ref": "next_steps",
+     "requirement": "optional"
+    },
+    {
+     "ref": "next_appointment",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

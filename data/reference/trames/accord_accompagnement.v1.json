@@ -1,0 +1,95 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "accord_accompagnement",
+ "documentType": "PROJET_ACCOMPAGNEMENT",
+ "form": "SHORT",
+ "audiences": [
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Accord d’accompagnement (demande d’accord de la personne)",
+  "en": "Support agreement (asks for the person’s agreement)",
+  "de": "Begleitungsvereinbarung (Zustimmung der Person)",
+  "tr": "Destek anlaşması (kişinin onayı istenir)",
+  "uk": "Угода про супровід (запит згоди особи)",
+  "ar": "اتفاق المرافقة (طلب موافقة الشخص)"
+ },
+ "description": {
+  "fr": "Le document décrit l’accompagnement proposé. La personne peut donner son accord dans son espace (accusé d’accord, pas une signature électronique qualifiée) ou sur papier.",
+  "en": "The document describes the support offered. The person may agree in their space (an acknowledgement of agreement, not a qualified electronic signature) or on paper.",
+  "de": "Das Dokument beschreibt die angebotene Begleitung. Die Person kann in ihrem Bereich zustimmen (Zustimmungsbestätigung, keine qualifizierte elektronische Signatur) oder auf Papier.",
+  "tr": "Belge önerilen desteği açıklar. Kişi kendi alanında onay verebilir (onay kaydı; nitelikli elektronik imza değildir) veya kâğıt üzerinde.",
+  "uk": "Документ описує запропонований супровід. Особа може погодитися у своєму просторі (підтвердження згоди, а не кваліфікований електронний підпис) або на папері.",
+  "ar": "تصف الوثيقة المرافقة المقترحة. يمكن للشخص الموافقة في فضائه (إقرار موافقة، وليس توقيعاً إلكترونياً مؤهلاً) أو على الورق."
+ },
+ "sections": [
+  {
+   "key": "ident",
+   "label": {
+    "fr": "Identification",
+    "en": "Identification",
+    "de": "Angaben",
+    "tr": "Kimlik bilgileri",
+    "uk": "Ідентифікація",
+    "ar": "التعريف"
+   },
+   "fields": [
+    {
+     "ref": "structure_name",
+     "requirement": "required"
+    },
+    {
+     "ref": "person_display",
+     "requirement": "required"
+    },
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "author_line",
+     "requirement": "required"
+    }
+   ]
+  },
+  {
+   "key": "plan",
+   "label": {
+    "fr": "Plan et suite",
+    "en": "Plan and next steps",
+    "de": "Plan und nächste Schritte",
+    "tr": "Plan ve devamı",
+    "uk": "План і подальші кроки",
+    "ar": "الخطة والخطوات التالية"
+   },
+   "fields": [
+    {
+     "ref": "agreement_scope",
+     "requirement": "required"
+    },
+    {
+     "ref": "goals_status",
+     "requirement": "optional"
+    },
+    {
+     "ref": "agreement_duration",
+     "requirement": "required"
+    },
+    {
+     "ref": "person_rights_statement",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

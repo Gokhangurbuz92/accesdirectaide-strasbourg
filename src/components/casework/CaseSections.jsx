@@ -6,6 +6,7 @@ import { proRdvRequest } from '@/api/pro-rdv-client';
 import { useT, formatDate, formatDateTime } from '@/i18n';
 import { labelOf, useCaseworkLabels } from '@/lib/caseworkLabels';
 import { listNarratives, postWithNarrative } from '@/lib/caseworkNarrative';
+import CaseDocuments from './CaseDocuments';
 
 /**
  * R11 phase B — the sections of a case (directive 01 §4): Synthèse, Évaluation & plan, Rendez-vous & interventions, Démarches / droits, Coordination,
@@ -42,7 +43,7 @@ export default function CaseSections({ caseId, onChanged }) {
   if (!s) return <p role="status" className="text-sm text-ada-ink-2">{t('casework:common.loading', 'Chargement…')}</p>;
   const live = s.episodes.filter((e) => ['PROPOSED', 'ACTIVE', 'PAUSED'].includes(e.status));
   const tabLabel = { summary: t('casework:tab.summary', 'Synthèse'), plan: t('casework:tab.plan', 'Évaluation & plan'), contacts: t('casework:tab.contacts', 'Rendez-vous & interventions'),
-    demarches: t('casework:tab.demarches', 'Démarches & droits'), coordination: t('casework:tab.coordination', 'Coordination'), documents: t('casework:tab.documents', 'Documents'),
+    demarches: t('casework:tab.demarches', 'Démarches & droits'), coordination: t('casework:tab.coordination', 'Coordination'), documents: t('casework:tab.documents', 'Rapports & documents'),
     tasks: t('casework:tab.tasks', 'Tâches'), closure: t('casework:tab.closure', 'Bilan & fin'), history: t('casework:tab.history', 'Historique & accès') };
   return (
     <section aria-labelledby="case-sections-title" className="space-y-3" data-testid="case-sections">
@@ -59,7 +60,7 @@ export default function CaseSections({ caseId, onChanged }) {
         {tab === 'contacts' ? <Contacts s={s} L={L} t={t} busy={busy} run={run} text={text} /> : null}
         {tab === 'demarches' ? <Demarches s={s} L={L} t={t} busy={busy} run={run} /> : null}
         {tab === 'coordination' ? <Coordination s={s} t={t} /> : null}
-        {tab === 'documents' ? <Documents s={s} t={t} /> : null}
+        {tab === 'documents' ? <Documents caseId={caseId} t={t} /> : null}
         {tab === 'tasks' ? <Tasks s={s} L={L} t={t} busy={busy} run={run} text={text} /> : null}
         {tab === 'closure' ? <Closure s={s} live={live} L={L} t={t} busy={busy} run={run} /> : null}
         {tab === 'history' ? <History s={s} L={L} t={t} /> : null}
@@ -184,11 +185,12 @@ function Coordination({ s, t }) {
   );
 }
 
-function Documents({ s, t }) {
+// R11 phase C: « Rapports & documents » — the individual documents of the case (CaseDocuments: list, editor, sharing, acknowledgement)
+function Documents({ caseId, t }) {
   return (
     <div className="space-y-2 text-sm">
       <p className="text-ada-ink-2">{t('casework:docs.intro', 'Les pièces restent dans le coffre ou le dossier partagé de la personne ; seuls les documents d’accompagnement de la structure sont listés ici.')}</p>
-      {s.documents.length ? <ul>{s.documents.map((d) => <li key={d.id}>{d.documentTypeCode} · {d.status} · v{d.versions || 0} · {formatDate(d.createdAt)}</li>)}</ul> : <p className="text-ada-ink-2">{t('casework:docs.none', 'Aucun document d’accompagnement pour l’instant.')}</p>}
+      <CaseDocuments caseId={caseId} />
     </div>
   );
 }

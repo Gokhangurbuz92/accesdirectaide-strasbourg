@@ -1,0 +1,1401 @@
+{
+ "schema": "ada.trame-fields/1",
+ "version": "1.0.0",
+ "note": "Field library of the casework trames (R11 phase C). Every field: purpose, storage class, sensitivity, retention reference, analytics eligibility. Translations other than French: drafts awaiting human review.",
+ "translationReview": {
+  "fr": "SOURCE",
+  "en": "DRAFT",
+  "de": "DRAFT",
+  "tr": "DRAFT",
+  "uk": "DRAFT",
+  "ar": "DRAFT"
+ },
+ "fields": {
+  "structure_name": {
+   "type": "prefill",
+   "source": "structure.name",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "IDENTIFY_AUTHOR_ORGANISATION",
+   "label": {
+    "fr": "Structure",
+    "en": "Organisation",
+    "de": "Einrichtung",
+    "tr": "Kuruluş",
+    "uk": "Організація",
+    "ar": "الجهة"
+   }
+  },
+  "person_display": {
+   "type": "prefill",
+   "source": "person.display",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "IDENTIFY_PERSON",
+   "label": {
+    "fr": "Personne accompagnée",
+    "en": "Person supported",
+    "de": "Begleitete Person",
+    "tr": "Destek verilen kişi",
+    "uk": "Особа, яку супроводжують",
+    "ar": "الشخص المرافَق"
+   }
+  },
+  "episode_period": {
+   "type": "prefill",
+   "source": "episode.period",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_PERIOD",
+   "label": {
+    "fr": "Période d’accompagnement",
+    "en": "Support period",
+    "de": "Begleitungszeitraum",
+    "tr": "Destek dönemi",
+    "uk": "Період супроводу",
+    "ar": "فترة المرافقة"
+   }
+  },
+  "appointment_counts": {
+   "type": "prefill",
+   "source": "counts.appointments",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_ACTIVITY",
+   "label": {
+    "fr": "Rendez-vous",
+    "en": "Appointments",
+    "de": "Termine",
+    "tr": "Randevular",
+    "uk": "Зустрічі",
+    "ar": "المواعيد"
+   }
+  },
+  "contact_counts": {
+   "type": "prefill",
+   "source": "counts.contacts",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_ACTIVITY",
+   "label": {
+    "fr": "Entretiens et interventions",
+    "en": "Meetings and interventions",
+    "de": "Gespräche und Maßnahmen",
+    "tr": "Görüşmeler ve müdahaleler",
+    "uk": "Зустрічі та втручання",
+    "ar": "المقابلات والتدخلات"
+   }
+  },
+  "goals_status": {
+   "type": "prefill",
+   "source": "plan.goals",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_PLAN",
+   "label": {
+    "fr": "Objectifs et état",
+    "en": "Goals and status",
+    "de": "Ziele und Stand",
+    "tr": "Hedefler ve durum",
+    "uk": "Цілі та стан",
+    "ar": "الأهداف وحالتها"
+   }
+  },
+  "tasks_summary": {
+   "type": "prefill",
+   "source": "tasks.summary",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_ACTIONS",
+   "label": {
+    "fr": "Actions prévues",
+    "en": "Planned actions",
+    "de": "Geplante Schritte",
+    "tr": "Planlanan işlemler",
+    "uk": "Заплановані дії",
+    "ar": "الإجراءات المقررة"
+   }
+  },
+  "demarches_status": {
+   "type": "prefill",
+   "source": "demarches.list",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_PROCEDURES",
+   "label": {
+    "fr": "Démarches et état connu",
+    "en": "Procedures and known status",
+    "de": "Verfahren und bekannter Stand",
+    "tr": "İşlemler ve bilinen durum",
+    "uk": "Процедури та відомий стан",
+    "ar": "الإجراءات وحالتها المعروفة"
+   }
+  },
+  "referrals_summary": {
+   "type": "prefill",
+   "source": "referrals.list",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_COORDINATION",
+   "label": {
+    "fr": "Orientations vers des partenaires",
+    "en": "Referrals to partners",
+    "de": "Weiterleitungen an Partner",
+    "tr": "Ortaklara yönlendirmeler",
+    "uk": "Направлення до партнерів",
+    "ar": "الإحالات إلى الشركاء"
+   }
+  },
+  "citizen_contacts": {
+   "type": "prefill",
+   "source": "contacts.citizen",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "REUSE_SHARED_SUMMARIES",
+   "label": {
+    "fr": "Comptes rendus déjà partagés avec la personne",
+    "en": "Summaries already shared with the person",
+    "de": "Bereits mit der Person geteilte Berichte",
+    "tr": "Kişiyle paylaşılmış özetler",
+    "uk": "Звіти, вже надані особі",
+    "ar": "ملخصات سبق مشاركتها مع الشخص"
+   }
+  },
+  "internal_contacts": {
+   "type": "prefill",
+   "source": "contacts.internal",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "INTERNAL_CONTINUITY",
+   "internalOnly": true,
+   "label": {
+    "fr": "Comptes rendus internes (jamais dans un document partagé)",
+    "en": "Internal summaries (never in a shared document)",
+    "de": "Interne Berichte (nie in einem geteilten Dokument)",
+    "tr": "Dahili özetler (paylaşılan belgede asla)",
+    "uk": "Внутрішні звіти (ніколи в спільному документі)",
+    "ar": "ملخصات داخلية (لا تُدرج أبداً في وثيقة مشتركة)"
+   }
+  },
+  "document_date": {
+   "type": "date",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "DATE_DOCUMENT",
+   "label": {
+    "fr": "Date du document",
+    "en": "Document date",
+    "de": "Datum des Dokuments",
+    "tr": "Belge tarihi",
+    "uk": "Дата документа",
+    "ar": "تاريخ الوثيقة"
+   }
+  },
+  "author_line": {
+   "type": "text",
+   "maxLength": 160,
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "IDENTIFY_AUTHOR",
+   "label": {
+    "fr": "Rédigé par (nom et fonction)",
+    "en": "Written by (name and role)",
+    "de": "Verfasst von (Name und Funktion)",
+    "tr": "Hazırlayan (ad ve görev)",
+    "uk": "Склав (ім’я та посада)",
+    "ar": "أعدّه (الاسم والوظيفة)"
+   },
+   "help": {
+    "fr": "Saisi par vous : ADA ne déduit pas votre fonction.",
+    "en": "Entered by you: ADA does not infer your role.",
+    "de": "Von Ihnen eingegeben: ADA leitet Ihre Funktion nicht ab.",
+    "tr": "Sizin tarafınızdan girilir: ADA görevinizi tahmin etmez.",
+    "uk": "Вводите ви: ADA не визначає вашу посаду.",
+    "ar": "تُدخله أنت: لا يستنتج ADA وظيفتك."
+   }
+  },
+  "reason_for_contact": {
+   "type": "longtext",
+   "maxLength": 2000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "RECORD_REQUEST",
+   "label": {
+    "fr": "Motif de la demande",
+    "en": "Reason for the request",
+    "de": "Anlass der Anfrage",
+    "tr": "Talebin nedeni",
+    "uk": "Причина звернення",
+    "ar": "سبب الطلب"
+   }
+  },
+  "situation_summary": {
+   "type": "longtext",
+   "maxLength": 4000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "DESCRIBE_SITUATION",
+   "label": {
+    "fr": "Situation (faits vérifiés ou déclarés, indiquez lesquels)",
+    "en": "Situation (verified or declared facts, say which)",
+    "de": "Situation (geprüfte oder angegebene Fakten, bitte kennzeichnen)",
+    "tr": "Durum (doğrulanmış ya da beyan edilen bilgiler, hangisi olduğunu belirtin)",
+    "uk": "Ситуація (перевірені чи заявлені факти, зазначте які)",
+    "ar": "الوضع (وقائع مُتحقق منها أو مُصرَّح بها، حدِّد أيّها)"
+   },
+   "help": {
+    "fr": "Séparez ce que la personne dit, ce qui est vérifié et votre analyse.",
+    "en": "Keep what the person says, what is verified and your analysis apart.",
+    "de": "Trennen Sie Aussagen der Person, Geprüftes und Ihre Einschätzung.",
+    "tr": "Kişinin söylediklerini, doğrulananları ve kendi değerlendirmenizi ayırın.",
+    "uk": "Розділяйте слова особи, перевірене і ваш аналіз.",
+    "ar": "افصل بين ما يقوله الشخص وما تم التحقق منه وتحليلك."
+   }
+  },
+  "person_expressed_needs": {
+   "type": "longtext",
+   "maxLength": 2000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "RECORD_PERSON_VIEW",
+   "label": {
+    "fr": "Ce que la personne exprime",
+    "en": "What the person says they need",
+    "de": "Was die Person äußert",
+    "tr": "Kişinin ifade ettikleri",
+    "uk": "Що висловлює особа",
+    "ar": "ما يعبّر عنه الشخص"
+   }
+  },
+  "needs_domains": {
+   "type": "domains",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "ORIENT_SUPPORT",
+   "label": {
+    "fr": "Domaines concernés",
+    "en": "Areas concerned",
+    "de": "Betroffene Bereiche",
+    "tr": "İlgili alanlar",
+    "uk": "Відповідні сфери",
+    "ar": "المجالات المعنية"
+   },
+   "help": {
+    "fr": "Liste du référentiel ADA (20 domaines). Protection de l’enfance, violences, santé mentale et protection des majeurs ont des modules dédiés, pas ce champ.",
+    "en": "ADA reference list (20 areas). Child protection, violence, mental health and adult protection have dedicated modules, not this field.",
+    "de": "ADA-Referenzliste (20 Bereiche). Kinderschutz, Gewalt, psychische Gesundheit und Erwachsenenschutz haben eigene Module, nicht dieses Feld.",
+    "tr": "ADA başvuru listesi (20 alan). Çocuk koruma, şiddet, ruh sağlığı ve yetişkin koruma bu alanda değil, özel modüllerde yer alır.",
+    "uk": "Перелік ADA (20 сфер). Захист дітей, насильство, психічне здоров’я та захист дорослих мають окремі модулі, не це поле.",
+    "ar": "قائمة مرجعية لـ ADA (20 مجالاً). حماية الطفولة والعنف والصحة النفسية وحماية البالغين لها وحدات خاصة، وليس هذا الحقل."
+   }
+  },
+  "professional_observations": {
+   "type": "longtext",
+   "maxLength": 4000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PROFESSIONAL_OPINION",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "PROFESSIONAL_ANALYSIS",
+   "label": {
+    "fr": "Analyse professionnelle (rédigée et vérifiée par vous)",
+    "en": "Professional analysis (written and checked by you)",
+    "de": "Fachliche Einschätzung (von Ihnen verfasst und geprüft)",
+    "tr": "Mesleki değerlendirme (sizin tarafınızdan yazılır ve kontrol edilir)",
+    "uk": "Професійний аналіз (написаний і перевірений вами)",
+    "ar": "التحليل المهني (تكتبه وتتحقق منه بنفسك)"
+   }
+  },
+  "priorities": {
+   "type": "longtext",
+   "maxLength": 2000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "PLAN_SUPPORT",
+   "label": {
+    "fr": "Priorités convenues avec la personne",
+    "en": "Priorities agreed with the person",
+    "de": "Mit der Person vereinbarte Prioritäten",
+    "tr": "Kişiyle kararlaştırılan öncelikler",
+    "uk": "Пріоритети, погоджені з особою",
+    "ar": "الأولويات المتفق عليها مع الشخص"
+   }
+  },
+  "agreed_actions": {
+   "type": "longtext",
+   "maxLength": 3000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "PLAN_SUPPORT",
+   "label": {
+    "fr": "Actions convenues (qui fait quoi)",
+    "en": "Agreed actions (who does what)",
+    "de": "Vereinbarte Schritte (wer macht was)",
+    "tr": "Kararlaştırılan işlemler (kim ne yapacak)",
+    "uk": "Погоджені дії (хто що робить)",
+    "ar": "الإجراءات المتفق عليها (من يفعل ماذا)"
+   }
+  },
+  "next_steps": {
+   "type": "longtext",
+   "maxLength": 2000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "PLAN_SUPPORT",
+   "label": {
+    "fr": "Prochaines étapes",
+    "en": "Next steps",
+    "de": "Nächste Schritte",
+    "tr": "Sonraki adımlar",
+    "uk": "Наступні кроки",
+    "ar": "الخطوات التالية"
+   }
+  },
+  "next_appointment": {
+   "type": "date",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "PLAN_SUPPORT",
+   "label": {
+    "fr": "Prochain rendez-vous",
+    "en": "Next appointment",
+    "de": "Nächster Termin",
+    "tr": "Sonraki randevu",
+    "uk": "Наступна зустріч",
+    "ar": "الموعد القادم"
+   }
+  },
+  "documents_needed": {
+   "type": "checklist",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "PREPARE_PROCEDURE",
+   "label": {
+    "fr": "Pièces",
+    "en": "Documents",
+    "de": "Unterlagen",
+    "tr": "Belgeler",
+    "uk": "Документи",
+    "ar": "الوثائق"
+   },
+   "help": {
+    "fr": "Ne demandez que les pièces utiles à la démarche. Une pièce valide déjà transmise ne se redemande pas.",
+    "en": "Ask only for documents the procedure needs. A valid document already provided is not asked again.",
+    "de": "Fordern Sie nur nötige Unterlagen an. Ein bereits gültig vorliegendes Dokument wird nicht erneut verlangt.",
+    "tr": "Yalnızca işlem için gerekli belgeleri isteyin. Daha önce verilmiş geçerli bir belge yeniden istenmez.",
+    "uk": "Просіть лише потрібні документи. Чинний документ, уже наданий, повторно не запитують.",
+    "ar": "اطلب فقط الوثائق اللازمة للإجراء. لا تُطلب مجدداً وثيقة صالحة سبق تقديمها."
+   },
+   "options": [
+    {
+     "code": "IDENTITY",
+     "label": {
+      "fr": "Pièce d’identité ou titre de séjour",
+      "en": "Identity document or residence permit",
+      "de": "Ausweis oder Aufenthaltstitel",
+      "tr": "Kimlik belgesi veya oturma izni",
+      "uk": "Посвідчення особи або дозвіл на проживання",
+      "ar": "وثيقة هوية أو بطاقة إقامة"
+     }
+    },
+    {
+     "code": "ADDRESS_PROOF",
+     "label": {
+      "fr": "Justificatif de domicile ou attestation de domiciliation",
+      "en": "Proof of address or postal domiciliation certificate",
+      "de": "Wohnsitznachweis oder Postadressbescheinigung",
+      "tr": "İkamet belgesi veya adres beyanı",
+      "uk": "Підтвердження адреси або довідка про поштову адресу",
+      "ar": "إثبات السكن أو شهادة توطين"
+     }
+    },
+    {
+     "code": "INCOME_PROOF",
+     "label": {
+      "fr": "Justificatifs de ressources",
+      "en": "Proof of income",
+      "de": "Einkommensnachweise",
+      "tr": "Gelir belgeleri",
+      "uk": "Підтвердження доходів",
+      "ar": "إثباتات الدخل"
+     }
+    },
+    {
+     "code": "TAX_NOTICE",
+     "label": {
+      "fr": "Avis d’imposition",
+      "en": "Tax notice",
+      "de": "Steuerbescheid",
+      "tr": "Vergi bildirimi",
+      "uk": "Податкове повідомлення",
+      "ar": "إشعار الضريبة"
+     }
+    },
+    {
+     "code": "BENEFIT_NOTICE",
+     "label": {
+      "fr": "Notification d’un organisme (CAF, MDPH, France Travail…)",
+      "en": "Notice from an agency (CAF, MDPH, France Travail…)",
+      "de": "Bescheid einer Stelle (CAF, MDPH, France Travail…)",
+      "tr": "Bir kurumdan bildirim (CAF, MDPH, France Travail…)",
+      "uk": "Повідомлення установи (CAF, MDPH, France Travail…)",
+      "ar": "إشعار من جهة (CAF، MDPH، France Travail…)"
+     }
+    },
+    {
+     "code": "HEALTH_INSURANCE",
+     "label": {
+      "fr": "Attestation d’assurance maladie",
+      "en": "Health insurance certificate",
+      "de": "Krankenversicherungsnachweis",
+      "tr": "Sağlık sigortası belgesi",
+      "uk": "Довідка про медичне страхування",
+      "ar": "شهادة التأمين الصحي"
+     }
+    },
+    {
+     "code": "OTHER",
+     "label": {
+      "fr": "Autre pièce (précisez dans les notes)",
+      "en": "Other document (specify in notes)",
+      "de": "Anderes Dokument (in Notizen angeben)",
+      "tr": "Diğer belge (notlarda belirtin)",
+      "uk": "Інший документ (уточніть у нотатках)",
+      "ar": "وثيقة أخرى (حدِّدها في الملاحظات)"
+     }
+    }
+   ],
+   "states": [
+    "PROVIDED",
+    "MISSING",
+    "REQUESTED",
+    "NOT_APPLICABLE"
+   ]
+  },
+  "channel": {
+   "type": "select",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "RECORD_CONTACT",
+   "label": {
+    "fr": "Canal",
+    "en": "Channel",
+    "de": "Kanal",
+    "tr": "Kanal",
+    "uk": "Канал",
+    "ar": "القناة"
+   },
+   "options": [
+    {
+     "code": "IN_PERSON",
+     "label": {
+      "fr": "En présence",
+      "en": "In person",
+      "de": "Persönlich",
+      "tr": "Yüz yüze",
+      "uk": "Особисто",
+      "ar": "حضورياً"
+     }
+    },
+    {
+     "code": "PHONE",
+     "label": {
+      "fr": "Téléphone",
+      "en": "Phone",
+      "de": "Telefon",
+      "tr": "Telefon",
+      "uk": "Телефон",
+      "ar": "هاتف"
+     }
+    },
+    {
+     "code": "VIDEO",
+     "label": {
+      "fr": "Visio",
+      "en": "Video call",
+      "de": "Videoanruf",
+      "tr": "Görüntülü görüşme",
+      "uk": "Відеодзвінок",
+      "ar": "مكالمة فيديو"
+     }
+    },
+    {
+     "code": "HOME_VISIT",
+     "label": {
+      "fr": "Visite à domicile",
+      "en": "Home visit",
+      "de": "Hausbesuch",
+      "tr": "Ev ziyareti",
+      "uk": "Візит додому",
+      "ar": "زيارة منزلية"
+     }
+    },
+    {
+     "code": "MESSAGE",
+     "label": {
+      "fr": "Message écrit",
+      "en": "Written message",
+      "de": "Schriftliche Nachricht",
+      "tr": "Yazılı mesaj",
+      "uk": "Письмове повідомлення",
+      "ar": "رسالة مكتوبة"
+     }
+    }
+   ]
+  },
+  "intervention_summary": {
+   "type": "longtext",
+   "maxLength": 2000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "RECORD_CONTACT",
+   "label": {
+    "fr": "Ce qui a été fait ou dit",
+    "en": "What was done or said",
+    "de": "Was getan oder gesagt wurde",
+    "tr": "Ne yapıldı veya söylendi",
+    "uk": "Що було зроблено чи сказано",
+    "ar": "ما تم فعله أو قوله"
+   }
+  },
+  "partner_label": {
+   "type": "text",
+   "maxLength": 160,
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "COORDINATE",
+   "label": {
+    "fr": "Partenaire ou service concerné",
+    "en": "Partner or service concerned",
+    "de": "Betroffener Partner oder Dienst",
+    "tr": "İlgili ortak veya hizmet",
+    "uk": "Партнер або служба",
+    "ar": "الشريك أو الخدمة المعنية"
+   }
+  },
+  "coordination_purpose": {
+   "type": "select",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "COORDINATE",
+   "label": {
+    "fr": "Objet de la coordination",
+    "en": "Purpose of the coordination",
+    "de": "Zweck der Abstimmung",
+    "tr": "Koordinasyonun amacı",
+    "uk": "Мета координації",
+    "ar": "غرض التنسيق"
+   },
+   "options": [
+    {
+     "code": "HANDOVER",
+     "label": {
+      "fr": "Passation à un autre professionnel",
+      "en": "Handover to another professional",
+      "de": "Übergabe an eine andere Fachkraft",
+      "tr": "Başka bir uzmana devir",
+      "uk": "Передача іншому фахівцю",
+      "ar": "تسليم إلى مهني آخر"
+     }
+    },
+    {
+     "code": "JOINT_ACTION",
+     "label": {
+      "fr": "Action commune",
+      "en": "Joint action",
+      "de": "Gemeinsame Maßnahme",
+      "tr": "Ortak işlem",
+      "uk": "Спільна дія",
+      "ar": "إجراء مشترك"
+     }
+    },
+    {
+     "code": "INFORMATION_REQUEST",
+     "label": {
+      "fr": "Demande d’information",
+      "en": "Information request",
+      "de": "Informationsanfrage",
+      "tr": "Bilgi talebi",
+      "uk": "Запит інформації",
+      "ar": "طلب معلومات"
+     }
+    },
+    {
+     "code": "TRANSMISSION_REQUEST",
+     "label": {
+      "fr": "Demande de transmission",
+      "en": "Transmission request",
+      "de": "Übermittlungsanfrage",
+      "tr": "İletim talebi",
+      "uk": "Запит на передачу",
+      "ar": "طلب إحالة معلومات"
+     }
+    }
+   ]
+  },
+  "person_agreed_to_share": {
+   "type": "boolean",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "LAWFUL_SHARING",
+   "label": {
+    "fr": "La personne a donné son accord pour cette transmission",
+    "en": "The person agreed to this transmission",
+    "de": "Die Person hat dieser Übermittlung zugestimmt",
+    "tr": "Kişi bu iletime onay verdi",
+    "uk": "Особа погодилась на цю передачу",
+    "ar": "وافق الشخص على هذه الإحالة"
+   },
+   "help": {
+    "fr": "Sans accord, transmettez seulement ce que la loi impose ou permet, et notez-le. Rien n’est envoyé par ce formulaire.",
+    "en": "Without agreement, share only what the law requires or permits, and note it. This form sends nothing.",
+    "de": "Ohne Zustimmung nur gesetzlich Gebotenes oder Erlaubtes übermitteln und vermerken. Dieses Formular sendet nichts.",
+    "tr": "Onay yoksa yalnızca yasanın gerektirdiğini veya izin verdiğini iletin ve not edin. Bu form hiçbir şey göndermez.",
+    "uk": "Без згоди передавайте лише те, що вимагає чи дозволяє закон, і зазначте це. Ця форма нічого не надсилає.",
+    "ar": "دون موافقة، شارك فقط ما يفرضه القانون أو يسمح به، ودوِّن ذلك. هذا النموذج لا يرسل شيئاً."
+   }
+  },
+  "information_shared": {
+   "type": "longtext",
+   "maxLength": 3000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "COORDINATE",
+   "label": {
+    "fr": "Informations strictement nécessaires à transmettre",
+    "en": "Strictly necessary information to pass on",
+    "de": "Unbedingt nötige Informationen zur Weitergabe",
+    "tr": "İletilmesi kesinlikle gerekli bilgiler",
+    "uk": "Лише необхідна інформація для передачі",
+    "ar": "المعلومات الضرورية فقط للإحالة"
+   }
+  },
+  "review_from": {
+   "type": "date",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_PERIOD",
+   "label": {
+    "fr": "Période revue : du",
+    "en": "Period reviewed: from",
+    "de": "Überprüfter Zeitraum: von",
+    "tr": "İncelenen dönem: başlangıç",
+    "uk": "Період перегляду: з",
+    "ar": "الفترة المُراجَعة: من"
+   }
+  },
+  "review_to": {
+   "type": "date",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "STATE_PERIOD",
+   "label": {
+    "fr": "au",
+    "en": "to",
+    "de": "bis",
+    "tr": "bitiş",
+    "uk": "по",
+    "ar": "إلى"
+   }
+  },
+  "progress_summary": {
+   "type": "longtext",
+   "maxLength": 3000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "REVIEW_PROGRESS",
+   "label": {
+    "fr": "Ce qui a avancé, ce qui bloque",
+    "en": "What moved forward, what is blocked",
+    "de": "Was vorankam, was blockiert",
+    "tr": "Ne ilerledi, ne engelleniyor",
+    "uk": "Що просунулося, що заблоковано",
+    "ar": "ما تقدَّم وما تعثَّر"
+   }
+  },
+  "citizen_view": {
+   "type": "longtext",
+   "maxLength": 2000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "RECORD_PERSON_VIEW",
+   "label": {
+    "fr": "Avis de la personne",
+    "en": "The person’s view",
+    "de": "Sicht der Person",
+    "tr": "Kişinin görüşü",
+    "uk": "Думка особи",
+    "ar": "رأي الشخص"
+   }
+  },
+  "outcome_summary": {
+   "type": "longtext",
+   "maxLength": 3000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "REVIEW_PROGRESS",
+   "label": {
+    "fr": "Résultats observés (sans supposer ce qui n’est pas connu)",
+    "en": "Observed results (assume nothing unknown)",
+    "de": "Beobachtete Ergebnisse (nichts Unbekanntes annehmen)",
+    "tr": "Gözlenen sonuçlar (bilinmeyeni varsaymadan)",
+    "uk": "Помічені результати (без припущень)",
+    "ar": "النتائج الملاحظة (دون افتراض ما ليس معروفاً)"
+   }
+  },
+  "closure_reason": {
+   "type": "select",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "CLOSE_SUPPORT",
+   "label": {
+    "fr": "Motif de fin",
+    "en": "Reason for ending",
+    "de": "Grund der Beendigung",
+    "tr": "Bitiş nedeni",
+    "uk": "Причина завершення",
+    "ar": "سبب الإنهاء"
+   },
+   "options": [
+    {
+     "code": "GOALS_MET",
+     "label": {
+      "fr": "Objectifs atteints",
+      "en": "Goals met",
+      "de": "Ziele erreicht",
+      "tr": "Hedeflere ulaşıldı",
+      "uk": "Цілей досягнуто",
+      "ar": "تحققت الأهداف"
+     }
+    },
+    {
+     "code": "GOALS_PARTLY_MET",
+     "label": {
+      "fr": "Objectifs atteints en partie",
+      "en": "Goals partly met",
+      "de": "Ziele teilweise erreicht",
+      "tr": "Hedeflere kısmen ulaşıldı",
+      "uk": "Цілей досягнуто частково",
+      "ar": "تحققت الأهداف جزئياً"
+     }
+    },
+    {
+     "code": "REFERRED_ELSEWHERE",
+     "label": {
+      "fr": "Orientation vers une autre structure",
+      "en": "Referred to another organisation",
+      "de": "An andere Einrichtung weitergeleitet",
+      "tr": "Başka kuruluşa yönlendirildi",
+      "uk": "Направлено до іншої організації",
+      "ar": "أُحيل إلى جهة أخرى"
+     }
+    },
+    {
+     "code": "CITIZEN_WITHDREW",
+     "label": {
+      "fr": "Arrêt à la demande de la personne",
+      "en": "Stopped at the person’s request",
+      "de": "Auf Wunsch der Person beendet",
+      "tr": "Kişinin isteğiyle sonlandırıldı",
+      "uk": "Припинено на прохання особи",
+      "ar": "أُنهي بطلب من الشخص"
+     }
+    },
+    {
+     "code": "NO_RESPONSE",
+     "label": {
+      "fr": "Sans nouvelles de la personne",
+      "en": "No news from the person",
+      "de": "Keine Rückmeldung der Person",
+      "tr": "Kişiden haber alınamadı",
+      "uk": "Немає новин від особи",
+      "ar": "لا أخبار من الشخص"
+     }
+    },
+    {
+     "code": "MOVED_AWAY",
+     "label": {
+      "fr": "Déménagement",
+      "en": "Moved away",
+      "de": "Umzug",
+      "tr": "Taşındı",
+      "uk": "Переїзд",
+      "ar": "انتقال السكن"
+     }
+    },
+    {
+     "code": "SERVICE_NOT_SUITABLE",
+     "label": {
+      "fr": "Service non adapté",
+      "en": "Service not suitable",
+      "de": "Dienst nicht geeignet",
+      "tr": "Hizmet uygun değil",
+      "uk": "Послуга не підходить",
+      "ar": "الخدمة غير ملائمة"
+     }
+    },
+    {
+     "code": "OTHER",
+     "label": {
+      "fr": "Autre",
+      "en": "Other",
+      "de": "Sonstiges",
+      "tr": "Diğer",
+      "uk": "Інше",
+      "ar": "أخرى"
+     }
+    }
+   ]
+  },
+  "readable_summary": {
+   "type": "longtext",
+   "maxLength": 2500,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "INFORM_PERSON",
+   "label": {
+    "fr": "Résumé en mots simples pour la personne",
+    "en": "Summary in plain words for the person",
+    "de": "Zusammenfassung in einfachen Worten für die Person",
+    "tr": "Kişi için sade bir dille özet",
+    "uk": "Підсумок простими словами для особи",
+    "ar": "ملخص بكلمات بسيطة للشخص"
+   },
+   "help": {
+    "fr": "Phrases courtes, un sujet par phrase. Ce n’est pas un texte FALC validé.",
+    "en": "Short sentences, one topic each. This is not validated Easy-to-Read text.",
+    "de": "Kurze Sätze, ein Thema pro Satz. Kein geprüfter Leicht-Lesen-Text.",
+    "tr": "Kısa cümleler, her cümlede tek konu. Onaylı kolay okunur metin değildir.",
+    "uk": "Короткі речення, одна тема в кожному. Це не перевірений текст «легко читати».",
+    "ar": "جمل قصيرة، موضوع واحد لكل جملة. ليس نصاً معتمداً بلغة سهلة القراءة."
+   }
+  },
+  "attendance_date": {
+   "type": "date",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "ATTEST_ATTENDANCE",
+   "label": {
+    "fr": "Date du rendez-vous",
+    "en": "Appointment date",
+    "de": "Datum des Termins",
+    "tr": "Randevu tarihi",
+    "uk": "Дата зустрічі",
+    "ar": "تاريخ الموعد"
+   }
+  },
+  "attendance_status": {
+   "type": "select",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "ATTEST_ATTENDANCE",
+   "label": {
+    "fr": "Présence",
+    "en": "Attendance",
+    "de": "Anwesenheit",
+    "tr": "Katılım",
+    "uk": "Присутність",
+    "ar": "الحضور"
+   },
+   "options": [
+    {
+     "code": "PRESENT",
+     "label": {
+      "fr": "Présent(e)",
+      "en": "Present",
+      "de": "Anwesend",
+      "tr": "Katıldı",
+      "uk": "Присутній(я)",
+      "ar": "حاضر"
+     }
+    },
+    {
+     "code": "PRESENT_PART",
+     "label": {
+      "fr": "Présent(e) une partie du temps",
+      "en": "Present part of the time",
+      "de": "Teilweise anwesend",
+      "tr": "Kısmen katıldı",
+      "uk": "Присутній(я) частково",
+      "ar": "حاضر جزئياً"
+     }
+    }
+   ]
+  },
+  "attendance_object": {
+   "type": "text",
+   "maxLength": 200,
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "ATTEST_ATTENDANCE",
+   "label": {
+    "fr": "Objet du rendez-vous (sans détail personnel)",
+    "en": "Purpose of the appointment (no personal detail)",
+    "de": "Anlass des Termins (ohne persönliche Details)",
+    "tr": "Randevunun konusu (kişisel ayrıntı olmadan)",
+    "uk": "Мета зустрічі (без особистих подробиць)",
+    "ar": "موضوع الموعد (دون تفاصيل شخصية)"
+   }
+  },
+  "agreement_scope": {
+   "type": "longtext",
+   "maxLength": 3000,
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "SENSITIVE_CONTEXT",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "AGREE_SUPPORT",
+   "label": {
+    "fr": "Ce que l’accompagnement comprend",
+    "en": "What the support includes",
+    "de": "Was die Begleitung umfasst",
+    "tr": "Desteğin kapsamı",
+    "uk": "Що включає супровід",
+    "ar": "ما تشمله المرافقة"
+   }
+  },
+  "agreement_duration": {
+   "type": "select",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "AGREE_SUPPORT",
+   "label": {
+    "fr": "Durée prévue",
+    "en": "Planned duration",
+    "de": "Geplante Dauer",
+    "tr": "Planlanan süre",
+    "uk": "Запланована тривалість",
+    "ar": "المدة المتوقعة"
+   },
+   "options": [
+    {
+     "code": "P3M",
+     "label": {
+      "fr": "3 mois",
+      "en": "3 months",
+      "de": "3 Monate",
+      "tr": "3 ay",
+      "uk": "3 місяці",
+      "ar": "3 أشهر"
+     }
+    },
+    {
+     "code": "P6M",
+     "label": {
+      "fr": "6 mois",
+      "en": "6 months",
+      "de": "6 Monate",
+      "tr": "6 ay",
+      "uk": "6 місяців",
+      "ar": "6 أشهر"
+     }
+    },
+    {
+     "code": "P12M",
+     "label": {
+      "fr": "12 mois",
+      "en": "12 months",
+      "de": "12 Monate",
+      "tr": "12 ay",
+      "uk": "12 місяців",
+      "ar": "12 شهراً"
+     }
+    },
+    {
+     "code": "UNTIL_REVIEW",
+     "label": {
+      "fr": "Jusqu’à la prochaine revue",
+      "en": "Until the next review",
+      "de": "Bis zur nächsten Überprüfung",
+      "tr": "Bir sonraki incelemeye kadar",
+      "uk": "До наступного перегляду",
+      "ar": "حتى المراجعة القادمة"
+     }
+    }
+   ]
+  },
+  "person_rights_statement": {
+   "type": "statement",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "INFORM_PERSON",
+   "label": {
+    "fr": "Vos droits",
+    "en": "Your rights",
+    "de": "Ihre Rechte",
+    "tr": "Haklarınız",
+    "uk": "Ваші права",
+    "ar": "حقوقك"
+   },
+   "text": {
+    "fr": "Vous pouvez refuser ou arrêter cet accompagnement à tout moment, sans conséquence sur vos autres droits, rendez-vous ou démarches. Vous pouvez demander à voir ce qui est écrit sur vous et demander une correction.",
+    "en": "You can refuse or stop this support at any time, with no effect on your other rights, appointments or procedures. You can ask to see what is written about you and ask for a correction.",
+    "de": "Sie können diese Begleitung jederzeit ablehnen oder beenden, ohne Folgen für Ihre anderen Rechte, Termine oder Verfahren. Sie können verlangen, zu sehen, was über Sie geschrieben ist, und eine Berichtigung beantragen.",
+    "tr": "Bu desteği istediğiniz zaman reddedebilir veya sonlandırabilirsiniz; diğer haklarınız, randevularınız veya işlemleriniz etkilenmez. Hakkınızda yazılanları görmek ve düzeltme istemek hakkınızdır.",
+    "uk": "Ви можете відмовитися від цього супроводу чи припинити його будь-коли без наслідків для інших ваших прав, зустрічей чи процедур. Ви можете попросити переглянути, що про вас написано, і попросити виправлення.",
+    "ar": "يمكنك رفض هذه المرافقة أو إيقافها في أي وقت دون أي أثر على حقوقك أو مواعيدك أو إجراءاتك الأخرى. يمكنك طلب الاطلاع على ما كُتب عنك وطلب تصحيحه."
+   }
+  },
+  "income_work": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "income",
+   "label": {
+    "fr": "Revenus du travail (par mois)",
+    "en": "Earnings from work (per month)",
+    "de": "Arbeitseinkommen (monatlich)",
+    "tr": "İş geliri (aylık)",
+    "uk": "Дохід від роботи (на місяць)",
+    "ar": "دخل العمل (شهرياً)"
+   }
+  },
+  "income_benefits": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "income",
+   "label": {
+    "fr": "Prestations et aides perçues (par mois)",
+    "en": "Benefits received (per month)",
+    "de": "Erhaltene Leistungen (monatlich)",
+    "tr": "Alınan yardımlar (aylık)",
+    "uk": "Отримані виплати (на місяць)",
+    "ar": "الإعانات المقبوضة (شهرياً)"
+   }
+  },
+  "income_other": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "income",
+   "label": {
+    "fr": "Autres ressources (par mois)",
+    "en": "Other resources (per month)",
+    "de": "Sonstige Mittel (monatlich)",
+    "tr": "Diğer kaynaklar (aylık)",
+    "uk": "Інші ресурси (на місяць)",
+    "ar": "موارد أخرى (شهرياً)"
+   }
+  },
+  "expense_housing": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "expense",
+   "label": {
+    "fr": "Logement : loyer, charges (par mois)",
+    "en": "Housing: rent, charges (per month)",
+    "de": "Wohnen: Miete, Nebenkosten (monatlich)",
+    "tr": "Konut: kira, aidat (aylık)",
+    "uk": "Житло: оренда, платежі (на місяць)",
+    "ar": "السكن: الإيجار والرسوم (شهرياً)"
+   }
+  },
+  "expense_energy": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "expense",
+   "label": {
+    "fr": "Énergie et eau (par mois)",
+    "en": "Energy and water (per month)",
+    "de": "Energie und Wasser (monatlich)",
+    "tr": "Enerji ve su (aylık)",
+    "uk": "Енергія і вода (на місяць)",
+    "ar": "الطاقة والماء (شهرياً)"
+   }
+  },
+  "expense_food": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "expense",
+   "label": {
+    "fr": "Alimentation (par mois)",
+    "en": "Food (per month)",
+    "de": "Lebensmittel (monatlich)",
+    "tr": "Gıda (aylık)",
+    "uk": "Харчування (на місяць)",
+    "ar": "الغذاء (شهرياً)"
+   }
+  },
+  "expense_transport": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "expense",
+   "label": {
+    "fr": "Transport (par mois)",
+    "en": "Transport (per month)",
+    "de": "Verkehr (monatlich)",
+    "tr": "Ulaşım (aylık)",
+    "uk": "Транспорт (на місяць)",
+    "ar": "النقل (شهرياً)"
+   }
+  },
+  "expense_debts": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "expense",
+   "label": {
+    "fr": "Remboursements de dettes (par mois)",
+    "en": "Debt repayments (per month)",
+    "de": "Schuldentilgung (monatlich)",
+    "tr": "Borç ödemeleri (aylık)",
+    "uk": "Погашення боргів (на місяць)",
+    "ar": "سداد الديون (شهرياً)"
+   }
+  },
+  "expense_other": {
+   "type": "money",
+   "classification": {
+    "storageClass": "CASE_NARRATIVE",
+    "sensitivity": "FINANCIAL_SELF_DECLARED",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "BUDGET_SELF_DECLARED",
+   "group": "expense",
+   "label": {
+    "fr": "Autres dépenses (par mois)",
+    "en": "Other expenses (per month)",
+    "de": "Sonstige Ausgaben (monatlich)",
+    "tr": "Diğer giderler (aylık)",
+    "uk": "Інші витрати (на місяць)",
+    "ar": "نفقات أخرى (شهرياً)"
+   }
+  },
+  "deadlines": {
+   "type": "deadline_list",
+   "classification": {
+    "storageClass": "STRUCTURED_CODES",
+    "sensitivity": "PERSONAL",
+    "retentionRef": "CASE_FOLLOWS_PROCASE_E11",
+    "analyticsEligible": false
+   },
+   "purpose": "TRACK_DEADLINES",
+   "label": {
+    "fr": "Échéances, renouvellements et recours",
+    "en": "Deadlines, renewals and appeals",
+    "de": "Fristen, Verlängerungen und Rechtsbehelfe",
+    "tr": "Son tarihler, yenilemeler ve itirazlar",
+    "uk": "Строки, поновлення та оскарження",
+    "ar": "المواعيد النهائية والتجديدات والطعون"
+   },
+   "help": {
+    "fr": "Une échéance liée à une fiche ADA affiche sa source officielle ; une échéance saisie à la main est marquée « source à vérifier ».",
+    "en": "A deadline linked to an ADA fiche shows its official source; a hand-entered one is marked “source to check”.",
+    "de": "Eine mit einem ADA-Eintrag verknüpfte Frist zeigt ihre amtliche Quelle; eine manuell eingegebene ist als „Quelle prüfen“ markiert.",
+    "tr": "Bir ADA kaydına bağlı son tarih resmi kaynağını gösterir; elle girilen ise “kaynak doğrulanmalı” olarak işaretlenir.",
+    "uk": "Строк, пов’язаний із карткою ADA, показує офіційне джерело; введений вручну позначено «джерело перевірити».",
+    "ar": "الموعد المرتبط ببطاقة ADA يُظهر مصدره الرسمي؛ أما المُدخل يدوياً فيُعلَّم «المصدر قيد التحقق»."
+   }
+  }
+ }
+}

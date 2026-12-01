@@ -20,7 +20,8 @@ import { ID, KEY, bad, caseEvent, dateOf, isAdmin, notFound, one, openCaseRecord
 import { narrativeColumn, narrativeState, openNarrative } from './casework-narrative.js';
 
 export const TASK_TYPES = Object.freeze(['FOLLOW_UP', 'CALL_BACK', 'DOCUMENT_REQUEST', 'DEMARCHE_FOLLOW_UP', 'REVIEW', 'APPOINTMENT_TO_SCHEDULE', 'PARTNER_FOLLOW_UP',
-  'CITIZEN_ACTION', 'CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED', 'OTHER']);
+  'CITIZEN_ACTION', 'CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED', 'OTHER',
+  'DOCUMENT_REVIEW', 'DOCUMENT_CORRECTION_REQUEST']);   // R11 phase C: created by case-documents.js / case-document-sharing.js (review, the person's correction request)
 /** tasks only administrators see and handle */
 export const MANAGER_TASK_TYPES = Object.freeze(['CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED']);
 export const TASK_STATUSES = Object.freeze(['OPEN', 'IN_PROGRESS', 'WAITING', 'DONE', 'CANCELLED']);

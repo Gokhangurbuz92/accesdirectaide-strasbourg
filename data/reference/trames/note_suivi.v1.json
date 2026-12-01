@@ -1,0 +1,71 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "note_suivi",
+ "documentType": "NOTE_SITUATION",
+ "form": "SHORT",
+ "audiences": [
+  "INTERNAL"
+ ],
+ "label": {
+  "fr": "Note de suivi",
+  "en": "Follow-up note",
+  "de": "Verlaufsnotiz",
+  "tr": "İzleme notu",
+  "uk": "Нотатка супроводу",
+  "ar": "مذكرة متابعة"
+ },
+ "sections": [
+  {
+   "key": "facts",
+   "label": {
+    "fr": "Faits et situation",
+    "en": "Facts and situation",
+    "de": "Fakten und Situation",
+    "tr": "Olgular ve durum",
+    "uk": "Факти та ситуація",
+    "ar": "الوقائع والوضع"
+   },
+   "fields": [
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "intervention_summary",
+     "requirement": "required"
+    },
+    {
+     "ref": "internal_contacts",
+     "requirement": "optional"
+    }
+   ]
+  },
+  {
+   "key": "plan",
+   "label": {
+    "fr": "Plan et suite",
+    "en": "Plan and next steps",
+    "de": "Plan und nächste Schritte",
+    "tr": "Plan ve devamı",
+    "uk": "План і подальші кроки",
+    "ar": "الخطة والخطوات التالية"
+   },
+   "fields": [
+    {
+     "ref": "next_steps",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

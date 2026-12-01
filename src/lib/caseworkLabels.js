@@ -71,6 +71,7 @@ export function useCaseworkLabels() {
       DEMARCHE_FOLLOW_UP: t('casework:task.demarche', 'Suivre une démarche'), REVIEW: t('casework:task.review', 'Faire le point'), APPOINTMENT_TO_SCHEDULE: t('casework:task.appointment', 'Planifier un rendez-vous'),
       PARTNER_FOLLOW_UP: t('casework:task.partner', 'Relancer un partenaire'), CITIZEN_ACTION: t('casework:task.citizen', 'Action de la personne'), CASE_HANDOVER: t('casework:task.handover', 'Reprendre un dossier (départ d’un membre)'),
       CASE_REVIEW_ESCALATION: t('casework:task.escalation', 'Revue demandée'), CHANGE_OF_PROFESSIONAL_REQUESTED: t('casework:task.change', 'Demande de changement de professionnel·le'), OTHER: t('casework:task.other', 'Autre'),
+      DOCUMENT_REVIEW: t('casework:task.document_review', 'Relire un document'), DOCUMENT_CORRECTION_REQUEST: t('casework:task.document_correction', 'Question ou correction demandée sur un document'),   // R11 phase C
     },
     taskStatuses: { OPEN: t('casework:tstatus.open', 'À faire'), IN_PROGRESS: t('casework:tstatus.in_progress', 'En cours'), WAITING: t('casework:tstatus.waiting', 'En attente'), DONE: t('casework:tstatus.done', 'Fait'), CANCELLED: t('casework:tstatus.cancelled', 'Annulé') },
     assignees: { PROFESSIONAL: t('casework:assignee.pro', 'Professionnel·le'), TEAM: t('casework:assignee.team', 'Équipe'), CITIZEN: t('casework:assignee.citizen', 'La personne'), PARTNER: t('casework:assignee.partner', 'Partenaire (suivi seulement)') },

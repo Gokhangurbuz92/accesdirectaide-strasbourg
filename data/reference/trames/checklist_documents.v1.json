@@ -1,0 +1,72 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "checklist_documents",
+ "documentType": "OUTIL_SUIVI",
+ "form": "SHORT",
+ "audiences": [
+  "INTERNAL",
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Liste des pièces",
+  "en": "Document checklist",
+  "de": "Unterlagen-Checkliste",
+  "tr": "Belge kontrol listesi",
+  "uk": "Перелік документів",
+  "ar": "قائمة الوثائق"
+ },
+ "sections": [
+  {
+   "key": "ident",
+   "label": {
+    "fr": "Identification",
+    "en": "Identification",
+    "de": "Angaben",
+    "tr": "Kimlik bilgileri",
+    "uk": "Ідентифікація",
+    "ar": "التعريف"
+   },
+   "fields": [
+    {
+     "ref": "person_display",
+     "requirement": "optional"
+    },
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    }
+   ]
+  },
+  {
+   "key": "facts",
+   "label": {
+    "fr": "Faits et situation",
+    "en": "Facts and situation",
+    "de": "Fakten und Situation",
+    "tr": "Olgular ve durum",
+    "uk": "Факти та ситуація",
+    "ar": "الوقائع والوضع"
+   },
+   "fields": [
+    {
+     "ref": "documents_needed",
+     "requirement": "required"
+    },
+    {
+     "ref": "demarches_status",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

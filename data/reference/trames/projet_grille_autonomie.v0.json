@@ -1,0 +1,50 @@
+{
+ "schema": "ada.trame/1",
+ "version": "0.1.0-draft",
+ "key": "projet_grille_autonomie",
+ "reviewState": "DRAFT_AWAITING_EXPERT",
+ "reviewedBy": null,
+ "reviewedAt": null,
+ "owner": "ADA",
+ "duplicable": false,
+ "source": {
+  "kind": "DRAFT",
+  "note": "Projet de trame pour un secteur (personnes âgées / autonomie). Ce n’est PAS la grille AGGIR ni un outil d’évaluation réglementaire : à valider par un expert du secteur, sources et droits de réutilisation à vérifier avant toute activation."
+ },
+ "documentType": "NOTE_SITUATION",
+ "form": "EXPANDED",
+ "audiences": [
+  "INTERNAL"
+ ],
+ "label": {
+  "fr": "Projet — repères autonomie (en attente de validation)",
+  "en": "Draft — autonomy markers (awaiting validation)",
+  "de": "Entwurf — Selbstständigkeit (Prüfung ausstehend)",
+  "tr": "Taslak — özerklik göstergeleri (onay bekliyor)",
+  "uk": "Чернетка — орієнтири автономії (очікує перевірки)",
+  "ar": "مسودة — مؤشرات الاستقلالية (بانتظار التحقق)"
+ },
+ "sections": [
+  {
+   "key": "facts",
+   "label": {
+    "fr": "Faits et situation",
+    "en": "Facts and situation",
+    "de": "Fakten und Situation",
+    "tr": "Olgular ve durum",
+    "uk": "Факти та ситуація",
+    "ar": "الوقائع والوضع"
+   },
+   "fields": [
+    {
+     "ref": "situation_summary",
+     "requirement": "optional"
+    },
+    {
+     "ref": "person_expressed_needs",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}
