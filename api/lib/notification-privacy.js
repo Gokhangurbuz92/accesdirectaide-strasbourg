@@ -46,8 +46,8 @@ export const privacyLevelFor = (sensitivity) => (normalizeSensitivity(sensitivit
 
 /**
  * The privacy level of the notifications about one appointment (or service) record. Never throws.
- * @param {unknown} record @param {{ resolveSensitivity?: (record: unknown) => unknown }} [deps]
- * @returns {Promise<{ sensitivity: Sensitivity, level: PrivacyLevel }>}
+ * @param {unknown} record @param {{ resolveSensitivity?: (record: unknown) => unknown, wantsNeutral?: (userId: string) => unknown }} [deps]
+ * @returns {Promise<{ sensitivity: Sensitivity, level: PrivacyLevel, neutralByChoice?: boolean }>}
  */
 export async function resolveNotificationPrivacy(record, deps = {}) {
   // R45 integration: without an injected resolver, the real one (verified classification of the appointment's service, api/_services/appointment-sensitivity.js),
@@ -56,7 +56,22 @@ export async function resolveNotificationPrivacy(record, deps = {}) {
   /** @type {Sensitivity} */
   let sensitivity = 'unknown';
   try { sensitivity = normalizeSensitivity(await resolve(record)); } catch { sensitivity = 'unknown'; }
-  return { sensitivity, level: privacyLevelFor(sensitivity) };
+  const level = privacyLevelFor(sensitivity);
+  // R11-E (CC:OPP-10/17, M07): a person who chose « Messages discrets » always gets the minimal message, even for a service verified ordinary. Asked only
+  // when the level would be reduced; read through the injected `wantsNeutral`, or — on the production path (no injected resolver) — from the account's
+  // privacy choice (api/_services/citizen-privacy-prefs.js; a read failure counts as « yes »: the minimal message can never reveal more).
+  const userId = record && typeof record === 'object' ? /** @type {any} */ (record).citizenUserId : null;
+  if (level === 'reduced' && typeof userId === 'string' && userId) {
+    const wants = typeof deps?.wantsNeutral === 'function' ? deps.wantsNeutral
+      : typeof deps?.resolveSensitivity === 'function' ? null
+        : async (/** @type {string} */ id) => { try { return (await import('../_services/citizen-privacy-prefs.js')).wantsNeutralNotices(id); } catch { return true; } };
+    if (wants) {
+      let neutral = true;
+      try { neutral = Boolean(await wants(userId)); } catch { neutral = true; }
+      if (neutral) return { sensitivity, level: /** @type {PrivacyLevel} */ ('minimal'), neutralByChoice: true };
+    }
+  }
+  return { sensitivity, level };
 }
 
 /** @typedef {{ subject: string, preheader: string, heading: string, body: string, bodyGuest: string, cta: string, footer: string, sms: string, pushTitle: string, pushBody: string }} MinimalTexts */

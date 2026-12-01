@@ -19,6 +19,7 @@ import { ageGate, ageRefusal } from './citizen-account.js';
 import { CAPABILITY_NOT_OPEN, CAPABILITY_NOT_OPEN_MESSAGE, capabilityOpen } from '../_utils/capabilities.js';
 import { hdsServiceRoute } from '../_utils/hds-gateway.js';
 import { parcoursItemTable, parcoursPlanStepSchema } from '../_utils/schema-features.js';
+import { mergeFollowup, validateFollowupInput } from '../lib/parcours-followup.js';
 import { mergePlanStep, planNeeds, planStepFits, planStepFromPlan, readPlanStep, validatePlanStepInput } from '../lib/parcours-plan-step.js';
 import { PLAN_CLOSURES, PLAN_DONE_STATUSES, closureOf, dependencyCycle } from '../../src/lib/parcoursPlan.js';
 import { classifyParcoursStep, parcoursNotesOpen, parcoursSensitiveMode } from '../lib/parcours-sensitivity.js';
@@ -202,7 +203,9 @@ export async function listParcours(userId, db = defaultDb) {
     return { ...itemView(r), ...(ps && ps.sensitive ? { sensitive: true } : {}), records: recs, available: recs.every((x) => x.available),
       // the step's own copy first (it outlives the dossier); a step imported before 0046 is still read back from the dossier the account owns
       plan: (r.origin === 'PLAN' ? planOfStep(ps) : null) || plans.get(`${r.sourceShareId}:${r.planKey}`) || null,
-      step: stepView(ps), dependsOn, waiting: Boolean(dependsOn && !dependsOn.done && !PLAN_DONE_STATUSES.includes(r.status)) };
+      step: stepView(ps), dependsOn, waiting: Boolean(dependsOn && !dependsOn.done && !PLAN_DONE_STATUSES.includes(r.status)),
+      // R11-E: the person's coded follow-up (only where this database stores plan data; the handler returns it only while citizen.action_plan is open)
+      followup: ps && ps.followup ? ps.followup : null };
   }) };
 }
 
@@ -416,6 +419,33 @@ export async function setPlanStep(userId, id, input, db = defaultDb, opts = {}) 
   if (!planStepFits(value)) return bad('INVALID_PLAN_STEP', 'Les informations de l’étape ne sont pas valides.');
   const [up] = await db.update(T).set({ planStep: value }).where(and(eq(ParcoursItem.id, row.id), eq(ParcoursItem.userId, userId))).returning();
   return { ok: true, status: 200, item: itemView(up) };
+}
+
+/**
+ * R11-E (directive 03 §3.2, §3.5; capability citizen.action_plan, checked by the handler) — the person's coded follow-up of ONE of their steps
+ * (api/lib/parcours-followup.js): set keys replace, null keys clear, the rest stays. « Submitted » only with the person's confirmation in the same request.
+ * A dependency is another step of the same account and never closes a loop (same check and same uniform refusal as the plan data). Needs the planStep
+ * column (migration 0046); without it: 409 PLAN_STEP_UNAVAILABLE and nothing is written. No history line (the history kinds are fixed by the database).
+ */
+export async function setFollowup(userId, id, input, db = defaultDb) {
+  const b = input && typeof input === 'object' ? input : {};
+  const v = validateFollowupInput(b.followup ?? {}, { confirmSubmitted: b.confirmSubmitted, dependsOnItemId: b.dependsOnItemId });
+  if (!v.ok) return v.code === 'SUBMISSION_CONFIRMATION_REQUIRED'
+    ? bad('SUBMISSION_CONFIRMATION_REQUIRED', 'Confirmez que vous avez vous-même déposé cette démarche : AccesDirectAide ne dépose rien à votre place.', 409)
+    : bad('INVALID_FOLLOWUP', 'Les informations de suivi ne sont pas valides.');
+  const { has, T } = await parcoursSchema(db);
+  const row = await ownedItem(userId, id, db, T); if (!row) return notFound();
+  if (!has) return PLAN_UNAVAILABLE();
+  if (v.dependsOnItemId) { const no = await dependencyRefusal(userId, row.id, v.dependsOnItemId, db, T); if (no) return no; }
+  const current = row.planStep && typeof row.planStep === 'object' ? row.planStep : null;
+  const followup = mergeFollowup(current?.followup, v);
+  const set = {}; const clear = [];
+  if (followup) set.followup = followup; else clear.push('followup');
+  if (v.dependsOnItemId) set.dependsOnItemId = v.dependsOnItemId; else if (v.dependsOnItemId === null) clear.push('dependsOnItemId');
+  const value = mergePlanStep(current, { set, clear });
+  if (!planStepFits(value)) return bad('INVALID_FOLLOWUP', 'Les informations de suivi ne sont pas valides.');
+  const [up] = await db.update(T).set({ planStep: value }).where(and(eq(ParcoursItem.id, row.id), eq(ParcoursItem.userId, userId))).returning();
+  return { ok: true, status: 200, item: { ...itemView(up), followup: readPlanStep(up.planStep)?.followup || null } };
 }
 
 /**
@@ -696,7 +726,18 @@ export async function espaceSummary(userId, db = defaultDb, opts = {}) {
     const parcours = (await listParcours(userId, db)).items;
     const open = parcours.filter((i) => !['CLOSED', 'DECISION_POSITIVE', 'DECISION_NEGATIVE'].includes(i.status));
     const nextDue = open.filter((i) => i.dueDate && new Date(i.dueDate).getTime() > Date.now()).sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))[0] || null;
-    summary.parcours = { total: parcours.length, open: open.length, nextDue: nextDue ? { id: nextDue.id, title: nextDue.title, dueDate: nextDue.dueDate } : null };
+    // R11-E (directive 03 §4): what the person has to do and what they wait for, from the states THEY recorded (no new data): « Ce que je dois faire »
+    // = open steps not waiting on someone else; « Mes démarches en cours » awaiting = submitted / waiting for the organisation. Titles are list labels.
+    const waitingOrg = (i) => ['SUBMITTED', 'WAITING_ORGANIZATION'].includes(i.status);
+    const toDo = open.filter((i) => !waitingOrg(i) && !i.waiting);
+    summary.parcours = { total: parcours.length, open: open.length, nextDue: nextDue ? { id: nextDue.id, title: nextDue.title, dueDate: nextDue.dueDate } : null,
+      toDo: { count: toDo.length, first: toDo.slice(0, 3).map((i) => ({ id: i.id, title: i.title, status: i.status, stepType: i.stepType || null })) },
+      awaiting: open.filter(waitingOrg).length };
+  }
+  // R11-E (directive 03 §3.8): the opt-in « ma situation a changé » prompt — only where Mon plan d'action is open AND the person switched it on
+  if (isOpen('citizen.parcours') && isOpen('citizen.action_plan')) {
+    const [r] = (await db.execute(sql`SELECT enabled FROM "NotificationPreference" WHERE "userId" = ${userId} AND channel = 'privacy' AND category = 'situation_recheck'`)).rows;
+    summary.situationRecheck = Boolean(r && r.enabled === true);
   }
   // G14-R3: deployed, Mon Coffre lives in the HDS service (end-to-end encrypted): this database holds none of it, so no count is invented here
   if (isOpen('citizen.vault') && !hdsServiceRoute(['citizen.vault'])) summary.documents = (await listCoffre(userId, db)).quota.files;

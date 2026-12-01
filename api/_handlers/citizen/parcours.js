@@ -1,11 +1,12 @@
 // @ts-nocheck
 import { citizenHandler } from '../../_utils/citizen-handler.js';
-import { addManualItem, addStepType, importPlan, itemHistory, listParcours, planImportOpen, removeItem, sensitiveStepsMode, setDeadline, setNote, setPlanStep, setStatus,
+import { addManualItem, addStepType, importPlan, setFollowup, itemHistory, listParcours, planImportOpen, removeItem, sensitiveStepsMode, setDeadline, setNote, setPlanStep, setStatus,
   setStepTypeDeadline, structuresForStepType } from '../../_services/mon-espace.js';
 import { isPublicBetaRestricted, openJobs } from '../../_utils/public-beta.js';
 import { parcoursNotesOpen } from '../../lib/parcours-sensitivity.js';
 import { legacyContractAllowed, limitedRequestRefusal, parcoursExternalRemindersOpen } from '../../lib/parcours-limited.js';
 import { stepCatalogueView } from '../../lib/parcours-step-types.js';
+import { CAPABILITY_NOT_OPEN, CAPABILITY_NOT_OPEN_MESSAGE, capabilityOpen } from '../../_utils/capabilities.js';
 
 /**
  * PKG-2 / C07 Mon Parcours.  GET -> { items } (each with its records, `available` and, for a plan step, `plan`: who / detail / links)   GET ?history=<id> -> { events }
@@ -27,10 +28,24 @@ import { stepCatalogueView } from '../../lib/parcours-step-types.js';
  *   GET ?history=<id> → { events }      GET ?structuresFor=<code>&q=<2–60 chars> → { structures: [{ id, name, town }] } (published, allowed kinds only)
  *   POST { action: 'add', stepType, structureId? } | { action: 'status', id, status } | { action: 'deadline', id, dueDate|null, dueSourceUrl? (one of the
  *   type's official fiches) } | { action: 'note', id, note } (ADA_PARCOURS_NOTES=on only; otherwise note: null clears)      DELETE { id }
+ *   POST { action: 'followup', id, followup: { …codes }, confirmSubmitted?, dependsOnItemId? } (R11-E, capability citizen.action_plan; 503 while closed)
  *   Every other action (import, plan) or field (title, records, planStep, sensitiveConsent…) → 400, before any database access.
  */
 /** @param {Record<string, string | undefined>} [env] */
 export const parcoursEmailRemindersOpen = (env = process.env) => parcoursExternalRemindersOpen(env) && (!isPublicBetaRestricted(env) || openJobs(env).has('parcours-reminder'));
+
+/**
+ * R11-E « Mon plan d'action » (directive 03 §3.2, §3.5): the coded follow-up of a step is new citizen data beside the reviewed step list, so it needs its
+ * own capability (citizen.action_plan, outside the AIPD until its line is signed). Closed: 503 CAPABILITY_NOT_OPEN before any database access, and GET
+ * returns neither `actionPlan: true` nor any stored follow-up.
+ */
+export const actionPlanOpen = (env = process.env) => capabilityOpen('citizen.action_plan', env);
+const ACTION_PLAN_CLOSED = () => ({ ok: false, status: 503, code: CAPABILITY_NOT_OPEN, message: CAPABILITY_NOT_OPEN_MESSAGE });
+/** the list as returned: the follow-up of each step only while the capability is open */
+const withActionPlan = (list) => {
+  const open = actionPlanOpen();
+  return { ...list, actionPlan: open, items: (list.items || []).map((i) => (open ? i : { ...i, followup: null })) };
+};
 
 /** G14 — the limited contract (see above) */
 async function limited(citizen, req) {
@@ -40,7 +55,7 @@ async function limited(citizen, req) {
     const q = req.query || {};
     if (q.history) return itemHistory(citizen.id, q.history);
     if (q.structuresFor) return structuresForStepType(q.structuresFor, q.q || '');
-    const list = await listParcours(citizen.id);
+    const list = withActionPlan(await listParcours(citizen.id));
     return { ...list, contract: 'limited', stepTypes: stepCatalogueView(), planImport: false, emailReminders: parcoursEmailRemindersOpen(), sensitiveSteps: 'excluded', notes: parcoursNotesOpen() };
   }
   if (req.method === 'DELETE') return removeItem(citizen.id, req.body.id);
@@ -49,6 +64,7 @@ async function limited(citizen, req) {
     case 'add': return addStepType(citizen.id, b);
     case 'status': return setStatus(citizen.id, b.id, b.status);
     case 'deadline': return setStepTypeDeadline(citizen.id, b.id, b);
+    case 'followup': return actionPlanOpen() ? setFollowup(citizen.id, b.id, b) : ACTION_PLAN_CLOSED();
     default: return setNote(citizen.id, b.id, b.note === '' ? null : b.note);   // 'note' (the only other action the contract lets through)
   }
 }
@@ -59,7 +75,7 @@ export default citizenHandler('parcours', ['GET', 'POST', 'DELETE'], async (citi
   if (req.method === 'GET') {
     const hid = req.query?.history;
     if (hid) return itemHistory(citizen.id, hid);
-    const list = await listParcours(citizen.id);
+    const list = withActionPlan(await listParcours(citizen.id));
     return { ...list, planImport: planImportOpen(), emailReminders: parcoursEmailRemindersOpen(), sensitiveSteps: sensitiveStepsMode(list.planSteps === true), notes: parcoursNotesOpen() };
   }
   if (req.method === 'DELETE') return removeItem(citizen.id, req.body?.id);
@@ -70,6 +86,7 @@ export default citizenHandler('parcours', ['GET', 'POST', 'DELETE'], async (citi
     case 'status': return setStatus(citizen.id, b.id, b.status);
     case 'deadline': return setDeadline(citizen.id, b.id, b);
     case 'note': return setNote(citizen.id, b.id, b.note, undefined, { sensitiveConsent: b.sensitiveConsent });
+    case 'followup': return actionPlanOpen() ? setFollowup(citizen.id, b.id, b) : ACTION_PLAN_CLOSED();
     case 'plan': return setPlanStep(citizen.id, b.id, b.planStep, undefined, { sensitiveConsent: b.sensitiveConsent });
     default: return { ok: false, status: 400, code: 'INVALID_ACTION', message: 'Action inconnue.' };
   }

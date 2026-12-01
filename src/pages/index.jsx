@@ -121,6 +121,8 @@ const SuggestStructure = lazy(() => import("./SuggestStructure.jsx"));
 const Status = lazy(() => import("./Status.jsx"));
 const TerritoireCouvert = lazy(() => import("./TerritoireCouvert.jsx"));
 const StructureDetail = lazy(() => import("./StructureDetail.jsx"));
+const StructureCompare = lazy(() => import("./StructureCompare.jsx"));   // R11-E (directive 03 §3.3)
+const ParOuCommencer = lazy(() => import("./ParOuCommencer.jsx"));   // R11-E (directive 03 §3.1)
 const DiagnosticPage = lazy(() => import("./DiagnosticPage.jsx"));
 const SharedDiagnostic = lazy(() => import("./SharedDiagnostic.jsx"));
 const AdminAudit = lazy(() => import("./AdminAudit.jsx"));
@@ -670,6 +672,7 @@ function PagesContent() {
                                 <Route path="/annuaire" element={<RedirectKeepingQuery to="/structures" />} />
                                 <Route path="/annuaire/:slug" element={<AnnuaireSlugRedirect />} />
                                 <Route path="/structures/view" element={<LegacyViewRedirect basePath="/structures" />} />
+                                <Route path="/structures/comparer" element={<StructureCompare />} />
                                 <Route path="/structures/:slug" element={<StructureDetail />} />
 
                                 <Route path="/politique-confidentialite" element={<Confidentialite />} />
@@ -706,6 +709,7 @@ function PagesContent() {
                                 <Route path="/outils" element={<Tools />} />
                                 <Route path="/droits" element={<Droits />} />
                                 <Route path="/droits/:need" element={<Droits />} />
+                                <Route path="/par-ou-commencer" element={<ParOuCommencer />} />
                                 <Route path="/situation" element={<Situation />} />
                                 <Route path="/situation/:id" element={<Situation />} />
                                 <Route path="/outils/:slug" element={<ToolDetail />} />

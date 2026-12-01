@@ -92,6 +92,12 @@ export default function Home() {
       <HeroSearch />
       {/* FA-D4: the simplified draft of this page, when « Facile à lire » is on */}
       <div className={PAGE}><FalcPageDraft id="home" /></div>
+      {/* R11-E (directive 03 §3.1): the plain-language entry for anyone who does not know where to start */}
+      <div className={PAGE}>
+        <Link to="/par-ou-commencer" className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-lg border border-ada-line bg-ada-surface px-4 py-2 font-semibold text-ada-link underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ada-focus" data-testid="home-start-here">
+          {t('home:start_here', 'Vous ne savez pas par où commencer ? Suivez le guide')}
+        </Link>
+      </div>
       {frontendEnv.flags.publicBeta ? (
         <section className="border-y border-slate-200 bg-slate-50 py-12">
           <div className={PAGE}><VerifiedCatalogue /></div>

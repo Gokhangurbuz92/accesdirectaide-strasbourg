@@ -129,7 +129,8 @@ describe('G14 — the request contract (api/lib/parcours-limited.js), before any
     expect(post({ action: 'whatever' }).code).toBe('INVALID_ACTION');
     expect(post(null).code).toBe('INVALID_BODY');
     expect(post([]).code).toBe('INVALID_BODY');
-    expect(Object.keys(LIMITED_POST_FIELDS).sort()).toEqual(['add', 'deadline', 'note', 'status']);
+    // R11-E: + « followup » (the coded follow-up of « Mon plan d'action », capability citizen.action_plan checked by the handler)
+    expect(Object.keys(LIMITED_POST_FIELDS).sort()).toEqual(['add', 'deadline', 'followup', 'note', 'status']);
   });
   it('notes: OFF by default — a note is refused (409 NOTES_CLOSED), clearing stays possible; only ADA_PARCOURS_NOTES=on opens them', () => {
     expect(parcoursNotesOpen({})).toBe(false);

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import DiscreetNoticesToggle from '@/components/account/DiscreetNoticesToggle';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
@@ -259,6 +260,9 @@ export default function CompteProfil() {
             : t('compte:profile.inapp_center_r46', 'Les nouvelles informations de votre compte s’affichent aussi dans « Notifications » de Mon Espace, sans réglage : elles ne quittent pas la plateforme. Les rappels vous parviennent par e-mail (et par SMS seulement si vous l’activez).')}</p>
         </CardContent>
       </Card>
+
+      {/* R11-E (CC:OPP-10/17): « Messages discrets » — neutral wording for every notice about an appointment */}
+      <DiscreetNoticesToggle />
 
       <DevicePush />
 

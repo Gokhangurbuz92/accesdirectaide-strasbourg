@@ -3,6 +3,18 @@ import { csrfFetch } from '@/lib/csrf';
 import i18n from '@/i18n';
 import { toast } from '@/components/ui/use-toast';
 import { clearOfflineParcours } from '@/lib/offlineParcours';
+import { storage } from '@/lib/storage';
+
+/**
+ * R11-E (directive 03 §3.6 « shared-device behaviour », §5 shared devices): what this browser keeps of the person's situation is removed at sign-out, even
+ * when the server cannot be reached — the copy of Mon Parcours (G14-LITE), the questionnaire and assistant answers (src/lib/storage.js) and this tab's
+ * session storage. Interface choices (language, text size, theme) are not personal information and stay. Never throws.
+ */
+export async function clearDeviceOnSignOut() {
+    try { await clearOfflineParcours(); } catch { /* nothing kept */ }
+    try { storage.clearAll(); } catch { /* storage blocked: nothing kept */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.clear(); } catch { /* storage blocked: nothing kept */ }
+}
 
 /**
  * K0: logout is a protected POST like every mutation. It used to be sent WITHOUT the CSRF header: the API answered 403, the session cookie stayed, and the page
@@ -10,8 +22,9 @@ import { clearOfflineParcours } from '@/lib/offlineParcours';
  * @returns {Promise<boolean>}
  */
 export async function logoutOnServer() {
-    // G14-LITE: the copy of Mon Parcours kept on this device (if the person chose it) is erased FIRST — even when the server cannot be reached
-    try { await clearOfflineParcours(); } catch { /* nothing kept */ }
+    // G14-LITE: the copy of Mon Parcours kept on this device (if the person chose it) is erased FIRST — even when the server cannot be reached;
+    // R11-E: with the questionnaire answers and this tab's session storage (shared-device cleanup)
+    await clearDeviceOnSignOut();
     try {
         const res = await csrfFetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
         if (res.ok) { await endFranceConnectSession(); return true; }
