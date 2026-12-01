@@ -55,5 +55,11 @@
   "correct.reason": "Neden",
   "correct.submit": "Sayaçtan düş",
   "nav.title": "Karşılama ve danışma saatleri",
-  "code.tile_body": "Bir kuruluşun danışmasında: ziyaretin takibinize not edilmesini isterseniz tek kullanımlık bir kod."
+  "code.tile_body": "Bir kuruluşun danışmasında: ziyaretin takibinize not edilmesini isterseniz tek kullanımlık bir kod.",
+  "code.search_label": "Bulunduğunuz kurumu arayın",
+  "code.search": "Ara",
+  "code.place": "Bulunduğunuz kurum",
+  "code.place_choose": "Kurumu seçin",
+  "code.place_hint": "Kod yalnızca bu kurumda çalışır.",
+  "code.for": "Yalnızca şunun için: {{name}}"
 }

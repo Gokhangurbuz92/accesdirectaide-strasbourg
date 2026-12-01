@@ -6,7 +6,8 @@
  *                                  Structure.settings_json.receptionCounts — no row per visit, no identity, no free text, no time of day. Corrections are
  *                                  counted down with a closed reason code, never below zero, journaled. Days older than RETENTION_DAYS are dropped on write.
  *   IDENTIFIED (person's choice)   only when the person HAS an account and AGREES: from her own session she issues a one-time « code de passage »
- *                                  (AuthToken type RECEPTION_LINK, 8 characters, 15 minutes, single use, only its hash stored) and shows it at the desk.
+ *                                  (AuthToken type RECEPTION_LINK, 8 characters, 15 minutes, single use, only its hash stored) FOR the structure she
+ *                                  chooses (bound through the hash input, AUD-124) and shows it at the desk.
  *                                  The professional enters it: the visit becomes a content-free contact on the person's case at this structure (the same
  *                                  case anchor rule as the casework intake: content-free, per person × structure, never merged by name), a ONE_OFF episode
  *                                  closed at once (a walk-in never becomes an accompaniment by itself). Needs pro.case_management (closed in Production).
@@ -39,7 +40,13 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
 const rowsOf = (r) => r?.rows || r || [];
 const one = async (db, q) => rowsOf(await db.execute(q))[0] || null;
-export const linkTokenHash = (code) => `rcp:${crypto.createHash('sha256').update(String(code)).digest('hex')}`;
+/**
+ * R11-H (AUD-124): the code is BOUND to the structure the person chose when issuing it — the structure id is part of the hashed input (no new column, no
+ * migration). Entered at another organisation, the hash does not match: the same 404 as a wrong code, and the code stays usable where it was meant for.
+ * @param {string} code @param {string} structureId
+ */
+export const linkTokenHash = (code, structureId) => `rcp:${crypto.createHash('sha256').update(`${String(structureId)}:${String(code)}`).digest('hex')}`;
+const STRUCTURE_ID = /^[A-Za-z0-9_-]{1,80}$/;
 /** a normalised code (spaces, dashes and case ignored) or null */
 export const normaliseCode = (v) => { const c = String(v || '').toUpperCase().replace(/[\s-]/g, ''); return /^[A-HJ-NP-Z2-9]{8}$/.test(c) ? c : null; };
 export function newCode(rand = crypto.randomBytes) { const b = rand(8); return [...b].map((x) => ALPHABET[x % ALPHABET.length]).join(''); }
@@ -172,19 +179,26 @@ export async function receptionIndicators(structureId, sinceDay, db = defaultDb,
 
 /* ------------------------------------------------------------------------------------------------------------------------- the person's code */
 
-/** the person issues a one-time code from her OWN session (never an assisted one); a previous live code is cancelled */
-export async function issueCode(citizen, deps = {}) {
+/**
+ * the person issues a one-time code from her OWN session (never an assisted one), FOR the structure she is visiting (her choice, AUD-124); a previous
+ * live code is cancelled
+ */
+export async function issueCode(citizen, input = {}, deps = {}) {
   const db = deps.db || defaultDb; const now = deps.now || Date.now();
   if (citizen.assist) return bad('ASSIST_NOT_ALLOWED', 'Ce code se demande depuis votre propre session, sans accompagnant.', 403);
   if (!(await isAdultAccount(citizen.id, db))) return bad('ADULT_ONLY', 'Cette fonction est réservée aux comptes de personnes majeures.', 409);
+  const structureId = String(input?.structureId || '');
+  const target = STRUCTURE_ID.test(structureId) ? await one(db, sql`SELECT id, nom FROM "Structure" WHERE id = ${structureId}`) : null;
+  if (!target) return bad('STRUCTURE_REQUIRED', 'Choisissez la structure où vous êtes : le code ne marchera que là.', 400);
   const code = newCode();
   const expiresAt = new Date(now + CODE_MINUTES * 60000);
   await db.transaction(async (tx) => {
     await tx.execute(sql`UPDATE "AuthToken" SET "usedAt" = NOW() WHERE "userId" = ${citizen.id} AND type = ${LINK_TOKEN_TYPE} AND "usedAt" IS NULL`);
-    await tx.execute(sql`INSERT INTO "AuthToken" (id, "userId", type, "tokenHash", "expiresAt") VALUES (${crypto.randomUUID()}, ${citizen.id}, ${LINK_TOKEN_TYPE}, ${linkTokenHash(code)}, ${expiresAt})`);
-    await tx.execute(sql`INSERT INTO "AuditLog" (id, action, actor, actor_id, entity, entity_id, details) VALUES (${crypto.randomUUID()}, 'RECEPTION_CODE_ISSUED', ${citizen.id}, ${citizen.id}, 'CitizenUser', ${citizen.id}, '{}'::jsonb)`);
+    await tx.execute(sql`INSERT INTO "AuthToken" (id, "userId", type, "tokenHash", "expiresAt") VALUES (${crypto.randomUUID()}, ${citizen.id}, ${LINK_TOKEN_TYPE}, ${linkTokenHash(code, target.id)}, ${expiresAt})`);
+    await tx.execute(sql`INSERT INTO "AuditLog" (id, action, actor, actor_id, entity, entity_id, details) VALUES (${crypto.randomUUID()}, 'RECEPTION_CODE_ISSUED', ${citizen.id}, ${citizen.id}, 'CitizenUser', ${citizen.id},
+      ${JSON.stringify({ structureId: target.id })}::jsonb)`);
   });
-  return { ok: true, status: 201, code, expiresAt: expiresAt.toISOString(), minutes: CODE_MINUTES };
+  return { ok: true, status: 201, code, expiresAt: expiresAt.toISOString(), minutes: CODE_MINUTES, structure: { id: target.id, name: target.nom } };
 }
 
 /** the person cancels her live code */
@@ -200,7 +214,22 @@ export async function myLinkedVisits(citizen, deps = {}) {
   const live = await one(db, sql`SELECT "expiresAt" FROM "AuthToken" WHERE "userId" = ${citizen.id} AND type = ${LINK_TOKEN_TYPE} AND "usedAt" IS NULL AND "expiresAt" > NOW() ORDER BY "createdAt" DESC LIMIT 1`);
   const visits = rowsOf(await db.execute(sql`SELECT a.timestamp AS at, s.nom AS "structureName" FROM "AuditLog" a LEFT JOIN "Structure" s ON s.id = a.details ->> 'structureId'
     WHERE a.entity = 'CitizenUser' AND a.entity_id = ${citizen.id} AND a.action = 'RECEPTION_VISIT_LINKED' ORDER BY a.timestamp DESC LIMIT 20`));
-  return { ok: true, status: 200, liveCodeUntil: live?.expiresAt || null, visits, minutes: CODE_MINUTES };
+  // the structures she can choose from without searching: the ones she has an appointment or a follow-up with, or visited with a code
+  const places = rowsOf(await db.execute(sql`SELECT s.id, s.nom AS name FROM "Structure" s WHERE s.id IN (
+      SELECT a."structureId" FROM "ProAppointment" a WHERE a."citizenUserId" = ${citizen.id} AND a."startAt" > NOW() - interval '400 days'
+      UNION SELECT c."structureId" FROM "ProCase" c JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE d."ownerCitizenId" = ${citizen.id}
+      UNION SELECT l.details ->> 'structureId' FROM "AuditLog" l WHERE l.entity = 'CitizenUser' AND l.entity_id = ${citizen.id} AND l.action = 'RECEPTION_VISIT_LINKED')
+    ORDER BY s.nom LIMIT 30`));
+  return { ok: true, status: 200, liveCodeUntil: live?.expiresAt || null, visits, places, minutes: CODE_MINUTES };
+}
+
+/** R11-H (AUD-124): find the structure she is visiting by its name (2+ characters; public directory fields only: id, name, town) */
+export async function searchPlaces(q, deps = {}) {
+  const db = deps.db || defaultDb;
+  const text = String(q || '').normalize('NFC').replace(/[%_\\]/g, ' ').trim().slice(0, 80);
+  if (text.length < 2) return { ok: true, status: 200, places: [] };
+  const places = rowsOf(await db.execute(sql`SELECT id, nom AS name, ville AS town FROM "Structure" WHERE nom ILIKE ${`%${text}%`} ORDER BY nom LIMIT 10`));
+  return { ok: true, status: 200, places };
 }
 
 /* ------------------------------------------------------------------------------------------------------------------------- identified visit */
@@ -220,7 +249,7 @@ export async function linkVisit(input, ctx, deps = {}) {
   return db.transaction(async (tx) => {
     if (!(await member(ctx, tx))) return bad('forbidden', 'Accès refusé.', 403);
     if (!(await unitOk(tx, ctx, c.unit))) return bad('INVALID_UNIT', 'Site ou équipe inconnu.');
-    const tok = await one(tx, sql`UPDATE "AuthToken" SET "usedAt" = NOW() WHERE "tokenHash" = ${linkTokenHash(code)} AND type = ${LINK_TOKEN_TYPE} AND "usedAt" IS NULL AND "expiresAt" > NOW() RETURNING id, "userId"`);
+    const tok = await one(tx, sql`UPDATE "AuthToken" SET "usedAt" = NOW() WHERE "tokenHash" = ${linkTokenHash(code, ctx.structureId)} AND type = ${LINK_TOKEN_TYPE} AND "usedAt" IS NULL AND "expiresAt" > NOW() RETURNING id, "userId"`);
     if (!tok) return INVALID;
     const person = tok.userId;
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`casework:intake:${ctx.structureId}:${person}`}, 0))`);

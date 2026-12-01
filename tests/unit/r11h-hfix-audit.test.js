@@ -101,3 +101,16 @@ describe('AUD-123 / AUD-225 — a unit manager sees their units, the administrat
     expect(read('api/_services/referral-lifecycle.js')).toMatch(/enumerable: false/);
   });
 });
+
+describe('AUD-124 — the walk-in code is bound to the structure the person chose', () => {
+  it('the hash input includes the structure: the same code hashes differently at another structure', async () => {
+    const { linkTokenHash } = await import('../../api/_services/reception.js');
+    expect(linkTokenHash('ABCDEFGH', 'org-a')).not.toBe(linkTokenHash('ABCDEFGH', 'org-b'));
+    expect(linkTokenHash('ABCDEFGH', 'org-a')).toMatch(/^rcp:[0-9a-f]{64}$/);
+    const src = read('api/_services/reception.js');
+    expect(src).toMatch(/linkTokenHash\(code, target\.id\)/);
+    expect(src).toMatch(/linkTokenHash\(code, ctx\.structureId\)/);
+    expect(src).toMatch(/STRUCTURE_REQUIRED/);
+    expect(read('src/pages/CompteCodePassage.jsx')).toMatch(/disabled=\{busy \|\| !place\}/);
+  });
+});
