@@ -89,6 +89,50 @@ function optionalFuture(v) {
   return d;
 }
 
+/**
+ * CR-01 D-15 (H1, file 06 § 2) — the consent text partage-dossier@v2 names a concrete PURPOSE, the shared SECTIONS and an end date, and asks a SEPARATE explicit box
+ * when health data are part of the share. The scope is required only while the service announces a v2 text (HDS_SHARE_CONSENT_VERSION = partage-dossier@v2-…):
+ * the version switch stays the owner's env step; v1 (and the LAB default) keeps the v1 flow unchanged, and grants given under v1 are never rewritten.
+ * Codes only (a closed list): no free text reaches the service in clear. SUMMARY (title and text of the dossier: one encrypted box) is always shared;
+ * DOCUMENTS is optional (without it the organisation is never served the person's files); HEALTH requires consent.health === true.
+ */
+export const SHARE_PURPOSES = Object.freeze(['ACCOMPANIMENT', 'RIGHTS_APPLICATION', 'HOUSING', 'ORIENTATION']);
+export const SHARE_SECTIONS = Object.freeze(['SUMMARY', 'DOCUMENTS', 'HEALTH']);
+/** @param {unknown} version */
+export const shareScopeRequired = (version) => /^partage-dossier@v2-/.test(String(version || ''));
+/**
+ * the scope of a share under a v2 text: null under v1; otherwise { purpose, sections, health, expiresAt } or a refusal
+ * @param {Ctx} ctx @param {any} input @returns {{ scope: null | { purpose: string, sections: string[], health: boolean, expiresAt: Date } } | { refusal: Out }}
+ */
+export function shareScopeOf(ctx, input) {
+  if (!shareScopeRequired(ctx.cfg.shareConsentVersion)) return { scope: null };
+  const purpose = String(input?.scope?.purpose || '');
+  if (!SHARE_PURPOSES.includes(purpose)) return { refusal: fail(400, 'SHARE_PURPOSE_REQUIRED', 'Choisissez la finalité du partage.') };
+  const raw = Array.isArray(input?.scope?.sections) ? input.scope.sections.map(String) : [];
+  const sections = SHARE_SECTIONS.filter((x) => raw.includes(x));
+  if (!raw.length || raw.length !== sections.length || !sections.includes('SUMMARY')) return { refusal: fail(400, 'SHARE_SECTIONS_INVALID', 'Éléments partagés invalides.') };
+  const health = sections.includes('HEALTH');
+  // health data are never shared without the separate explicit box (CR-01 06 § 2)
+  if (health && input?.consent?.health !== true) return { refusal: fail(400, 'SHARE_HEALTH_CONSENT_REQUIRED', 'Votre accord explicite distinct est nécessaire pour partager des données de santé.') };
+  if (input?.expiresAt === undefined || input?.expiresAt === null || input?.expiresAt === '') return { refusal: fail(400, 'SHARE_END_REQUIRED', 'Indiquez jusqu’à quelle date la structure peut accéder au dossier.') };
+  const expiresAt = optionalFuture(input.expiresAt);
+  if (!expiresAt) return { refusal: fail(400, 'INVALID_DATE', 'Date de fin invalide (elle doit être future).') };
+  return { scope: { purpose, sections, health, expiresAt } };
+}
+/**
+ * the consent rows of a share: the general one, and the separate health one when health data are shared (scope: codes and the end date only)
+ * @param {Ctx} ctx @param {any} c @param {string} owner @param {string} id @param {string} structureId @param {any} scope
+ */
+async function recordShareConsents(ctx, c, owner, id, structureId, scope) {
+  const json = scope ? JSON.stringify({ purpose: scope.purpose, sections: scope.sections, until: scope.expiresAt.toISOString() }) : null;
+  for (const purpose of scope?.health ? ['dossier_share', 'dossier_share_health'] : ['dossier_share']) {
+    await c.query('INSERT INTO hds.consent_record (id, owner_id, purpose, text_version, object_id, structure_id, scope) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)',
+      [crypto.randomUUID(), owner, purpose, ctx.cfg.shareConsentVersion, id, structureId, json]);
+  }
+}
+/** the organisation may be served the person's own files: a v1 grant (no sections), or DOCUMENTS among the sections @param {any} sections */
+const documentsShared = (sections) => !Array.isArray(sections) || sections.includes('DOCUMENTS');
+
 /** @param {Ctx} ctx @param {any} input */
 function consentOk(ctx, input) {
   return Boolean(ctx.cfg.shareConsentVersion) && input?.consent?.explicit === true && input?.consent?.version === ctx.cfg.shareConsentVersion;
@@ -118,9 +162,11 @@ export async function reachableDossier(ctx, p, id, q = ctx.pool) {
     return d ? { d, role: /** @type {'owner'} */ ('owner'), grant: null } : null;
   }
   if (p.typ === 'pro' && p.str) {
-    const r = (await q.query(`SELECT d.*, g.wrapped_key AS g_wrapped, g.key_epoch AS g_epoch, g.expires_at AS g_expires, g.purposes AS g_purposes
+    const r = (await q.query(`SELECT d.*, g.wrapped_key AS g_wrapped, g.key_epoch AS g_epoch, g.expires_at AS g_expires, g.purposes AS g_purposes,
+      g.share_purpose AS g_share_purpose, g.shared_sections AS g_sections
       FROM hds.dossier d JOIN hds.dossier_grant g ON g.dossier_id = d.id AND g.structure_id = $2 WHERE d.id = $1 AND ${LIVE_GRANT} AND ${LIVE_DOSSIER}`, [id, p.str])).rows[0];
-    return r ? { d: r, role: /** @type {'grantee'} */ ('grantee'), grant: { wrapped_key: r.g_wrapped, key_epoch: r.g_epoch, expires_at: r.g_expires, purposes: r.g_purposes } } : null;
+    return r ? { d: r, role: /** @type {'grantee'} */ ('grantee'), grant: { wrapped_key: r.g_wrapped, key_epoch: r.g_epoch, expires_at: r.g_expires, purposes: r.g_purposes,
+      share_purpose: r.g_share_purpose, sections: r.g_sections } } : null;
   }
   return null;
 }
@@ -166,9 +212,10 @@ export async function dossierUpdate(ctx, p, id, input) {
 export async function dossierListOwn(ctx, p) {
   const rows = (await ctx.pool.query(`SELECT d.id, d.kind, d.key_epoch, d.expires_at, d.created_at, d.updated_at, coalesce(json_agg(json_build_object('structureId', g.structure_id,
       'status', g.status, 'source', g.source, 'referralRef', g.referral_ref, 'proposedBy', g.proposed_by_structure, 'grantedAt', g.granted_at, 'revokedAt', g.revoked_at,
-      'expiresAt', g.expires_at, 'keyEpoch', g.key_epoch)) FILTER (WHERE g.structure_id IS NOT NULL), '[]') AS grants
+      'expiresAt', g.expires_at, 'keyEpoch', g.key_epoch, 'sharePurpose', g.share_purpose, 'sections', g.shared_sections)) FILTER (WHERE g.structure_id IS NOT NULL), '[]') AS grants
     FROM hds.dossier d LEFT JOIN hds.dossier_grant g ON g.dossier_id = d.id WHERE d.owner_id = $1 GROUP BY d.id ORDER BY d.created_at DESC`, [p.sub])).rows;
-  return { status: 200, body: { shareConsentVersion: ctx.cfg.shareConsentVersion || null, dossiers: rows.map((r) => ({ id: r.id, kind: r.kind, keyEpoch: r.key_epoch, expiresAt: r.expires_at, createdAt: r.created_at, updatedAt: r.updated_at,
+  return { status: 200, body: { shareConsentVersion: ctx.cfg.shareConsentVersion || null,
+    shareScope: shareScopeRequired(ctx.cfg.shareConsentVersion) ? { purposes: SHARE_PURPOSES, sections: SHARE_SECTIONS } : null, dossiers: rows.map((r) => ({ id: r.id, kind: r.kind, keyEpoch: r.key_epoch, expiresAt: r.expires_at, createdAt: r.created_at, updatedAt: r.updated_at,
     expired: Boolean(r.expires_at && new Date(r.expires_at).getTime() <= Date.now()), grants: r.grants,
     rekeyRequired: r.grants.some((/** @type {any} */ g) => g.status === 'active' && g.keyEpoch !== r.key_epoch) })) } };
 }
@@ -186,17 +233,19 @@ export async function dossierGet(ctx, p, id) {
   const { d } = hit;
   const content = bytesBox(serverOpen(ctx, d, aadDossier(d.owner_id, d.id))(d.content_sealed, 'content'));
   const files = (await ctx.pool.query('SELECT * FROM hds.dossier_file WHERE dossier_id = $1 ORDER BY created_at', [d.id])).rows
-    .filter((f) => hit.role === 'owner' || f.structure_id === null || f.structure_id === p.str)
+    .filter((f) => hit.role === 'owner' || f.structure_id === p.str || (f.structure_id === null && documentsShared(/** @type {any} */ (hit.grant).sections)))
     .map((f) => fileView(ctx, f));
   const base = { id: d.id, kind: d.kind, keyEpoch: d.key_epoch, expiresAt: d.expires_at, content, files };
   if (hit.role === 'grantee') {
     const g = /** @type {any} */ (hit.grant);
     if (g.key_epoch !== d.key_epoch) return fail(409, 'REKEY_PENDING', 'Ce dossier est en cours de re-chiffrement par la personne : réessayez plus tard.');
     await event(ctx, ctx.pool, { owner: d.owner_id, actor: p, action: 'DOSSIER_VIEWED', objectType: 'dossier', objectId: d.id, structureId: p.str });
-    return { status: 200, body: { ...base, wrappedKey: g.wrapped_key ? JSON.parse(Buffer.from(g.wrapped_key).toString('utf8')) : null, grantExpiresAt: g.expires_at, purposes: g.purposes } };
+    return { status: 200, body: { ...base, wrappedKey: g.wrapped_key ? JSON.parse(Buffer.from(g.wrapped_key).toString('utf8')) : null, grantExpiresAt: g.expires_at, purposes: g.purposes,
+      sharePurpose: g.share_purpose || null, sections: g.sections || null } };
   }
-  const grants = (await ctx.pool.query('SELECT structure_id, status, source, referral_ref, proposed_by_structure, granted_at, revoked_at, expires_at, key_epoch FROM hds.dossier_grant WHERE dossier_id = $1 ORDER BY granted_at', [d.id])).rows
-    .map((g) => ({ structureId: g.structure_id, status: g.status, source: g.source, referralRef: g.referral_ref, proposedBy: g.proposed_by_structure, grantedAt: g.granted_at, revokedAt: g.revoked_at, expiresAt: g.expires_at, keyEpoch: g.key_epoch }));
+  const grants = (await ctx.pool.query('SELECT structure_id, status, source, referral_ref, proposed_by_structure, granted_at, revoked_at, expires_at, key_epoch, share_purpose, shared_sections FROM hds.dossier_grant WHERE dossier_id = $1 ORDER BY granted_at', [d.id])).rows
+    .map((g) => ({ structureId: g.structure_id, status: g.status, source: g.source, referralRef: g.referral_ref, proposedBy: g.proposed_by_structure, grantedAt: g.granted_at, revokedAt: g.revoked_at, expiresAt: g.expires_at, keyEpoch: g.key_epoch,
+      sharePurpose: g.share_purpose, sections: g.shared_sections }));
   return { status: 200, body: { ...base, ownerKey: d.owner_key ? JSON.parse(d.owner_key) : null, grants, rekeyRequired: await rekeyPending(ctx.pool, d.id, d.key_epoch) } };
 }
 
@@ -208,7 +257,7 @@ export async function dossierDelete(ctx, p, id) {
     const del = (await c.query('DELETE FROM hds.dossier WHERE id = $1 AND owner_id = $2 RETURNING id', [id, p.sub])).rows;
     if (!del.length) return notFound();
     await pgBlobStore(c).delete(blobs);
-    await c.query("DELETE FROM hds.consent_record WHERE owner_id = $1 AND purpose = 'dossier_share' AND object_id = $2", [p.sub, id]);
+    await c.query("DELETE FROM hds.consent_record WHERE owner_id = $1 AND purpose IN ('dossier_share', 'dossier_share_health') AND object_id = $2", [p.sub, id]);
     await event(ctx, c, { owner: p.sub, actor: p, action: 'DOSSIER_DELETED', objectType: 'dossier', objectId: id });
     return { status: 200, body: { deleted: true } };
   });
@@ -231,7 +280,10 @@ export async function dossierGrant(ctx, p, id, input) {
   const k = grantKey(input, true);
   if (!k.ok) return fail(400, 'INVALID_ENVELOPE', 'Clé chiffrée de l’organisation invalide.');
   if (!consentOk(ctx, input)) return consentRefusal(ctx);
-  const expiresAt = optionalFuture(input?.expiresAt);
+  const sc = shareScopeOf(ctx, input);
+  if ('refusal' in sc) return sc.refusal;
+  const scope = sc.scope;
+  const expiresAt = scope ? scope.expiresAt : optionalFuture(input?.expiresAt);
   if (expiresAt === undefined) return fail(400, 'INVALID_DATE', 'Date de fin invalide (elle doit être future).');
   const hit = await reachableDossier(ctx, p, id);
   if (!hit || hit.role !== 'owner') return notFound();
@@ -243,15 +295,17 @@ export async function dossierGrant(ctx, p, id, input) {
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`dossier:${id}`]);
     const epoch = (await c.query('SELECT key_epoch FROM hds.dossier WHERE id = $1', [id])).rows[0].key_epoch;
     if (input?.keyEpoch !== epoch) return fail(409, 'KEY_EPOCH_STALE', 'Le dossier a été re-chiffré entre-temps : rechargez la page.');
-    await c.query(`INSERT INTO hds.dossier_grant (dossier_id, structure_id, wrapped_key, status, source, expires_at, consent_version, key_epoch)
-      VALUES ($1, $2, $3, 'active', 'citizen', $4, $5, $6)
+    await c.query(`INSERT INTO hds.dossier_grant (dossier_id, structure_id, wrapped_key, status, source, expires_at, consent_version, key_epoch, share_purpose, shared_sections, health_consent_at)
+      VALUES ($1, $2, $3, 'active', 'citizen', $4, $5, $6, $7, $8::text[], CASE WHEN $9::boolean THEN now() END)
       ON CONFLICT (dossier_id, structure_id) DO UPDATE SET status = 'active', source = 'citizen', revoked_at = NULL, granted_at = now(), wrapped_key = EXCLUDED.wrapped_key,
-        expires_at = EXCLUDED.expires_at, consent_version = EXCLUDED.consent_version, key_epoch = EXCLUDED.key_epoch, purposes = 'PURP-06', referral_ref = NULL, proposed_by_structure = NULL`,
-    [id, structureId, Buffer.from(JSON.stringify(k.value)), expiresAt, ctx.cfg.shareConsentVersion, epoch]);
-    await c.query("INSERT INTO hds.consent_record (id, owner_id, purpose, text_version, object_id, structure_id) VALUES ($1, $2, 'dossier_share', $3, $4, $5)",
-      [crypto.randomUUID(), p.sub, ctx.cfg.shareConsentVersion, id, structureId]);
+        expires_at = EXCLUDED.expires_at, consent_version = EXCLUDED.consent_version, key_epoch = EXCLUDED.key_epoch, purposes = 'PURP-06', referral_ref = NULL, proposed_by_structure = NULL,
+        share_purpose = EXCLUDED.share_purpose, shared_sections = EXCLUDED.shared_sections, health_consent_at = EXCLUDED.health_consent_at`,
+    [id, structureId, Buffer.from(JSON.stringify(k.value)), expiresAt, ctx.cfg.shareConsentVersion, epoch, scope?.purpose ?? null, scope?.sections ?? null, Boolean(scope?.health)]);
+    // a renewed share replaces the earlier consent of this dossier × organisation (withdrawn, not rewritten)
+    await c.query("UPDATE hds.consent_record SET withdrawn_at = now() WHERE owner_id = $1 AND purpose IN ('dossier_share', 'dossier_share_health') AND object_id = $2 AND structure_id = $3 AND withdrawn_at IS NULL", [p.sub, id, structureId]);
+    await recordShareConsents(ctx, c, p.sub, id, structureId, scope);
     await event(ctx, c, { owner: p.sub, actor: p, action: 'DOSSIER_ACCESS_GRANTED', objectType: 'dossier', objectId: id, structureId });
-    return { status: 200, body: { structureId, active: true, expiresAt } };
+    return { status: 200, body: { structureId, active: true, expiresAt, ...(scope ? { sharePurpose: scope.purpose, sections: scope.sections } : {}) } };
   });
 }
 
@@ -263,7 +317,7 @@ export async function dossierRevoke(ctx, p, id, input) {
   if (!hit || hit.role !== 'owner') return notFound();
   return tx(ctx.pool, async (c) => {
     const n = (await c.query("UPDATE hds.dossier_grant SET status = 'revoked', revoked_at = now(), wrapped_key = NULL WHERE dossier_id = $1 AND structure_id = $2 AND status IN ('active', 'pending_citizen')", [id, structureId])).rowCount;
-    await c.query("UPDATE hds.consent_record SET withdrawn_at = now() WHERE owner_id = $1 AND purpose = 'dossier_share' AND object_id = $2 AND structure_id = $3 AND withdrawn_at IS NULL", [p.sub, id, structureId]);
+    await c.query("UPDATE hds.consent_record SET withdrawn_at = now() WHERE owner_id = $1 AND purpose IN ('dossier_share', 'dossier_share_health') AND object_id = $2 AND structure_id = $3 AND withdrawn_at IS NULL", [p.sub, id, structureId]);
     await event(ctx, c, { owner: p.sub, actor: p, action: 'DOSSIER_ACCESS_REVOKED', objectType: 'dossier', objectId: id, structureId });
     // the revoked organisation may hold the current dossier key: the owner's browser must re-key (signalled until DOSSIER_REKEYED)
     if (n) await event(ctx, c, { owner: p.sub, actor: p, action: 'DOSSIER_REKEY_REQUIRED', objectType: 'dossier', objectId: id });
@@ -326,6 +380,9 @@ export async function dossierAnswerReferral(ctx, p, id, input, accept) {
   const structureId = String(input?.structureId || '');
   if (!STRUCTURE.test(structureId)) return fail(400, 'INVALID_STRUCTURE', 'Organisation inconnue.');
   if (accept && !consentOk(ctx, input)) return consentRefusal(ctx);
+  const sc = accept ? shareScopeOf(ctx, input) : { scope: null };
+  if ('refusal' in sc) return sc.refusal;
+  const scope = sc.scope;
   const hit = await reachableDossier(ctx, p, id);
   if (!hit || hit.role !== 'owner') return notFound();
   return tx(ctx.pool, async (c) => {
@@ -333,9 +390,10 @@ export async function dossierAnswerReferral(ctx, p, id, input, accept) {
     if (!g) return fail(404, 'NO_PENDING_REFERRAL', 'Aucune proposition en attente pour cette organisation.');
     if (accept && g.key_epoch !== hit.d.key_epoch) return fail(409, 'REKEY_PENDING', 'La clé du dossier a changé depuis la proposition : demandez à la structure de la renouveler.');
     if (accept) {
-      await c.query("UPDATE hds.dossier_grant SET status = 'active', granted_at = now(), consent_version = $3 WHERE dossier_id = $1 AND structure_id = $2", [id, structureId, ctx.cfg.shareConsentVersion]);
-      await c.query("INSERT INTO hds.consent_record (id, owner_id, purpose, text_version, object_id, structure_id) VALUES ($1, $2, 'dossier_share', $3, $4, $5)",
-        [crypto.randomUUID(), p.sub, ctx.cfg.shareConsentVersion, id, structureId]);
+      await c.query(`UPDATE hds.dossier_grant SET status = 'active', granted_at = now(), consent_version = $3, expires_at = coalesce($4, expires_at), share_purpose = $5,
+        shared_sections = $6::text[], health_consent_at = CASE WHEN $7::boolean THEN now() END WHERE dossier_id = $1 AND structure_id = $2`,
+      [id, structureId, ctx.cfg.shareConsentVersion, scope?.expiresAt ?? null, scope?.purpose ?? null, scope?.sections ?? null, Boolean(scope?.health)]);
+      await recordShareConsents(ctx, c, p.sub, id, structureId, scope);
     } else {
       await c.query("UPDATE hds.dossier_grant SET status = 'refused', wrapped_key = NULL, revoked_at = now() WHERE dossier_id = $1 AND structure_id = $2", [id, structureId]);
       await c.query("DELETE FROM hds.dossier_message WHERE dossier_id = $1 AND structure_id = $2 AND kind = 'referral_note' AND referral_ref = $3", [id, structureId, g.referral_ref]);
@@ -383,7 +441,7 @@ export async function dossierDownloadFile(ctx, p, id, fileId) {
   const hit = await reachableDossier(ctx, p, id);
   if (!hit || !UUID.test(fileId)) return notFound();
   const f = (await ctx.pool.query('SELECT * FROM hds.dossier_file WHERE id = $1 AND dossier_id = $2', [fileId, id])).rows[0];
-  if (!f || (hit.role === 'grantee' && f.structure_id !== null && f.structure_id !== p.str)) return notFound();
+  if (!f || (hit.role === 'grantee' && (f.structure_id === null ? !documentsShared(/** @type {any} */ (hit.grant).sections) : f.structure_id !== p.str))) return notFound();
   const content = await readContent(ctx, f, aadFile(id, fileId), ctx.pool);
   if (!content) return fail(500, 'INTEGRITY_ERROR', 'Le document stocké est altéré.');
   if (hit.role === 'grantee') await event(ctx, ctx.pool, { owner: hit.d.owner_id, actor: p, action: 'DOSSIER_FILE_DOWNLOADED', objectType: 'dossier_file', objectId: fileId, structureId: p.str });
@@ -456,10 +514,10 @@ export async function dossierAccessLog(ctx, p, id) {
 // ───────────── professional side: dossiers of my organisation, my key, my organisation's keys
 /** @param {Ctx} ctx @param {Principal} p @returns {Promise<Out>} */
 export async function proDossiers(ctx, p) {
-  const rows = (await ctx.pool.query(`SELECT d.id, d.kind, d.key_epoch, d.updated_at, g.granted_at, g.expires_at, g.source, g.referral_ref, g.key_epoch AS g_epoch, g.purposes
+  const rows = (await ctx.pool.query(`SELECT d.id, d.kind, d.key_epoch, d.updated_at, g.granted_at, g.expires_at, g.source, g.referral_ref, g.key_epoch AS g_epoch, g.purposes, g.share_purpose, g.shared_sections
     FROM hds.dossier_grant g JOIN hds.dossier d ON d.id = g.dossier_id WHERE g.structure_id = $1 AND ${LIVE_GRANT} AND ${LIVE_DOSSIER} ORDER BY g.granted_at DESC LIMIT 500`, [p.str])).rows;
   return { status: 200, body: { dossiers: rows.map((r) => ({ id: r.id, kind: r.kind, updatedAt: r.updated_at, grantedAt: r.granted_at, expiresAt: r.expires_at, source: r.source,
-    referralRef: r.referral_ref, purposes: r.purposes, rekeyPending: r.g_epoch !== r.key_epoch })) } };
+    referralRef: r.referral_ref, purposes: r.purposes, sharePurpose: r.share_purpose, sections: r.shared_sections, rekeyPending: r.g_epoch !== r.key_epoch })) } };
 }
 
 /** @param {Ctx} ctx @param {Principal} p @param {any} input @returns {Promise<Out>} a professional's own key pair (private half wrapped by their passphrase) */
@@ -621,7 +679,8 @@ export async function referralPropose(ctx, p, id, input) {
     await c.query(`INSERT INTO hds.dossier_grant (dossier_id, structure_id, wrapped_key, status, source, referral_ref, proposed_by_structure, key_epoch, revoked_at)
       VALUES ($1, $2, $3, 'pending_citizen', 'referral', $4, $5, $6, NULL)
       ON CONFLICT (dossier_id, structure_id) DO UPDATE SET wrapped_key = EXCLUDED.wrapped_key, status = 'pending_citizen', source = 'referral', referral_ref = EXCLUDED.referral_ref,
-        proposed_by_structure = EXCLUDED.proposed_by_structure, key_epoch = EXCLUDED.key_epoch, revoked_at = NULL, expires_at = NULL, purposes = 'PURP-06'`,
+        proposed_by_structure = EXCLUDED.proposed_by_structure, key_epoch = EXCLUDED.key_epoch, revoked_at = NULL, expires_at = NULL, purposes = 'PURP-06',
+        share_purpose = NULL, shared_sections = NULL, health_consent_at = NULL`,
     [id, toStructureId, Buffer.from(JSON.stringify(env)), referralRef, p.str, hit.d.key_epoch]);
     if (note) {
       const mid = crypto.randomUUID(); const L = serverLayer(ctx, aadMessage(id, mid));
@@ -749,8 +808,8 @@ export async function exportOwn(ctx, p) {
   const box = (await boxKeyGet(ctx, p)).body.boxKey;
   const attachments = (await ctx.pool.query('SELECT id, binding, uploader, byte_length, created_at FROM hds.message_attachment WHERE owner_id = $1 ORDER BY created_at', [p.sub])).rows
     .map((r) => ({ id: r.id, conversation: BINDING.exec(r.binding)?.[1] || null, uploader: r.uploader, byteLength: r.byte_length, createdAt: r.created_at }));
-  const consents = (await ctx.pool.query('SELECT purpose, text_version, object_id, structure_id, given_at, withdrawn_at FROM hds.consent_record WHERE owner_id = $1 ORDER BY given_at', [p.sub])).rows
-    .map((r) => ({ purpose: r.purpose, version: r.text_version, dossierId: r.object_id, structureId: r.structure_id, givenAt: r.given_at, withdrawnAt: r.withdrawn_at }));
+  const consents = (await ctx.pool.query('SELECT purpose, text_version, object_id, structure_id, given_at, withdrawn_at, scope FROM hds.consent_record WHERE owner_id = $1 ORDER BY given_at', [p.sub])).rows
+    .map((r) => ({ purpose: r.purpose, version: r.text_version, dossierId: r.object_id, structureId: r.structure_id, givenAt: r.given_at, withdrawnAt: r.withdrawn_at, ...(r.scope ? { scope: r.scope } : {}) }));
   const events = (await ctx.pool.query('SELECT action, at, actor_type, structure_id, object_type, object_id FROM hds.access_event WHERE owner_id = $1 ORDER BY at DESC LIMIT 2000', [p.sub])).rows
     .map((r) => ({ action: r.action, at: r.at, actorType: r.actor_type, structureId: r.structure_id, objectType: r.object_type, objectId: r.object_id }));
   // R11 phase B: the case-work texts written for the person or by the person (CITIZEN records), as text (server-sealed, not end-to-end encrypted)

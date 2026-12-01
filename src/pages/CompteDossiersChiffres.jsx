@@ -4,6 +4,9 @@ import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import HdsUnlock from '@/components/hds/HdsUnlock';
+import ShareConsentV2 from '@/components/hds/ShareConsentV2';
+import { shareLabels } from '@/components/hds/shareLabels';
+import { SHARE_CONSENT_VERSION_CR01 } from '@/config/legal-drafts';
 import { formatDate, useT } from '@/i18n';
 import { getVaultKey, subscribeKeys } from '@/lib/hdsKeys';
 import { saveBlob } from '@/lib/hdsClient';
@@ -18,18 +21,25 @@ const field = 'mt-1 block w-full rounded-md border border-slate-400 p-2 text-bas
  * encrypted in this browser with the Mon Coffre key; an organisation reads a dossier only after the person shares it (explicit consent to the approved
  * text, optional end date) and stops reading it when access is withdrawn (the dossier is then re-encrypted with a new key). A proposal of an organisation
  * (referral) waits for the person's decision. Threads, files and the access log are here too; « Exporter » saves everything, decrypted, on this device.
+ * CR-01 D-15: when the HDS service announces the consent text partage-dossier@v2 (and only that exact version), sharing and accepting a referral go through
+ * ShareConsentV2 (purpose, sections, end date, separate health box); a v2-shaped version this build has no text for keeps sharing closed (fail closed).
  */
 export default function CompteDossiersChiffres() {
   const { t } = useT('compte');
   const ids = { title: useId(), summary: useId(), end: useId(), q: useId(), shareEnd: useId(), consent: useId(), msg: useId(), file: useId() };
   const [unlocked, setUnlocked] = useState(Boolean(getVaultKey()));
-  const [state, setState] = useState({ loading: true, unavailable: false, dossiers: [], consentVersion: null });
+  const [state, setState] = useState({ loading: true, unavailable: false, dossiers: [], consentVersion: null, shareScope: null });
   const [message, setMessage] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ title: '', summary: '', end: '' });
   const [open, setOpen] = useState(null);
   const [share, setShare] = useState({ q: '', results: [], structureId: '', end: '', consent: false });
   const [thread, setThread] = useState({ structureId: '', items: [], text: '' });
   const [log, setLog] = useState(null);
+  const [referralV2, setReferralV2] = useState(null);   // CR-01 D-15: the pending grant being accepted with the v2 choices
+  const scoped = Boolean(state.shareScope);
+  const v2 = scoped && state.consentVersion === SHARE_CONSENT_VERSION_CR01;
+  const shareOpen = Boolean(state.consentVersion) && (!scoped || v2);   // a v2-shaped text this build cannot show: closed
+  const L = shareLabels(t);
 
   useEffect(() => subscribeKeys(() => setUnlocked(Boolean(getVaultKey()))), []);
   const fail = (err) => {
@@ -48,13 +58,13 @@ export default function CompteDossiersChiffres() {
   const load = useCallback(async () => {
     try {
       const out = await hs.listOwn();
-      if (!out) { setState({ loading: false, unavailable: true, dossiers: [], consentVersion: null }); return; }
-      setState({ loading: false, unavailable: false, dossiers: out.dossiers || [], consentVersion: out.shareConsentVersion || null });
+      if (!out) { setState({ loading: false, unavailable: true, dossiers: [], consentVersion: null, shareScope: null }); return; }
+      setState({ loading: false, unavailable: false, dossiers: out.dossiers || [], consentVersion: out.shareConsentVersion || null, shareScope: out.shareScope || null });
     } catch (err) { setState((s) => ({ ...s, loading: false })); setProblem(fail(err)); }
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- loaded once
   useEffect(() => { load(); }, [load]);
 
-  const openDossier = async (id) => run(async () => { setOpen(await hs.openOwn(id)); setThread({ structureId: '', items: [], text: '' }); setLog(null); });
+  const openDossier = async (id) => run(async () => { setOpen(await hs.openOwn(id)); setThread({ structureId: '', items: [], text: '' }); setLog(null); setReferralV2(null); });
   const reloadOpen = async () => { if (open) setOpen(await hs.openOwn(open.id)); await load(); };
 
   const create = (e) => { e.preventDefault(); if (!form.title.trim()) { setProblem(t('compte:hds_dossiers.title_required', 'Donnez un titre au dossier.')); return; }
@@ -67,18 +77,24 @@ export default function CompteDossiersChiffres() {
     if (!share.consent) { setProblem(t('compte:hds_dossiers.consent_required', 'Cochez la case pour donner votre accord.')); return; }
     run(async () => { await hs.shareWith(open.id, share.structureId, state.consentVersion, share.end || undefined); setShare({ q: '', results: [], structureId: '', end: '', consent: false }); await reloadOpen(); },
       t('compte:hds_dossiers.shared', 'Dossier partagé. La structure peut maintenant le lire.')); };
+  const doShareV2 = (scope, end) => run(async () => { await hs.shareWith(open.id, share.structureId, state.consentVersion, end, scope); setShare({ q: '', results: [], structureId: '', end: '', consent: false }); await reloadOpen(); },
+    t('compte:hds_dossiers.shared', 'Dossier partagé. La structure peut maintenant le lire.'));
   const revoke = (structureId) => run(async () => { await hs.revoke(open.id, structureId); await reloadOpen(); }, t('compte:hds_dossiers.revoked', 'Accès retiré. Le dossier a été chiffré avec une nouvelle clé.'));
   // the referral's workflow lives in Mon Espace (closed codes, states); its payload here: both answers are given together, the HDS one first
-  const answer = (g, accept) => run(async () => {
-    if (accept && !window.confirm(t('compte:hds_dossiers.referral_confirm', 'Vous acceptez que cette structure lise ce dossier. Continuer ?'))) return;
-    const ref = ((await citizenApi.referrals().catch(() => ({ referrals: [] })))?.referrals || []).find((r) => r.ref && r.ref === g.referralRef && r.status === 'PENDING_CITIZEN');
-    await hs.answerReferral(open.id, g.structureId, accept, state.consentVersion);
-    if (ref) {
-      try { await citizenApi.decideReferral(ref.id, accept ? 'accept' : 'refuse'); }
-      catch (e) { if (accept) await hs.revoke(open.id, g.structureId); throw e; }   // no access without the recorded decision
-    }
-    await reloadOpen();
-  }, accept ? t('compte:hds_dossiers.referral_accepted', 'Proposition acceptée.') : t('compte:hds_dossiers.referral_refused', 'Proposition refusée. Rien n’a été transmis.'));
+  const answer = (g, accept, scope = null, end = undefined) => {
+    if (accept && v2 && !scope) { setReferralV2(g); return; }   // v2: the purpose, sections, end date and boxes are chosen first
+    return run(async () => {
+      if (accept && !scope && !window.confirm(t('compte:hds_dossiers.referral_confirm', 'Vous acceptez que cette structure lise ce dossier. Continuer ?'))) return;
+      const ref = ((await citizenApi.referrals().catch(() => ({ referrals: [] })))?.referrals || []).find((r) => r.ref && r.ref === g.referralRef && r.status === 'PENDING_CITIZEN');
+      await hs.answerReferral(open.id, g.structureId, accept, state.consentVersion, scope, end);
+      setReferralV2(null);
+      if (ref) {
+        try { await citizenApi.decideReferral(ref.id, accept ? 'accept' : 'refuse'); }
+        catch (e) { if (accept) await hs.revoke(open.id, g.structureId); throw e; }   // no access without the recorded decision
+      }
+      await reloadOpen();
+    }, accept ? t('compte:hds_dossiers.referral_accepted', 'Proposition acceptée.') : t('compte:hds_dossiers.referral_refused', 'Proposition refusée. Rien n’a été transmis.'));
+  };
   const loadThread = (structureId) => run(async () => setThread({ structureId, items: await hs.readThread('citizen', open.key, open.id, structureId), text: '' }));
   const send = (e) => { e.preventDefault(); if (!thread.text.trim()) return;
     run(async () => { await hs.postThread('citizen', open.key, open.keyEpoch, open.id, thread.structureId, thread.text); setThread({ ...thread, items: await hs.readThread('citizen', open.key, open.id, thread.structureId), text: '' }); }); };
@@ -145,28 +161,40 @@ export default function CompteDossiersChiffres() {
             <h3 className="font-semibold text-slate-900">{t('compte:hds_dossiers.access', 'Qui peut lire ce dossier')}</h3>
             <ul className="space-y-2" data-testid="hds-grants">{open.grants.map((g) => (
               <li key={g.structureId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2 text-sm">
-                <span>{g.structureId} — {statusLabel(g)}{g.expiresAt ? ` — ${t('compte:hds_dossiers.until', 'jusqu’au {{date}}', { date: formatDate(g.expiresAt) })}` : ''}</span>
+                <span>{g.structureId} — {statusLabel(g)}{g.expiresAt ? ` — ${t('compte:hds_dossiers.until', 'jusqu’au {{date}}', { date: formatDate(g.expiresAt) })}` : ''}
+                  {g.sharePurpose && L.purpose[g.sharePurpose] ? <span data-testid="hds-grant-scope"> — {L.purpose[g.sharePurpose]} ({(g.sections || []).map((x) => L.section[x] || x).join(', ')})</span> : null}</span>
                 <span className="flex flex-wrap gap-2">
                   {g.status === 'active' ? <Button type="button" size="sm" variant="outline" onClick={() => loadThread(g.structureId)}>{t('compte:hds_dossiers.messages', 'Messages')}</Button> : null}
                   {g.status === 'active' ? <Button type="button" size="sm" variant="outline" className="border-red-300 text-red-800" onClick={() => revoke(g.structureId)} data-testid="hds-revoke">{t('compte:hds_dossiers.revoke', 'Retirer l’accès')}</Button> : null}
-                  {g.status === 'pending_citizen' ? <><Button type="button" size="sm" onClick={() => answer(g, true)} disabled={!state.consentVersion} data-testid="hds-referral-accept">{t('compte:hds_dossiers.accept', 'Accepter')}</Button>
+                  {g.status === 'pending_citizen' ? <><Button type="button" size="sm" onClick={() => answer(g, true)} disabled={!shareOpen} data-testid="hds-referral-accept">{t('compte:hds_dossiers.accept', 'Accepter')}</Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => answer(g, false)} data-testid="hds-referral-refuse">{t('compte:hds_dossiers.refuse', 'Refuser')}</Button></> : null}
                 </span>
               </li>))}</ul>
+            {v2 && referralV2 ? (
+              <ShareConsentV2 structureName={referralV2.structureId} dossierTitle={open.decrypted?.title || ''} busy={busy} testid="hds-referral-v2"
+                submitLabel={t('compte:hds_dossiers.v2_accept', 'Accepter la proposition')} onSubmit={(scope, end) => answer(referralV2, true, scope, end)} onCancel={() => setReferralV2(null)} />
+            ) : null}
 
             <form className="grid gap-2" onSubmit={search}>
               <label htmlFor={ids.q} className="block text-sm font-medium text-slate-800">{t('compte:hds_dossiers.find_org', 'Partager avec une structure : cherchez son nom')}</label>
               <div className="flex gap-2"><input id={ids.q} className={field} value={share.q} onChange={(e) => setShare({ ...share, q: e.target.value })} /><Button type="submit" variant="outline" disabled={busy}>{t('compte:hds_dossiers.search', 'Chercher')}</Button></div>
             </form>
-            {share.results.length ? (
+            {share.results.length && v2 ? (
+              <div className="grid gap-3">
+                <fieldset><legend className="text-sm font-medium text-slate-800">{t('compte:hds_dossiers.choose', 'Structure')}</legend>
+                  {share.results.map((r) => <label key={r.id} className="flex items-center gap-2 text-sm"><input type="radio" name="org" value={r.id} checked={share.structureId === r.id} onChange={() => setShare({ ...share, structureId: r.id })} />{r.name}{r.city ? ` (${r.city})` : ''}</label>)}</fieldset>
+                {share.structureId ? <ShareConsentV2 key={share.structureId} structureName={share.results.find((r) => r.id === share.structureId)?.name || share.structureId} dossierTitle={open.decrypted?.title || ''} busy={busy}
+                  submitLabel={t('compte:hds_dossiers.share', 'Partager')} onSubmit={doShareV2} /> : null}
+              </div>) : null}
+            {share.results.length && !v2 ? (
               <form className="grid gap-3" onSubmit={doShare}>
                 <fieldset><legend className="text-sm font-medium text-slate-800">{t('compte:hds_dossiers.choose', 'Structure')}</legend>
                   {share.results.map((r) => <label key={r.id} className="flex items-center gap-2 text-sm"><input type="radio" name="org" value={r.id} checked={share.structureId === r.id} onChange={() => setShare({ ...share, structureId: r.id })} />{r.name}{r.city ? ` (${r.city})` : ''}</label>)}</fieldset>
                 <div><label htmlFor={ids.shareEnd} className="block text-sm text-slate-800">{t('compte:hds_dossiers.share_end', 'Accès jusqu’au (facultatif)')}</label><input id={ids.shareEnd} type="date" className={field} value={share.end} onChange={(e) => setShare({ ...share, end: e.target.value })} /></div>
                 <label htmlFor={ids.consent} className="flex items-start gap-2 text-sm text-slate-800"><input id={ids.consent} type="checkbox" checked={share.consent} onChange={(e) => setShare({ ...share, consent: e.target.checked })} data-testid="hds-share-consent" />
                   <span>{t('compte:hds_dossiers.consent', 'J’accepte que cette structure lise ce dossier et ses documents. Je peux retirer cet accès à tout moment. (Texte d’accord, version {{v}})', { v: state.consentVersion || '—' })}</span></label>
-                <div><Button type="submit" disabled={busy || !state.consentVersion} data-testid="hds-share-submit">{t('compte:hds_dossiers.share', 'Partager')}</Button></div>
-                {!state.consentVersion ? <p className="text-sm text-amber-900">{t('compte:hds_dossiers.consent_not_ready', 'Le partage n’est pas encore ouvert : le texte d’accord doit d’abord être approuvé.')}</p> : null}
+                <div><Button type="submit" disabled={busy || !shareOpen} data-testid="hds-share-submit">{t('compte:hds_dossiers.share', 'Partager')}</Button></div>
+                {!shareOpen ? <p className="text-sm text-amber-900">{t('compte:hds_dossiers.consent_not_ready', 'Le partage n’est pas encore ouvert : le texte d’accord doit d’abord être approuvé.')}</p> : null}
               </form>) : null}
 
             {thread.structureId ? (

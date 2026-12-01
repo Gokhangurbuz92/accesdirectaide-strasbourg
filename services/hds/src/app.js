@@ -19,10 +19,11 @@
  *   GET    /v1/dossiers/:id                          citizen D (owner) | pro D (active grant)
  *   PUT    /v1/dossiers/:id                          citizen D (owner)            { content, keyEpoch }
  *   DELETE /v1/dossiers/:id                          citizen D (owner)
- *   POST   /v1/dossiers/:id/grants                   citizen D (owner)            { structureId, wrappedKey (ECIES), keyEpoch, consent: { explicit, version }, expiresAt? }
+ *   POST   /v1/dossiers/:id/grants                   citizen D (owner)            { structureId, wrappedKey (ECIES), keyEpoch, consent: { explicit, version, health? }, expiresAt?, scope? }
+ *                                                                                (v2 text: scope { purpose, sections } and expiresAt required; HEALTH needs consent.health)
  *   DELETE /v1/dossiers/:id/grants                   citizen D (owner)            { structureId } → rekeyRequired
  *   POST   /v1/dossiers/:id/rekey                    citizen D (owner)            { fromEpoch, content, ownerKey, files[], messages[], grants[] } (atomic)
- *   POST   /v1/dossiers/:id/referral-answer          citizen D (owner)            { structureId, accept, consent? }
+ *   POST   /v1/dossiers/:id/referral-answer          citizen D (owner)            { structureId, accept, consent?, scope?, expiresAt? } (v2: as for a grant)
  *   POST   /v1/dossiers/:id/files                    citizen D | pro D
  *   GET    /v1/dossiers/:id/files/:fileId/content    citizen D | pro D
  *   DELETE /v1/dossiers/:id/files/:fileId            citizen D (owner)

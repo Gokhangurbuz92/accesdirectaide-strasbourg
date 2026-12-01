@@ -71,7 +71,7 @@ describe.skipIf(!reachable)('G14-R3 HDS service on the LAB test cluster', () => 
     for (const db of [DB, RESTORED]) execFileSync('psql', [url('postgres'), '-qc', `DROP DATABASE IF EXISTS ${db}`], { stdio: 'pipe' });
     execFileSync('psql', [url('postgres'), '-qc', `CREATE DATABASE ${DB}`], { stdio: 'pipe' });
     const p = createPool(url(DB), { max: 1 });
-    expect(await migrate(p)).toEqual(['0001_hds_init.sql', '0002_hds_r4_sharing.sql', '0003_hds_r11_casework.sql', '0004_hds_r11_case_documents.sql']);   // R11 phase C: the case-document bodies migration joins the list (obsolete expectation updated)
+    expect(await migrate(p)).toEqual(['0001_hds_init.sql', '0002_hds_r4_sharing.sql', '0003_hds_r11_casework.sql', '0004_hds_r11_case_documents.sql', '0005_hds_cr01_share_scope.sql']);   // R11 phase C: the case-document bodies migration joins the list (obsolete expectation updated)
     expect(await migrate(p)).toEqual([]);   // idempotent
     await p.end();
     setLogSink((l) => logLines.push(l));

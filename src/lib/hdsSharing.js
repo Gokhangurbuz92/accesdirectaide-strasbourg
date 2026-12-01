@@ -72,13 +72,27 @@ export async function updateOwn(id, content) {
   return cit(`/v1/dossiers/${pid(id)}`, { method: 'PUT', body: { content: body, keyEpoch: d.keyEpoch } });
 }
 
-/** share with an organisation: its CURRENT public key, the person's explicit consent to the approved text @param {string} id @param {string} structureId @param {string} consentVersion @param {string} [expiresAt] */
-export async function shareWith(id, structureId, consentVersion, expiresAt) {
+/**
+ * CR-01 D-15 — the closed lists of a share under the consent text partage-dossier@v2 (the HDS service holds the same lists: services/hds/src/sharing.js
+ * SHARE_PURPOSES / SHARE_SECTIONS; the service announces them in `shareScope` only while it announces a v2 text).
+ */
+export const SHARE_PURPOSES = Object.freeze(['ACCOMPANIMENT', 'RIGHTS_APPLICATION', 'HOUSING', 'ORIENTATION']);
+export const SHARE_SECTIONS = Object.freeze(['SUMMARY', 'DOCUMENTS', 'HEALTH']);
+/** @typedef {{ purpose: string, sections: string[], health: boolean }} ShareScope the v2 choices: health = the SEPARATE explicit health box (only with HEALTH) */
+/** @param {string} consentVersion @param {ShareScope | null | undefined} scope */
+const consentBody = (consentVersion, scope) => ({ consent: { explicit: true, version: consentVersion, ...(scope?.health && scope.sections.includes('HEALTH') ? { health: true } : {}) },
+  ...(scope ? { scope: { purpose: scope.purpose, sections: scope.sections } } : {}) });
+
+/**
+ * share with an organisation: its CURRENT public key, the person's explicit consent to the approved text (v2: with its scope)
+ * @param {string} id @param {string} structureId @param {string} consentVersion @param {string} [expiresAt] @param {ShareScope | null} [scope]
+ */
+export async function shareWith(id, structureId, consentVersion, expiresAt, scope = null) {
   const d = await openOwn(id);
   if (!d) return null;
   const org = await cit(`/v1/orgs/${pid(structureId)}/public-key`);
   const wrappedKey = await dc.wrapForOrg(d.raw, org);
-  return cit(`/v1/dossiers/${pid(id)}/grants`, { method: 'POST', body: { structureId, wrappedKey, keyEpoch: d.keyEpoch, consent: { explicit: true, version: consentVersion }, ...(expiresAt ? { expiresAt } : {}) } });
+  return cit(`/v1/dossiers/${pid(id)}/grants`, { method: 'POST', body: { structureId, wrappedKey, keyEpoch: d.keyEpoch, ...consentBody(consentVersion, scope), ...(expiresAt ? { expiresAt } : {}) } });
 }
 
 /** the atomic re-key (after a revocation): content, file and message keys, every remaining organisation @param {string} id */
@@ -103,9 +117,10 @@ export async function revoke(id, structureId) {
   return out;
 }
 
-/** @param {string} id @param {string} structureId @param {boolean} accept @param {string} [consentVersion] */
-export async function answerReferral(id, structureId, accept, consentVersion) {
-  return cit(`/v1/dossiers/${pid(id)}/referral-answer`, { method: 'POST', body: { structureId, accept, ...(accept ? { consent: { explicit: true, version: consentVersion } } : {}) } });
+/** @param {string} id @param {string} structureId @param {boolean} accept @param {string} [consentVersion] @param {ShareScope | null} [scope] @param {string} [expiresAt] */
+export async function answerReferral(id, structureId, accept, consentVersion, scope = null, expiresAt = undefined) {
+  return cit(`/v1/dossiers/${pid(id)}/referral-answer`, { method: 'POST', body: { structureId, accept,
+    ...(accept ? { ...consentBody(String(consentVersion || ''), scope), ...(expiresAt ? { expiresAt } : {}) } : {}) } });
 }
 
 /** @param {string} id */

@@ -51,7 +51,7 @@ describe.skipIf(!reachable)('R11 phase B — case-work narrative at the HDS serv
     execFileSync('psql', [url('postgres'), '-qc', `DROP DATABASE IF EXISTS ${DB}`], { stdio: 'pipe' });
     execFileSync('psql', [url('postgres'), '-qc', `CREATE DATABASE ${DB}`], { stdio: 'pipe' });
     const p = createPool(url(DB), { max: 1 });
-    expect(await migrate(p)).toEqual(['0001_hds_init.sql', '0002_hds_r4_sharing.sql', '0003_hds_r11_casework.sql', '0004_hds_r11_case_documents.sql']);   // R11 phase C: the case-document bodies migration joins the list (obsolete expectation updated)
+    expect(await migrate(p)).toEqual(['0001_hds_init.sql', '0002_hds_r4_sharing.sql', '0003_hds_r11_casework.sql', '0004_hds_r11_case_documents.sql', '0005_hds_cr01_share_scope.sql']);   // R11 phase C: the case-document bodies migration joins the list (obsolete expectation updated)
     await p.end();
     setLogSink((l) => logs.push(l));
     const cfg = loadConfig({ DATABASE_URL: url(DB), ALLOWED_ORIGIN: ORIGIN, HDS_DATA_KEYS: `k1:${'4d'.repeat(32)}`, HDS_TICKET_PUBLIC_KEYS: `k1:${pair.publicKeyB64}`, PORT: '4520' });
