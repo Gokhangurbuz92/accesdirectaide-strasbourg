@@ -19,7 +19,7 @@ describe('R11-M metric dictionary', () => {
   it('every metric carries the fields directive 01 §9 requires', () => {
     for (const m of metricDictionary().metrics) {
       for (const f of ['id', 'version', 'definition', 'unit', 'numerator', 'cohort', 'period', 'dedup', 'exclusions', 'unknownHandling', 'disclosure', 'owner']) expect(m, `${m.id} ${f}`).toHaveProperty(f);
-      expect(['CASE', 'CASELOAD', 'STRUCTURE', 'TERRITORY']).toContain(m.disclosure.level);
+      expect(['CASE', 'CASELOAD', 'STRUCTURE', 'TERRITORY', 'PLATFORM']).toContain(m.disclosure.level);   // R12 (B17): PLATFORM = the ADA administration's own figures
     }
   });
 

@@ -10,11 +10,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { METRICS as OBSERVATORY_METRICS } from './observatory-metrics.js';
+import { FAMILIES as DEMAND_SIGNAL_FAMILIES } from './demand-signals.js';
+
+/** R12 (B17): the anonymous demand signals of drizzle/0062 (api/lib/demand-signals.js) — each one is mirrored as `sig.<signal>` (one dictionary) */
+const DEMAND_SIGNALS = Object.freeze(Object.values(DEMAND_SIGNAL_FAMILIES).flat());
 
 /** @typedef {{ id: string, version: number, status: string, level: string, unit: string | null, dimension: string, label: string, definition: string, numerator: string,
  *   denominator: string | null, cohort: string, period: string, dedup: string, exclusions: string, unknownHandling: string, disclosure: { level: string, minCell?: number,
  *   minRespondents?: number, distributionMin?: { median: number, p90: number } } & Record<string, any>, owner: string, sources: string[], isNot: string,
- *   respondentsSeparate?: boolean, observatoryId?: string }} MetricDef */
+ *   respondentsSeparate?: boolean, observatoryId?: string, demandSignal?: string }} MetricDef */
 /** @typedef {{ schema: string, version: string, units: string[], levels: string[], statuses: string[], dimensions: string[], rules: Record<string, any>, metrics: MetricDef[] }} MetricDictionary */
 
 /** @type {MetricDictionary | null} */ let cached = null;
@@ -27,14 +31,15 @@ export function metricDictionary(root = process.cwd()) {
 
 const REQUIRED = /** @type {const} */ (['id', 'version', 'status', 'level', 'dimension', 'label', 'definition', 'numerator', 'cohort', 'period', 'dedup', 'exclusions', 'unknownHandling', 'disclosure', 'owner', 'sources', 'isNot']);
 const ID = /^[a-z]+(\.[a-z_]+)+$/;
-/** levels that never leave the organisation: a territory figure must be built only from the observatory mechanisms */
-const INTERNAL_LEVELS = ['CASE', 'CASELOAD', 'STRUCTURE'];
+/** levels that never leave the organisation: a territory figure must be built only from the observatory mechanisms. R12: PLATFORM = the ADA
+ * administration's own operating figures (editorial console), internal like STRUCTURE */
+const INTERNAL_LEVELS = ['CASE', 'CASELOAD', 'STRUCTURE', 'PLATFORM'];
 
 /**
  * Every rule a definition must satisfy. Returns the list of problems (empty = valid).
- * @param {MetricDictionary} dict @param {{ observatory?: ReadonlyArray<{ id: string, status: string }> }} [opts]
+ * @param {MetricDictionary} dict @param {{ observatory?: ReadonlyArray<{ id: string, status: string }>, demandSignals?: ReadonlyArray<string> }} [opts]
  */
-export function validateMetricDictionary(dict, { observatory = OBSERVATORY_METRICS } = {}) {
+export function validateMetricDictionary(dict, { observatory = OBSERVATORY_METRICS, demandSignals = DEMAND_SIGNALS } = {}) {
   const errors = [];
   if (!dict || dict.schema !== 'ada.metric-dictionary/1') return ['schema must be ada.metric-dictionary/1'];
   if (!/^\d+\.\d+\.\d+$/.test(String(dict.version))) errors.push('version must be semver');
@@ -55,7 +60,10 @@ export function validateMetricDictionary(dict, { observatory = OBSERVATORY_METRI
     // an internal metric is never published; a territory metric is published only through the observatory (an existing PUBLISHED entry)
     if (INTERNAL_LEVELS.includes(m.level) && !['COMPUTED_INTERNAL', 'NOT_COMPUTED'].includes(m.status)) errors.push(`${at}: an internal metric cannot be ${m.status}`);
     if (m.level === 'TERRITORY' && m.status === 'COMPUTED_INTERNAL') errors.push(`${at}: a territory metric is never computed for a screen outside the observatory`);
-    if (m.status === 'PUBLISHED' && !observatory.some((o) => o.id === m.observatoryId && o.status === 'PUBLISHED')) errors.push(`${at}: PUBLISHED only through a PUBLISHED observatory metric`);
+    // R12: the frozen quarterly grid of the anonymous demand signals (api/lib/demand-signals.js) is the observatoire's second publishing mechanism
+    const viaSignals = m.level === 'TERRITORY' && m.demandSignal !== undefined && demandSignals.includes(m.demandSignal) && m.id === `sig.${m.demandSignal}`;
+    if (m.demandSignal !== undefined && !viaSignals) errors.push(`${at}: demandSignal must name a known signal as sig.<signal> at TERRITORY level`);
+    if (m.status === 'PUBLISHED' && !viaSignals && !observatory.some((o) => o.id === m.observatoryId && o.status === 'PUBLISHED')) errors.push(`${at}: PUBLISHED only through a PUBLISHED observatory metric`);
     if (m.level === 'TERRITORY' && m.status !== 'NOT_COMPUTED' && !(Number(m.disclosure?.minCell) >= 5)) errors.push(`${at}: a territory metric needs minCell ≥ 5`);
     if (m.level === 'TERRITORY' && m.unit === 'PEOPLE') errors.push(`${at}: no cross-organisation count of people (would need central linkage)`);
     // the person's own answers: respondents and eligible are always published apart, and never below the respondent threshold
@@ -71,6 +79,11 @@ export function validateMetricDictionary(dict, { observatory = OBSERVATORY_METRI
     const mirror = (dict.metrics || []).find((m) => m.observatoryId === o.id);
     if (!mirror) errors.push(`observatory metric ${o.id} is not in the dictionary`);
     else if (mirror.status !== o.status) errors.push(`observatory metric ${o.id}: status ${mirror.status} ≠ ${o.status}`);
+  }
+  for (const signal of demandSignals) {
+    const mirror = (dict.metrics || []).find((m) => m.demandSignal === signal);
+    if (!mirror) errors.push(`demand signal ${signal} is not in the dictionary`);
+    else if (Number(mirror.disclosure?.minCell) < 5) errors.push(`demand signal ${signal}: minCell must be ≥ 5`);
   }
   if (dict.rules?.noCausalClaims !== true) errors.push('rules.noCausalClaims must be true');
   if (!(Number(dict.rules?.smallCell) >= 5)) errors.push('rules.smallCell must be ≥ 5');

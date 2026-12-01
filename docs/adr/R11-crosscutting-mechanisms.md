@@ -152,7 +152,7 @@ It needs **no schema change**. Code:
   - delete versus cancel.
 
 **Open items.**
-1. **Waiting list — not built.** The `EventRegistration_status_check` allows only `REGISTERED` and `CANCELLED`. Proposed migration (additive, reversible):
+1. **Waiting list — not built.** *(R12: built with migration 0068 — `docs/adr/R12-x04-b17.md` § 2–3.)* The `EventRegistration_status_check` allows only `REGISTERED` and `CANCELLED`. Proposed migration (additive, reversible):
    - `ALTER TABLE "EventRegistration" ADD COLUMN "waitlistedAt" timestamp(3), ADD COLUMN "offerExpiresAt" timestamp(3);`
    - status CHECK re-added as a superset: `('REGISTERED','CANCELLED','WAITLISTED','OFFERED','EXPIRED')`, plus `("status" IN ('WAITLISTED','OFFERED')) = ("waitlistedAt" IS NOT NULL)` and `("status" = 'OFFERED') = ("offerExpiresAt" IS NOT NULL)`;
    - need-state CHECK widened so that a WAITLISTED or OFFERED row may keep its need;
@@ -163,7 +163,7 @@ It needs **no schema change**. Code:
    Rollback: delete the WAITLISTED / OFFERED / EXPIRED rows, restore the previous CHECKs, drop the index and the columns.
 
    Export art. 15 (`eventRegistrationsExportSql`) and the purge must follow.
-2. The X04 admin editorial list also shows structures' internal on-site-only drafts (status `draft`). Filtering `createdBy LIKE 'pro:%'` drafts out of `admin/events` is an additive change to `academy-events.js` that was not made.
+2. The X04 admin editorial list also shows structures' internal on-site-only drafts (status `draft`). Filtering `createdBy LIKE 'pro:%'` drafts out of `admin/events` is an additive change to `academy-events.js` that was not made. *(R12: fixed — `academyEditorial({ scope: 'ada' })`, `docs/adr/R12-x04-b17.md` § 2.)*
 3. AIPD line for `pro.collective_actions`. Attendance is kept as counts with no retention limit (it follows the structure). The retention of the `settings_json` entries of past sessions needs an owner decision (proposal: 3 years).
 4. Real-browser E2E / axe of `/pro/actions-collectives`. Approval-problem codes are shown as codes, not translated sentences. A multi-session programme is modelled as separate sessions sharing a series label (no series object).
 

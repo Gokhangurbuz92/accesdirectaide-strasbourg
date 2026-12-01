@@ -151,3 +151,17 @@ export function buildCalendarIcs(events) {
   lines.push('END:VCALENDAR');
   return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
 }
+
+/**
+ * R12 (X04) — the calendar file of ONE public event (/api/events/<slug>?format=ics): its title, time, place and public page only — nothing about a
+ * person. A downloaded snapshot (no METHOD, RFC 5545 §3.7.2), STATUS:CANCELLED when the organizer cancelled it.
+ * @param {{ slug: string, title: string, startAt: Date, endAt: Date, location?: string, url?: string, organizerName?: string, cancelled?: boolean }} e
+ */
+export function buildPublicEventIcs(e) {
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Acces Direct Aide//Evenements//FR', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${escapeIcsText(`evenement-${e.slug}@accesdirectaide.fr`)}`, `DTSTAMP:${formatUtc(new Date())}`, `DTSTART:${formatUtc(e.startAt)}`, `DTEND:${formatUtc(e.endAt)}`,
+    `SUMMARY:${escapeIcsText(String(e.title || 'Événement').trim())}`, ...(e.location ? [`LOCATION:${escapeIcsText(e.location)}`] : []),
+    `DESCRIPTION:${escapeIcsText([e.organizerName ? `Organisateur : ${e.organizerName}` : '', /^https:\/\/\S+$/.test(String(e.url || '')) ? String(e.url) : ''].filter(Boolean).join('\n'))}`,
+    ...(/^https:\/\/\S+$/.test(String(e.url || '')) ? [`URL:${e.url}`] : []), e.cancelled ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED', 'END:VEVENT', 'END:VCALENDAR'];
+  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+}

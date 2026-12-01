@@ -39,3 +39,10 @@ export function itemText(item, code) {
   const pick = (/** @type {'title' | 'summary' | 'body'} */ f) => (tr && tr[f] ? { text: tr[f], translated: true } : { text: item?.[f] || '', translated: false });
   return { title: pick('title'), summary: pick('summary'), body: pick('body') };
 }
+
+/** R12: who an academy page is written for @param {string} code ALL | CITIZEN | PRO @param {T} t */
+export function audienceLabel(code, t) {
+  if (code === 'CITIZEN') return t('events:audience.citizen', 'Pour les particuliers');
+  if (code === 'PRO') return t('events:audience.pro', 'Pour les professionnels');
+  return t('events:audience.all', 'Pour tous');
+}

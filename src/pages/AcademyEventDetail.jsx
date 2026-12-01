@@ -4,6 +4,8 @@
  * information and places left, and — while registration is open — the registration form of a signed-in adult account: an OPTIONAL accessibility need
  * chosen in a closed list (no free text), sent only with its separate, never pre-ticked agreement. Anonymous visitors are offered sign-in; nothing
  * personal is asked on this page otherwise. 404 / 410 / 503 (not open yet) each say what happened.
+ * R12 (B13): a full event offers its waiting list (opt-in, same optional need); the person's own state (registered, waiting, place offered) is shown with a
+ * link to « Mes événements »; an event can be added to a calendar (public file: title, time, place); an academy page lists its official sources.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -12,20 +14,20 @@ import { Button } from '@/components/ui/button';
 import { formatDate, formatTime, useLanguage, useT } from '@/i18n';
 import { frAttrs } from '@/lib/recordLang';
 import { citizenApi } from '@/lib/citizenApi';
-import { ACCESSIBILITY_NEEDS, accessibilityLabel, itemText } from '@/lib/academyEvents';
+import { ACCESSIBILITY_NEEDS, accessibilityLabel, audienceLabel, itemText } from '@/lib/academyEvents';
 
 /** the registration block of an open event @param {{ item: any, onChange: () => void }} props */
 function Registration({ item, onChange }) {
   const { t } = useT('events');
-  const [me, setMe] = useState({ loading: true, signedIn: false, registered: false });
+  const [me, setMe] = useState({ loading: true, signedIn: false, status: '' });
   const [need, setNeed] = useState('');
   const [consent, setConsent] = useState(false);
   const [msg, setMsg] = useState({ text: '', error: false });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    citizenApi.myEvents().then((r) => setMe({ loading: false, signedIn: true, registered: (r.registrations || []).some((x) => x.slug === item.slug && x.status === 'REGISTERED') }))
-      .catch((e) => setMe({ loading: false, signedIn: e.status !== 401, registered: false, error: e.status === 401 ? '' : e.message }));
+    citizenApi.myEvents().then((r) => setMe({ loading: false, signedIn: true, status: (r.registrations || []).find((x) => x.slug === item.slug && ['REGISTERED', 'WAITLISTED', 'OFFERED'].includes(x.status))?.status || '' }))
+      .catch((e) => setMe({ loading: false, signedIn: e.status !== 401, status: '', error: e.status === 401 ? '' : e.message }));
   }, [item.slug]);
   useEffect(() => { load(); }, [load]);
 
@@ -38,26 +40,36 @@ function Registration({ item, onChange }) {
       </p>
     );
   }
-  if (me.registered) {
+  if (me.status) {
+    const text = me.status === 'WAITLISTED' ? t('events:register.on_waitlist', 'Vous êtes sur la liste d’attente de cet événement. Si une place se libère, elle vous sera proposée dans vos notifications.')
+      : me.status === 'OFFERED' ? t('events:register.offered', 'Une place vous est proposée : acceptez-la avant la date limite dans « Mes événements ».')
+        : t('events:register.already', 'Vous êtes inscrit ou inscrite à cet événement.');
     return (
-      <p data-testid="event-registered" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
-        {t('events:register.already', 'Vous êtes inscrit ou inscrite à cet événement.')}{' '}
+      <p data-testid={me.status === 'REGISTERED' ? 'event-registered' : 'event-waitlist-state'} className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
+        {text}{' '}
         <Link className="font-medium underline" to="/compte/evenements">{t('events:register.manage', 'Gérer mes inscriptions')}</Link>
       </p>
     );
   }
+  const waitlist = Boolean(item.waitlistOpen);
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setMsg({ text: '', error: false });
     try {
-      await citizenApi.eventAction({ action: 'register', slug: item.slug, ...(need ? { accessibilityNeed: need, accessibilityNeedConsent: consent } : {}) });
-      setMsg({ text: t('events:register.done', 'Inscription enregistrée. Un rappel apparaîtra dans vos notifications 48 heures avant l’événement.'), error: false });
-      setMe((m) => ({ ...m, registered: true })); onChange();
+      await citizenApi.eventAction({ action: 'register', slug: item.slug, ...(waitlist ? { waitlist: true } : {}), ...(need ? { accessibilityNeed: need, accessibilityNeedConsent: consent } : {}) });
+      setMsg({ text: waitlist ? t('events:register.waitlist_done', 'Vous êtes sur la liste d’attente. Si une place se libère, elle vous sera proposée dans vos notifications, pour une durée limitée.')
+        : t('events:register.done', 'Inscription enregistrée. Un rappel apparaîtra dans vos notifications 48 heures avant l’événement.'), error: false });
+      setMe((m) => ({ ...m, status: waitlist ? 'WAITLISTED' : 'REGISTERED' })); onChange();
     } catch (err) { setMsg({ text: err.message, error: true }); }
     finally { setBusy(false); }
   };
   return (
     <form onSubmit={submit} className="space-y-4" data-testid="event-register-form" noValidate>
+      {waitlist && (
+        <p data-testid="event-waitlist-explain" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+          {t('events:register.waitlist_explain', 'Cet événement est complet. Vous pouvez rejoindre la liste d’attente : si une place se libère, elle est proposée à la première personne en attente, qui a 24 heures au plus pour l’accepter. Rien n’est garanti avant que vous ayez accepté.')}
+        </p>
+      )}
       <fieldset className="space-y-2">
         <legend className="font-semibold text-slate-900">{t('events:register.need_legend', 'Besoin d’accessibilité (facultatif)')}</legend>
         <p className="text-sm text-slate-700" id="need-help">{t('events:register.need_help', 'Indiquez un besoin seulement si vous le souhaitez : l’organisateur voit le nombre de personnes par besoin, jamais votre nom. Vous pouvez le retirer à tout moment.')}</p>
@@ -76,7 +88,7 @@ function Registration({ item, onChange }) {
       )}
       <p className="text-sm text-slate-700">{t('events:register.data', 'Seuls votre compte, cet événement, les dates d’inscription et, si vous le choisissez, votre besoin d’accessibilité sont enregistrés.')}</p>
       <div aria-live="polite" role="status">{msg.text && <p className={msg.error ? 'text-red-900' : 'text-emerald-900'}>{msg.text}</p>}</div>
-      <Button type="submit" disabled={busy || (need !== '' && !consent)}>{t('events:register.submit', 'M’inscrire')}</Button>
+      <Button type="submit" disabled={busy || (need !== '' && !consent)}>{waitlist ? t('events:register.join_waitlist', 'Rejoindre la liste d’attente') : t('events:register.submit', 'M’inscrire')}</Button>
     </form>
   );
 }
@@ -138,8 +150,13 @@ export default function AcademyEventDetail({ kind = 'EVENT' }) {
             <dt className="font-semibold">{t('events:detail.organizer', 'Organisateur')}</dt>
             <dd {...frAttrs(code)}>{item.organizerName}</dd>
             <dt className="font-semibold">{t('events:detail.places', 'Places')}</dt>
-            <dd data-testid="event-remaining">{item.status === 'published' && item.remaining === 0 ? t('events:status.full', 'Complet') : t('events:places_left', 'Places restantes : {{n}} sur {{capacity}}', { n: item.remaining, capacity: item.capacity })}</dd>
+            <dd data-testid="event-remaining">{item.status === 'published' && item.remaining === 0 ? (item.waitlistOpen ? t('events:status.full_waitlist', 'Complet — liste d’attente ouverte') : t('events:status.full', 'Complet')) : t('events:places_left', 'Places restantes : {{n}} sur {{capacity}}', { n: item.remaining, capacity: item.capacity })}</dd>
           </dl>
+          {!item.ended && (
+            <p className="text-sm">
+              <a className="font-medium text-blue-800 underline" href={`/api/events/${encodeURIComponent(item.slug)}?format=ics`} download data-testid="event-ics">{t('events:detail.add_calendar', 'Ajouter à mon agenda (fichier .ics)')}</a>
+            </p>
+          )}
         </section>
       )}
       {isEvent && (
@@ -151,7 +168,22 @@ export default function AcademyEventDetail({ kind = 'EVENT' }) {
           {item.accessibilityNote && <p className="text-slate-800" {...frAttrs(code)}>{item.accessibilityNote}</p>}
         </section>
       )}
+      {!isEvent && item.audience && item.audience !== 'ALL' && <p className="text-sm font-medium text-slate-800" data-testid="academy-audience">{audienceLabel(item.audience, t)}</p>}
       <section className="whitespace-pre-line leading-relaxed text-slate-900" {...frAttrs(code, { translated: tx.body.translated })}>{tx.body.text}</section>
+      {item.sources?.length > 0 && (
+        <section aria-labelledby="academy-sources" className="space-y-2 rounded-xl border border-slate-200 bg-white p-4" data-testid="academy-sources">
+          <h2 id="academy-sources" className="text-lg font-semibold text-slate-900">{t('events:sources.title', 'Sources officielles')}</h2>
+          <ul className="list-disc space-y-1 ps-5 text-sm text-slate-800">
+            {item.sources.map((src) => (
+              <li key={src.url}>
+                <a className="font-medium text-blue-800 underline" href={src.url} rel="noopener noreferrer" lang="fr">{src.title}</a>
+                {' — '}{t('events:sources.dates', 'source du {{source}}, vérifiée le {{verified}}', { source: formatDate(src.sourceDate), verified: formatDate(src.verifiedAt) })}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-700">{t('events:sources.note', 'Cette page explique ; seul l’organisme concerné décide de vos droits.')}</p>
+        </section>
+      )}
       {isEvent && (
         <section aria-labelledby="event-register" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
           <h2 id="event-register" className="text-lg font-semibold text-slate-900">{t('events:register.title', 'Inscription')}</h2>

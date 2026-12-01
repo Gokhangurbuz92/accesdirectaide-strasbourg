@@ -6,11 +6,16 @@
  * refuses it 503 before this handler while closed.
  *   GET  /api/admin/events[?status=draft|review|published|cancelled|withdrawn]   { items }   events carry the organizer's COUNTS (never a person)
  *   GET  /api/admin/events?id=<id>                                              one item, its problems before approval, its counts
+ *   GET  /api/admin/events?view=indicators[&from=YYYY-MM-DD&to=YYYY-MM-DD]       R12 (B17): the events indicators of the metric dictionary (evt.*): counts
+ *                                                                                only, accessibility needs below 5 masked, rates only from 5 / 5
  *   POST /api/admin/events { action: 'save' | 'submit' | 'reject' | 'approve' | 'cancel' | 'withdraw', id?, draft?, note? }
+ *   POST /api/admin/events { action: 'attendance', id, registeredAttended, noShow, walkIn }   R12: the attendance COUNTS of a started ADA event (0068)
+ * R12: a structure's unsubmitted draft (collective action, on-site-only session) is not part of this console (scope 'ada': not listed, 404).
  */
 import { checkRateLimit, getClientIp, getRateLimitStatus } from '../../_utils/rateLimit.js';
 import { adminGate } from '../../_utils/admin-gate.js';
 import { academyEditorial, STATES } from '../../_services/academy-events.js';
+import { eventIndicators, indicatorPeriod } from '../../_services/event-indicators.js';
 import logger from '../../_utils/logger.js';
 
 const STATUS = new Set(Object.values(STATES));
@@ -22,9 +27,14 @@ export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const auth = await adminGate(req, res, { write: req.method === 'POST' });
   if (!auth) return undefined;
-  const wf = academyEditorial();
+  const wf = academyEditorial({ scope: 'ada' });
   try {
     if (req.method === 'GET') {
+      if (String(req.query?.view || '') === 'indicators') {
+        const period = indicatorPeriod(req.query || {});
+        if (!period) return res.status(400).json({ error: 'BAD_PERIOD' });
+        return res.status(200).json(await eventIndicators({ period }));
+      }
       const id = String(req.query?.id || '');
       if (id) { if (!ID.test(id)) return res.status(400).json({ error: 'BAD_ID' }); const row = await wf.get(id); return row ? res.status(200).json(row) : res.status(404).json({ error: 'NOT_FOUND' }); }
       const status = String(req.query?.status || '');
@@ -43,6 +53,7 @@ export default async function handler(req, res) {
       case 'approve': return res.status(200).json(await wf.approve(actor, id, b.expectedUpdatedAt));   // AUD-112: the reviewed version
       case 'cancel': return res.status(200).json(await wf.cancel(actor, id, b.note));
       case 'withdraw': return res.status(200).json(await wf.withdraw(actor, id, b.note));
+      case 'attendance': return res.status(200).json(await wf.attendance(actor, id, { registeredAttended: b.registeredAttended, noShow: b.noShow, walkIn: b.walkIn }));
       default: return res.status(400).json({ error: 'UNKNOWN_ACTION' });
     }
   } catch (e) {

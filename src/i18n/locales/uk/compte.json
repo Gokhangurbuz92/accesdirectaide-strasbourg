@@ -625,6 +625,7 @@
   "notifications.kind.booked_by_citizen": "Вашу зустріч зареєстровано.",
   "notifications.kind.cancelled_by_structure": "Організація скасувала зустріч.",
   "notifications.kind.event_cancelled": "Організатор скасував подію, на яку ви зареєстровані.",
+  "notifications.kind.event_place_offered": "На заповненій події звільнилося місце: його пропонують вам на обмежений час. Прийміть його в розділі «Мої події».",
   "notifications.kind.event_reminder": "Нагадування: подія, на яку ви зареєстровані, відбудеться менш ніж за 48 годин.",
   "notifications.kind.rescheduled": "Зустріч перенесено.",
   "notifications.kind.reminder_j1": "Нагадування: завтра у вас зустріч.",

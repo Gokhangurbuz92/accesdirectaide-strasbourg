@@ -477,6 +477,13 @@
       "when": 1795090000000,
       "tag": "0067_r11_recovery_support_rekey",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795100000000,
+      "tag": "0068_r12_events_waitlist_academy",
+      "breakpoints": true
     }
   ]
 }

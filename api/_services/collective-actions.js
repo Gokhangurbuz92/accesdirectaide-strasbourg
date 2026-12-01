@@ -21,7 +21,9 @@
  *   - reading: every active member of the structure; changes: the structure's administrator or a responsible member of that activity.
  *   - the structure may delete its own unpublished draft (no registration can exist) and cancel its own published event (the X04 cancel: the registered
  *     persons see EVENT_CANCELLED; cancelling removes public content, it never adds unverified content).
- *   - waiting list: NOT built (EventRegistration status CHECK allows REGISTERED / CANCELLED only) — schema design in the ADR.
+ *   - waiting list: R12 (drizzle/0068, academy-events.js settleWaitlist) — the X04 waiting list of the session; an offered place is held, so the places
+ *     left are capacity − registered − offered. Without 0068: no waiting list (as before).
+ *   - R12 (B17): every figure of the report is a metric of the dictionary (col.*, data/reference/metrics.v1.json), sent with its definition.
  *   - every write is journaled (AuditLog via logProAudit; the X04 steps also write their own ACADEMY_* rows).
  *   - without migration 0053: 503 ACADEMY_NOT_AVAILABLE, nothing read or written.
  */
@@ -29,7 +31,16 @@ import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { logProAudit } from '../_utils/auth.js';
 import { csvCell } from '../../src/lib/csv.js';
-import { ACCESSIBILITY_FEATURES, ACCESSIBILITY_NEEDS, academyEditorial, academySchemaAvailable, approvalProblems, normaliseDraft } from './academy-events.js';
+import { ACCESSIBILITY_FEATURES, ACCESSIBILITY_NEEDS, academyEditorial, academySchemaAvailable, academyV2Available, approvalProblems, normaliseDraft, registrationCounts } from './academy-events.js';
+import { definitionsOf } from '../lib/metric-dictionary.js';
+
+/** R12 (B17): each figure of the report → its dictionary id (one definition per indicator) */
+export const COLLECTIVE_METRICS = Object.freeze({
+  sessionsPlanned: 'col.sessions_planned', sessionsHeld: 'col.sessions_held', sessionsCancelled: 'col.sessions_cancelled', sessionsOnSiteOnly: 'col.sessions_on_site_only',
+  placesOnline: 'col.places_online', registrations: 'col.registrations', fillRate: 'col.fill_rate', attendanceRecorded: 'col.attendance_recorded',
+  attendanceNotRecorded: 'col.attendance_not_recorded', registeredAttended: 'col.registered_attended', noShow: 'col.no_show', walkIn: 'col.walk_in',
+  attendanceRate: 'col.attendance_rate', accessibilityNeeds: 'col.accessibility_needs', needsMatched: 'col.needs_matched',
+});
 
 export const PROGRAMME_CODES = Object.freeze(['BUDGET', 'LANGUAGE', 'EMPLOYMENT', 'RIGHTS', 'DIGITAL_INCLUSION', 'ADMIN_SUPPORT_GROUP', 'INCLUSION', 'OTHER']);
 export const REGISTRATION_MODES = Object.freeze(['ONLINE', 'ON_SITE_ONLY']);
@@ -211,27 +222,14 @@ async function itemsOf(db, ids) {
     capacity, "accessibilityFeatures", "accessibilityNote", "reviewNote", "statusNote", slug, "publishedAt", "updatedAt", translations FROM "AcademyItem"
     WHERE kind = 'EVENT' AND id IN (${sql.join(ids.map((x) => sql`${x}`), sql`, `)})`));
 }
-/** registered count and needs per event — numbers only */
-async function countsOf(db, ids) {
-  const out = new Map();
-  if (!ids.length) return out;
-  const rs = rowsOf(await db.execute(sql`SELECT "itemId", "accessibilityNeed" AS need, count(*)::int AS n FROM "EventRegistration" WHERE status = 'REGISTERED'
-    AND "itemId" IN (${sql.join(ids.map((x) => sql`${x}`), sql`, `)}) GROUP BY "itemId", "accessibilityNeed"`));
-  for (const r of rs) {
-    const c = out.get(r.itemId) || { registered: 0, needs: {} };
-    c.registered += Number(r.n); if (r.need) c.needs[r.need] = (c.needs[r.need] || 0) + Number(r.n);
-    out.set(r.itemId, c);
-  }
-  return out;
-}
-
 const view = (it, meta, c, labels, ctx, now) => ({
   id: it.id, status: it.status, title: it.title, summary: it.summary, body: it.body, organizerName: it.organizerName, startsAt: it.startsAt, endsAt: it.endsAt,
   registrationClosesAt: it.registrationClosesAt, venueName: it.venueName, venueAddress: it.venueAddress, venueCommune: it.venueCommune, capacity: it.capacity,
   accessibilityFeatures: it.accessibilityFeatures || [], accessibilityNote: it.accessibilityNote, reviewNote: it.reviewNote, statusNote: it.statusNote, slug: it.slug,
   programmeCode: meta.programmeCode, seriesLabel: meta.seriesLabel || null, registrationMode: meta.registrationMode,
   responsible: (meta.responsibleProUserIds || []).map((id) => ({ id, label: labels.get(id) || 'Membre parti' })),
-  counts: { capacity: it.capacity, registered: c?.registered || 0, remaining: Math.max(0, (it.capacity || 0) - (c?.registered || 0)), needs: c?.needs || {} },
+  counts: { capacity: it.capacity, registered: c?.registered || 0, offered: c?.offered || 0, waitlisted: c?.waitlisted || 0,
+    remaining: Math.max(0, (it.capacity || 0) - (c?.registered || 0) - (c?.offered || 0)), needs: c?.needs || {} },
   attendance: meta.attendance ? { registeredAttended: meta.attendance.registeredAttended, noShow: meta.attendance.noShow, walkIn: meta.attendance.walkIn, recordedAt: meta.attendance.recordedAt } : null,
   canEdit: isAdmin(ctx) || (meta.responsibleProUserIds || []).includes(ctx.userId),
   problems: activityProblems(normaliseDraft(it, 'EVENT'), meta.registrationMode, now),
@@ -266,17 +264,17 @@ export function collectiveActions({ db = defaultDb, now = () => new Date(), env 
       const { map } = await mapOf(db, ctx.structureId);
       const ids = Object.keys(map).filter((x) => ID.test(x));
       const its = await itemsOf(db, ids);
-      const counts = await countsOf(db, its.map((i) => i.id));
+      const counts = await registrationCounts(db, its.map((i) => i.id), now());
       const labels = await labelsOf(ctx.structureId);
       const at = now();
       const activities = its.map((it) => view(it, map[it.id], counts.get(it.id), labels, ctx, at)).sort((a, b) => String(a.startsAt || '').localeCompare(String(b.startsAt || '')));
       return ok({ activities, programmes: PROGRAMME_CODES, registrationModes: REGISTRATION_MODES, accessibilityFeatures: ACCESSIBILITY_FEATURES, accessibilityNeeds: ACCESSIBILITY_NEEDS,
-        staff: [...labels.entries()].map(([id, label]) => ({ id, label })), isAdmin: isAdmin(ctx), waitlist: { available: false } });
+        staff: [...labels.entries()].map(([id, label]) => ({ id, label })), isAdmin: isAdmin(ctx), waitlist: { available: await academyV2Available(db) } });
     },
     async get(ctx, id) {
       const g = await guard(ctx); if (g) return g;
       const o = await own(ctx, id); if (!o) return NOT_FOUND;
-      const counts = await countsOf(db, [o.it.id]);
+      const counts = await registrationCounts(db, [o.it.id], now());
       return ok({ activity: view(o.it, o.meta, counts.get(o.it.id), await labelsOf(ctx.structureId), ctx, now()) });
     },
     /** create a session (draft) — any active member; the creator is responsible unless others are named */
@@ -358,7 +356,7 @@ export function collectiveActions({ db = defaultDb, now = () => new Date(), env 
       if (o.it.status === 'cancelled') return bad('SESSION_CANCELLED', 409);
       if (o.meta.registrationMode === 'ONLINE' && o.it.status !== 'published') return bad('NOT_PUBLISHED', 409);
       if (!o.it.startsAt || new Date(o.it.startsAt) > now()) return bad('SESSION_NOT_STARTED', 409);
-      const registered = (await countsOf(db, [o.it.id])).get(o.it.id)?.registered || 0;
+      const registered = (await registrationCounts(db, [o.it.id], now())).get(o.it.id)?.registered || 0;
       const a = normaliseAttendance(input, { registered, mode: o.meta.registrationMode });
       if (!a.ok) return bad(a.code);
       const value = { ...a.value, recordedAt: now().toISOString(), recordedByProUserId: ctx.userId };
@@ -378,13 +376,13 @@ export function collectiveActions({ db = defaultDb, now = () => new Date(), env 
       const its = (await itemsOf(db, Object.keys(map).filter((x) => ID.test(x))))
         .filter((i) => ['published', 'cancelled'].includes(i.status) || map[i.id].registrationMode === 'ON_SITE_ONLY')
         .filter((i) => i.startsAt && new Date(i.startsAt) >= new Date(`${period.from}T00:00:00Z`) && new Date(i.startsAt) < new Date(Date.parse(`${period.to}T00:00:00Z`) + 864e5));
-      const counts = await countsOf(db, its.map((i) => i.id));
+      const counts = await registrationCounts(db, its.map((i) => i.id), now());
       const report = buildReport(its.map((i) => ({ ...i, programmeCode: map[i.id].programmeCode, registrationMode: map[i.id].registrationMode, attendance: map[i.id].attendance || null })), counts, now());
       if (q.format === 'csv') {
         await journal('COLLECTIVE_REPORT_EXPORTED', ctx, { from: period.from, to: period.to });
         return ok({ csv: reportCsv(report, period), period });
       }
-      return ok({ period, report });
+      return ok({ period, report, metrics: COLLECTIVE_METRICS, metricDefinitions: definitionsOf(Object.values(COLLECTIVE_METRICS)) });
     },
   };
 }

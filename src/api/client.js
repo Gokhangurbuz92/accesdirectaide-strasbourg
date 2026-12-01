@@ -266,6 +266,8 @@ export const apiClient = {
         getAcademy: function (id) { return apiRequest('/api/admin/events?id=' + encodeURIComponent(String(id))); },
         /** @param {Record<string, unknown>} body { action: save|submit|reject|approve|cancel|withdraw, id?, draft?, note? } */
         academyAction: function (body) { return apiRequest('/api/admin/events', { method: 'POST', body: body }); },
+        /** R12 (B17): the events indicators of the metric dictionary (evt.*) @param {{ from?: string, to?: string }=} period */
+        academyIndicators: function (period) { var q = new URLSearchParams({ view: 'indicators' }); if (period && period.from) q.set('from', period.from); if (period && period.to) q.set('to', period.to); return apiRequest('/api/admin/events?' + q.toString()); },
         /** X02 (expansion) — testimonial moderation (closed by default: 503 CAPABILITY_NOT_OPEN). @param {string} queue pending | reported | published */
         listTestimonials: function (queue) { return apiRequest('/api/admin/testimonials?queue=' + encodeURIComponent(queue || 'pending')); },
         /** @param {Record<string, unknown>} body { action: approve|reject|takedown|dismiss_reports, id, reason? } */

@@ -625,6 +625,7 @@
   "notifications.kind.booked_by_citizen": "Randevunuz kaydedildi.",
   "notifications.kind.cancelled_by_structure": "Bir kuruluş bir randevuyu iptal etti.",
   "notifications.kind.event_cancelled": "Kayıtlı olduğunuz bir etkinlik düzenleyici tarafından iptal edildi.",
+  "notifications.kind.event_place_offered": "Dolu bir etkinlikte bir yer boşaldı: size sınırlı bir süre için öneriliyor. «Etkinliklerim» bölümünden kabul edin.",
   "notifications.kind.event_reminder": "Hatırlatma: kayıtlı olduğunuz bir etkinlik 48 saatten kısa süre içinde gerçekleşecek.",
   "notifications.kind.rescheduled": "Bir randevunun zamanı değiştirildi.",
   "notifications.kind.reminder_j1": "Hatırlatma: yarın bir randevunuz var.",
