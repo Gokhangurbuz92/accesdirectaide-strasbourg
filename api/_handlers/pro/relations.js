@@ -18,7 +18,7 @@ async function handler(req, res) {
   try {
     const out = await proRelations(req.query?.caseId, ctx);
     if (out.ok === false) return res.status(out.status).json({ error: out.code, message: out.message });
-    const { ok: _ok, status, ...body } = out;
+    const status = out.status; const body = { ...out }; delete body.ok; delete body.status;
     return res.status(status || 200).json(body);
   } catch (error) {
     logger.error({ err: { name: error?.name, code: error?.code || error?.cause?.code } }, '[pro/relations] failed');

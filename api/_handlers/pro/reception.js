@@ -18,7 +18,7 @@ async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const ctx = requireProStructureContext(req, res);
   if (!ctx) return undefined;
-  const send = (out) => { if (out.ok === false) return res.status(out.status || 400).json({ error: out.code, message: out.message }); const { ok: _o, status, ...b } = out; return res.status(status || 200).json(b); };
+  const send = (out) => { if (out.ok === false) return res.status(out.status || 400).json({ error: out.code, message: out.message }); const b = { ...out }; delete b.ok; delete b.status; return res.status(out.status || 200).json(b); };
   try {
     if (req.method === 'GET') return send(await receptionOverview(ctx, req.query || {}));
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
