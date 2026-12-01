@@ -19,6 +19,7 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { activeMemberSql, caseRecordAccessSql } from '../_utils/share-access.js';
 import { ID, KEY, bad, caseEvent, dateOf, isAdmin, notFound, one, openCaseRecord, rows } from './casework.js';
 import { narrativeColumn, narrativeState, openNarrative } from './casework-narrative.js';
+import { syncQueue } from './pro-case-queue.js';
 
 export const TASK_TYPES = Object.freeze(['FOLLOW_UP', 'CALL_BACK', 'DOCUMENT_REQUEST', 'DEMARCHE_FOLLOW_UP', 'REVIEW', 'APPOINTMENT_TO_SCHEDULE', 'PARTNER_FOLLOW_UP',
   'CITIZEN_ACTION', 'CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED', 'OTHER',
@@ -254,6 +255,7 @@ export async function escalate(caseId, ctx, db = defaultDb) {
 export async function desk(ctx, deps = {}) {
   const db = deps.db || defaultDb; const agendaOpen = deps.agendaOpen !== false;
   if (!(await one(db, sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`))) return bad('forbidden', 'Accès refusé.', 403);
+  await syncQueue(ctx, db);   // AUD-410: the « à attribuer » counter includes a dossier just shared with the organisation
   const access = caseRecordAccessSql(sql`c."sharedDiagnosticId"`, ctx);
   const n = async (q) => Number((await one(db, q))?.n ?? 0);
   const startDay = new Date(); startDay.setHours(0, 0, 0, 0); const endDay = new Date(startDay.getTime() + 864e5);

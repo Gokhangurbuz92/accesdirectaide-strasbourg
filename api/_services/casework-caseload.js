@@ -15,6 +15,7 @@ import { activeMemberSql, caseRecordAccessSql } from '../_utils/share-access.js'
 import { restrictedDossierSql } from './processing-restriction.js';
 import { EPISODE_KINDS, bad, isAdmin, one, rows } from './casework.js';
 import { displayNameOf } from './casework-plan.js';
+import { syncQueue } from './pro-case-queue.js';
 
 export const VIEWS = Object.freeze(['mine', 'to_assign', 'team', 'waiting', 'follow_up', 'in_progress', 'suspended', 'closed']);
 export const SORTS = Object.freeze(['activity', 'opened', 'next_due']);
@@ -38,6 +39,7 @@ function viewSql(view, ctx) {
 /** the view's rows + the counts of every view (same predicates), bounded */
 export async function caseload(ctx, q = {}, db = defaultDb) {
   if (!(await one(db, sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`))) return bad('forbidden', 'Accès refusé.', 403);
+  await syncQueue(ctx, db);   // AUD-410: a dossier just shared with the organisation is in « À attribuer » (as in the pre-R11 queue)
   const view = String(q.view || 'mine');
   const vs = viewSql(view, ctx);
   if (vs === undefined) return bad('INVALID_VIEW', 'Vue inconnue.');

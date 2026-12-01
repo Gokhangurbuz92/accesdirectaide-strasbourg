@@ -15,6 +15,7 @@ import { ProCase, ProCaseEvent, ProCaseNote, ProUser } from '../../src/db/schema
 import { activeMemberSql, caseRecordAccessSql, referralGrantLapsedSql } from '../_utils/share-access.js';
 import { CLOSURE_OF_LEGACY, caseKindOf, episodesOf, insertEpisode, recordClosureOutcomes } from './casework.js';
 import { handoverTasksForDeparture } from './casework-tasks.js';
+import { syncQueue } from './pro-case-queue.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';   // R11: the code runs before 0066 is applied (Production): every 0066 read is guarded
 import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, narrativeState } from './casework-narrative.js';
 import { restrictedDossierSql } from './processing-restriction.js';
@@ -41,15 +42,8 @@ export async function ensureCase(dossierId, ctx, db = defaultDb) {
   return c || null;
 }
 
-/** Materialize a case for every active grant of the organization that has none yet (new grants appear in the queue). */
-export async function syncQueue(ctx, db = defaultDb) {
-  const created = (await db.execute(sql`INSERT INTO "ProCase" (id, "sharedDiagnosticId", "structureId", status, "updatedAt")
-    SELECT gen_random_uuid()::text, g."sharedDiagnosticId", g."structureId", 'NEW', NOW() FROM "SharedDossierGrant" g
-    WHERE g."structureId" = ${ctx.structureId} AND g."revokedAt" IS NULL AND NOT ${referralGrantLapsedSql('g')} AND NOT EXISTS (SELECT 1 FROM "ProCase" c WHERE c."sharedDiagnosticId" = g."sharedDiagnosticId" AND c."structureId" = g."structureId")
-    ON CONFLICT DO NOTHING RETURNING id, "structureId"`)).rows;
-  for (const r of created) await db.insert(ProCaseEvent).values({ caseId: r.id, structureId: r.structureId, kind: 'OPENED', toValue: 'NEW' });
-  return created.length;
-}
+// AUD-410: syncQueue lives in pro-case-queue.js (also called by the R11 caseload views and the desk); re-exported for the existing callers
+export { syncQueue };
 
 /** The organization's work queue (R18: a dossier under a restriction of processing, RGPD art. 18, is neither listed nor counted — it cannot be opened either). scope: 'mine' | 'unassigned' | 'all' (all = administrators). Metadata only — no dossier content, no note text. */
 export async function listQueue(ctx, { scope = 'mine' } = {}, db = defaultDb) {
