@@ -6,7 +6,8 @@
  *   GET  ?view=history&appointmentId=…   the request's actions (internal note: actor, assigned professional, coordinators)
  *   GET  ?view=queue                     exception queue: waiting list, unassigned requests, services nobody can take (coordinators)
  *   GET  ?view=fairness                  load / declared capacity per member, current Paris week (managers; never a ranking)
- *   GET  ?view=indicators&days=30        request / allocation indicators (managers; events, not people)
+ *   GET  ?view=indicators&period=month_to_date   request / allocation indicators (managers; events, not people) over a Paris calendar period
+ *                                         (month_to_date | month | quarter | year — the dictionary's req.* periods, R11-H AUD-224)
  *   GET  ?view=resources                 shared resources (every active member: to see what exists)
  *   POST { op: 'action', … }             a request action (api/_services/rdv-request-actions.js)
  *   POST { op: 'offer', entryId, startAt, proUserId?, mode? }   a waiting-list offer (coordinators)
@@ -43,10 +44,11 @@ async function handler(req, res) {
     if (view === 'fairness') return send(res, await fairnessView(proCtx, { config: await readBookingConfig(proCtx.structureId) }, db));
     if (view === 'indicators') {
       if (!(await isAllocationManager(proCtx, db))) return res.status(403).json({ error: 'FORBIDDEN', code: 'INDICATORS_MANAGERS_ONLY' });
-      const days = Math.min(366, Math.max(1, Number.parseInt(String(req.query?.days || '30'), 10) || 30));
-      const to = new Date(); const from = new Date(to.getTime() - days * 86_400_000);
+      const kind = String(req.query?.period || 'month_to_date');
+      if (!['month_to_date', 'month', 'quarter', 'year'].includes(kind)) return res.status(400).json({ error: 'INVALID_PERIOD', code: 'INVALID_PERIOD' });
+      const { pilotagePeriod } = await import('../../_services/outcome-metrics.js');
       const { allocationIndicators } = await import('../../_services/rdv-allocation-indicators.js');
-      return res.status(200).json(await allocationIndicators(proCtx.structureId, { from, to }, db));
+      return res.status(200).json(await allocationIndicators(proCtx.structureId, pilotagePeriod(kind), db));
     }
     if (view === 'resources') {
       if (!(await caseworkSchemaInstalled(db))) return res.status(200).json({ available: false, resources: [] });

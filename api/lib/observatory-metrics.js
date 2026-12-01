@@ -107,62 +107,9 @@ export const METRICS = Object.freeze([
     source: null,
     isNot: 'L’audience n’est pas mesurée pendant la bêta ; une visite ou une recherche ne sera jamais présentée comme une personne aidée.',
   },
-  // R11 phase D (addendum 02 §6): the request / allocation facts of the v2 engine. Read by a structure's managers only (api/_services/rdv-allocation-indicators.js);
-  // published nowhere — a new statistical processing needs the disclosure review and the owner's separate approval (D2-§6-04).
-  {
-    id: 'appointment_request_received', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Demande de rendez-vous reçue',
-    definition: 'Demande de rendez-vous faite depuis un compte auprès d’une structure.',
-    source: 'ProAppointment.createdAt (citizenUserId renseigné)',
-    isNot: 'Ce n’est ni une personne ni un besoin : une personne peut faire plusieurs demandes. Non publié.',
-  },
-  {
-    id: 'appointment_auto_allocated', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Demande attribuée automatiquement',
-    definition: 'Première décision d’attribution AUTO du registre d’attribution (règle rdv-team/2).',
-    source: 'AppointmentAllocation.mode = AUTO',
-    isNot: 'Une attribution n’est pas un rendez-vous honoré ni un service rendu. Non publié.',
-  },
-  {
-    id: 'appointment_request_manual', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Demande traitée manuellement',
-    definition: 'Demande ayant reçu au moins une action de l’équipe ou une attribution manuelle.',
-    source: 'AppointmentRequestAction ; AppointmentAllocation.mode IN (MANUAL, REASSIGNED)',
-    isNot: 'Ce n’est pas une mesure de charge de travail individuelle. Non publié.',
-  },
-  {
-    id: 'appointment_request_reassigned', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Réattribution interne',
-    definition: 'Action REASSIGN_INTERNAL sur une demande.',
-    source: 'AppointmentRequestAction.kind = REASSIGN_INTERNAL',
-    isNot: 'Ce n’est pas un refus. Non publié.',
-  },
-  {
-    id: 'appointment_transfer_proposed', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Orientation proposée depuis une demande',
-    definition: 'Action PROPOSE_TRANSFER : une orientation sociale préparée, en attente de l’accord de la personne.',
-    source: 'AppointmentRequestAction.kind = PROPOSE_TRANSFER',
-    isNot: 'Ce n’est ni un rendez-vous ni une orientation transmise. Non publié.',
-  },
-  {
-    id: 'appointment_request_refused_by_reason', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Demande refusée, par motif',
-    definition: 'Action REFUSE, avec son motif structuré.',
-    source: 'AppointmentRequestAction.kind = REFUSE, reasonCode',
-    isNot: 'Un refus « pas de capacité » n’est pas un besoin non couvert ; une question ou une autre proposition n’est jamais comptée comme refus. Non publié.',
-  },
-  {
-    id: 'appointment_request_expired', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Demande expirée sans réponse',
-    definition: 'Demande ou proposition arrivée à son heure sans réponse.',
-    source: 'ProAppointment.status = expired',
-    isNot: 'Le silence n’est ni un refus ni une résolution. Non publié.',
-  },
-  {
-    id: 'waitlist_offer', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Créneau proposé depuis la liste d’attente',
-    definition: 'Créneau réservé et proposé à une personne inscrite sur la liste d’attente d’un service.',
-    source: 'ServiceWaitlistEntry.offerCount',
-    isNot: 'Une proposition n’est pas un rendez-vous accepté. Non publié.',
-  },
-  {
-    id: 'allocation_fairness_vs_capacity', status: 'DEFINED_NOT_PUBLISHED', unit: 'EVENT', label: 'Charge rapportée à la capacité déclarée',
-    definition: 'Minutes de rendez-vous attribuées à un membre dans la semaine, rapportées à sa capacité hebdomadaire déclarée (ou à ses horaires).',
-    source: 'ProAppointment (minutes), rdvBooking.team.members[].capacity, rdvMemberHours',
-    isNot: 'Ni un classement, ni une mesure de productivité : visible des seuls responsables de la structure. Non publié.',
-  },
+  // R11-H (AUD-217): the request / allocation facts of the v2 engine are structure-internal operational figures, not territorial statistics. They are
+  // defined once, as req.* (level STRUCTURE, COMPUTED_INTERNAL) in data/reference/metrics.v1.json, and read by api/_services/rdv-allocation-indicators.js;
+  // publishing any of them territorially would be a new observatory entry here, after the disclosure review and the owner's separate approval (D2-§6-04).
 ]);
 
 const byId = new Map(METRICS.map((m) => [m.id, m]));

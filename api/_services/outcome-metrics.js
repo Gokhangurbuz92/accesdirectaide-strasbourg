@@ -36,6 +36,10 @@ export const ABS_SCHEMA = 'ada.abs-structure.v1';
 export const TIME_ZONE = 'Europe/Paris';
 export const PERIODS = Object.freeze(['month', 'quarter', 'year', 'month_to_date']);
 export const INTERRUPTION_REASONS = Object.freeze(['NO_RESPONSE', 'CITIZEN_WITHDREW', 'MOVED_AWAY', 'SERVICE_NOT_SUITABLE', 'ORGANISATION_CLOSED']);
+/** R11-H (AUD-219): every state in which an appointment request still waits for an answer (the team's, or the person's after a question or a proposal) —
+ * the v2 states of api/_services/rdv-request-actions.js; a waiting-list offer ('offered') is counted by ops.waitlist_open */
+export const PENDING_REQUEST_STATUSES = Object.freeze(['requested', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed']);
+const PENDING_REQUEST_SQL = sql`(${sql.join(PENDING_REQUEST_STATUSES.map((x) => sql`${x}`), sql`, `)})`;
 export const NOT_CAUSAL = 'Ces chiffres décrivent ce qui a été enregistré. Ils ne disent pas que l’accompagnement ou une aide a causé un résultat : aucune étude comparative ne l’établit.';
 const day = 86400000;
 const rowsOf = (r) => r?.rows || r || [];
@@ -196,7 +200,7 @@ export async function structurePilotage(ctx, q = {}, deps = {}) {
       (SELECT count(*)::int FROM "AcknowledgementRequest" WHERE "structureId" = ${s} AND status = 'PENDING') AS "acksPending"`) : {};
   const a = await one(db, sql`SELECT
       (SELECT count(*)::int FROM "ProUser" WHERE "structureId" = ${s} AND status = 'active') AS staff,
-      (SELECT count(*)::int FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a.status = 'requested' AND a."startAt" > ${now} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)}) AS "requestsPending",
+      (SELECT count(*)::int FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a.status IN ${PENDING_REQUEST_SQL} AND a."startAt" > ${now} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)}) AS "requestsPending",
       (SELECT count(DISTINCT "proUserId")::int FROM "ProTimeOff" WHERE "structureId" = ${s} AND "proUserId" IS NOT NULL AND "startAt" >= ${now} AND "startAt" < ${in14}) AS absences,
       (SELECT count(*)::int FROM "ProTimeOff" WHERE "structureId" = ${s} AND "proUserId" IS NULL AND "endAt" > ${now} AND "startAt" < ${in14}) AS closures
       ${cw ? sql`, (SELECT count(*)::int FROM "ServiceWaitlistEntry" WHERE "structureId" = ${s} AND status IN ('OPEN', 'OFFERED')) AS waitlist,
@@ -237,7 +241,7 @@ export async function structurePilotage(ctx, q = {}, deps = {}) {
 
   // ── requests (addendum 02 §6) — the indicators of rdv-allocation-indicators.js, same definitions
   const { allocationIndicators } = await import('./rdv-allocation-indicators.js');
-  const req = await allocationIndicators(s, { from, to }, db);
+  const req = await allocationIndicators(s, period, db);
   const rc = req.counts || {};
   out.push(row('req.received', 'requests', req.available ? rc.requestsReceived ?? null : null), row('req.auto_allocated', 'requests', req.available ? rc.autoAllocated ?? null : null),
     row('req.manual', 'requests', req.available ? rc.manuallyHandled ?? null : null), row('req.refused_by_reason', 'requests', req.available ? sumOf(rc.refusedByReason) : null, { breakdown: req.available ? rc.refusedByReason || {} : undefined }),

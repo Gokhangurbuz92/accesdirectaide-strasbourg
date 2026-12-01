@@ -130,6 +130,8 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     await appt('no_show', '2026-11-07T09:00:00Z'); await appt('no_show', '2026-11-08T09:00:00Z'); await appt('booked', '2026-11-09T09:00:00Z');
     await appt('cancelled', '2026-11-10T09:00:00Z'); await appt('done', '2026-11-11T09:00:00Z', GUEST_DECOY_NAME);
     await appt('requested', '2026-12-05T09:00:00Z');
+    // R11-H (AUD-219): a request waiting for the person's answer to a question or a proposal is still pending; a past one is not
+    await appt('clarification_requested', '2026-12-05T10:00:00Z'); await appt('alternative_proposed', '2026-12-05T11:00:00Z'); await appt('reassignment_proposed', '2026-11-20T09:00:00Z');
     // absence of a member next week; none for the leaver
     await x(sql`INSERT INTO "ProTimeOff" (id, "structureId", "proUserId", "startAt", "endAt", "updatedAt") VALUES (${id()}, ${S.M}, ${U.mPro}, ${ts('2026-12-05T08:00:00Z')}, ${ts('2026-12-06T18:00:00Z')}, NOW())`);
     // referrals of M (pro family): R1 declined NO_CAPACITY → R2 follows it (one chain) accepted; R3 expired unanswered; R4 refused by the person;
@@ -185,7 +187,7 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
   it('operations (current state at now): exact counts, people within the structure, the departed assignee counted as unassigned', () => {
     const v = (k) => m(pil, k).value;
     expect([v('ops.active_accompaniments'), v('ops.paused_accompaniments'), v('ops.proposals_awaiting_person'), v('ops.people_with_live_accompaniment')]).toEqual([1, 1, 1, 2]);
-    expect([v('ops.active_professionals'), v('ops.unassigned_live_cases'), v('ops.tasks_open'), v('ops.tasks_overdue'), v('ops.requests_pending'), v('ops.upcoming_absences')]).toEqual([2, 2, 2, 1, 1, 1]);
+    expect([v('ops.active_professionals'), v('ops.unassigned_live_cases'), v('ops.tasks_open'), v('ops.tasks_overdue'), v('ops.requests_pending'), v('ops.upcoming_absences')]).toEqual([2, 2, 2, 1, 3, 1]);   // AUD-219: 1 → 3 (all pending states)
     expect([v('ops.referrals_unanswered_sent'), v('ops.referrals_unanswered_received'), v('ops.referrals_follow_up_needed')]).toEqual([1, 1, 1]);
     expect(m(pil, 'ops.referrals_unanswered_sent').breakdown).toEqual({ pro: 1, social: 0 });
   });

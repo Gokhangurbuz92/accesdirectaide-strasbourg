@@ -1,43 +1,40 @@
 /**
  * R11 phase D (addendum 02 §6, register D2-§6-01/02/03) — the operational indicators of a structure's appointment requests and allocation, derived from
  * the recorded facts (ProAppointment, AppointmentAllocation, AppointmentRequestAction, ServiceWaitlistEntry, SocialReferral). Read by the structure's
- * managers only (api/_handlers/pro/rdv-allocation.js view=indicators: administrator, unit MANAGER) — no new public endpoint, nothing published: the
- * matching observatory registry entries are DEFINED_NOT_PUBLISHED (api/lib/observatory-metrics.js), publishing would need the disclosure review and the
+ * managers only (api/_handlers/pro/rdv-allocation.js view=indicators: administrator, unit MANAGER) — no new public endpoint, nothing published: these
+ * are structure-internal req.* metrics of the dictionary (not observatory entries, R11-H AUD-217); publishing would need the disclosure review and the
  * owner's decision. Units are EVENTS (requests, actions, offers), never people. A request, an allocation, a referral, a refusal or silence is never
  * counted as a resolved need (D2-§6-03): there is no « resolved » figure here.
  */
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
+import { definitionsOf, metricDef } from '../lib/metric-dictionary.js';
 
 /** @type {(r: any) => any[]} */
 const rowsOf = (r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
 
-export const INDICATOR_DEFINITIONS = Object.freeze({
-  requestsReceived: 'Demandes de rendez-vous faites depuis un compte, créées dans la période (événements).',
-  autoAllocated: 'Demandes attribuées automatiquement (première décision AUTO du registre d’attribution).',
-  chosenByPerson: 'Demandes attribuées au choix de la personne (professionnel nommé ou « même personne »).',
-  manuallyHandled: 'Demandes ayant reçu au moins une action manuelle de l’équipe (registre des actions) ou une attribution manuelle.',
-  accepted: 'Demandes acceptées par l’équipe (action ACCEPT).',
-  internallyReassigned: 'Réattributions internes (action REASSIGN_INTERNAL).',
-  clarificationsRequested: 'Questions posées à la personne (action REQUEST_CLARIFICATION) — ce n’est pas un refus.',
-  slotsProposed: 'Autres horaires proposés (action PROPOSE_SLOT) — ce n’est pas un refus.',
-  transfersProposed: 'Orientations proposées vers une autre structure (action PROPOSE_TRANSFER) — ce n’est pas un rendez-vous.',
-  transfersAcceptedByPerson: 'Orientations proposées que la personne a acceptées (orientation sociale transmise, acceptée ou terminée).',
-  refusedByReason: 'Refus, par motif structuré.',
-  expired: 'Demandes ou propositions arrivées à leur heure sans réponse.',
-  waitlistJoined: 'Inscriptions sur la liste d’attente.',
-  waitlistOffers: 'Créneaux proposés depuis la liste d’attente.',
-  waitlistAccepted: 'Propositions de la liste d’attente acceptées.',
-  medianDecisionHours: 'Délai médian (heures) entre la demande et la première action de l’équipe.',
+/**
+ * R11-H (AUD-224): ONE definition per indicator — each count below is a metric of the dictionary (data/reference/metrics.v1.json, req.*), whose definition,
+ * unit and period wording are sent beside the numbers (definitionsOf). The screens translate the labels by metric id (src/lib/pilotageLabels.js).
+ */
+export const INDICATOR_METRICS = Object.freeze({
+  requestsReceived: 'req.received', autoAllocated: 'req.auto_allocated', chosenByPerson: 'req.chosen_by_person', manuallyHandled: 'req.manual',
+  accepted: 'req.accepted', internallyReassigned: 'req.reassigned', clarificationsRequested: 'req.clarifications', slotsProposed: 'req.slots_proposed',
+  transfersProposed: 'req.transfers_proposed', transfersAcceptedByPerson: 'req.transfers_accepted_by_person', refusedByReason: 'req.refused_by_reason',
+  expired: 'req.expired', waitlistJoined: 'req.waitlist_joined', waitlistOffers: 'req.waitlist_offers', waitlistAccepted: 'req.waitlist_accepted',
+  medianDecisionHours: 'req.median_decision_hours',
 });
+const MEDIAN_MIN = () => Number(metricDef('req.median_decision_hours').disclosure.distributionMin?.median || 5);
 
 /**
- * @param {string} structureId @param {{ from: Date, to: Date }} period @param {typeof defaultDb} [database]
- * @returns {Promise<{ available: boolean, period: { from: string, to: string }, unit: 'EVENT', counts: Record<string, any>, definitions: typeof INDICATOR_DEFINITIONS, isNot: string }>}
+ * @param {string} structureId @param {{ from: Date, to: Date, kind?: string, label?: string, complete?: boolean }} period — a Paris calendar period
+ *   (api/_services/outcome-metrics.js pilotagePeriod) @param {typeof defaultDb} [database]
+ * @returns {Promise<{ available: boolean, period: Record<string, any>, unit: 'EVENT', counts: Record<string, any>, metrics: typeof INDICATOR_METRICS, definitions: Record<string, any>, isNot: string }>}
  */
 export async function allocationIndicators(structureId, period, database = defaultDb) {
-  const base = { period: { from: period.from.toISOString(), to: period.to.toISOString() }, unit: /** @type {const} */ ('EVENT'), definitions: INDICATOR_DEFINITIONS,
+  const base = { period: { kind: period.kind || null, label: period.label || null, from: period.from.toISOString(), to: period.to.toISOString(), timeZone: 'Europe/Paris',
+    complete: period.complete ?? null }, unit: /** @type {const} */ ('EVENT'), metrics: INDICATOR_METRICS, definitions: definitionsOf(Object.values(INDICATOR_METRICS)),
     isNot: 'Ces chiffres comptent des demandes et des actions, pas des personnes. Un rendez-vous, une orientation, un refus ou une absence de réponse ne disent pas qu’un besoin est résolu.' };
   if (!(await caseworkSchemaInstalled(database))) return { available: false, counts: {}, ...base };
   const { from, to } = period;
@@ -53,6 +50,8 @@ export async function allocationIndicators(structureId, period, database = defau
     (SELECT count(*)::int FROM "ServiceWaitlistEntry" WHERE "structureId" = ${structureId} AND "createdAt" >= ${from} AND "createdAt" < ${to}) AS "waitlistJoined",
     (SELECT coalesce(sum("offerCount"), 0)::int FROM "ServiceWaitlistEntry" WHERE "structureId" = ${structureId} AND "createdAt" < ${to} AND coalesce("closedAt", now()) >= ${from}) AS "waitlistOffers",
     (SELECT count(*)::int FROM "ServiceWaitlistEntry" WHERE "structureId" = ${structureId} AND status = 'ACCEPTED' AND "respondedAt" >= ${from} AND "respondedAt" < ${to}) AS "waitlistAccepted",
+    (SELECT count(*)::int FROM "ProAppointment" a WHERE a."structureId" = ${structureId} AND a."createdAt" >= ${from} AND a."createdAt" < ${to}
+       AND EXISTS (SELECT 1 FROM "AppointmentRequestAction" r WHERE r."appointmentId" = a.id)) AS "decisionObservations",
     (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM (f.at - a."createdAt")) / 3600) FROM "ProAppointment" a
        JOIN LATERAL (SELECT min("createdAt") AS at FROM "AppointmentRequestAction" r WHERE r."appointmentId" = a.id) f ON f.at IS NOT NULL
        WHERE a."structureId" = ${structureId} AND a."createdAt" >= ${from} AND a."createdAt" < ${to}) AS "medianDecisionHours"`));
@@ -74,6 +73,8 @@ export async function allocationIndicators(structureId, period, database = defau
     accepted: sum('ACCEPT'), internallyReassigned: sum('REASSIGN_INTERNAL'), clarificationsRequested: sum('REQUEST_CLARIFICATION'), slotsProposed: sum('PROPOSE_SLOT'),
     transfersProposed: sum('PROPOSE_TRANSFER'), transfersAcceptedByPerson, refusedByReason, expired: Number(g.expired), waitlistJoined: Number(g.waitlistJoined),
     waitlistOffers: Number(g.waitlistOffers), waitlistAccepted: Number(g.waitlistAccepted),
-    medianDecisionHours: g.medianDecisionHours === null || g.medianDecisionHours === undefined ? null : Math.round(Number(g.medianDecisionHours) * 10) / 10,
+    // below the dictionary's distribution minimum the median is withheld (null), never estimated
+    medianDecisionHours: g.medianDecisionHours === null || g.medianDecisionHours === undefined || Number(g.decisionObservations) < MEDIAN_MIN() ? null
+      : Math.round(Number(g.medianDecisionHours) * 10) / 10,
   } };
 }

@@ -20,3 +20,42 @@ describe('AUD-210 / AUD-215 — closure codes say what happened', () => {
     expect(Object.entries(LEGACY_OUTCOME_OF).filter(([, v]) => v === 'SUPPORT_COMPLETED').map(([k]) => k).sort()).toEqual(['GOALS_MET', 'GOALS_PARTLY_MET']);
   });
 });
+
+describe('AUD-217 / AUD-219 / AUD-224 / AUD-227 — one definition per indicator', async () => {
+  const { metricDictionary, validateMetricDictionary } = await import('../../api/lib/metric-dictionary.js');
+  const { METRICS } = await import('../../api/lib/observatory-metrics.js');
+  const { INDICATOR_METRICS } = await import('../../api/_services/rdv-allocation-indicators.js');
+  const { PENDING_REQUEST_STATUSES } = await import('../../api/_services/outcome-metrics.js');
+  const dict = metricDictionary();
+  it('AUD-217: the structure-internal request facts are not observatory (territory) entries; every remaining territory mirror discloses at territory level', () => {
+    expect(validateMetricDictionary(dict)).toEqual([]);
+    expect(METRICS.some((m) => /^appointment_request_|^appointment_auto_allocated$|^appointment_transfer_proposed$|^waitlist_offer$|^allocation_fairness/.test(m.id))).toBe(false);
+    for (const m of dict.metrics.filter((x) => x.level === 'TERRITORY')) expect(m.disclosure.level, m.id).toBe('TERRITORY');
+  });
+  it('AUD-224: every allocation indicator is a req.* metric of the dictionary (STRUCTURE, Paris calendar period); no French definition is hard-coded in the service', () => {
+    for (const [k, id] of Object.entries(INDICATOR_METRICS)) {
+      const m = dict.metrics.find((x) => x.id === id);
+      expect(m, `${k} → ${id}`).toBeTruthy(); expect(m.level).toBe('STRUCTURE'); expect(m.period).toMatch(/Europe\/Paris/);
+    }
+    const src = read('api/_services/rdv-allocation-indicators.js');
+    expect(src).not.toMatch(/INDICATOR_DEFINITIONS|Demandes de rendez-vous faites depuis/);
+    expect(read('api/_handlers/pro/rdv-allocation.js')).toMatch(/pilotagePeriod\(kind\)/);
+    expect(read('api/_services/outcome-metrics.js')).toMatch(/allocationIndicators\(s, period, db\)/);
+    const labels = read('src/lib/pilotageLabels.js');
+    for (const id of Object.values(INDICATOR_METRICS)) expect(labels, id).toContain(`'${id}': [`);
+  });
+  it('AUD-219: ops.requests_pending counts every pending request state (the v2 states of rdv-request-actions), and says so', () => {
+    expect([...PENDING_REQUEST_STATUSES].sort()).toEqual(['alternative_proposed', 'clarification_requested', 'reassignment_proposed', 'requested']);
+    const pending = read('api/_services/rdv-request-actions.js').match(/const PENDING_FOR_EXPIRY = \[([^\]]+)\]/)[1];
+    for (const st of PENDING_REQUEST_STATUSES) expect(pending).toContain(`'${st}'`);
+    const def = dict.metrics.find((m) => m.id === 'ops.requests_pending');
+    for (const st of PENDING_REQUEST_STATUSES) expect(def.definition).toContain(st);
+  });
+  it('AUD-227: the coordination panel keeps one state per call (no « Chargement… » beside an error, no indicator failure read as a queue failure)', () => {
+    const src = read('src/components/rdv/AllocationQueuePanel.jsx');
+    expect(src).toMatch(/Promise\.allSettled/);
+    expect(src).not.toMatch(/queue_error/);
+    expect(src).toMatch(/failed\.queue \?[\s\S]*: !queue \?/);
+    for (const id of ['allocation-queue-degraded', 'allocation-fairness-degraded', 'allocation-indicators-degraded']) expect(src).toContain(id);
+  });
+});
