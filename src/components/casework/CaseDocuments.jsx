@@ -138,7 +138,7 @@ function DocumentEditor({ versionId, caseId, domains, onChanged, onOpen, lang })
   const toggle = (k) => { dirty.current = true; setExcluded((x) => (x.includes(k) ? x.filter((y) => y !== k) : [...x, k])); };
   const run = async (body2, ok, after) => {
     setBusy(true); setMsg(''); setProblem('');
-    try { await save(); const out = await api({ versionId, ...body2 }); setMsg(ok); if (after) await after(out); else await load(); onChanged?.(); return out; }
+    try { await save(); const out = await api({ versionId, ...body2 }); setMsg(typeof ok === 'function' ? ok(out) : ok); if (after) await after(out); else await load(); onChanged?.(); return out; }
     catch (e) {
       if (e?.payload?.errors) setErrors(Object.fromEntries(e.payload.errors.map((x) => [x.field, x.code])));
       setProblem(errText(e, t('casedocs:common.failed', 'Action impossible.'))); return null;
@@ -360,7 +360,9 @@ function FinalActions({ v, run, busy, L, t, policy, shares, reqs }) {
           <p className="text-xs text-ada-ink-2">{labelOf(L.legal, policy.legal)}</p>
           {reqs.map((r) => <p key={r.id}>{labelOf(L.signers, r.signerKind)} · {labelOf(L.intents, r.intent)} · {labelOf(L.requestStatuses, r.status)} · {labelOf(L.evidence, r.evidenceLevel)}{r.decidedAt ? ` · ${formatDateTime(r.decidedAt)}` : ''}</p>)}
           {reqs.some((r) => r.status === 'PENDING') ? <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" disabled={busy} onClick={() => run({ action: 'remind' }, t('casedocs:ack.reminded', 'Rappel envoyé dans l’espace de la personne (au plus un tous les 3 jours).'))}>{t('casedocs:ack.remind', 'Relancer')}</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => run({ action: 'remind' }, (out) => (out?.reminded   // R11-H (AUD-208): no « Rappel envoyé » when the 72-hour throttle sent nothing
+              ? t('casedocs:ack.reminded', 'Rappel envoyé dans l’espace de la personne (au plus un tous les 3 jours).')
+              : t('casedocs:ack.not_reminded', 'Aucun rappel envoyé : la personne a déjà été relancée il y a moins de 3 jours (ou aucune demande n’est en attente).')))}>{t('casedocs:ack.remind', 'Relancer')}</Button>
             <label className="flex items-center gap-1 text-xs"><span>{t('casedocs:ack.cancel_reason', 'Motif')}</span><select className="rounded border border-ada-line bg-ada-surface p-1" value={reason.cancel} onChange={(e) => setReason({ ...reason, cancel: e.target.value })}>{CANCEL_REASONS.map((c) => <option key={c} value={c}>{labelOf(L.cancelReasons, c)}</option>)}</select></label>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => run({ action: 'cancel_requests', reasonCode: reason.cancel }, t('casedocs:ack.cancelled', 'Demande annulée.'))}>{t('casedocs:ack.cancel', 'Annuler la demande')}</Button></div>
             : <div className="grid gap-2 sm:grid-cols-2">

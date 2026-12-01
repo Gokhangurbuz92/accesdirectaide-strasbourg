@@ -213,12 +213,12 @@
    "purpose": "INTERNAL_CONTINUITY",
    "internalOnly": true,
    "label": {
-    "fr": "Comptes rendus internes (jamais dans un document partagé)",
-    "en": "Internal summaries (never in a shared document)",
-    "de": "Interne Berichte (nie in einem geteilten Dokument)",
-    "tr": "Dahili özetler (paylaşılan belgede asla)",
-    "uk": "Внутрішні звіти (ніколи в спільному документі)",
-    "ar": "ملخصات داخلية (لا تُدرج أبداً في وثيقة مشتركة)"
+    "fr": "Notes internes d’entretien (jamais dans un document partagé)",
+    "en": "Internal meeting notes (never in a shared document)",
+    "de": "Interne Gesprächsnotizen (nie in einem geteilten Dokument)",
+    "tr": "Görüşme iç notları (paylaşılan belgede asla)",
+    "uk": "Внутрішні нотатки зустрічей (ніколи в спільному документі)",
+    "ar": "ملاحظات مقابلات داخلية (لا تُدرج أبداً في وثيقة مشتركة)"
    }
   },
   "document_date": {

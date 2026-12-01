@@ -29,7 +29,7 @@
   "loading": "Wird geladen…",
   "title": "Meine Angehörigen und meine Vertreter",
   "falc.1": "Hier sehen Sie alle Personen, die mit Ihrem Konto verbunden sind.",
-  "falc.2": "Ein Familienmitglied ist nicht Ihr Vertreter. Nur ein Gericht kann einen Vertreter bestimmen.",
+  "falc.2": "Ein Familienmitglied ist nicht automatisch Ihr Vertreter. Für Erwachsene kann nur ein Gericht einen Vertreter bestimmen.",
   "falc.3": "Jeder Zugang hat einen genauen Zweck und ein Enddatum, und Sie können ihn selbst beenden.",
   "falc.4": "Niemand sieht die vertraulichen Informationen der anderen Mitglieder Ihres Haushalts.",
   "what": "die Liste Ihrer Angehörigen",
@@ -74,5 +74,6 @@
   "pro.protected": "Geschützte Kommunikation: Kontaktieren Sie die Person nur über ihr eigenes Konto, nie über ihre Angehörigen.",
   "pro.hold": "Eine Vertretung wird geprüft: Handeln Sie nur mit der Person selbst.",
   "pro.none": "Keine von der Person mitgeteilte Vertretung. Eine familiäre Bindung ist keine gesetzliche Vertretung.",
-  "pro.until": "bis {{date}}"
+  "pro.until": "bis {{date}}",
+  "tile_body": "Wer Ihnen helfen oder Sie vertreten kann und was jede Person sehen darf."
 }

@@ -100,7 +100,10 @@ export async function saveViews(ctx, list, db = defaultDb) {
   const clean = list.map(cleanSavedView);
   if (clean.some((x) => !x)) return bad('INVALID_VIEWS', 'Vue enregistrée invalide.');
   if (!(await one(db, sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`))) return bad('forbidden', 'Accès refusé.', 403);
-  await db.execute(sql`INSERT INTO "ProWorkspacePreference" ("proUserId", "structureId", "savedViews", "updatedAt") VALUES (${ctx.userId}, ${ctx.structureId}, ${JSON.stringify(clean)}::jsonb, NOW())
+  // R11-H (AUD-207): the same column holds the views of « Mon espace de travail » (pro-workspace.js, { name, screen, params }); they are kept untouched
+  const prev = await one(db, sql`SELECT "savedViews" FROM "ProWorkspacePreference" WHERE "proUserId" = ${ctx.userId} AND "structureId" = ${ctx.structureId}`);
+  const others = (Array.isArray(prev?.savedViews) ? prev.savedViews : []).filter((x) => x && typeof x === 'object' && x.page !== 'cases');
+  await db.execute(sql`INSERT INTO "ProWorkspacePreference" ("proUserId", "structureId", "savedViews", "updatedAt") VALUES (${ctx.userId}, ${ctx.structureId}, ${JSON.stringify([...others, ...clean])}::jsonb, NOW())
     ON CONFLICT ("proUserId") DO UPDATE SET "savedViews" = EXCLUDED."savedViews", "updatedAt" = NOW() WHERE "ProWorkspacePreference"."structureId" = ${ctx.structureId}`);
   return { ok: true, status: 200, savedViews: clean };
 }

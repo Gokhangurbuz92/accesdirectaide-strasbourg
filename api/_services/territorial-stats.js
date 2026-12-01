@@ -276,7 +276,7 @@ async function liveBlocks(db, pop, { start, end }, rules) {
     FROM "Referral" r JOIN ${rows} ON m.id = r."toStructureId" WHERE r."sentAt" >= ${start} AND r."sentAt" < ${end} GROUP BY m.id, m.c, r."reasonCode"`)).rows;
   const inQuarter = sql`a."startAt" >= ${start} AND a."startAt" < ${end}`;
   const apt = (await db.execute(sql`SELECT m.id AS org, m.c AS commune, count(*)::int AS n FROM "ProAppointment" a JOIN ${rows} ON m.id = a."structureId"
-    WHERE ${notGuestDecoySql(sql`a."beneficiaryName"`)} AND a.status <> 'cancelled' AND ${inQuarter} GROUP BY m.id, m.c`)).rows;
+    WHERE ${notGuestDecoySql(sql`a."beneficiaryName"`)} AND a.status IN ('booked', 'confirmed', 'locked', 'done', 'no_show') AND ${inQuarter} GROUP BY m.id, m.c`)).rows;
   const people = sql`a."citizenUserId" IS NOT NULL AND a.status IN ('done', 'booked', 'confirmed') AND ${inQuarter}`;
   const pplOrg = (await db.execute(sql`SELECT m.id AS org, m.c AS commune, count(DISTINCT a."citizenUserId")::int AS n FROM "ProAppointment" a JOIN ${rows} ON m.id = a."structureId"
     WHERE ${people} GROUP BY m.id, m.c`)).rows;

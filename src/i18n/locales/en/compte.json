@@ -556,6 +556,7 @@
   "space.messages.none": "No exchange with an organisation yet.",
   "space.nav_label": "Sections of My Space",
   "space.next_appointment": "Next appointment",
+  "space.next_appointment_pending": "Request awaiting the organisation’s answer: this is not a confirmed appointment yet.",
   "space.next_due": "Next deadline",
   "space.next_due_empty": "No deadline recorded. A deadline is added only with its official source.",
   "space.no_appointment": "No upcoming appointment.",

@@ -40,7 +40,7 @@
  "d.waitlist": "Open or with a slot offered. Never a promise of a place.",
  "m.docs": "Documents in review",
  "d.docs": "Document versions waiting for approval.",
- "m.acks": "Read acknowledgements pending",
+ "m.acks": "Answers awaited on documents (receipt, reading or agreement)",
  "d.acks": "This is not a signature.",
  "m.replacements": "Replacements (14 days)",
  "d.replacements": "Temporary assignments or replacements, current or upcoming. No case changes hands with them.",

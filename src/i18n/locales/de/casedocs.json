@@ -6,6 +6,7 @@
  "ack.me": "Ich, für die Einrichtung",
  "ack.remind": "Erinnern",
  "ack.reminded": "Erinnerung im Bereich der Person (höchstens alle 3 Tage).",
+ "ack.not_reminded": "Keine Erinnerung gesendet: Die Person wurde vor weniger als 3 Tagen bereits erinnert (oder keine Anfrage ist offen).",
  "ack.requested": "Anfrage erstellt: die Person sieht sie in ihrem Bereich.",
  "ack.signers": "Wer antwortet",
  "ack.submit": "Um Antwort bitten",

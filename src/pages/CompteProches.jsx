@@ -80,7 +80,7 @@ export default function CompteProches() {
       <h1 className="text-2xl font-bold text-ada-ink">{t('relations:title', 'Mes proches et mes représentants')}</h1>
       <div className="space-y-2 rounded-md border border-ada-line bg-ada-surface p-4 text-base text-ada-ink" data-testid="relations-falc">
         <p>{t('relations:falc.1', 'Ici, vous voyez toutes les personnes liées à votre compte.')}</p>
-        <p>{t('relations:falc.2', 'Un membre de votre famille n’est pas votre représentant. Seul un juge peut désigner un représentant.')}</p>
+        <p>{t('relations:falc.2', 'Un membre de votre famille n’est pas automatiquement votre représentant. Pour un adulte, seul un juge peut désigner un représentant.')}</p>
         <p>{t('relations:falc.3', 'Chaque accès a un but précis, une date de fin, et vous pouvez l’arrêter seul.')}</p>
         <p>{t('relations:falc.4', 'Personne ne voit les informations confidentielles des autres membres de votre foyer.')}</p>
       </div>

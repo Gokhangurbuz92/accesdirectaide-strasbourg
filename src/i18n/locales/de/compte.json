@@ -556,6 +556,7 @@
   "space.messages.none": "Noch kein Austausch mit einer Einrichtung.",
   "space.nav_label": "Rubriken von Mein Bereich",
   "space.next_appointment": "Nächster Termin",
+  "space.next_appointment_pending": "Anfrage wartet auf die Antwort der Einrichtung: Das ist noch kein bestätigter Termin.",
   "space.next_due": "Nächste Frist",
   "space.next_due_empty": "Keine Frist erfasst. Eine Frist wird nur mit ihrer amtlichen Quelle hinzugefügt.",
   "space.no_appointment": "Kein anstehender Termin.",

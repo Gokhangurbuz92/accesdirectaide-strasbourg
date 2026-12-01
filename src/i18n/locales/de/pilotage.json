@@ -40,7 +40,7 @@
  "d.waitlist": "Offen oder mit angebotenem Termin. Nie ein Platzversprechen.",
  "m.docs": "Dokumente in Prüfung",
  "d.docs": "Dokumentversionen, die auf Freigabe warten.",
- "m.acks": "Ausstehende Lesebestätigungen",
+ "m.acks": "Ausstehende Antworten zu Dokumenten (Empfang, Lesen oder Zustimmung)",
  "d.acks": "Das ist keine Unterschrift.",
  "m.replacements": "Vertretungen (14 Tage)",
  "d.replacements": "Laufende oder bevorstehende befristete Zuordnungen oder Vertretungen. Keine Akte wechselt dadurch die Hand.",

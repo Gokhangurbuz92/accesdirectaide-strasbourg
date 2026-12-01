@@ -40,7 +40,7 @@
  "d.waitlist": "Açık ya da bir saat önerilmiş. Asla bir yer vaadi değildir.",
  "m.docs": "İncelemedeki belgeler",
  "d.docs": "Onay bekleyen belge sürümleri.",
- "m.acks": "Bekleyen okundu onayları",
+ "m.acks": "Belgeler için beklenen yanıtlar (alındı, okundu veya onay)",
  "d.acks": "Bu bir imza değildir.",
  "m.replacements": "Vekâletler (14 gün)",
  "d.replacements": "Süren veya yaklaşan geçici görevlendirmeler ya da vekâletler. Bunlarla hiçbir dosya el değiştirmez.",

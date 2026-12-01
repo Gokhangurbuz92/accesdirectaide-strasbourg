@@ -29,7 +29,7 @@
   "loading": "Yükleniyor…",
   "title": "Yakınlarım ve temsilcilerim",
   "falc.1": "Burada hesabınıza bağlı tüm kişileri görürsünüz.",
-  "falc.2": "Bir aile üyeniz temsilciniz değildir. Temsilciyi yalnızca bir hâkim atayabilir.",
+  "falc.2": "Bir aile üyeniz kendiliğinden temsilciniz olmaz. Bir yetişkin için temsilciyi yalnızca bir hâkim atayabilir.",
   "falc.3": "Her erişimin belirli bir amacı ve bitiş tarihi vardır, onu kendiniz durdurabilirsiniz.",
   "falc.4": "Hanenizin diğer üyelerinin gizli bilgilerini kimse görmez.",
   "what": "yakınlarınızın listesi",
@@ -74,5 +74,6 @@
   "pro.protected": "Korumalı iletişim: kişiyle yalnızca kendi hesabı üzerinden iletişim kurun, asla yakınları aracılığıyla değil.",
   "pro.hold": "Bir temsil doğrulanıyor: yalnızca kişinin kendisiyle işlem yapın.",
   "pro.none": "Kişinin bildirdiği bir temsil yok. Aile bağı yasal temsil değildir.",
-  "pro.until": "{{date}} tarihine kadar"
+  "pro.until": "{{date}} tarihine kadar",
+  "tile_body": "Size kimin yardım edebileceği veya sizi temsil edebileceği ve her birinin neleri görebileceği."
 }

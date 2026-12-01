@@ -98,7 +98,8 @@ export async function saveWorkspacePreferences(proCtx, body, ip, opts = {}, data
   if (body.savedViews !== undefined) {
     const { views, problems } = sanitizeSavedViews(body.savedViews, composed.navigation.map((n) => n.id));
     if (problems.length) return { status: 400, body: { error: 'SAVED_VIEWS_INVALID', code: 'SAVED_VIEWS_INVALID', problems: [...new Set(problems)] } };
-    savedViews = views;
+    // R11-H (AUD-207): the caseload's own saved views (casework-caseload.js, page 'cases') share this column — kept untouched by a workspace save
+    savedViews = [...(Array.isArray(current.savedViews) ? current.savedViews : []).filter((x) => x && typeof x === 'object' && x.page === 'cases'), ...views];
   }
   const key = input.template?.key || null;
   const version = key ? orgTemplates().version : null;

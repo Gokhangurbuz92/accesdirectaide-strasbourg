@@ -29,7 +29,7 @@
   "loading": "Loading…",
   "title": "My close ones and my representatives",
   "falc.1": "Here you see all the people linked to your account.",
-  "falc.2": "A member of your family is not your representative. Only a judge can appoint a representative.",
+  "falc.2": "A member of your family is not automatically your representative. For an adult, only a judge can appoint a representative.",
   "falc.3": "Each access has a precise purpose and an end date, and you can stop it yourself.",
   "falc.4": "Nobody sees the confidential information of the other members of your household.",
   "what": "the list of your close ones",
@@ -74,5 +74,6 @@
   "pro.protected": "Protected communications: contact the person only through their own account, never through their close ones.",
   "pro.hold": "A representation is being verified: act only with the person themself.",
   "pro.none": "No representation shared by the person. A family tie is not legal representation.",
-  "pro.until": "until {{date}}"
+  "pro.until": "until {{date}}",
+  "tile_body": "Who can help you or represent you, and what each person can see."
 }

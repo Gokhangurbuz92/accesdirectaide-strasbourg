@@ -27,7 +27,7 @@ describe('G13 — two-person wording with the sole-administrator rule', () => {
     expect(fr('src/pages/admin/k5/Privacy.jsx', 'admin:k5.privacy.proposal_saved')).not.toMatch(/doit confirmer/);
     expect(fr('src/pages/admin/k5/Privacy.jsx', 'admin:k5.privacy.recovery_intro_b11')).toMatch(/Une deuxième personne décide \(ou vous seul après le délai si vous êtes le seul administrateur actif avec MFA\)/);
     expect(fr('src/pages/admin/k5/Privacy.jsx', 'admin:k5.privacy.confirm_release')).toBe('Confirmer la levée');
-    expect(fr('src/pages/pro/Structure.jsx', 'pro:structure.deux_personnes_equipe_ada')).toMatch(/^L’équipe ADA examine la demande : en principe deux personnes .* seul après 24 h/);
+    expect(fr('src/pages/pro/Structure.jsx', 'pro:structure.deux_personnes_equipe_ada')).toMatch(/^AccesDirectAide examine la demande : en principe deux personnes .* seul après 24 h/);   // R11-H AUD-019: no implied team (obsolete expectation updated)
     for (const k of ['structure.closure.in_review', 'structure.closure_confirm', 'structure.closure_sent']) expect(fr('src/pages/pro/Structure.jsx', `pro:${k}`), k).not.toMatch(/deux personnes/i);
   });
 

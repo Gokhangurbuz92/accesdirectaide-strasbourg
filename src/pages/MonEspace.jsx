@@ -100,6 +100,9 @@ export default function MonEspace() {
     { to: '/compte/messages', testid: 'tile-messages', part: 'messages', title: t('compte:space.tile.messages', 'Mes messages'), body: messagesText(s.messages, t) },
     { to: '/compte/historique', testid: 'tile-historique', title: t('compte:space.tile.historique', 'Mon historique'), body: t('compte:space.tile.historique_body', 'Facultatif : à activer si vous le souhaitez.') },
     { to: '/compte/delegations', testid: 'tile-delegations', title: t('compte:space.tile.delegations', 'Personnes de confiance'), body: t('compte:space.tile.delegations_body', 'Donner ou consulter un accès en lecture seule, limité et révocable.') },
+    // R11-H (AUD-223): M01 carers / representatives and M02 walk-in code (the server returns the part only where each is open)
+    { to: '/compte/proches', testid: 'tile-proches', part: 'relations', title: t('relations:title', 'Mes proches et mes représentants'), body: t('relations:tile_body', 'Qui peut vous aider ou vous représenter, et ce que chacun peut voir.') },
+    { to: '/compte/code-passage', testid: 'tile-code-passage', part: 'receptionCode', title: t('reception:code.title', 'Code de passage'), body: t('reception:code.tile_body', 'À l’accueil d’une structure : un code à usage unique, si vous voulez que la visite soit notée dans votre suivi.') },
     { to: '/compte/accompagnement', testid: 'tile-accompagnement', title: t('compte:space.tile.accompagnement', 'Mode accompagnant'), body: t('compte:space.tile.accompagnement_body', 'Se faire aider, à côté de vous, pendant 2 heures au plus.') },   // G14-AID
     // G14-R3G: tutelle, curatelle, habilitation familiale, mandat spécial — the protected person and the representative (accounts extra « legal_protection »)
     { to: '/compte/protection-juridique', testid: 'tile-protection-juridique', title: t('legalprotection:tile.title', 'Protection juridique'), body: t('legalprotection:tile.body', 'Tutelle, curatelle, habilitation familiale : voir qui vous représente, ou déclarer la personne que vous protégez.') },
@@ -134,7 +137,7 @@ export default function MonEspace() {
           <CardTitle className="text-base">{t('compte:space.next_appointment', 'Prochain rendez-vous')}</CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-ada-ink-2">
-          {s.nextAppointment ? <p><strong className="text-ada-ink">{formatDate(s.nextAppointment.startAt, { dateStyle: 'full', timeStyle: 'short' })}</strong></p> : <p>{t('compte:space.no_appointment', 'Aucun rendez-vous à venir.')}</p>}
+          {s.nextAppointment ? <><p><strong className="text-ada-ink">{formatDate(s.nextAppointment.startAt, { dateStyle: 'full', timeStyle: 'short' })}</strong></p>{s.nextAppointment.confirmed === false ? <p data-testid="espace-next-appointment-pending">{t('compte:space.next_appointment_pending', 'Demande en attente de réponse de la structure : ce n’est pas encore un rendez-vous confirmé.')}</p> : null}</> : <p>{t('compte:space.no_appointment', 'Aucun rendez-vous à venir.')}</p>}
         </CardContent>
       </Card>) : null}
     </>
