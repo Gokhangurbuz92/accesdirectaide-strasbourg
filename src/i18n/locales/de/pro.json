@@ -1831,5 +1831,7 @@
  "audit_log.action.org_functions_confirmed": "Funktionen bestätigt",
  "audit_log.action.org_member_revoked": "Mitglied aus der internen Organisation entfernt",
  "audit_log.action.org_service_pool_applied": "Mitglieder zu einem Dienst hinzugefügt",
- "audit_log.action.pro_workspace_saved": "Arbeitsbereich angepasst"
+ "audit_log.action.pro_workspace_saved": "Arbeitsbereich angepasst",
+ "audit_log.action.pilotage_abs_exported": "Indikatoren exportiert (Sozialbedarfsanalyse)",
+ "audit_log.action.referral_reply_window_declared": "Antwortfrist für Weiterleitungen angegeben"
 }

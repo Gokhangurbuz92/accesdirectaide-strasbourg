@@ -404,5 +404,17 @@
  "view.suspended": "Ausgesetzt",
  "view.team": "Team",
  "view.to_assign": "Zuzuweisen",
- "view.waiting": "Wartend"
+ "view.waiting": "Wartend",
+ "stalled.referral": "Weiterleitung",
+ "stalled.social_referral": "Soziale Weiterleitung",
+ "stalled.no_answer_window": "keine Antwort innerhalb der von der empfangenden Stelle angekündigten Frist (keine gesetzliche Frist)",
+ "stalled.accepted_no_step": "angenommen, seit 14 Tagen kein Schritt erfasst",
+ "stalled.ended_no_follow_up": "ohne Folge beendet: mit der Person klären, was als Nächstes angeboten wird",
+ "stalled.next_ours": "unsere Organisation",
+ "stalled.next_other": "die andere Organisation",
+ "stalled.responsible_member": "Zuständig: {{name}} – Vertretung: die Verantwortlichen der Organisation",
+ "stalled.responsible_managers": "Zuständig: die Verantwortlichen der Organisation (die betreuende Person ist nicht mehr aktiv oder nicht benannt)",
+ "stalled.responsible_other": "Der nächste Schritt liegt bei der anderen Organisation; Sie können sie erinnern.",
+ "stalled.responsible_none": "Keine aktive zuständige Person: Benennen Sie eine unter „Mein Team“.",
+ "stalled.open_referral": "Weiterleitung ansehen"
 }

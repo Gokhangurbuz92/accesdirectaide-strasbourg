@@ -50,7 +50,7 @@ export async function citizenAccompaniments(userId, deps = {}) {
     const goals = await rows(db, sql`SELECT DISTINCT ON ("goalKey") "goalKey", version, status, "citizenAgreement", "labelSealed", "citizenCommentSealed", "dueAt" FROM "ProCaseGoal" WHERE "caseId" = ${c.id} ORDER BY "goalKey", version DESC`);
     const tasks = await rows(db, sql`SELECT id, "taskTypeCode", status, "dueAt", "completedAt", "detailSealed" FROM "ProTask" WHERE "caseId" = ${c.id} AND "assigneeKind" = 'CITIZEN' ORDER BY (status IN ('DONE', 'CANCELLED')), "dueAt" NULLS LAST LIMIT 50`);
     const contacts = await rows(db, sql`SELECT id, channel, attendance, "occurredAt", "summarySealed" FROM "ProCaseContact" WHERE "caseId" = ${c.id} AND visibility = 'CITIZEN' ORDER BY "occurredAt" DESC LIMIT 50`);
-    const confirmations = await rows(db, sql`SELECT "episodeId", "goalKey", dimension, "valueCode", "observedAt" FROM "OutcomeObservation" WHERE "caseId" = ${c.id} AND source = 'CITIZEN' ORDER BY "observedAt" DESC LIMIT 50`);
+    const confirmations = await rows(db, sql`SELECT id, "episodeId", "goalKey", dimension, "valueCode", "observedAt", "correctionOfId" FROM "OutcomeObservation" WHERE "caseId" = ${c.id} AND source = 'CITIZEN' ORDER BY "observedAt" DESC LIMIT 50`);
     const changeRequested = Boolean(await one(db, sql`SELECT 1 AS ok FROM "ProTask" WHERE "caseId" = ${c.id} AND "taskTypeCode" = 'CHANGE_OF_PROFESSIONAL_REQUESTED' AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING')`));
     const live = eps.filter((e) => ['PROPOSED', 'ACTIVE', 'PAUSED'].includes(e.status));
     out.push({
@@ -154,8 +154,17 @@ export async function citizenConfirm(userId, caseId, input, deps = {}) {
   const goalKey = dimension === 'GOAL_ACHIEVEMENT' ? String(input?.goalKey || '') : null;
   if (goalKey && !(await one(db, sql`SELECT 1 AS ok FROM "ProCaseGoal" WHERE "caseId" = ${c.id} AND "goalKey" = ${goalKey}`))) return notFound();
   if (dimension === 'GOAL_ACHIEVEMENT' && !goalKey) return bad('INVALID_GOAL', 'Objectif inconnu.');
-  const episodeId = input?.episodeId && (await one(db, sql`SELECT 1 AS ok FROM "ProCaseEpisode" WHERE id = ${String(input.episodeId)} AND "caseId" = ${c.id}`)) ? String(input.episodeId) : null;
-  await observe(db, c, { episodeId, goalKey, dimension, valueCode: value, source: 'CITIZEN' });
+  // R11-M (D1-§9-08): an answer is attached to an episode — the one named, else the case's latest episode (the measurement counts per episode)
+  const episodeId = input?.episodeId && (await one(db, sql`SELECT 1 AS ok FROM "ProCaseEpisode" WHERE id = ${String(input.episodeId)} AND "caseId" = ${c.id}`)) ? String(input.episodeId)
+    : (await one(db, sql`SELECT id FROM "ProCaseEpisode" WHERE "caseId" = ${c.id} ORDER BY sequence DESC LIMIT 1`))?.id || null;
+  // R11-M (D1-§9-06): the person changes their own earlier answer — a correction row pointing at it (append-only; the earlier answer stays in the history)
+  let correctionOfId = null;
+  if (input?.correctionOf !== undefined) {
+    const prev = await one(db, sql`SELECT id, dimension FROM "OutcomeObservation" WHERE id = ${String(input.correctionOf || '')} AND "caseId" = ${c.id} AND source = 'CITIZEN'`);
+    if (!prev || prev.dimension !== dimension) return notFound();
+    correctionOfId = prev.id;
+  }
+  await observe(db, c, { episodeId, goalKey, dimension, valueCode: value, source: 'CITIZEN', correctionOfId, correctionReasonCode: correctionOfId ? 'CITIZEN_CHANGED_ANSWER' : null });
   return { ok: true, status: 201 };
 }
 

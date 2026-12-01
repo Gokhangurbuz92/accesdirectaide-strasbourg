@@ -42,6 +42,7 @@ export const NAVIGATION_ITEMS = Object.freeze(/** @type {Record<string, { to: st
   organisation: { to: '/pro/organisation', requires: R(['organisation'], 'manager') },
   employment: { to: '/pro/offres-emploi', requires: R(['employment'], 'admin') },
   reports: { to: '/pro/reports', requires: R(undefined, 'admin') },
+  pilotage: { to: '/pro/pilotage', requires: R(['pilotage']) },   // R11-M: own counts for every member; the organisation dashboard for managers (server-checked)
   audit: { to: '/pro/audit', requires: R(undefined, 'admin') },
   regional: { to: '/pro/regional', requires: R(['regional']) },
   settings: { to: '/pro/parametres', requires: R() },

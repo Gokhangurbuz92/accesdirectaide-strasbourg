@@ -404,5 +404,17 @@
  "view.suspended": "Suspended",
  "view.team": "Team",
  "view.to_assign": "To assign",
- "view.waiting": "Waiting"
+ "view.waiting": "Waiting",
+ "stalled.referral": "Referral",
+ "stalled.social_referral": "Social referral",
+ "stalled.no_answer_window": "no answer within the time announced by the receiving organisation (not a legal deadline)",
+ "stalled.accepted_no_step": "accepted, no step recorded for 14 days",
+ "stalled.ended_no_follow_up": "ended without a follow-up: see with the person what to offer next",
+ "stalled.next_ours": "our organisation",
+ "stalled.next_other": "the other organisation",
+ "stalled.responsible_member": "Responsible: {{name}} — backup: the organisation's managers",
+ "stalled.responsible_managers": "Responsible: the organisation's managers (the person who followed it is no longer active or not designated)",
+ "stalled.responsible_other": "The next step is up to the other organisation; you can remind it.",
+ "stalled.responsible_none": "No active person in charge: designate one in « My team ».",
+ "stalled.open_referral": "See the referral"
 }

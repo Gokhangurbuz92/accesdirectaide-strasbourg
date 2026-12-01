@@ -14,10 +14,11 @@
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
-import { CLOSURE_REASONS, CODE, KEY, LIVE_EPISODE_STATUSES, bad, caseEvent, caseKindOf, dateOf, episodesOf, notFound, observe, one, openCaseRecord, publicEpisode, rows } from './casework.js';
+import { CLOSURE_REASONS, CODE, GOAL_ACHIEVEMENT, KEY, LIVE_EPISODE_STATUSES, bad, caseEvent, caseKindOf, dateOf, episodesOf, notFound, observe, one, openCaseRecord, publicEpisode, rows } from './casework.js';
 import { ATTENDANCE, CHANNELS, PURPOSES } from './casework-intake.js';
 import { narrativeColumn, narrativeState, openNarrative, requiredNarrativeColumn } from './casework-narrative.js';
 import { decrypt, isV1Text } from '../lib/crypto.js';
+import { caseOutcomeSummary } from '../lib/outcome-observations.js';
 
 export const GOAL_STATUSES = Object.freeze(['PROPOSED', 'ACTIVE', 'PAUSED', 'MET', 'PARTIALLY_MET', 'NOT_MET', 'ABANDONED', 'UNKNOWN']);
 export const AGREEMENT = Object.freeze(['NOT_ASKED', 'AGREED', 'DISAGREED', 'UNKNOWN']);
@@ -192,10 +193,39 @@ export async function correctObservation(caseId, input, ctx, db = defaultDb) {
   if (!c) return notFound();
   const o = await one(db, sql`SELECT * FROM "OutcomeObservation" WHERE id = ${String(input?.observationId || '')} AND "caseId" = ${c.id}`);
   if (!o) return notFound();
+  // R11-M (D1-§9-06): the person's own statement is theirs to change (Mon Espace); a professional records their OWN observation beside it — a
+  // disagreement stays two rows, never an overwrite
+  if (o.source === 'CITIZEN') return bad('CITIZEN_STATEMENT', 'Seule la personne peut modifier sa réponse. Enregistrez votre propre observation : les deux restent visibles.', 409);
   const value = String(input?.valueCode || '');
   if (!/^[A-Z][A-Z0-9_]{1,47}$/.test(value)) return bad('INVALID_STATUS', 'Valeur inconnue.');
-  const id = await observe(db, c, { episodeId: o.episodeId, goalKey: o.goalKey, dimension: o.dimension, valueCode: value, source: o.source === 'CITIZEN' ? 'PROFESSIONAL' : o.source, sourceRef: o.sourceRef, by: ctx.userId, correctionOfId: o.id, correctionReasonCode: reason });
+  const id = await observe(db, c, { episodeId: o.episodeId, goalKey: o.goalKey, dimension: o.dimension, valueCode: value, source: o.source, sourceRef: o.sourceRef, by: ctx.userId, correctionOfId: o.id, correctionReasonCode: reason });
   return { ok: true, status: 201, observation: { id } };
+}
+
+/**
+ * R11-M (directive 01 §9 dimensions c and f; D1-§9-03) — a professional records an outcome observed during the accompaniment (not only at closure):
+ *   SERVICE_DELIVERED  the service was actually given (DELIVERED / PARTLY_DELIVERED / NOT_DELIVERED / UNKNOWN), source PROFESSIONAL, or PARTNER when the
+ *                      receiving partner said so (a booking, a referral or a download is never written here);
+ *   GOAL_ACHIEVEMENT   one goal of the plan (ACHIEVED / PARTLY_ACHIEVED / NOT_ACHIEVED / UNKNOWN), source PROFESSIONAL.
+ * Append-only (OutcomeObservation); the person's own answers stay distinct rows; a later change is a correction row (correctObservation).
+ */
+export const SERVICE_DELIVERED_VALUES = Object.freeze(['DELIVERED', 'PARTLY_DELIVERED', 'NOT_DELIVERED', 'UNKNOWN']);
+export async function recordOutcome(caseId, input, ctx, db = defaultDb) {
+  const dimension = String(input?.dimension || '');
+  const value = String(input?.valueCode || '');
+  if (dimension === 'SERVICE_DELIVERED') { if (!SERVICE_DELIVERED_VALUES.includes(value)) return bad('INVALID_VALUE', 'Valeur inconnue.'); }
+  else if (dimension === 'GOAL_ACHIEVEMENT') { if (!GOAL_ACHIEVEMENT.includes(value)) return bad('INVALID_VALUE', 'Valeur inconnue.'); }
+  else return bad('INVALID_DIMENSION', 'Ce type de résultat ne s’enregistre pas ici.');
+  const source = dimension === 'SERVICE_DELIVERED' && input?.source === 'PARTNER' ? 'PARTNER' : 'PROFESSIONAL';
+  const c = await openCaseRecord(caseId, ctx, db);
+  if (!c) return notFound();
+  const goalKey = dimension === 'GOAL_ACHIEVEMENT' ? String(input?.goalKey || '') : null;
+  if (dimension === 'GOAL_ACHIEVEMENT' && (!KEY.test(goalKey) || !(await one(db, sql`SELECT 1 AS ok FROM "ProCaseGoal" WHERE "caseId" = ${c.id} AND "goalKey" = ${goalKey}`)))) return bad('INVALID_GOAL', 'Objectif inconnu.');
+  let episodeId = input?.episodeId ? String(input.episodeId) : null;
+  if (episodeId && !(await one(db, sql`SELECT 1 AS ok FROM "ProCaseEpisode" WHERE id = ${episodeId} AND "caseId" = ${c.id}`))) return notFound();
+  if (!episodeId) episodeId = (await one(db, sql`SELECT id FROM "ProCaseEpisode" WHERE "caseId" = ${c.id} ORDER BY (status = 'CLOSED'), sequence DESC LIMIT 1`))?.id || null;
+  const id = await observe(db, c, { episodeId, goalKey, dimension, valueCode: value, source, by: ctx.userId });
+  return { ok: true, status: 201, observation: { id, dimension, valueCode: value, source } };
 }
 
 // ───────────── the dossier sections (one read; no narrative outside the LAB)
@@ -240,8 +270,8 @@ export async function caseSections(caseId, ctx, deps = {}) {
     narrative: narrativeState(env).mode, kind: caseKindOf(episodes), displayName: await displayNameOf(c.id, db), anchor: c.dossierKind === 'CASE_ANCHOR',
     episodes: episodes.map(publicEpisode), plan, contacts, counts, bookings, demarches, documents, grants, referrals,
     tasks: tasks.map((t) => ({ ...t, detail: openNarrative(c.id, t.detailSealed, env).text, detailSealed: undefined, ref: `task:${t.id}` })),
-    observations, timeline, quality: qualitySuggestions({ c, episodes, plan, contacts, tasks, narrativeMode: narrativeState(env).mode }),
-    vocab: { closureReasons: CLOSURE_REASONS, goalStatuses: GOAL_STATUSES, agreement: AGREEMENT, applicationStatuses: APPLICATION_STATUSES, officialResponses: OFFICIAL_RESPONSES, correctionReasons: CORRECTION_REASONS, channels: CHANNELS, attendance: ATTENDANCE, purposes: PURPOSES },
+    observations, outcomeSummary: caseOutcomeSummary(observations), timeline, quality: qualitySuggestions({ c, episodes, plan, contacts, tasks, narrativeMode: narrativeState(env).mode }),
+    vocab: { serviceDelivered: SERVICE_DELIVERED_VALUES, goalAchievement: GOAL_ACHIEVEMENT, closureReasons: CLOSURE_REASONS, goalStatuses: GOAL_STATUSES, agreement: AGREEMENT, applicationStatuses: APPLICATION_STATUSES, officialResponses: OFFICIAL_RESPONSES, correctionReasons: CORRECTION_REASONS, channels: CHANNELS, attendance: ATTENDANCE, purposes: PURPOSES },
   };
   return { ok: true, status: 200, sections };
 }

@@ -1831,5 +1831,7 @@
  "audit_log.action.org_functions_confirmed": "Görevler onaylandı",
  "audit_log.action.org_member_revoked": "Üye iç organizasyondan çıkarıldı",
  "audit_log.action.org_service_pool_applied": "Üyeler bir hizmete eklendi",
- "audit_log.action.pro_workspace_saved": "Çalışma alanı kişiselleştirildi"
+ "audit_log.action.pro_workspace_saved": "Çalışma alanı kişiselleştirildi",
+ "audit_log.action.pilotage_abs_exported": "Göstergeler dışa aktarıldı (sosyal ihtiyaç analizi)",
+ "audit_log.action.referral_reply_window_declared": "Yönlendirmeler için yanıt süresi beyan edildi"
 }

@@ -739,6 +739,20 @@
         "responses": { "200": { "description": "Rapports" } }
       }
     },
+    "/pro/pilotage": {
+      "get": {
+        "tags": ["Pro"],
+        "summary": "Pilotage de la structure : mes chiffres, tableau de la structure, export ABS",
+        "description": "Query view=caseload|structure (+ period=month|quarter|year|month_to_date) ou format=abs (+ period=month|quarter|year : CSV agrégé ada.abs-structure.v1, cellules < 5 masquées). Capacité pro.outcome_measurement. Tableau de la structure : administrateurs et responsables d’unité. Aucun classement, aucun chiffre par professionnel, aucune donnée personnelle.",
+        "parameters": [
+          { "name": "view", "in": "query", "schema": { "type": "string", "enum": ["caseload", "structure"] } },
+          { "name": "period", "in": "query", "schema": { "type": "string", "enum": ["month", "quarter", "year", "month_to_date"] } },
+          { "name": "format", "in": "query", "schema": { "type": "string", "enum": ["abs"] } }
+        ],
+        "security": [{ "BearerAuth": [] }],
+        "responses": { "200": { "description": "Chiffres et définitions (JSON) ou CSV" }, "400": { "description": "Paramètre non accepté" }, "401": { "description": "Session professionnelle absente ou expirée" }, "403": { "description": "Réservé aux responsables de la structure" }, "503": { "description": "Fonction non ouverte (pro.outcome_measurement)" } }
+      }
+    },
     "/aides": {
       "get": {
         "tags": ["Core Data"],

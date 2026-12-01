@@ -13,6 +13,7 @@
  *   - departure / suspension of a member (AUD-006): their cases are NOT transferred; each open case gets a CASE_HANDOVER task for the manager.
  */
 import crypto from 'node:crypto';
+import { stalledReferralItems } from './referral-lifecycle.js';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { activeMemberSql, caseRecordAccessSql } from '../_utils/share-access.js';
@@ -210,7 +211,11 @@ export async function stalledSituations(ctx, db = defaultDb, { limit = 100 } = {
       AND ((${OPEN} AND t.status <> 'WAITING' AND t."dueAt" < NOW() - make_interval(days => ${STALL.TASK_OVERDUE_DAYS}) AND (t."snoozedUntil" IS NULL OR t."snoozedUntil" < NOW()))
         OR (t.status = 'WAITING' AND t."updatedAt" < NOW() - make_interval(days => ${STALL.WAITING_DAYS}))) LIMIT ${limit}`);
   const days = (d) => Math.floor((Date.now() - new Date(d).getTime()) / 864e5);
+  // R11-M (M10 + D1-§11B-09): the stalled referrals of both families (late answer, accepted without a step, ended without a follow-up), with the
+  // responsible member (never a departed one) and the backup (administrators / unit managers); codes and ids only (api/_services/referral-lifecycle.js)
+  const referrals = await stalledReferralItems(ctx, db, { limit }).catch(() => []);
   const items = [
+    ...referrals,
     ...proposals.map((p) => ({ what: 'PROPOSAL', why: 'NO_ANSWER_FROM_PERSON', next: 'PERSON', caseId: p.caseId, episodeId: p.episodeId, kind: p.kind, days: days(p.since) })),
     ...silent.map((p) => ({ what: 'ACCOMPANIMENT', why: 'NO_CONTACT_NO_NEXT_STEP', next: p.assigneeId ? 'PROFESSIONAL' : 'UNASSIGNED', assigneeId: p.assigneeId, caseId: p.caseId, episodeId: p.episodeId, kind: p.kind, days: days(p.since) })),
     ...tasks.map((t) => ({ what: 'TASK', why: t.status === 'WAITING' ? 'WAITING_TOO_LONG' : 'TASK_OVERDUE', next: t.assigneeKind === 'PROFESSIONAL' ? (t.assigneeId ? 'PROFESSIONAL' : 'UNASSIGNED') : t.assigneeKind,

@@ -103,6 +103,7 @@ const routeTable = [
     { path: 'pro/audit', match: 'exact', handler: () => import('./_handlers/pro/audit.js') },   // A26: the ONE organisation audit trail (AuditLog); pro/audit/list read ProAuditLog, which no code writes
     { path: 'pro/assist-code', match: 'exact', handler: () => import('./_handlers/pro/assist-code.js') },   // G14-AID: one-time helper code of an active ADA Pro member with MFA
     { path: 'pro/reports', match: 'exact', handler: () => import('./_handlers/pro/reports.js') },
+    { path: 'pro/pilotage', match: 'exact', handler: () => import('./_handlers/pro/pilotage.js') },   // R11-M: organisation pilotage, own caseload, ABS export (pro.outcome_measurement)
     { path: 'pro/dossier/redeem', match: 'exact', handler: () => import('./_handlers/pro/dossier/redeem.js') },
     { path: 'pro/dossier/upload-secure', match: 'exact', handler: () => import('./_handlers/pro/dossier/upload-secure.js') },
     { path: 'pro/dossier/export', match: 'exact', handler: () => import('./_handlers/pro/dossier/export.js') },
