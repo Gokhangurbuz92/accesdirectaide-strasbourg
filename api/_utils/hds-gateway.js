@@ -26,7 +26,7 @@ export const HDS_SERVICE_CAPABILITIES = Object.freeze(['citizen.vault', 'citizen
  * (the dossier access of a referral, its free-text note, the dossier a partner tool opens) lives only in the HDS service. Deployed, they open only through
  * the same ready gateway; their Vercel routes keep running for the workflow and refuse any free text or document (api/_services/referrals.js).
  */
-export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner.referral_adapter', 'citizen.orientation_records', 'pro.case_management']);
+export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner.referral_adapter', 'citizen.orientation_records']);
 
 /**
  * Port status per capability — changed only by a reviewed code change. « ported »: every route the browser needs exists in services/hds and the
@@ -36,7 +36,9 @@ export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner
  * session, the public passport link) have NO HDS equivalent: an HDS dossier needs a signed-in account (stated in CONTROL/master/completion/R4_OZET_TR.md).
  * @type {Readonly<Record<string, 'ported' | 'partial'>>}
  */
-// R11 phase B: pro.case_management — the case work's WORKFLOW (episodes, codes, dates, tasks, links) stays here; its NARRATIVE (meeting and contact
+// R11 phase B: pro.case_management — its capability gate is UNCHANGED (capabilities.js: out of the AIPD, HDS attestation, NOT_ESSMS waiver; not an
+// HDS_PAYLOAD_CAPABILITY). The fail-closed HDS rule is applied to its NARRATIVE by api/_services/casework-narrative.js (deployed: « hds » only with this
+// module ported and the gateway ready, else refused). The case work's WORKFLOW (episodes, codes, dates, tasks, links) stays here; its NARRATIVE (meeting and contact
 // summaries, goal wordings, citizen comments, task details, notes) lives only at the HDS service (services/hds/src/casework.js, ticket bound to one case:
 // /api/pro/hds-ticket?cap=pro.case_management&case=… and /api/citizen/hds-ticket?cap=pro.case_management&case=…; api/_services/casework-narrative.js).
 export const HDS_MODULES = Object.freeze({ 'citizen.vault': 'ported', 'citizen.shared_dossier': 'ported', 'messaging.attachments': 'ported', 'pro.referrals': 'ported', 'partner.referral_adapter': 'ported', 'citizen.orientation_records': 'ported',

@@ -86,7 +86,8 @@ describe('M2 — « référent de parcours »: a contact person, no access, no l
   it('the access module never reads the référent tables (the record cannot open anything)', () => {
     for (const file of ['api/_utils/share-access.js', 'api/_utils/auth.js', 'api/_handlers/pro/dossier.js']) expect(read(file), file).not.toMatch(/DossierReferent/);
     // and the service reads access FROM the access module, never the other way round
-    expect(read('api/_services/dossier-referent.js')).toMatch(/import \{ activeGrantExists, activeMemberSql, referralGrantLapsedSql \} from '\.\.\/_utils\/share-access\.js';/);
+    // R11 phase B: the volunteer check uses the case RECORD rule (grant or the organisation's case anchor) — still read from the access module (obsolete import line updated)
+    expect(read('api/_services/dossier-referent.js')).toMatch(/import \{ activeMemberSql, caseRecordAccessSql, referralGrantLapsedSql \} from '\.\.\/_utils\/share-access\.js';/);
   });
   const KEYS = { compte: ['referent.title', 'referent.what_it_is', 'referent.proposal_intro', 'referent.accepted', 'referent.ended'], pro: ['referent.title', 'referent.notice', 'referent.accepted', 'referent.proposed', 'referent.volunteer', 'referent.consent'] };
   /** words that would present the role as a responsibility, a mandate or a legal status */

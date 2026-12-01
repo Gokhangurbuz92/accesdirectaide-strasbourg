@@ -27,7 +27,7 @@ describe('account screens follow their own surface', () => {
     const routes = [...new Set([...src.matchAll(/path="([^"]+)"/g)].map((m) => m[1]))];
     const closed = routes.filter((r) => isBetaRestrictedPath(r.replace(/:[A-Za-z]+/g, 'x').replace(/\*$/, ''), OPEN, SUB, true)).sort();
     // X03 entraide, favourites/history and referrals (full scope / pro.referrals not opened), institution portal, Sentry test pages
-    const allowed = /^\/(compte\/(entraide|favoris|historique|orientations)|institution|__sentry_test|sentry-test)(\/|$)/;
+    const allowed = /^\/(compte\/(entraide|favoris|historique|orientations|accompagnements)|institution|__sentry_test|sentry-test)(\/|$)/;   // R11 phase B: + accompagnements (full scope only, like orientations)
     expect(closed.filter((r) => !allowed.test(r))).toEqual([]);
   });
 });

@@ -49,13 +49,15 @@ describe('narrative store modes (HDS boundary)', () => {
 });
 
 describe('gates', () => {
-  it('pro.case_management: out of the AIPD, HDS, an HDS payload capability whose module is ported; closed in Production without the full chain', () => {
-    expect(CAPABILITIES['pro.case_management']).toMatchObject({ aipd: 'out', requiresHds: true });
-    expect(HDS_PAYLOAD_CAPABILITIES).toContain('pro.case_management');
-    expect(hdsGatedCapability('pro.case_management')).toBe(true);
+  it('pro.case_management: capability gate unchanged (out of the AIPD, HDS attestation); its narrative module is ported; closed in Production', () => {
+    expect(CAPABILITIES['pro.case_management']).toMatchObject({ aipd: 'out', requiresHds: true, hdsDependsOnStructure: true });
+    expect(HDS_PAYLOAD_CAPABILITIES).not.toContain('pro.case_management');
+    expect(hdsGatedCapability('pro.case_management')).toBe(false);
     expect(HDS_MODULES['pro.case_management']).toBe('ported'); expect(hdsModuleReady('pro.case_management')).toBe(true);
     expect(capabilityState('pro.case_management', { VERCEL_ENV: 'production' }).open).toBe(false);
     expect(capabilityState('pro.case_management', { ...GW, ADA_CAPABILITIES_OPEN: 'pro.case_management' }).reason).toBe('HDS_HOSTING_NOT_ATTESTED');
+    // even where an owner opened it for a NOT_ESSMS structure, a deployed narrative without the gateway is refused (casework-narrative.js)
+    expect(narrativeState({ VERCEL_ENV: 'production', ADA_CAPABILITIES_OPEN: 'pro.case_management' }).mode).toBe('refused');
   });
   it('the new routes are gated by the same capability; an assisted session is refused « Mes accompagnements »', () => {
     expect(capabilitiesOfRoute('pro/casework')).toEqual(['pro.case_management']);

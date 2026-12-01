@@ -65,7 +65,7 @@ export default function Caseload() {
             <option value="activity">{t('casework:list.sort_activity', 'Dernière activité')}</option><option value="opened">{t('casework:list.sort_opened', 'Date d’ouverture')}</option><option value="next_due">{t('casework:list.sort_due', 'Prochaine échéance')}</option>
           </select></label>
         <label className="space-y-1 text-sm"><span className="block font-medium text-ada-ink">{t('casework:list.ref', 'Référence du dossier')}</span>
-          <input className={ctl} value={ref} onChange={(e) => setRef(e.target.value.trim().toLowerCase())} maxLength={36} inputMode="text" autoComplete="off" placeholder="ex. 3f2a9c1b" /></label>
+          <input className={ctl} value={ref} onChange={(e) => setRef(e.target.value.trim().toLowerCase())} maxLength={36} inputMode="text" autoComplete="off" /></label>
         <Button type="submit" variant="outline" size="sm">{t('casework:list.search', 'Rechercher')}</Button>
         <Button type="button" variant="ghost" size="sm" onClick={saveCurrent} data-testid="pro-cases-save-view">{t('casework:list.save_view', 'Enregistrer cette vue')}</Button>
       </form>

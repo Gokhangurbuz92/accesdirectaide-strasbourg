@@ -29,7 +29,7 @@ describe.skipIf(!hasDatabase)('R45 capability minimisation (real DB)', () => {
 
   it('LAB (enforcement off): every part is returned, as before', async () => {
     const { summary } = await espaceSummary(ID('u'));
-    expect(Object.keys(summary).sort()).toEqual(['documents', 'dossiers', 'favorites', 'messages', 'nextAppointment', 'orientations', 'parcours']);   // B4: + orientations (pending proposals)
+    expect(Object.keys(summary).sort()).toEqual(['accompaniments', 'documents', 'dossiers', 'favorites', 'messages', 'nextAppointment', 'orientations', 'parcours']);   // B4: + orientations (pending proposals); R11 phase B: + accompaniments (pro.case_management, open in the LAB) — obsolete expectation updated
     expect(summary.favorites).toBe(1);
     expect((await getAccount(ID('u'))).household).toHaveLength(1);
   });

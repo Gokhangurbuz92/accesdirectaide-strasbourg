@@ -15,6 +15,7 @@ import { ProCase, ProCaseEvent, ProCaseNote, ProUser } from '../../src/db/schema
 import { activeMemberSql, caseRecordAccessSql, referralGrantLapsedSql } from '../_utils/share-access.js';
 import { CLOSURE_OF_LEGACY, caseKindOf, episodesOf, insertEpisode, recordClosureOutcomes } from './casework.js';
 import { handoverTasksForDeparture } from './casework-tasks.js';
+import { caseworkSchemaInstalled } from '../_utils/schema-features.js';   // R11: the code runs before 0066 is applied (Production): every 0066 read is guarded
 import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, narrativeState } from './casework-narrative.js';
 import { restrictedDossierSql } from './processing-restriction.js';
 import { proProtectedRecords, protectedRecordsRefusal } from './pro-protected-records.js';   // R46: notes behind the protected-records interface (HDS-ready)
@@ -62,7 +63,7 @@ export async function listQueue(ctx, { scope = 'mine' } = {}, db = defaultDb) {
   // kind — a case without any episode is a request in TRIAGE, never an accepted accompaniment
   const rows = (await db.execute(sql`SELECT c.id, c."sharedDiagnosticId" AS "dossierId", c.status, c.outcome, c."assigneeProUserId" AS "assigneeId", u.email AS "assigneeEmail", c."openedAt", c."updatedAt", c."closedAt",
       (SELECT count(*)::int FROM "Referral" r WHERE r."fromCaseId" = c.id AND r.status NOT IN ('CANCELLED', 'CLOSED', 'EXPIRED')) AS "openReferrals",
-      (SELECT e.kind FROM "ProCaseEpisode" e WHERE e."caseId" = c.id ORDER BY (e.status IN ('PROPOSED', 'ACTIVE', 'PAUSED')) DESC, e.sequence DESC LIMIT 1) AS "episodeKind"
+      ${(await caseworkSchemaInstalled(db)) ? sql`(SELECT e.kind FROM "ProCaseEpisode" e WHERE e."caseId" = c.id ORDER BY (e.status IN ('PROPOSED', 'ACTIVE', 'PAUSED')) DESC, e.sequence DESC LIMIT 1)` : sql`NULL::text`} AS "episodeKind"
     FROM "ProCase" c LEFT JOIN "ProUser" u ON u.id = c."assigneeProUserId"
     WHERE c."structureId" = ${ctx.structureId} AND ${scopeSql} AND ${caseRecordAccessSql(sql`c."sharedDiagnosticId"`, ctx)} AND NOT ${restrictedDossierSql(sql`c."sharedDiagnosticId"`)}
     ORDER BY (c.status = 'CLOSED'), c."updatedAt" DESC LIMIT 200`)).rows.map((r) => ({ ...r, kind: r.episodeKind || 'TRIAGE', episodeKind: undefined }));
@@ -99,7 +100,7 @@ export async function getCase(id, ctx, db = defaultDb, env = process.env) {
   const notes = mode === 'hds' ? [] : await db.select().from(ProCaseNote).where(eq(ProCaseNote.caseId, c.id)).orderBy(desc(ProCaseNote.createdAt)).limit(200);
   // M12: an addendum names the note it completes (ProCaseEvent fromValue = that note's id, toValue ADDENDUM:<id of the addendum>)
   const addenda = new Map(events.filter((e) => /^ADDENDUM:/.test(String(e.toValue || ''))).map((e) => [String(e.toValue).slice(9), e.fromValue]));
-  const kind = caseKindOf(await episodesOf(c.id, db));
+  const kind = caseKindOf((await caseworkSchemaInstalled(db)) ? await episodesOf(c.id, db) : []);
   const members = (await db.execute(sql`SELECT id, email, role FROM "ProUser" WHERE "structureId" = ${ctx.structureId} AND status = 'active' AND upper(role) IN ('PRO', 'STRUCTURE_ADMIN') ORDER BY email`)).rows;
   const assignee = members.find((m) => m.id === c.assigneeProUserId) || (c.assigneeProUserId ? { id: c.assigneeProUserId, email: '(compte inactif)' } : null);
   return { ok: true, status: 200, narrative: mode, case: { id: c.id, dossierId: c.sharedDiagnosticId, status: c.status, outcome: c.outcome, outcomeCitizenSummary: mode === 'hds' ? null : openCaseSummary(c.id, c.outcomeCitizenSummary), openedAt: c.openedAt, closedAt: c.closedAt, assignee, kind },
@@ -193,7 +194,7 @@ export async function close(id, input, ctx, db = defaultDb, env = process.env) {
     await event(tx, c, ctx, 'CLOSED', c.status, 'CLOSED');
     // R11 phase B: the live episodes end with the case (coded reason + per-goal outcomes, UNKNOWN written explicitly), so the case and its episodes agree
     const reason = CLOSURE_OF_LEGACY[outcome] || 'OTHER';
-    for (const e of (await episodesOf(c.id, tx)).filter((x) => ['PROPOSED', 'ACTIVE', 'PAUSED'].includes(x.status))) {
+    for (const e of ((await caseworkSchemaInstalled(tx)) ? await episodesOf(c.id, tx) : []).filter((x) => ['PROPOSED', 'ACTIVE', 'PAUSED'].includes(x.status))) {
       const done = (await tx.execute(sql`UPDATE "ProCaseEpisode" SET status = 'CLOSED', "closedAt" = NOW(), "closureReasonCode" = ${reason}, "updatedAt" = NOW() WHERE id = ${e.id} AND status <> 'CLOSED' RETURNING id`)).rows;
       if (!done.length) continue;
       await event(tx, c, ctx, 'EPISODE_CLOSED', e.kind, reason);
@@ -216,7 +217,7 @@ export async function reopen(id, ctx, db = defaultDb) {
     if (!rows.length) return bad('NOT_CLOSED', 'Ce dossier n’est pas clôturé.', 409);
     if (c.outcomeCitizenSummary) await tx.insert(ProCaseNote).values({ caseId: c.id, structureId: c.structureId, authorProUserId: null, visibility: 'CITIZEN', mentions: [], bodyEncrypted: c.outcomeCitizenSummary });
     await event(tx, c, ctx, 'REOPENED', 'CLOSED', 'IN_PROGRESS');
-    const last = (await episodesOf(c.id, tx)).filter((e) => e.status === 'CLOSED').sort((a, b) => b.sequence - a.sequence)[0];
+    const last = ((await caseworkSchemaInstalled(tx)) ? await episodesOf(c.id, tx) : []).filter((e) => e.status === 'CLOSED').sort((a, b) => b.sequence - a.sequence)[0];
     let episode = null;
     if (last) {
       const kind = last.kind === 'ONE_OFF' ? 'FOLLOW_UP' : last.kind;
@@ -236,7 +237,8 @@ export async function reopen(id, ctx, db = defaultDb) {
  * hand-over tasks created.
  */
 export async function handOverAll(leavingUserId, successorUserId, ctx, db = defaultDb, { notice = true } = {}) {
-  const created = await handoverTasksForDeparture(leavingUserId, ctx, db);
+  // before 0066 (no task table): nothing is transferred either; the cases stay visible to the administrators (« Tous ») for an explicit reassignment
+  const created = (await caseworkSchemaInstalled(db)) ? await handoverTasksForDeparture(leavingUserId, ctx, db) : 0;
   if (notice && created) await handoverNotice(ctx.userId, ctx.structureId, created);
   return created;
 }

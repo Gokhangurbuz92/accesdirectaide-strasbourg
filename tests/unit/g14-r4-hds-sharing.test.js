@@ -66,7 +66,7 @@ describe('professional HDS ticket', () => {
       [createProHdsTicketHandler({ env: LAB }), proReq({ cap: 'citizen.shared_dossier' }, { method: 'POST' }), 405],
     ];
     for (const [h, req, status] of cases) { const res = mkRes(); await /** @type {any} */ (h)(req, res); expect(res.statusCode).toBe(status); }
-    expect(PRO_TICKET_CAPS).toEqual(['citizen.shared_dossier', 'pro.referrals', 'messaging.attachments']);
+    expect(PRO_TICKET_CAPS).toEqual(['citizen.shared_dossier', 'pro.referrals', 'messaging.attachments', 'pro.case_management']);   // R11 phase B: + the case-work narrative ticket (bound to one case) — obsolete list updated
   });
   it('closed capability in production: 503 before anything is signed', async () => {
     const res = mkRes();

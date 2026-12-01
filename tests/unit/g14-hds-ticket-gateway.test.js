@@ -97,7 +97,8 @@ describe('gateway switch (fail-closed)', () => {
     expect(capabilityState('citizen.shared_dossier', { ...PROD_VAULT, ADA_CAPABILITIES_OPEN: 'citizen.shared_dossier' })).toEqual({ open: true, reason: null });
     expect(capabilityState('citizen.shared_dossier', { ...PROD_VAULT, ADA_CAPABILITIES_OPEN: 'citizen.shared_dossier', HDS_SERVICE_URL: '' }).reason).toBe('HDS_SERVICE_URL_ABSENT');
     expect(capabilityState('pro.referrals', { ...PROD_VAULT, ADA_BETA_OPEN_SURFACES: 'documents,pro', ADA_CAPABILITIES_OPEN: 'pro.referrals', HDS_PRODUCTION_APPROVED: '' }).reason).toBe('HDS_PRODUCTION_NOT_APPROVED');
-    expect(gw.HDS_MODULES).toEqual({ 'citizen.vault': 'ported', 'citizen.shared_dossier': 'ported', 'messaging.attachments': 'ported', 'pro.referrals': 'ported', 'partner.referral_adapter': 'ported', 'citizen.orientation_records': 'ported' });
+    // R11 phase B: + the case-work narrative module (its capability gate is unchanged; casework-narrative.js applies the module rule) — obsolete map updated
+    expect(gw.HDS_MODULES).toEqual({ 'citizen.vault': 'ported', 'citizen.shared_dossier': 'ported', 'messaging.attachments': 'ported', 'pro.referrals': 'ported', 'partner.referral_adapter': 'ported', 'citizen.orientation_records': 'ported', 'pro.case_management': 'ported' });
     expect(capabilityState('citizen.vault', { ADA_CAPABILITY_ENFORCEMENT: '1', ADA_CAPABILITIES_OPEN: 'citizen.vault', ADA_HDS_CERTIFIED_HOSTING: TOKEN_SCALINGO }).open).toBe(true);
   });
 });

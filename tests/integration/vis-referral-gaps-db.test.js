@@ -270,7 +270,8 @@ describe.skipIf(!hasDatabase)('referral chain gaps G1 G2 G4 G6 G8 (real DB, thre
     const id = await propose(S.Y, {}, P.x2);
     const sentBefore = await sent2(S.Z);   // a referral already sent keeps its author (history) and is not a « proposal » any more
     const out = await leave(P.x1);
-    expect(out.statusCode, JSON.stringify(out.body)).toBe(200); expect(out.body).toMatchObject({ movedCases: 1, movedProposals: 1 });
+    // R11 phase B (AUD-006): obsolete expectation changed — the departure no longer transfers the case (movedCases 0, one hand-over task); proposals still follow
+    expect(out.statusCode, JSON.stringify(out.body)).toBe(200); expect(out.body).toMatchObject({ movedCases: 0, handoverTasks: 1, movedProposals: 1 });
     expect((await row(id)).createdByProUserId).toBe(P.x1.id); expect((await row(sentBefore)).createdByProUserId).toBe(P.x2.id);
     expect((await trail(id)).pop()).toEqual({ actor: 'SENDER', from: 'PENDING_CITIZEN', to: 'PENDING_CITIZEN' });
     const yes = await decide(id);

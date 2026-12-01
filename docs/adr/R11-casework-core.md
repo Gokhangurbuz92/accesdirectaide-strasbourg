@@ -93,8 +93,10 @@ closing messages) lives:
 | `hds` | deployed AND `HDS_MODULES['pro.case_management'] = 'ported'` AND gateway ready | **never on Vercel / Neon**: every text is refused (422 `NARRATIVE_AT_HDS`); the server returns a `narrativeRef`; the browser stores the text at the HDS service |
 | `refused` | deployed otherwise | nothing narrative is read or written (503) |
 
-- `pro.case_management` joins `HDS_PAYLOAD_CAPABILITIES` (workflow here, payload there) with module status `ported`: deployed, the capability opens only
-  with AIPD listing + attestation of the allow-listed provider + approved gateway + ported module (it stays closed in Production today).
+- The **capability gate of `pro.case_management` is unchanged** (out of the AIPD, HDS attestation, NOT_ESSMS waiver; it stays closed in Production). It
+  is deliberately NOT added to `HDS_PAYLOAD_CAPABILITIES` (that would have changed its opening rule). `HDS_MODULES['pro.case_management'] = 'ported'` is
+  read by `casework-narrative.js` and by the two ticket handlers: deployed, even where an owner opens the capability, every narrative is refused unless the
+  module is ported AND the HDS gateway is ready (« hds » mode). The workflow (codes, dates, ids) may then run on the main application.
 - HDS service module `services/hds/src/casework.js`, migration `services/hds/migrations/0003_hds_r11_casework.sql` (+ rollback): table
   `hds.case_narrative` (structure, case, person, ref, visibility INTERNAL | CITIZEN, author type + hashed ref, body server-sealed per record with AAD
   case + ref, sha256), **append-only** (same text = replay, another text = 409).
@@ -131,8 +133,14 @@ ACCOMPANIMENT_PROPOSAL / ACCOMPANIMENT_TASK (kind + link only). An assisted sess
 - `tests/integration/r11b-hds-casework-db.test.js` (6): the HDS service end to end (bindings, append-only, encryption at rest, logs, erase, export) and the
   deployed main application (refused / hds modes: narrative never written to Neon; the case ticket).
 - `tests/unit/r11b-casework.test.js` (12).
-- Obsolete expectations changed: `pkg4-cases-referrals-db` departure (AUD-006: no transfer), `g14-hds-service-db` / `g14-r4-hds-sharing-db` migration
-  lists (0003 added).
+- Obsolete expectations changed (each with its reason in the test): `pkg4-cases-referrals-db` and `vis-referral-gaps-db` departure (AUD-006: no
+  transfer, `movedCases` 0 + `handoverTasks`); `g14-hds-service-db` / `g14-r4-hds-sharing-db` HDS migration lists (0003 added); `g14-hds-ticket-gateway`
+  HDS_MODULES map and `g14-r4-hds-sharing` PRO_TICKET_CAPS (+ pro.case_management); `r45-capability-minimisation-db` Mon Espace parts (+ accompaniments);
+  `m2-redirect-referent` import line of dossier-referent.js (record rule; the module still never reads the référent tables from share-access);
+  `pkg11-e08-org-closure` DELETE list (+ ProCaseContact INTERNAL, ProWorkspacePreference); `r43-surface-gating` / `r4-account-screens-follow-surface`
+  (citizen/accompaniments outside the narrow accounts scope, like orientations); `pkg1-read-path-coverage` (three reviewed readers).
+- The code runs before 0066 is applied (Production): every 0066 read of `pro-cases.js` is behind `caseworkSchemaInstalled`; without 0066 a departure
+  transfers nothing and creates no task (cases stay visible to administrators in « Tous »).
 
 ## 10. Open items
 
