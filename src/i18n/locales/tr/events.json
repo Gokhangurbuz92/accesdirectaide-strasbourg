@@ -162,6 +162,8 @@
   "mine.decline": "Yeri reddet",
   "mine.left_waitlist": "Bekleme listesinden ayrıldınız.",
   "mine.leave_waitlist": "Bekleme listesinden ayrıl",
+  "register.position": "Bekleme listesindeki sıranız: {{n}} (1 = boşalan ilk yer size önerilecek).",
+  "mine.position": "Bekleme listesindeki sıranız: {{n}} (1 = boşalan ilk yer size önerilecek).",
   "admin.by_structure": "Bir kuruluşun toplu etkinliği",
   "admin.waitlist_counts": "Yanıt bekleyen önerilen yerler: {{offered}}; bekleme listesindeki kişiler: {{waitlisted}}",
   "admin.sources_help": "Akademi sayfası için zorunlu: resmî bir adres (https, kamu sitesi), başlığı, kaynağın tarihi ve sizin kontrol ettiğiniz tarih (bir yıldan kısa süre önce).",

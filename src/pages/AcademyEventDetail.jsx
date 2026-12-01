@@ -19,14 +19,17 @@ import { ACCESSIBILITY_NEEDS, accessibilityLabel, audienceLabel, itemText } from
 /** the registration block of an open event @param {{ item: any, onChange: () => void }} props */
 function Registration({ item, onChange }) {
   const { t } = useT('events');
-  const [me, setMe] = useState({ loading: true, signedIn: false, status: '' });
+  const [me, setMe] = useState({ loading: true, signedIn: false, status: '', position: null });
   const [need, setNeed] = useState('');
   const [consent, setConsent] = useState(false);
   const [msg, setMsg] = useState({ text: '', error: false });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    citizenApi.myEvents().then((r) => setMe({ loading: false, signedIn: true, status: (r.registrations || []).find((x) => x.slug === item.slug && ['REGISTERED', 'WAITLISTED', 'OFFERED'].includes(x.status))?.status || '' }))
+    citizenApi.myEvents().then((r) => {
+      const mine = (r.registrations || []).find((x) => x.slug === item.slug && ['REGISTERED', 'WAITLISTED', 'OFFERED'].includes(x.status));
+      setMe({ loading: false, signedIn: true, status: mine?.status || '', position: mine?.position ?? null });
+    })
       .catch((e) => setMe({ loading: false, signedIn: e.status !== 401, status: '', error: e.status === 401 ? '' : e.message }));
   }, [item.slug]);
   useEffect(() => { load(); }, [load]);
@@ -44,9 +47,11 @@ function Registration({ item, onChange }) {
     const text = me.status === 'WAITLISTED' ? t('events:register.on_waitlist', 'Vous êtes sur la liste d’attente de cet événement. Si une place se libère, elle vous sera proposée dans vos notifications.')
       : me.status === 'OFFERED' ? t('events:register.offered', 'Une place vous est proposée : acceptez-la avant la date limite dans « Mes événements ».')
         : t('events:register.already', 'Vous êtes inscrit ou inscrite à cet événement.');
+    // R12: the person's rank on the waiting list (1 = the next freed place is offered to her); role=status announces the change after joining
     return (
-      <p data-testid={me.status === 'REGISTERED' ? 'event-registered' : 'event-waitlist-state'} className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
+      <p role="status" data-testid={me.status === 'REGISTERED' ? 'event-registered' : 'event-waitlist-state'} className="rounded-md border border-ada-success/40 bg-ada-success-soft p-3 text-ada-ink">
         {text}{' '}
+        {me.status === 'WAITLISTED' && me.position ? <span data-testid="event-waitlist-position">{t('events:register.position', 'Votre rang sur la liste d’attente : {{n}} (1 = la prochaine place libérée vous sera proposée).', { n: me.position })}{' '}</span> : null}
         <Link className="font-medium underline" to="/compte/evenements">{t('events:register.manage', 'Gérer mes inscriptions')}</Link>
       </p>
     );
@@ -56,10 +61,10 @@ function Registration({ item, onChange }) {
     e.preventDefault();
     setBusy(true); setMsg({ text: '', error: false });
     try {
-      await citizenApi.eventAction({ action: 'register', slug: item.slug, ...(waitlist ? { waitlist: true } : {}), ...(need ? { accessibilityNeed: need, accessibilityNeedConsent: consent } : {}) });
+      const out = await citizenApi.eventAction({ action: 'register', slug: item.slug, ...(waitlist ? { waitlist: true } : {}), ...(need ? { accessibilityNeed: need, accessibilityNeedConsent: consent } : {}) });
       setMsg({ text: waitlist ? t('events:register.waitlist_done', 'Vous êtes sur la liste d’attente. Si une place se libère, elle vous sera proposée dans vos notifications, pour une durée limitée.')
         : t('events:register.done', 'Inscription enregistrée. Un rappel apparaîtra dans vos notifications 48 heures avant l’événement.'), error: false });
-      setMe((m) => ({ ...m, status: waitlist ? 'WAITLISTED' : 'REGISTERED' })); onChange();
+      setMe((m) => ({ ...m, status: out?.waitlisted ? 'WAITLISTED' : 'REGISTERED', position: out?.waitlisted ? (out.position ?? null) : null })); onChange();
     } catch (err) { setMsg({ text: err.message, error: true }); }
     finally { setBusy(false); }
   };

@@ -2,7 +2,8 @@
 /**
  * X04 (expansion) — Mes événements (/compte/evenements): the person's own registrations, the accessibility need they chose (change it with its
  * agreement, or remove it) and cancellation (the need is erased with it). Closed by default: 503 → « not open yet ».
- * R12 (B13): the waiting list — the person sees that she is waiting, accepts or declines a place offered to her before its deadline, or leaves the list.
+ * R12 (B13): the waiting list — the person sees that she is waiting (and her rank), accepts or declines a place offered to her before its deadline, or
+ * leaves the list.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -86,6 +87,7 @@ export default function CompteEvenements() {
                           : r.status === 'EXPIRED' ? t('events:mine.offer_expired', 'La place proposée n’a pas été acceptée à temps.')
                             : t('events:mine.registered', 'Inscrit ou inscrite.')}
                 </p>
+                {waiting && r.position ? <p className="text-sm text-ada-ink" data-testid="mine-position">{t('events:mine.position', 'Votre rang sur la liste d’attente : {{n}} (1 = la prochaine place libérée vous sera proposée).', { n: r.position })}</p> : null}
                 {r.accessibilityNeed && <p className="text-sm text-slate-800">{t('events:mine.your_need', 'Votre besoin d’accessibilité : {{need}}', { need: accessibilityLabel(r.accessibilityNeed, t) })}</p>}
                 {offered && (
                   <div className="mt-3 flex flex-wrap gap-2" data-testid="mine-offer">

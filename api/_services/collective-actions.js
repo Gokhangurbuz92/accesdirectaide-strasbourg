@@ -23,6 +23,9 @@
  *     persons see EVENT_CANCELLED; cancelling removes public content, it never adds unverified content).
  *   - waiting list: R12 (drizzle/0068, academy-events.js settleWaitlist) — the X04 waiting list of the session; an offered place is held, so the places
  *     left are capacity − registered − offered. Without 0068: no waiting list (as before).
+ *     R12 (AUD ADR R12-x04-b17 open item 5): every active member sees the list IN ORDER without any person (rank, state, joining time, deadline of an
+ *     offer — never an identity or a need: waitlistEntries); the administrator or a responsible member may settle it now (settleEventWaitlist: lapsed
+ *     offers expire, freed places are offered in order for OFFER_HOURS) — the same rule every change of the event applies; nobody is chosen by hand.
  *   - R12 (B17): every figure of the report is a metric of the dictionary (col.*, data/reference/metrics.v1.json), sent with its definition.
  *   - every write is journaled (AuditLog via logProAudit; the X04 steps also write their own ACADEMY_* rows).
  *   - without migration 0053: 503 ACADEMY_NOT_AVAILABLE, nothing read or written.
@@ -31,7 +34,7 @@ import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { logProAudit } from '../_utils/auth.js';
 import { csvCell } from '../../src/lib/csv.js';
-import { ACCESSIBILITY_FEATURES, ACCESSIBILITY_NEEDS, academyEditorial, academySchemaAvailable, academyV2Available, approvalProblems, normaliseDraft, registrationCounts } from './academy-events.js';
+import { ACCESSIBILITY_FEATURES, ACCESSIBILITY_NEEDS, OFFER_HOURS, academyEditorial, academySchemaAvailable, academyV2Available, approvalProblems, normaliseDraft, registrationCounts, settleEventWaitlist, waitlistEntries } from './academy-events.js';
 import { definitionsOf } from '../lib/metric-dictionary.js';
 
 /** R12 (B17): each figure of the report → its dictionary id (one definition per indicator) */
@@ -347,6 +350,27 @@ export function collectiveActions({ db = defaultDb, now = () => new Date(), env 
       try { await editorial.cancel(actorOf(ctx), o.it.id, note); } catch (e) { return bad(e.code || 'INVALID', e.status || 400); }
       await journal('COLLECTIVE_ACTION_CANCELLED', ctx, { itemId: o.it.id });
       return ok({ id: o.it.id, state: 'cancelled' });
+    },
+    /** R12 — the waiting list of one session, in order, without any person (0068; without it: 503 WAITLIST_NOT_AVAILABLE) */
+    async waitlist(ctx, id) {
+      const g = await guard(ctx); if (g) return g;
+      const o = await own(ctx, id); if (!o) return NOT_FOUND;
+      if (!(await academyV2Available(db))) return bad('WAITLIST_NOT_AVAILABLE', 503);
+      const at = now();
+      const counts = await registrationCounts(db, [o.it.id], at);
+      return ok({ id: o.it.id, offerHours: OFFER_HOURS, entries: await waitlistEntries(db, o.it.id, at), counts: view(o.it, o.meta, counts.get(o.it.id), new Map(), ctx, at).counts, canEdit: mayEdit(ctx, o.meta) });
+    },
+    /** R12 — settle the waiting list of a published session now: lapsed offers expire, freed places are offered in order (no person chosen by hand) */
+    async settleWaitlist(ctx, id) {
+      const g = await guard(ctx); if (g) return g;
+      const o = await own(ctx, id); if (!o) return NOT_FOUND;
+      if (!mayEdit(ctx, o.meta)) return bad('NOT_RESPONSIBLE', 403);
+      if (!(await academyV2Available(db))) return bad('WAITLIST_NOT_AVAILABLE', 503);
+      if (o.it.status !== 'published') return bad('NOT_PUBLISHED', 409);
+      const done = await settleEventWaitlist(db, o.it.id, now());
+      if (!done) return NOT_FOUND;
+      await journal('COLLECTIVE_WAITLIST_SETTLED', ctx, { itemId: o.it.id, expired: done.expired, offered: done.offered });
+      return ok({ id: o.it.id, ...done });
     },
     /** attendance COUNTS of a session that has started (correction = a new recording; the previous one stays in the journal) */
     async attendance(ctx, id, input) {

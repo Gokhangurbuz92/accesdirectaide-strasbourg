@@ -162,6 +162,8 @@
   "mine.decline": "Decline the place",
   "mine.left_waitlist": "You have left the waiting list.",
   "mine.leave_waitlist": "Leave the waiting list",
+  "register.position": "Your rank on the waiting list: {{n}} (1 = the next freed place will be offered to you).",
+  "mine.position": "Your rank on the waiting list: {{n}} (1 = the next freed place will be offered to you).",
   "admin.by_structure": "A structure's collective action",
   "admin.waitlist_counts": "Offered places awaiting an answer: {{offered}}; people on the waiting list: {{waitlisted}}",
   "admin.sources_help": "Required for an academy page: an official address (https, public site), its title, the date of the source and the date you checked it (less than a year ago).",

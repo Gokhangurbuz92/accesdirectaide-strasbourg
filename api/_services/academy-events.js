@@ -563,6 +563,38 @@ export async function settleWaitlist(tx, item, at) {
 }
 
 /**
+ * R12 (0068) — the organiser's view of ONE event's waiting list, in order (joining time, then id), WITHOUT any person: no identifier, no account, no
+ * accessibility need (the organiser counts only REGISTERED needs). Each entry: its rank, its state (WAITING; OFFERED with the offer's deadline; LAPSED =
+ * an offer past its deadline not yet settled), when it joined. At most 500 entries.
+ * @param {any} q @param {string} itemId @param {Date} at
+ * @returns {Promise<Array<{ rank: number, state: 'WAITING' | 'OFFERED' | 'LAPSED', joinedAt: string | null, offerExpiresAt: string | null }>>}
+ */
+export async function waitlistEntries(q, itemId, at) {
+  const rows = rowsOf(await q.execute(sql`SELECT status, "waitlistedAt" AS joined, "offerExpiresAt" AS expires FROM "EventRegistration"
+    WHERE "itemId" = ${String(itemId)} AND status IN ('WAITLISTED', 'OFFERED') ORDER BY "waitlistedAt", id LIMIT 500`));
+  return rows.map((r, i) => {
+    const expires = utcDate(r.expires); const joined = utcDate(r.joined);
+    const state = r.status === 'WAITLISTED' ? 'WAITING' : expires && expires > at ? 'OFFERED' : 'LAPSED';
+    return { rank: i + 1, state, joinedAt: joined ? joined.toISOString() : null, offerExpiresAt: state === 'WAITING' || !expires ? null : expires.toISOString() };
+  });
+}
+
+/**
+ * R12 (0068) — settle ONE event's waiting list now, under its row lock (what every change of the event does lazily): offers past their deadline expire
+ * (need erased, withdrawal recorded) and every free place is offered, in order, to the oldest waiting persons (OFFER_HOURS, never after the registration
+ * closes). Used by the organiser (« propose the freed places now »). null when the event does not exist.
+ * @param {any} db @param {string} itemId @param {Date} at @returns {Promise<{ expired: number, offered: number } | null>}
+ */
+export async function settleEventWaitlist(db, itemId, at) {
+  return db.transaction(async (/** @type {any} */ tx) => {
+    const [locked] = rowsOf(await tx.execute(sql`SELECT id FROM "AcademyItem" WHERE id = ${String(itemId || '')} FOR UPDATE`));
+    if (!locked) return null;
+    const [item] = await tx.select().from(AcademyItem).where(eq(AcademyItem.id, locked.id)).limit(1);
+    return item ? settleWaitlist(tx, item, at) : null;
+  });
+}
+
+/**
  * The citizen side. `isAdult(userId)` = api/_utils/age-policy.js isAdultAccount (injected for tests).
  * @param {{ db?: any, now?: () => Date, isAdult?: (userId: string) => Promise<boolean> }} [deps]
  */
@@ -592,11 +624,20 @@ export function eventRegistrations({ db = defaultDb, now = () => new Date(), isA
         .from(EventRegistration).innerJoin(AcademyItem, eq(AcademyItem.id, EventRegistration.itemId)).where(eq(EventRegistration.citizenUserId, userId))
         .orderBy(asc(AcademyItem.startsAt)).limit(200);
       const at = now();
+      // R12: the person's place in each waiting list she is on (1 = next to be offered a place) — a number only, never who is ahead
+      /** @type {Map<string, number>} */ const positions = new Map();
+      if (v2 && rows.some((r) => r.status === 'WAITLISTED')) {
+        for (const p of rowsOf(await db.execute(sql`SELECT mine."itemId", 1 + (SELECT count(*)::int FROM "EventRegistration" o WHERE o."itemId" = mine."itemId" AND o.status = 'WAITLISTED'
+            AND (o."waitlistedAt", o.id) < (mine."waitlistedAt", mine.id)) AS position FROM "EventRegistration" mine WHERE mine."citizenUserId" = ${userId} AND mine.status = 'WAITLISTED'`))) {
+          positions.set(String(p.itemId), Number(p.position));
+        }
+      }
       return { ok: true, status: 200, available: true, waitlist: v2, registrations: rows.map(({ translations, offerExpiresAt, waitlistedAt, ...r }) => {
         const expires = utcDate(offerExpiresAt);
         // an offer past its deadline is shown as expired at once (the row itself expires lazily at the next change of the event)
         const status = r.status === 'OFFERED' && expires && expires <= at ? 'EXPIRED' : r.status;
         return { ...r, status, ...(status === 'OFFERED' ? { offerExpiresAt: expires.toISOString() } : {}), ...(status === 'WAITLISTED' && waitlistedAt ? { waitlistedAt: utcDate(waitlistedAt).toISOString() } : {}),
+          ...(status === 'WAITLISTED' && positions.has(r.itemId) ? { position: positions.get(r.itemId) } : {}),
           titles: Object.fromEntries(Object.entries(translations || {}).map(([l, x]) => [l, x.title])) };
       }) };
     },

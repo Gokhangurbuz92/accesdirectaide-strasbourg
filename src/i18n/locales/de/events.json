@@ -162,6 +162,8 @@
   "mine.decline": "Platz ablehnen",
   "mine.left_waitlist": "Sie haben die Warteliste verlassen.",
   "mine.leave_waitlist": "Warteliste verlassen",
+  "register.position": "Ihr Rang auf der Warteliste: {{n}} (1 = der nächste frei werdende Platz wird Ihnen angeboten).",
+  "mine.position": "Ihr Rang auf der Warteliste: {{n}} (1 = der nächste frei werdende Platz wird Ihnen angeboten).",
   "admin.by_structure": "Gemeinschaftsaktion einer Einrichtung",
   "admin.waitlist_counts": "Angebotene Plätze ohne Antwort: {{offered}}; Personen auf der Warteliste: {{waitlisted}}",
   "admin.sources_help": "Pflicht für eine Seite der Akademie: eine offizielle Adresse (https, öffentliche Website), ihr Titel, das Datum der Quelle und das Datum Ihrer Prüfung (vor weniger als einem Jahr).",

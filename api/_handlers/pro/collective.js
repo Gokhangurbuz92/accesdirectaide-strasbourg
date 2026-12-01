@@ -4,11 +4,12 @@
  * before this handler while closed). Every rule is in api/_services/collective-actions.js.
  *   GET ?view=list                         the structure's sessions with COUNTS (registered, remaining, needs, attendance), staff labels, closed lists
  *   GET ?view=get&id=<itemId>              one session
+ *   GET ?view=waitlist&id=<itemId>         R12: its waiting list in order, without any person (rank, state, joining time, offer deadline)
  *   GET ?view=report&from=YYYY-MM-DD&to=YYYY-MM-DD[&format=csv]   aggregate report (CSV: small cells masked)
  *   POST { action: 'create', programmeCode, registrationMode, responsibleProUserIds?, seriesLabel?, title, summary, body, startsAt, endsAt,
  *          registrationClosesAt?, venueName, venueAddress, venueCommune, capacity, accessibilityFeatures, accessibilityNote }
  *        | { action: 'update', id, … } | { action: 'submit', id } | { action: 'delete', id } | { action: 'cancel', id, note }
- *        | { action: 'attendance', id, registeredAttended, noShow, walkIn }
+ *        | { action: 'attendance', id, registeredAttended, noShow, walkIn } | { action: 'settle_waitlist', id }   (R12: lapsed offers expire, freed places offered in order)
  * Another structure's session (or an ADA editorial event) answers 404. Identifiers travel in the query or the body; never a name.
  */
 import logger from '../../_utils/logger.js';
@@ -34,6 +35,7 @@ async function handler(req, res) {
       switch (String(q.view || 'list')) {
         case 'list': return send(await svc.list(ctx));
         case 'get': return send(await svc.get(ctx, q.id));
+        case 'waitlist': return send(await svc.waitlist(ctx, q.id));
         case 'report': {
           const out = await svc.report(ctx, { from: q.from, to: q.to, format: q.format === 'csv' ? 'csv' : 'json' });
           if (out.ok && out.csv !== undefined) {
@@ -55,6 +57,7 @@ async function handler(req, res) {
       case 'delete': return send(await svc.remove(ctx, b.id));
       case 'cancel': return send(await svc.cancel(ctx, b.id, b.note));
       case 'attendance': return send(await svc.attendance(ctx, b.id, b));
+      case 'settle_waitlist': return send(await svc.settleWaitlist(ctx, b.id));
       default: return res.status(400).json({ error: 'INVALID_ACTION', code: 'INVALID_ACTION' });
     }
   } catch (error) {

@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import DegradedNotice from '@/components/DegradedNotice';
 import { NotYetOpenNotice } from '@/components/pro/NotYetOpen';
 import { proRdvRequest } from '@/api/pro-rdv-client';
-import { useT } from '@/i18n';
+import { formatDateTime, useT } from '@/i18n';
 import { classifyFailure, retryRead } from '@/lib/degradedState';
 
 const API = '/api/pro/collective';
@@ -110,7 +110,9 @@ export default function CollectiveActions() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-ada-ink">{t('collective:title', 'Actions collectives')}</h1>
         <p className="max-w-3xl text-ada-ink-2">{t('collective:intro', 'Ateliers et séances de groupe de votre structure. La publication en ligne passe par la relecture d’AccesDirectAide. Vous voyez des nombres (inscrits, places, besoins d’accessibilité, présences), jamais l’identité des participants.')}</p>
-        <p className="max-w-3xl text-sm text-ada-ink-3">{t('collective:waitlist_note', 'Liste d’attente : pas encore disponible pour les actions collectives. Quand une séance est complète, proposez une autre date.')}</p>
+        <p className="max-w-3xl text-sm text-ada-ink-3" data-testid="collective-waitlist-note">{data.waitlist?.available
+          ? t('collective:waitlist.note_available', 'Liste d’attente : quand une séance publiée est complète, les personnes peuvent rejoindre sa liste d’attente. Une place libérée est proposée automatiquement à la première personne en attente, qui a 24 heures au plus pour l’accepter (jamais après la fin des inscriptions). Vous voyez la liste dans l’ordre, sans aucune identité.')
+          : t('collective:waitlist_note', 'Liste d’attente : pas encore disponible pour les actions collectives. Quand une séance est complète, proposez une autre date.')}</p>
       </header>
       <p role="status" aria-live="polite" className="text-ada-ink">{notice}</p>
       {failure && <DegradedNotice failure={failure} onRetry={failure.writeLost ? undefined : load} what={failure.what} />}
@@ -182,7 +184,7 @@ export default function CollectiveActions() {
         <h2 id={`${uid}-l`} className="text-lg font-semibold text-ada-ink">{t('collective:sessions', 'Séances')}</h2>
         {data.activities.length === 0 && <p className="text-ada-ink-2">{t('collective:empty', 'Aucune séance pour le moment.')}</p>}
         <ul className="space-y-3">
-          {data.activities.map((a) => <Session key={a.id} a={a} L={L} t={t} edit={edit} write={write} />)}
+          {data.activities.map((a) => <Session key={a.id} a={a} L={L} t={t} edit={edit} write={write} waitlist={Boolean(data.waitlist?.available)} />)}
         </ul>
       </section>
 
@@ -200,7 +202,7 @@ export default function CollectiveActions() {
   );
 }
 
-function Session({ a, L, t, edit, write }) {
+function Session({ a, L, t, edit, write, waitlist }) {
   const [att, setAtt] = useState({ registeredAttended: a.attendance?.registeredAttended ?? 0, noShow: a.attendance?.noShow ?? 0, walkIn: a.attendance?.walkIn ?? 0 });
   const [note, setNote] = useState('');
   const started = a.startsAt && new Date(a.startsAt) <= new Date();
@@ -216,6 +218,10 @@ function Session({ a, L, t, edit, write }) {
         <dt>{t('collective:count.registered', 'Inscrits')}</dt><dd>{a.counts.registered}</dd>
         <dt>{t('collective:count.remaining', 'Places restantes')}</dt><dd>{a.counts.remaining}</dd>
         <dt>{t('collective:count.responsible', 'Responsables')}</dt><dd>{a.responsible.map((r) => r.label).join(', ') || '—'}</dd>
+        {waitlist && a.registrationMode === 'ONLINE' && <>
+          <dt>{t('collective:count.offered', 'Places proposées (réponse attendue)')}</dt><dd data-testid="collective-count-offered">{a.counts.offered ?? 0}</dd>
+          <dt>{t('collective:count.waitlisted', 'En liste d’attente')}</dt><dd data-testid="collective-count-waitlisted">{a.counts.waitlisted ?? 0}</dd>
+        </>}
       </dl>
       {Object.keys(a.counts.needs).length > 0 && (
         <p className="mt-1 text-sm">{t('collective:count.needs', 'Besoins d’accessibilité indiqués :')} {Object.entries(a.counts.needs).map(([k, n]) => `${L.feature(k)} (${n})`).join(', ')}</p>
@@ -229,6 +235,7 @@ function Session({ a, L, t, edit, write }) {
           {['draft', 'review'].includes(a.status) && <Button type="button" variant="outline" className="min-h-11" onClick={() => write({ action: 'delete', id: a.id }, t('collective:deleted', 'Séance supprimée.'), what)}>{t('collective:delete', 'Supprimer le brouillon')}</Button>}
         </div>
       )}
+      {waitlist && a.registrationMode === 'ONLINE' && ['published', 'cancelled'].includes(a.status) && <WaitlistPanel a={a} t={t} write={write} />}
       {a.canEdit && a.status === 'published' && !started && (
         <form className="mt-3 flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); write({ action: 'cancel', id: a.id, note }, t('collective:cancelled', 'Séance annulée : les personnes inscrites sont prévenues dans leur espace.'), what); }}>
           <label className="block text-sm font-medium text-ada-ink">{t('collective:cancel_note', 'Motif de l’annulation (10 caractères au moins)')}
@@ -251,6 +258,72 @@ function Session({ a, L, t, edit, write }) {
         </form>
       )}
     </li>
+  );
+}
+
+/**
+ * R12 — the waiting list of one session (GET ?view=waitlist): the entries IN ORDER, without any person (rank, state, joining time, deadline of an offer);
+ * the administrator or a responsible member may settle it now (POST settle_waitlist: lapsed offers expire, freed places are offered in order — the
+ * same rule every change of the event applies; nobody is chosen by hand). Loading and results are announced (role=status).
+ */
+function WaitlistPanel({ a, t, write }) {
+  const uid = useId();
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState(null);
+  const [status, setStatus] = useState('');
+  const [failure, setFailure] = useState(null);
+  const what = t('collective:what.waitlist', 'la liste d’attente');
+  const fetchList = useCallback(async () => {
+    setFailure(null); setStatus(t('collective:waitlist.loading', 'Chargement de la liste d’attente…'));
+    try {
+      const out = await retryRead(() => proRdvRequest(API, { query: { view: 'waitlist', id: a.id } }));
+      setList(out);
+      setStatus(out.entries.length === 0 ? t('collective:waitlist.empty', 'Personne n’est en liste d’attente.') : t('collective:waitlist.loaded', 'Liste d’attente : {{n}} entrée(s), dans l’ordre.', { n: out.entries.length }));
+    } catch (e) { setStatus(''); setFailure(classifyFailure(e)); }
+  }, [a.id, t]);
+  const toggle = () => { const next = !open; setOpen(next); if (next) fetchList(); };
+  const settle = async () => {
+    const out = await write({ action: 'settle_waitlist', id: a.id }, t('collective:waitlist.settled_short', 'Liste d’attente mise à jour.'), what);
+    if (out) {
+      await fetchList();
+      setStatus(t('collective:waitlist.settled', 'Liste d’attente mise à jour : {{offered}} place(s) proposée(s), {{expired}} proposition(s) expirée(s).', { offered: out.offered, expired: out.expired }));
+    }
+  };
+  const line = (e) => (e.state === 'OFFERED' ? t('collective:waitlist.offered', 'Place proposée — réponse attendue avant le {{date}}', { date: formatDateTime(e.offerExpiresAt) })
+    : e.state === 'LAPSED' ? t('collective:waitlist.lapsed', 'Proposition expirée le {{date}} — la place revient à la personne suivante', { date: formatDateTime(e.offerExpiresAt) })
+      : t('collective:waitlist.waiting', 'En attente depuis le {{date}}', { date: formatDateTime(e.joinedAt) }));
+  const tone = (state) => (state === 'OFFERED' ? 'border-ada-info/40 bg-ada-info-soft' : state === 'LAPSED' ? 'border-ada-warning/40 bg-ada-warning-soft' : 'border-ada-line bg-ada-surface');
+  return (
+    <section className="mt-3 rounded-lg border border-ada-line p-3" aria-labelledby={`${uid}-h`} data-testid="collective-waitlist">
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 id={`${uid}-h`} className="font-semibold">{t('collective:waitlist.title', 'Liste d’attente')}</h4>
+        <Button type="button" variant="outline" className="min-h-11" aria-expanded={open} aria-controls={`${uid}-p`} onClick={toggle}>
+          {open ? t('collective:waitlist.hide', 'Masquer la liste d’attente') : t('collective:waitlist.show', 'Voir la liste d’attente')}
+        </Button>
+      </div>
+      <p role="status" aria-live="polite" className="mt-1 text-sm text-ada-ink-2">{status}</p>
+      {failure && <DegradedNotice failure={failure} onRetry={fetchList} what={what} />}
+      {open && list && (
+        <div id={`${uid}-p`} className="mt-2 space-y-2">
+          <p className="text-sm text-ada-ink-3">{t('collective:waitlist.privacy', 'Ni nom ni besoin d’accessibilité : seulement l’ordre, l’état et les dates.')}</p>
+          {list.entries.length > 0 && (
+            <ol className="space-y-1" aria-label={t('collective:waitlist.title', 'Liste d’attente')} data-testid="collective-waitlist-entries">
+              {list.entries.map((e) => (
+                <li key={e.rank} className={`rounded-md border px-3 py-2 text-sm ${tone(e.state)}`}>
+                  <span className="font-semibold">{t('collective:waitlist.rank', 'N° {{rank}}', { rank: e.rank })}</span> — {line(e)}
+                </li>
+              ))}
+            </ol>
+          )}
+          {list.canEdit && a.status === 'published' && (
+            <div className="space-y-1">
+              <p className="text-sm text-ada-ink-3" id={`${uid}-s`}>{t('collective:waitlist.settle_help', 'Les places libérées sont proposées automatiquement, dans l’ordre d’arrivée. Ce bouton traite tout de suite les propositions arrivées à échéance. Personne n’est choisi à la main.')}</p>
+              <Button type="button" className="min-h-11" aria-describedby={`${uid}-s`} onClick={settle}>{t('collective:waitlist.settle', 'Proposer maintenant les places libérées')}</Button>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
