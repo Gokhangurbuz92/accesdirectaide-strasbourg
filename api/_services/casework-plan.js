@@ -249,6 +249,10 @@ export async function caseSections(caseId, ctx, deps = {}) {
       visibility: r.visibility, summary: n.text, ref: `contact:${r.id}`, correctionOf: r.correctionOfContactId, correctionReasonCode: r.correctionReasonCode, authorId: r.authorProUserId, at: r.createdAt };
   });
   const bookings = await rows(db, sql`SELECT l."appointmentId" AS id, l."linkKind" AS kind, a."startAt", a.status FROM "ProCaseAppointmentLink" l JOIN "ProAppointment" a ON a.id = l."appointmentId" WHERE l."caseId" = ${c.id} ORDER BY a."startAt" DESC LIMIT 100`);
+  // R11-H (AUD-220): the person's other appointments at this structure (dates and status only) that can be linked to the case from « Bilan & fin »
+  const linkable = c.ownerCitizenId ? await rows(db, sql`SELECT a.id, a."startAt", a.status FROM "ProAppointment" a WHERE a."structureId" = ${c.structureId} AND a."citizenUserId" = ${c.ownerCitizenId}
+    AND a."startAt" > NOW() - interval '400 days' AND NOT EXISTS (SELECT 1 FROM "ProCaseAppointmentLink" l WHERE l."caseId" = ${c.id} AND l."appointmentId" = a.id)
+    ORDER BY a."startAt" DESC LIMIT 30`) : [];
   const held = contacts.filter((x) => !x.correctionOf);
   const counts = { bookings: bookings.length, upcoming: bookings.filter((b) => new Date(b.startAt) > new Date() && !['cancelled', 'canceled'].includes(String(b.status))).length,
     byAttendance: Object.fromEntries(ATTENDANCE.map((k) => [k, held.filter((x) => x.attendance === k).length])), byChannel: Object.fromEntries(CHANNELS.map((k) => [k, held.filter((x) => x.attendance === 'HELD' && x.channel === k).length])) };
@@ -275,7 +279,7 @@ export async function caseSections(caseId, ctx, deps = {}) {
   ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 400);
   const sections = {
     narrative: narrativeState(env).mode, kind: caseKindOf(episodes), displayName: await displayNameOf(c.id, db), anchor: c.dossierKind === 'CASE_ANCHOR',
-    episodes: episodes.map(publicEpisode), plan, contacts, counts, bookings, demarches, documents, grants, referrals,
+    episodes: episodes.map(publicEpisode), plan, contacts, counts, bookings, linkable, demarches, documents, grants, referrals,
     tasks: tasks.map((t) => ({ ...t, detail: openNarrative(c.id, t.detailSealed, env).text, detailSealed: undefined, ref: `task:${t.id}` })),
     observations, outcomeSummary: caseOutcomeSummary(observations), timeline, quality: qualitySuggestions({ c, episodes, plan, contacts, tasks, narrativeMode: narrativeState(env).mode }),
     vocab: { serviceDelivered: SERVICE_DELIVERED_VALUES, goalAchievement: GOAL_ACHIEVEMENT, closureReasons: CLOSURE_REASONS, goalStatuses: GOAL_STATUSES, agreement: AGREEMENT, applicationStatuses: APPLICATION_STATUSES, officialResponses: OFFICIAL_RESPONSES, correctionReasons: CORRECTION_REASONS, channels: CHANNELS, attendance: ATTENDANCE, purposes: PURPOSES },

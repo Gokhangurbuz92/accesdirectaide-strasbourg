@@ -365,6 +365,10 @@ describe.skipIf(!hasDatabase)('R11 phase C — reports, sharing and native ackno
     const replay = await cit(CIT, { method: 'POST', body: { action: 'acknowledge', requestId: citReq, nonce: op.body.nonce, contentSha256: v.contentSha256, confirm: true } });
     expect(replay.statusCode).toBe(409);
     // the professional signer: another member cannot answer for them; the signer answers with its own challenge
+    // R11-H (AUD-221): the version view tells the signer which request is theirs (a boolean, never another member's id)
+    const mineView = await dget(P.pro1, { view: 'version', id: accordV });
+    expect(mineView.body.acknowledgements.find((r) => r.id === proReq).mine).toBe(true);
+    expect(JSON.stringify(mineView.body.acknowledgements)).not.toMatch(/signerProUserId/);
     expect((await dpost(P.pro2, { action: 'ack_open', requestId: proReq })).statusCode).toBe(404);
     const pop = await dpost(P.pro1, { action: 'ack_open', requestId: proReq });
     expect(pop.statusCode, JSON.stringify(pop.body)).toBe(200);

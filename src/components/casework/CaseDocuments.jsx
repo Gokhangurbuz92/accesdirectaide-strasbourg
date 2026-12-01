@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { proRdvRequest } from '@/api/pro-rdv-client';
 import { useT, formatDate, formatDateTime, formatTime, useLanguage } from '@/i18n';
 import { downloadText, labelOf, useCaseDocumentLabels } from '@/lib/caseDocumentLabels';
-import { DOCUMENT_TYPES, SHARE_PURPOSES, typePolicy, WITHDRAW_REASONS, AMEND_REASONS, CANCEL_REASONS } from '@/lib/caseDocumentPolicy';
+import { DOCUMENT_TYPES, SHARE_PURPOSES, typePolicy, WITHDRAW_REASONS, AMEND_REASONS, CANCEL_REASONS, DECLINE_REASONS } from '@/lib/caseDocumentPolicy';
 import { fillRefs, getDocumentBody, putDocumentBody } from '@/lib/caseDocumentsHds';
 import { listNarratives } from '@/lib/caseworkNarrative';
 import CaseDocumentView from './CaseDocumentView';
@@ -359,6 +359,7 @@ function FinalActions({ v, run, busy, L, t, policy, shares, reqs }) {
           <h4 className="font-semibold text-ada-ink">{t('casedocs:ack.title', 'Accusé ou accord')}</h4>
           <p className="text-xs text-ada-ink-2">{labelOf(L.legal, policy.legal)}</p>
           {reqs.map((r) => <p key={r.id}>{labelOf(L.signers, r.signerKind)} · {labelOf(L.intents, r.intent)} · {labelOf(L.requestStatuses, r.status)} · {labelOf(L.evidence, r.evidenceLevel)}{r.decidedAt ? ` · ${formatDateTime(r.decidedAt)}` : ''}</p>)}
+          {reqs.filter((r) => r.mine && r.signerKind === 'PROFESSIONAL' && r.status === 'PENDING').map((r) => <ProSignerAnswer key={`signer-${r.id}`} request={r} run={run} busy={busy} L={L} t={t} />)}
           {reqs.some((r) => r.status === 'PENDING') ? <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={busy} onClick={() => run({ action: 'remind' }, (out) => (out?.reminded   // R11-H (AUD-208): no « Rappel envoyé » when the 72-hour throttle sent nothing
               ? t('casedocs:ack.reminded', 'Rappel envoyé dans l’espace de la personne (au plus un tous les 3 jours).')
@@ -388,6 +389,35 @@ function FinalActions({ v, run, busy, L, t, policy, shares, reqs }) {
         <label className="space-y-1"><span className="block text-xs">{t('casedocs:withdraw.reason', 'Motif du retrait')}</span><select className={ctl} value={reason.withdraw} onChange={(e) => setReason({ ...reason, withdraw: e.target.value })}>{WITHDRAW_REASONS.map((r) => <option key={r} value={r}>{labelOf(L.withdrawReasons, r)}</option>)}</select></label>
         <Button size="sm" variant="outline" disabled={busy} onClick={() => window.confirm(t('casedocs:withdraw.confirm', 'Retirer ce document ? Il reste conservé (ce n’est pas une suppression) ; les partages et demandes en cours sont fermés.')) && run({ action: 'withdraw', reasonCode: reason.withdraw }, t('casedocs:withdraw.done', 'Document retiré.'))}>{t('casedocs:withdraw.submit', 'Retirer le document')}</Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * R11-H (AUD-221) — the professional as a SIGNER: open the request (each opening is evidence of the review), read the commitment sentence, then confirm
+ * (ack_give, bound to the nonce and the document's SHA-256) or decline with a coded reason (ack_decline). The server enforces MFA when required.
+ */
+export function ProSignerAnswer({ request, run, busy, L, t }) {
+  const [open, setOpen] = useState(null);
+  const [confirm, setConfirm] = useState(false);
+  const [reason, setReason] = useState('NO_REASON_GIVEN');
+  const read = () => run({ action: 'ack_open', requestId: request.id }, t('casedocs:signer.opened', 'Demande ouverte : lisez la phrase d’engagement avant de répondre.'), (out) => { setOpen(out); setConfirm(false); });
+  return (
+    <div className="space-y-2 rounded-md border border-ada-line-strong bg-ada-sunken p-2" data-testid="case-document-signer">
+      <p className="font-medium text-ada-ink">{t('casedocs:signer.title', 'Votre réponse est demandée, pour la structure')}</p>
+      {!open ? <Button size="sm" disabled={busy} onClick={read} data-testid="signer-open">{t('casedocs:signer.open', 'Lire et répondre')}</Button> : (
+        <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); run({ action: 'ack_give', requestId: request.id, nonce: open.nonce, contentSha256: open.document?.contentSha256, confirm }, t('casedocs:signer.done', 'Votre réponse est enregistrée.')); }}>
+          <label className="flex items-start gap-2" lang={open.statement?.language} dir={open.statement?.language === 'ar' ? 'rtl' : 'ltr'}>
+            <input type="checkbox" className="mt-1" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} required data-testid="signer-confirm" />
+            <span>{open.statement?.statement}</span></label>
+          {open.statement?.notice ? <p className="text-xs text-ada-ink-2" lang={open.statement?.language}>{open.statement.notice}</p> : null}
+          <div className="flex flex-wrap items-end gap-2">
+            <Button type="submit" size="sm" disabled={busy || !confirm || !open.nonce} data-testid="signer-give">{t('casedocs:signer.confirm', 'Confirmer')}</Button>
+            <label className="space-y-1"><span className="block text-xs">{t('casedocs:signer.decline_reason', 'Ou refuser, motif')}</span>
+              <select className={ctl} value={reason} onChange={(e) => setReason(e.target.value)}>{DECLINE_REASONS.map((x) => <option key={x} value={x}>{labelOf(L.declineReasons, x)}</option>)}</select></label>
+            <Button type="button" size="sm" variant="outline" disabled={busy} data-testid="signer-decline" onClick={() => run({ action: 'ack_decline', requestId: request.id, reasonCode: reason }, t('casedocs:signer.declined', 'Votre refus est enregistré.'))}>{t('casedocs:signer.decline', 'Refuser')}</Button>
+          </div>
+        </form>)}
     </div>
   );
 }

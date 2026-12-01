@@ -297,5 +297,13 @@
  "withdraw.wrong_person": "Falsche Person",
  "citizen.what": "Ihre Begleitdokumente",
  "trames.what": "die Vorlagen",
- "editor.what": "dieses Dokument"
+ "editor.what": "dieses Dokument",
+ "signer.opened": "Anfrage geöffnet: Lesen Sie den Verpflichtungssatz, bevor Sie antworten.",
+ "signer.title": "Ihre Antwort wird erbeten, für die Einrichtung",
+ "signer.open": "Lesen und antworten",
+ "signer.done": "Ihre Antwort ist erfasst.",
+ "signer.confirm": "Bestätigen",
+ "signer.decline_reason": "Oder ablehnen, Grund",
+ "signer.declined": "Ihre Ablehnung ist erfasst.",
+ "signer.decline": "Ablehnen"
 }

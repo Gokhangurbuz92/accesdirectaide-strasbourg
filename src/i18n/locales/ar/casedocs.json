@@ -297,5 +297,13 @@
  "withdraw.wrong_person": "شخص غير معني",
  "citizen.what": "وثائق المرافقة الخاصة بك",
  "trames.what": "النماذج",
- "editor.what": "هذه الوثيقة"
+ "editor.what": "هذه الوثيقة",
+ "signer.opened": "تم فتح الطلب: اقرأ جملة الالتزام قبل الرد.",
+ "signer.title": "يُطلب ردّك نيابة عن المؤسسة",
+ "signer.open": "اقرأ وأجب",
+ "signer.done": "تم تسجيل ردّك.",
+ "signer.confirm": "تأكيد",
+ "signer.decline_reason": "أو ارفض، السبب",
+ "signer.declined": "تم تسجيل رفضك.",
+ "signer.decline": "رفض"
 }
