@@ -80,7 +80,7 @@ describe('retention policy G14', () => {
     expect(isPolicyApproved(RETENTION_POLICY)).toBe(true);
     expect(RETENTION_POLICY.version).toBe('cr01-2026-12-01-a7-365d');   // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged   // R3 (owner 24/11/2026): a new version for the release-3 durations; these durations unchanged
     expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS]);
-    expect(policySummary(RETENTION_POLICY)).toMatchObject({ approvedStepCount: 1 + G1_STEPS.length, decidedStepCount: 42 });   // + 3 CR-01 steps (01/12/2026)   // + 11 release-3 steps decided by the owner 24/11/2026   // 25 on 22/11 + the 2 moderation-case steps of 23/11 + G14-PS socialReferralsClosedDeleted (decided by the owner 23/11/2026)
+    expect(policySummary(RETENTION_POLICY)).toMatchObject({ approvedStepCount: 1 + G1_STEPS.length, decidedStepCount: 43 });   // + 4 CR-01 steps (01/12/2026; receptionCountersPruned = B5e-1)   // + 11 release-3 steps decided by the owner 24/11/2026   // 25 on 22/11 + the 2 moderation-case steps of 23/11 + G14-PS socialReferralsClosedDeleted (decided by the owner 23/11/2026)
   });
   it('the durations are the « (önerilen) » answers of the form', () => {
     const d = (k) => policyDays(RETENTION_POLICY, k);

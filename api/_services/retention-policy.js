@@ -111,7 +111,7 @@ const R3_DECIDED_STEPS = Object.fromEntries(R3_DECIDED_STEP_IDS.map((id) => [id,
  */
 export const CR01_DECISION = 'décision du responsable 01/12/2026, CR-01 (D-2026-12-01-09), fichier 08 § 3 (pas une obligation légale)';
 export const CR01_DECIDED_ON = '2026-12-01';
-export const CR01_DECIDED_STEP_IDS = Object.freeze(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted']);
+export const CR01_DECIDED_STEP_IDS = Object.freeze(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted', 'receptionCountersPruned']);
 const CR01_DECIDED_STEPS = Object.fromEntries(CR01_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: CR01_DECIDED_ON, decision: CR01_DECISION }]));
 
 /** @type {RetentionPolicy} */
@@ -135,6 +135,7 @@ export const RETENTION_POLICY = deepFreeze({
   // CR-01 (décision du responsable 01/12/2026, D-2026-12-01-09): four « à approuver » lines decided (B1, B5a, B5b, B5c) → a NEW version
   // cr01-2026-12-01-a7-365d. The deployment must re-pin GDPR_PURGE_POLICY_VERSION to it in the release that ships it (owner env step), otherwise every run is a
   // dry run (POLICY_VERSION_NOT_PINNED, fail-closed; release-preflight retention.unverified_accounts_7d FAILs). Every other duration unchanged; A7 = 365.
+  // Same CR-01 version (not yet deployed): B5e-1 reception counters 400 days enforced by the daily step receptionCountersPruned (RECEPTION_COUNTER_DAYS).
   version: 'cr01-2026-12-01-a7-365d',
   supersedes: 'g14-r3-2026-11-24-a7-365d',
   status: POLICY_STATUS_APPROVED,
@@ -233,6 +234,9 @@ export const RETENTION_POLICY = deepFreeze({
     WAITLIST_ENTRY_ENDED_DAYS: { days: 90, anchor: 'ServiceWaitlistEntry.closedAt of an entry ACCEPTED, DECLINED, EXPIRED or CANCELLED (an OPEN / OFFERED entry is live)', basis: CR01_DECISION, ecode: 'R11-D', decidedOn: CR01_DECIDED_ON },
     APPOINTMENT_ALLOCATION_RECORD_DAYS: { days: 365, anchor: 'the anonymisation of the parent appointment (E1: startAt + APPOINTMENT_CONFIRMED_DAYS; E3: startAt / cancelledAt + 90 days) — AppointmentAllocation and AppointmentRequestAction rows go with it', basis: CR01_DECISION, ecode: 'R11-D', decidedOn: CR01_DECIDED_ON },
     SUPPORT_TICKET_THREAD_DAYS: { days: 365, anchor: 'SupportRequest.closedAt (last effective closure; a reopened ticket has no closedAt and is never purged) — SupportMessage rows go with the request', basis: CR01_DECISION, ecode: 'E9b', decidedOn: CR01_DECIDED_ON },
+    // CR-01 B5e-1 (08 § 3, « Compteurs accueil : 400 j », décision du responsable 01/12/2026) — the anonymous reception counters: a counter day is kept 400 days
+    // (reception.js RETENTION_DAYS, applied on every write) and removed by the daily step receptionCountersPruned (« Cron ile uygulanır »). Decided, not approved.
+    RECEPTION_COUNTER_DAYS: { days: 400, anchor: 'the Paris day of the visits (key of Structure.settings_json.receptionCounts): a day older than 400 calendar days is removed', basis: CR01_DECISION, ecode: 'C7', decidedOn: CR01_DECIDED_ON },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },
     UNVERIFIED_ACCOUNT_DAYS: { days: 7, anchor: 'CitizenUser.createdAt of an account whose address was never confirmed (emailVerifiedAt IS NULL)', basis: OPS, ecode: 'D4-V2' },

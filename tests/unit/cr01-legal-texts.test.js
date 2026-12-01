@@ -125,9 +125,9 @@ describe('CR-01 — the texts say what the product does', () => {
 });
 
 describe('CR-01 — retention policy and purge steps', () => {
-  it('a new approved version; three decided steps, none approved (each needs its dry run read and a verified backup)', () => {
+  it('a new approved version; four decided steps, none approved (each needs its dry run read and a verified backup)', () => {
     expect(RETENTION_POLICY).toMatchObject({ version: 'cr01-2026-12-01-a7-365d', approvedPolicyVersion: 'cr01-2026-12-01-a7-365d', supersedes: 'g14-r3-2026-11-24-a7-365d' });
-    expect([...CR01_DECIDED_STEP_IDS]).toEqual(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted']);
+    expect([...CR01_DECIDED_STEP_IDS]).toEqual(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted', 'receptionCountersPruned']);
     for (const id of CR01_DECIDED_STEP_IDS) { expect(RETENTION_POLICY.decidedSteps[id]?.decidedOn, id).toBe('2026-12-01'); expect(RETENTION_POLICY.approvedSteps[id], id).toBeUndefined(); }
   });
   it('the two new steps: closed entries only after 90 days; allocation records only once the appointment is anonymised; holds and protected persons kept', async () => {
@@ -153,6 +153,33 @@ describe('CR-01 — retention policy and purge steps', () => {
     seen.length = 0; await a.run(db, ctx);
     expect(seen.map((s) => s.split(' WHERE')[0])).toEqual(['DELETE FROM "AppointmentRequestAction" l', 'DELETE FROM "AppointmentAllocation" l']);
     expect(seen[1]).toMatch(/NOT \("ProAppointment"."beneficiaryName" IS DISTINCT FROM/);   // only an anonymised appointment
+  });
+});
+
+describe('CR-01 B5e-1 (D-13) — reception counters pruned by the daily purge', () => {
+  it('RECEPTION_COUNTER_DAYS = 400 = reception.js RETENTION_DAYS, decided 01/12/2026, not approved; the step is a redact on Structure, held structures kept', async () => {
+    const { PURGE_STEPS, receptionCutoffDay } = await import('../../api/_handlers/cron/gdpr-purge.js');
+    const { PgDialect } = await import('drizzle-orm/pg-core');
+    expect(policyDays(RETENTION_POLICY, 'RECEPTION_COUNTER_DAYS')).toBe(400); expect(RECEPTION_DAYS).toBe(400);
+    expect(RETENTION_POLICY.durations.RECEPTION_COUNTER_DAYS).toMatchObject({ decidedOn: '2026-12-01' });
+    const step = /** @type {any} */ (PURGE_STEPS.find((s) => s.id === 'receptionCountersPruned'));
+    expect(step).toMatchObject({ kind: 'redact', table: 'Structure', durationKey: 'RECEPTION_COUNTER_DAYS', tables: ['Structure', 'LegalHold'] });
+    expect(stepApprovalProblem(RETENTION_POLICY, step)).toBe('STEP_NOT_APPROVED_IN_POLICY');
+    const mk = (/** @type {string} */ iso) => { const now = new Date(iso); return { now, cutoff: (/** @type {string} */ k) => new Date(now.getTime() - policyDays(RETENTION_POLICY, k) * 86_400_000) }; };
+    // the first KEPT day = today (Paris) − 400 calendar days: the write path drops daysBetween(day, today) > 400
+    expect(receptionCutoffDay(/** @type {any} */ (mk('2026-12-01T03:00:00Z')))).toBe('2025-10-27');
+    expect(receptionCutoffDay(/** @type {any} */ (mk('2026-11-30T23:30:00Z')))).toBe('2025-10-27');   // already 1 December in Paris
+    expect(receptionCutoffDay(/** @type {any} */ (mk('2026-07-01T22:30:00Z')))).toBe('2025-05-28');   // summer time: Paris 2 July, the DST shift never moves the day
+    const { bumpCounts } = await import('../../api/_services/reception.js');
+    const kept = bumpCounts({ '2025-10-26': { _: { 'AN:RECEPTION_DESK:OTHER': 1 } }, '2025-10-27': { _: { 'AN:RECEPTION_DESK:OTHER': 1 } } }, { day: '2026-12-01', key: 'AN:RECEPTION_DESK:OTHER', n: 1 }, '2026-12-01').counts;
+    expect(Object.keys(kept).sort()).toEqual(['2025-10-27', '2026-12-01']);   // same boundary on the write path
+    const dialect = new PgDialect(); /** @type {string[]} */ const seen = [];
+    const db = { execute: async (/** @type {any} */ q) => { seen.push(dialect.sqlToQuery(q).sql); return { rows: [{ n: 0 }] }; } };
+    const ctx = /** @type {any} */ (mk('2026-12-01T03:00:00Z'));
+    await step.count(db, ctx); await step.run(db, ctx);
+    for (const q of seen) { expect(q).toMatch(/"LegalHold" h WHERE h.status = 'ACTIVE' AND h."recordId" IN \(s.id\)/); expect(q).toMatch(/k.day < \$\d+/); }
+    expect(seen[1]).toMatch(/UPDATE "Structure" s SET settings_json = jsonb_set\(s.settings_json, '\{receptionCounts\}'/);
+    expect(seen[1]).not.toMatch(/DELETE/);
   });
 });
 

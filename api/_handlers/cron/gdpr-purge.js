@@ -341,6 +341,25 @@ const waitlistEndedSql = (ctx) => sql`w.status IN ('ACCEPTED', 'DECLINED', 'EXPI
 const allocationParentGoneSql = (ctx, alias) => sql`EXISTS (SELECT 1 FROM "ProAppointment" WHERE ${ProAppointment.id} = ${alias}."appointmentId"
     AND ${ProAppointment.structureId} = ${alias}."structureId" AND NOT ${notAnonymised(ctx)} AND ${appointmentSafe()})`;
 
+const isoDayParis = (/** @type {Date} */ d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+/**
+ * CR-01 B5e-1: the first Paris day still KEPT by the reception counters — today (Paris) minus RECEPTION_COUNTER_DAYS calendar days. A counter day strictly before it
+ * is dropped: the same rule as the write path (reception.js bumpCounts: daysBetween(day, today) > RETENTION_DAYS). Calendar days, so a DST change never moves it.
+ * @param {PurgeContext} ctx @returns {string}
+ */
+export function receptionCutoffDay(ctx) {
+    const days = Math.round((ctx.now.getTime() - ctx.cutoff('RECEPTION_COUNTER_DAYS').getTime()) / 86_400_000);
+    return new Date(Date.parse(`${isoDayParis(ctx.now)}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+}
+/**
+ * CR-01 B5e-1: per structure, the number of counter DAYS older than the retention (Structure.settings_json.receptionCounts, keys « YYYY-MM-DD »); a structure
+ * under an active legal hold keeps its counters. Anonymous aggregates (no person): no restriction / access-request safeguard applies. Alias s; columns id, n.
+ * @param {PurgeContext} ctx
+ */
+const receptionOldDaysSql = (ctx) => sql`SELECT s.id, count(*)::int AS n FROM "Structure" s
+    CROSS JOIN LATERAL jsonb_object_keys(CASE WHEN jsonb_typeof(s.settings_json->'receptionCounts') = 'object' THEN s.settings_json->'receptionCounts' ELSE '{}'::jsonb END) AS k(day)
+    WHERE k.day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND k.day < ${receptionCutoffDay(ctx)} AND NOT ${heldSql(sql`s.id`)} GROUP BY s.id`;
+
 const deleteStep = (table, where) => ({
     count: (db, ctx) => countWhere(db, table, where(ctx)),
     run: async (db, ctx) => affected(await db.delete(table).where(where(ctx))),
@@ -564,6 +583,23 @@ export const PURGE_STEPS = [
         run: async (db, ctx) => {
             const a = affected(await db.execute(sql`DELETE FROM "AppointmentRequestAction" l WHERE ${allocationParentGoneSql(ctx, sql`l`)}`));
             return a + affected(await db.execute(sql`DELETE FROM "AppointmentAllocation" l WHERE ${allocationParentGoneSql(ctx, sql`l`)}`));
+        } },
+
+    // 18e. CR-01 B5e-1 (décision du responsable 01/12/2026, « Cron ile uygulanır, sadece yazmada temizleme yeterli değil ») — the anonymous reception counters
+    //      (pro.reception) keep 400 days: a counter day older than that is removed from Structure.settings_json.receptionCounts every day, not only when a
+    //      counter of the same structure is written. Counts = counter days removed (no row, no person). Kept under a legal hold on the structure.
+    //      Decided, not approved: dry run until its approvedSteps record.
+    { id: 'receptionCountersPruned', summaryKey: 'reception_counter_days_pruned', ecode: 'C7', kind: 'redact', table: 'Structure', durationKey: 'RECEPTION_COUNTER_DAYS',
+        tables: ['Structure', 'LegalHold'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT COALESCE(sum(o.n), 0)::int AS n FROM (${receptionOldDaysSql(ctx)}) o`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => {
+            const cut = receptionCutoffDay(ctx);
+            const res = await db.execute(sql`WITH o AS (${receptionOldDaysSql(ctx)}),
+                u AS (UPDATE "Structure" s SET settings_json = jsonb_set(s.settings_json, '{receptionCounts}', (SELECT COALESCE(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+                    FROM jsonb_each(s.settings_json->'receptionCounts') e WHERE NOT (e.key ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND e.key < ${cut})))
+                  FROM o WHERE s.id = o.id AND jsonb_typeof(s.settings_json->'receptionCounts') = 'object' RETURNING o.n)
+                SELECT COALESCE(sum(n), 0)::int AS n FROM u`);
+            return Number(res?.rows?.[0]?.n ?? 0);
         } },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure

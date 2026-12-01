@@ -4,7 +4,8 @@
  *
  *   ANONYMOUS AGGREGATE (default)  a COUNT per structure × Paris day × (optional) unit × channel × closed purpose code, kept in
  *                                  Structure.settings_json.receptionCounts — no row per visit, no identity, no free text, no time of day. Corrections are
- *                                  counted down with a closed reason code, never below zero, journaled. Days older than RETENTION_DAYS are dropped on write.
+ *                                  counted down with a closed reason code, never below zero, journaled. Days older than RETENTION_DAYS are dropped on write
+ *                                  AND by the daily purge step receptionCountersPruned (CR-01 B5e-1, api/_handlers/cron/gdpr-purge.js; dry run until approved).
  *   IDENTIFIED (person's choice)   only when the person HAS an account and AGREES: from her own session she issues a one-time « code de passage »
  *                                  (AuthToken type RECEPTION_LINK, 8 characters, 15 minutes, single use, only its hash stored) FOR the structure she
  *                                  chooses (bound through the hash input, AUD-124) and shows it at the desk.

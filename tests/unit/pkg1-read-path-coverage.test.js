@@ -37,6 +37,7 @@ const GUARDED = [
 const REVIEWED_NOT_PUBLIC = {
   'api/_services/referral-lifecycle.js': 'R11-M: the declared reply window of a receiving structure — reads Structure.settings_json (referralReplyWindow) of one structure by id, inside a referral flow; no content, never a public read path',
   'api/_services/relations.js': 'R11-X M01: the person\'s own relations — reads the name (nom) of the structures that follow HER (her own cases) and of an MJPM service of her own mandates; never a public listing',
+  'api/_handlers/cron/gdpr-purge.js': 'CR-01 B5e-1: the daily purge step receptionCountersPruned reads and prunes Structure.settings_json.receptionCounts (counts only, no row returned to anyone); never a public read path',
   'api/_services/reception.js': 'R11-X M02: the caller\'s own structure counters (Structure.settings_json of ctx.structureId) and the structure names of the person\'s own linked visits; never a public read path',
   'api/_services/event-indicators.js': 'R12 (B17): counts the attendance COUNTS of collective actions from Structure.settings_json (no structure field returned, no public read path; ADA console only)',
   'api/_services/collective-actions.js': 'R11-X M03: the caller\'s own structure (name, settings_json.collectiveActions) for its collective actions; never a public read path',

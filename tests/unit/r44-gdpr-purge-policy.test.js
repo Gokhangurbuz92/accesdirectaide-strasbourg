@@ -28,7 +28,8 @@ const ALL_TABLES = ['EntityVersion', 'UpdateLog', 'AuditLog', 'ConversationLog',
 const EXPANSION_IDS = new Set(Object.keys(RETENTION_POLICY.decidedSteps || {}).filter((id) => !R3_DECIDED_STEP_IDS.includes(id) && !CR01_DECIDED_STEP_IDS.includes(id)));
 // G14-R3G: the representative-of-a-protected-adult steps need "LegalProtectionMandate" (migration 0064): absent from this 0042-like mock, skipped
 // CR-01 (01/12/2026): the waiting-list and allocation-record steps need the R11 tables (0066), absent from this mock too
-const LP_IDS = new Set(['legalProtectionStaleDeclarationsDeleted', 'legalProtectionRejectedDeleted', 'legalProtectionEndedDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted']);
+const LP_IDS = new Set(['legalProtectionStaleDeclarationsDeleted', 'legalProtectionRejectedDeleted', 'legalProtectionEndedDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted',
+  'receptionCountersPruned']);   // CR-01 B5e-1: reads "Structure" (exists on 0042, absent from this mock — tested on a real DB)
 const dialect = new PgDialect();
 const render = (w) => dialect.sqlToQuery(w).sql;
 const log = { info: () => {}, warn: () => {}, error: () => {}, debug: () => {} };
@@ -71,7 +72,7 @@ describe('R44 retention policy object', () => {
     // G14: 25 steps DECIDED (durations) — none of them APPROVED for execution (no dry run read, no backup verified yet); X03 steps wait for their AIPD
     // + 2 steps decided on 23/11/2026 (moderation decisions / appeals and sanctions, 1 year after the case is closed) + G14-PS social referrals (proposal)
     // + 11 release-3 steps decided by the owner on 24/11/2026 (none approved: each needs its dry run read and a verified backup)
-    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(42);   // + 3 CR-01 steps (01/12/2026)
+    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(43);   // + 4 CR-01 steps (01/12/2026)
     for (const [id, d] of Object.entries(RETENTION_POLICY.decidedSteps)) {
       // G14-PS: the social referral step, decided by the owner on 23/11/2026 (12 months after closure); no duration is pending any more
       if (id === 'socialReferralsClosedDeleted') { expect(d).toMatchObject({ decidedOn: '2026-11-23', decision: expect.stringMatching(/^décision du responsable 23\/11\/2026/) }); expect(d.condition).toBeUndefined(); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS).toMatchObject({ days: 365, decidedOn: '2026-11-23' }); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS.pendingApproval).toBeUndefined(); continue; }
