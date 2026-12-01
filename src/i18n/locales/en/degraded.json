@@ -1,0 +1,20 @@
+{
+  "what.default": "this information",
+  "kind.offline": "No connection: the request did not reach the service.",
+  "kind.not_open": "This function is not open here yet. This is not an outage: no data was read.",
+  "kind.protected_store": "The protected storage of the follow-up is not available at the moment: no text was read or saved.",
+  "kind.at_hds": "This text belongs to the certified health-data host, which cannot be reached from this screen: it was not saved here.",
+  "kind.unavailable": "The service is not responding at the moment (database or provider unavailable).",
+  "kind.conflict": "This item was changed in the meantime: reload the page. Nothing was overwritten.",
+  "kind.forbidden": "You do not have access to this item.",
+  "kind.not_found": "This item does not exist or is not accessible to you.",
+  "kind.invalid": "The request was not accepted: check the fields.",
+  "kind.rate_limited": "Too many requests in a short time: wait a minute, then try again.",
+  "kind.unknown": "An unexpected error occurred.",
+  "alt.citizen_phone": "You can call the organisation or go to its reception desk: the procedure does not depend on this page.",
+  "alt.pro_paper": "Follow your organisation's fallback procedure (paper or phone) and enter it again later: nothing is kept in this browser.",
+  "not_saved": "Nothing was saved: {{what}} was not changed.",
+  "retry": "Try again",
+  "status_link": "See the service status",
+  "code": "Code: {{code}}"
+}

@@ -446,5 +446,7 @@
  "service.freins_emploi": "Усунення перешкод до працевлаштування",
  "service.evaluation_pluridisciplinaire": "Міждисциплінарна оцінка",
  "service.soutien_psychologique": "Розмова з психологом",
- "service.parentalite": "Підтримка батьківства"
+ "service.parentalite": "Підтримка батьківства",
+ "workspace.what": "робочий простір",
+ "org.what": "організація"
 }

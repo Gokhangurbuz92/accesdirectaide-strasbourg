@@ -446,5 +446,7 @@
  "service.freins_emploi": "Removing barriers to employment",
  "service.evaluation_pluridisciplinaire": "Multidisciplinary assessment",
  "service.soutien_psychologique": "Interview with a psychologist",
- "service.parentalite": "Parenting support"
+ "service.parentalite": "Parenting support",
+ "workspace.what": "the workspace",
+ "org.what": "the organisation"
 }

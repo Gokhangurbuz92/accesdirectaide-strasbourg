@@ -237,6 +237,13 @@ const ProAvailability = lazy(() => import("./pro/Availability.jsx"));
 const ProTeam = lazy(() => import("./pro/Team.jsx"));
 const ProOrganisation = lazy(() => import("./pro/Organisation.jsx"));   // R11-P: internal organisation (units, functions, templates, readiness)
 const ProWorkspace = lazy(() => import("./pro/Workspace.jsx"));   // R11-P: « Mon espace de travail » (composed workspace, saved views)
+const ProReception = lazy(() => import("./pro/Reception.jsx"));   // R11-X M02: walk-in reception and permanences
+const ProCollectiveActions = lazy(() => import("./pro/CollectiveActions.jsx"));   // R11-X M03: collective actions
+const ProCaseReview = lazy(() => import("./pro/CaseReview.jsx"));   // R11-X §7.5 / §7.6: synthesis meetings and supervision
+const ProResources = lazy(() => import("./pro/Resources.jsx"));   // R11-X §7.8: resource centre
+const ProDirectory = lazy(() => import("./pro/Directory.jsx"));   // R11-X §7.9: directory of verified services
+const CompteProches = lazy(() => import("./CompteProches.jsx"));   // R11-X M01 / §18: « Mes proches et mes représentants »
+const CompteCodePassage = lazy(() => import("./CompteCodePassage.jsx"));   // R11-X M02: one-time code to link a walk-in visit (the person's choice)
 const ProStructure = lazy(() => import("./pro/Structure.jsx"));
 const ProParametres = lazy(() => import("./pro/ProParametres.jsx"));
 const ProGuide = lazy(() => import("./pro/Guide.jsx"));   // Guide ADA Pro: /pro/guide (console) and /pro/guide-public (before sign-in)
@@ -529,6 +536,11 @@ function PagesContent() {
                                     <Route path="team" element={<ProGuard><ProTeam /></ProGuard>} />
                                     <Route path="organisation" element={<ProGuard><ProOrganisation /></ProGuard>} />
                                     <Route path="espace-de-travail" element={<ProGuard><ProWorkspace /></ProGuard>} />
+                                    <Route path="accueil" element={<ProGuard><ProReception /></ProGuard>} />
+                                    <Route path="actions-collectives" element={<ProGuard><ProCollectiveActions /></ProGuard>} />
+                                    <Route path="reunions" element={<ProGuard><ProCaseReview /></ProGuard>} />
+                                    <Route path="ressources" element={<ProGuard><ProResources /></ProGuard>} />
+                                    <Route path="annuaire" element={<ProGuard><ProDirectory /></ProGuard>} />
                                     <Route path="structure" element={<ProGuard><ProStructure /></ProGuard>} />
                                     <Route path="offres-emploi" element={<ProGuard><ProJobListings /></ProGuard>} />
                                     <Route path="appointments/:id" element={<ProGuard><ProAppointmentDetail /></ProGuard>} />
@@ -612,6 +624,8 @@ function PagesContent() {
                                 <Route path="/compte/delegations/:id" element={<CompteDelegationVue />} />
                                 <Route path="/compte/accompagnement" element={<CompteAccompagnement />} />
                                 <Route path="/compte/protection-juridique" element={<CompteProtectionJuridique />} />
+                                <Route path="/compte/proches" element={<CompteProches />} />
+                                <Route path="/compte/code-passage" element={<CompteCodePassage />} />
                                 <Route path="/compte/rendez-vous" element={<CompteRendezVous />} />
                                 <Route path="/compte/orientations" element={<CompteOrientations />} />
                                 <Route path="/compte/accompagnements" element={<CompteAccompagnements />} />

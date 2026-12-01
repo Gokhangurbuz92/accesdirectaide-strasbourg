@@ -4,7 +4,7 @@ import { SkeletonList } from '@/components/ui/skeleton';
 // @ts-nocheck
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link, Outlet } from 'react-router-dom';
-import { LayoutDashboard, Building2, Users, FileText, LogOut, CalendarDays, Clock3, MessageCircle, Shield, BarChart3, Settings, Menu, X, Globe, ListChecks, HeartHandshake, LifeBuoy, LayoutGrid, Network } from 'lucide-react';
+import { LayoutDashboard, Building2, Users, FileText, LogOut, CalendarDays, Clock3, MessageCircle, Shield, BarChart3, Settings, Menu, X, Globe, ListChecks, HeartHandshake, LifeBuoy, LayoutGrid, Network, DoorOpen, UsersRound, Library, BookUser } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SEO from '@/components/SEO';
 import useMainHeadingText from '@/hooks/useMainHeadingText';
@@ -263,6 +263,11 @@ function ProNavItems({ role, unreadMessages = null, modules = null, composed = n
         { id: 'support', title: t('pro:nav.section.support', 'Accompagnement'), items: [
             { id: 'cases', module: 'cases', to: '/pro/dossiers', section: 'cases', icon: FileText, label: t('pro:layout.dossiers_suivis', 'Dossiers suivis') },
             open('cases') && { id: 'tasks', to: '/pro/taches', section: 'cases', icon: ListChecks, label: t('casework:tasks.title', 'Tâches & suivi') },   // R11 phase B: a sub-entry of « Dossiers suivis » (absent while closed)
+            // R11-X §7.5 / §7.6: synthesis meetings and supervision requests (case work; absent while closed)
+            modules?.caseReview === true && { id: 'case_review', to: '/pro/reunions', section: 'cases', icon: Users, label: t('casereview:nav.title', 'Réunions et supervision') },
+            // R11-X M02 / M03: walk-in reception and collective actions — shown only where the server serves them (new processings, closed in Production)
+            modules?.reception === true && { id: 'reception', to: '/pro/accueil', section: 'rdv', icon: DoorOpen, label: t('reception:nav.title', 'Accueil et permanences') },
+            modules?.collective === true && { id: 'collective', to: '/pro/actions-collectives', section: 'rdv', icon: UsersRound, label: t('collective:nav.title', 'Actions collectives') },
             // R18 (R31): working baskets of verified aides, démarches and lieux
             { id: 'selections', module: 'selections', to: '/pro/selections', section: 'catalogue', icon: ListChecks, label: t('pro:layout.selections_orientation', 'Sélections d’orientation') },
             { id: 'referrals', module: 'referrals', to: '/pro/orientations', section: 'referrals', icon: Users, label: t('pro:layout.orientations', 'Orientations') },
@@ -294,6 +299,9 @@ function ProNavItems({ role, unreadMessages = null, modules = null, composed = n
             admin && { id: 'audit', to: '/pro/audit', section: 'audit', icon: Shield, label: t('pro:layout.journal_audit', 'Journal d\'audit') },
             // R20: the territorial observatory (k-anonymous aggregates over verified organizations, ANONYMITY_REVIEW) was reachable only by its address
             { id: 'regional', module: 'regional', to: '/pro/regional', section: 'regional', icon: Globe, label: t('pro:layout.observatoire_territorial', 'Observatoire territorial') },
+            // R11-X §7.8 / §7.9: verified resources and the directory of verified services (no personal data; closed until opened)
+            modules?.resources === true && { id: 'resources', to: '/pro/ressources', section: 'catalogue', icon: Library, label: t('proresources:nav.resources', 'Centre de ressources') },
+            modules?.resources === true && { id: 'directory', to: '/pro/annuaire', section: 'catalogue', icon: BookUser, label: t('proresources:nav.directory', 'Annuaire des services') },
             // Paramètres (notifications, MFA) was only in the phone menu: unreachable on a computer
             { id: 'settings', to: '/pro/parametres', section: 'parametres', icon: Settings, label: t('pro:layout.parametres', 'Paramètres') },
         ] },

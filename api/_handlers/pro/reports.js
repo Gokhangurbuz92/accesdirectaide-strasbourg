@@ -191,9 +191,14 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
         const casesClosedPublished = caseOutcomes.reduce((n, o) => n + (o.count || 0), 0);
         const casesClosedSuppressed = caseOutcomes.some((o) => o.suppressed);
 
+        // R11-X M02: walk-in visits of the period (anonymous aggregate + identified); null = pro.reception not open here (« not measured », never 0)
+        const { receptionIndicators } = await import('../../_services/reception.js');
+        const walkIn = await receptionIndicators(structureId, startDate.toISOString().slice(0, 10)).catch(() => null);
+
         return res.status(200).json({
             ok: true,
             period,
+            walkIn,
             startDate: startDate.toISOString(),
             kpis: {
                 totalAppointments,

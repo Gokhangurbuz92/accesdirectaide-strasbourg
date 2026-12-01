@@ -11,6 +11,8 @@ import { orgApi } from '@/components/pro/org/orgShared';
 import { useT } from '@/i18n';
 import { isNotOpenRefusal } from '@/lib/proModules';
 import { NotYetOpenNotice } from '@/components/pro/NotYetOpen';
+import DegradedNotice from '@/components/DegradedNotice';
+import { classifyFailure, retryRead } from '@/lib/degradedState';
 import { SkeletonList } from '@/components/ui/skeleton';
 import TemplateWizard from '@/components/pro/org/TemplateWizard';
 import UnitTree from '@/components/pro/org/UnitTree';
@@ -28,16 +30,18 @@ export default function Organisation() {
   const [library, setLibrary] = useState(null);
   const [state, setState] = useState('loading');   // loading | ready | closed | forbidden | unavailable | error
   const tabRefs = useRef({});
+  const [failure, setFailure] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const [o, l] = await Promise.all([orgApi('GET', undefined, { view: 'overview' }), orgApi('GET', undefined, { view: 'library' })]);
+      // R11-X M13: a read is retried once on an outage before the degraded state is shown
+      const [o, l] = await retryRead(() => Promise.all([orgApi('GET', undefined, { view: 'overview' }), orgApi('GET', undefined, { view: 'library' })]));
       if (!o?.available) { setState('unavailable'); return; }
       setOverview(o); setLibrary(l); setState('ready');
     } catch (e) {
       if (isNotOpenRefusal(e)) setState('closed');
       else if (e?.status === 403) setState('forbidden');
-      else setState('error');
+      else { setFailure(classifyFailure(e)); setState('error'); }
     }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -77,10 +81,7 @@ export default function Organisation() {
       {state === 'forbidden' && <p role="alert" className="rounded-lg border border-ada-line bg-ada-surface p-4 text-ada-ink">{t('proworkspace:org.forbidden', 'Cet écran est réservé à l’administrateur de la structure et aux responsables d’unité.')}</p>}
       {state === 'unavailable' && <p role="status" className="rounded-lg border border-ada-line bg-ada-surface p-4 text-ada-ink">{t('proworkspace:org.unavailable', 'L’organisation interne n’est pas encore disponible sur ce serveur.')}</p>}
       {state === 'error' && (
-        <div role="alert" className="rounded-lg border border-ada-danger bg-ada-danger-soft p-4 text-ada-ink">
-          <p>{t('proworkspace:org.error', 'L’organisation n’a pas pu être chargée.')}</p>
-          <button type="button" className="mt-2 min-h-11 underline" onClick={() => { setState('loading'); load(); }}>{t('proworkspace:common.retry', 'Réessayer')}</button>
-        </div>
+        <DegradedNotice failure={failure} onRetry={() => { setState('loading'); load(); }} what={t('proworkspace:org.what', 'l’organisation')} />
       )}
       {state === 'ready' && (
         <>

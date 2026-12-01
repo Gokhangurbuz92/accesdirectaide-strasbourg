@@ -139,9 +139,14 @@ export async function reportCsv(ctx, period = 'month', db = defaultDb, envVars =
   // PKG-11 audit: the closed total is the sum of the published outcome cells (with the raw total, total minus published cells gave back a masked one)
   const closedPublished = outcomes.reduce((n, o) => n + (suppress(o.n) ?? 0), 0);
   const closedPartial = outcomes.some((o) => suppress(o.n) === null);
+  // R11-X M02: walk-in visits (anonymous aggregate + identified with the person's code), counted per Paris day; empty = pro.reception not open (not 0)
+  const { receptionIndicators } = await import('./reception.js');
+  const sinceDay = new Date(Date.now() - ({ month: 30, quarter: 91, year: 365 }[period] || 30) * 864e5).toISOString().slice(0, 10);
+  const walkIn = await receptionIndicators(s, sinceDay, db, envVars);
   const rows = [['indicateur', 'valeur'], ['periode', period in PERIODS ? period : 'month'], ['genere_le', new Date().toISOString()],
     ['rdv_total', r.appointments], ['rdv_annules', r.cancelled], ['rdv_honores', r.attended], ['rdv_absences', r.noShow],
     ['dossiers_ouverts', r.casesOpened], ['dossiers_clotures', closed.cases ? null : closedPartial ? `${closedPublished} (hors résultats < ${K_MIN})` : closedPublished], ['orientations_envoyees', r.referralsSent], ['orientations_recues', r.referralsReceived], ['orientations_terminees', r.referralsCompleted],
+    ['accueil_passages_total', walkIn ? walkIn.total : null], ['accueil_passages_anonymes', walkIn ? walkIn.anonymous : null], ['accueil_passages_identifies', walkIn ? walkIn.identified : null],
     ...outcomes.map((o) => [`resultat_${String(o.outcome || 'NON_RENSEIGNE').toLowerCase()}`, suppress(o.n) ?? `<${K_MIN}`]),
     // F-9: an empty value above is « not measured » (capability not open), never zero
     ...(closed.withheldCapabilities.length ? [['fonctions_non_ouvertes', closed.withheldCapabilities.join(' ')]] : [])];
