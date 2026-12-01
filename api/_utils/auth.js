@@ -8,6 +8,7 @@ import { AdminUser, AuditLog, AuthToken } from '../../src/db/schema.js';
 import { checkRateLimit as checkRateLimitUtil } from './rateLimit.js';
 import { eq, and, sql } from 'drizzle-orm';
 import { isNonCanonicalPath, resolvedPathname } from './request-path.js';
+import { recoverySessionRouteAllowed } from '../_services/admin-mfa-recovery.js';
 
 const ADMIN_SESSION_ISSUER = 'accesdirectaide';
 const ADMIN_SESSION_AUDIENCE = 'accesdirectaide-admin';
@@ -349,6 +350,8 @@ export function signAdminSessionToken(payload = {}) {
   const mfa_verified = payload.mfa_verified === true;
   // PKG-5 / A16: just-in-time elevation (JIT or BREAK_GLASS) is a short-lived claim inside the session; it never outlives elev_until and never grants dossier access.
   const elevation = mfa_verified && payload.elev_until && payload.elev_kind ? { elev_until: Number(payload.elev_until), elev_kind: String(payload.elev_kind), elev_id: String(payload.elev_id || '') } : {};
+  // R11 / B11 part B: a recovery session (a spent recovery code) is never MFA-verified and only re-enrols (resolveAuthContext refuses it elsewhere)
+  const recovery = !mfa_verified && Number(payload.mfa_recovery_until) > 0 ? { mfa_recovery_until: Number(payload.mfa_recovery_until) } : {};
 
   return signJwt(
     {
@@ -357,6 +360,7 @@ export function signAdminSessionToken(payload = {}) {
       email,
       mfa_verified,
       ...elevation,
+      ...recovery,
       iat_ms: Date.now(),   // PKG-11 / ADM-10: issue time to the millisecond, compared with AdminUser.sessionsValidAfter
     },
     secret,
@@ -397,6 +401,7 @@ export function verifyAdminSessionToken(token) {
       elev_until: typeof decoded.elev_until === 'number' ? decoded.elev_until : 0,
       elev_kind: typeof decoded.elev_kind === 'string' ? decoded.elev_kind : '',
       elev_id: typeof decoded.elev_id === 'string' ? decoded.elev_id : '',
+      mfa_recovery_until: typeof decoded.mfa_recovery_until === 'number' ? decoded.mfa_recovery_until : 0,
       iat: typeof decoded.iat === 'number' ? decoded.iat : undefined,
       iatMs: typeof decoded.iat_ms === 'number' ? decoded.iat_ms : undefined,
     };
@@ -484,6 +489,10 @@ export async function resolveAuthContext(/** @type {unknown} */ req) {
   const adminSession = verifyAdminSessionToken(token);
   if (adminSession) {
     if (await adminSessionRefused(adminSession)) return null;   // PKG-11 / ADM-10: disabled administrator or revoked session
+    // R11 / B11 part B: a recovery session lives 10 minutes and serves the re-enrolment routes only (mfa-setup, mfa-verify) — nothing else, not even reads
+    if (adminSession.mfa_recovery_until) {
+      if (adminSession.mfa_verified || adminSession.mfa_recovery_until * 1000 <= Date.now() || !recoverySessionRouteAllowed(/** @type {any} */ (req)?.url)) return null;
+    }
     return {
       role: normalizeRole(adminSession.role),
       authType: 'admin_jwt',
@@ -492,6 +501,7 @@ export async function resolveAuthContext(/** @type {unknown} */ req) {
       elevatedUntil: adminSession.mfa_verified === true ? adminSession.elev_until : 0,
       elevationKind: adminSession.elev_kind,
       elevationId: adminSession.elev_id,
+      mfaRecoveryUntil: adminSession.mfa_recovery_until || 0,
     };
   }
 

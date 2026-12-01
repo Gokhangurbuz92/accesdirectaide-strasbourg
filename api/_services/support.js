@@ -3,53 +3,188 @@
  * PKG-5 / A19 — support / help requests. The public form stores the request (no e-mail provider needed); the text and the optional contact are sealed
  * (data-keys purpose 'support-request') and only an MFA administrator session reads them. A support request is never linked to a dossier, a case or a document:
  * agents answer from what the person wrote, and privacy requests (category PRIVACY) are handed to the privacy console. Every status change is audited.
+ *
+ * R11 (migration 0067, D4 § 22–25, D3 § 3.7) — the TICKET lifecycle, only where the capability « support.tickets » is open (outside the AIPD until owner
+ * item OD-10 approves its privacy line: closed in Production, the LAB runs it) AND the database has 0067. Otherwise the 0026 queue is served unchanged.
+ *   - categories COMPLAINT, CORRECTION, SECURITY, TECHNICAL (beside the six public ones); priority LOW / NORMAL / HIGH / URGENT (human, never a delay
+ *     promise); a queue role (SUPPORT, PRIVACY, SECURITY, ACCESSIBILITY, CONTENT — never a permission); states AWAITING_REQUESTER and ESCALATED;
+ *     reopening (dated); an internal follow-up hint (no SLA, never shown to the requester);
+ *   - the reference given to the requester (« S-XXXXXXXXXX »; earlier requests: the first 8 characters of their id);
+ *   - independent routing (D3 § 3.7): a COMPLAINT about the person's current professional is handled by the platform only — no structure is told, nothing is
+ *     forwarded (support never reaches a structure; the flag makes it explicit in the queue and binds any future forwarding);
+ *   - a thread (SupportMessage, append-only): INTERNAL notes and REPLY records (what was answered through the contact the person left; there is no
+ *     requester view — no new public exposure). Sealed (context « support-message:<requestId> »); reading it is journaled (ids only).
  */
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { AuditLog } from '../../src/db/schema.js';
 import { sealText, openText } from '../lib/data-keys.js';
+import { capabilityOpen } from '../_utils/capabilities.js';
+import { supportTicketSchemaInstalled } from '../_utils/schema-features.js';
 
+/** the six categories of the public form (0026) */
 export const CATEGORIES = ['ACCOUNT', 'BOOKING', 'CONTENT', 'PRIVACY', 'ACCESSIBILITY', 'OTHER'];
+/** R11 / 0067: categories of the ticket lifecycle (the public form keeps its six until OD-10 and their translations) */
+export const TICKET_CATEGORIES = [...CATEGORIES, 'COMPLAINT', 'CORRECTION', 'SECURITY', 'TECHNICAL'];
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'ANSWERED', 'CLOSED'];
+export const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'AWAITING_REQUESTER', 'ESCALATED', 'ANSWERED', 'CLOSED'];
+export const PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'URGENT'];
+export const ASSIGNEE_ROLES = ['SUPPORT', 'PRIVACY', 'SECURITY', 'ACCESSIBILITY', 'CONTENT'];
+export const SUPPORT_TICKETS_CAPABILITY = 'support.tickets';
+const VISIBILITIES = ['INTERNAL', 'REPLY'];
+const TICKET_FIELDS = ['priority', 'assigneeRole', 'category', 'independentRouting', 'followUpAt'];
 const bad = (status, code, message) => ({ ok: false, status, code, message });
+const notOpen = () => bad(503, 'CAPABILITY_NOT_OPEN', 'Le suivi détaillé des demandes n’est pas encore ouvert ici : seule la file simple est disponible.');
 
-export async function createRequest({ category, message, contact }, db = defaultDb) {
+/** is the ticket lifecycle served here (capability open AND migration 0067 applied) @param {any} db @param {Record<string, string | undefined>} [env] */
+export async function ticketMode(db = defaultDb, env = process.env) {
+  if (!capabilityOpen(SUPPORT_TICKETS_CAPABILITY, env)) return false;
+  return supportTicketSchemaInstalled(db);
+}
+
+const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** « S-XXXXXXXXXX »: 50 random bits, Crockford base 32 (read over the phone without ambiguity) */
+export function newReference() {
+  const b = crypto.randomBytes(10);
+  return `S-${Array.from(b, (x) => ALPHABET[x & 31]).join('')}`;
+}
+/** the queue a new ticket goes to (a role, never a permission) @param {string} cat */
+export function defaultRole(cat) {
+  return { PRIVACY: 'PRIVACY', SECURITY: 'SECURITY', ACCESSIBILITY: 'ACCESSIBILITY', CONTENT: 'CONTENT', CORRECTION: 'CONTENT' }[cat] || 'SUPPORT';
+}
+
+/** @param {{ category?: unknown, message?: unknown, contact?: unknown, concernsCurrentProfessional?: unknown }} input @param {any} [db] @param {Record<string, string | undefined>} [env] */
+export async function createRequest({ category, message, contact, concernsCurrentProfessional }, db = defaultDb, env = process.env) {
   const cat = String(category || '').toUpperCase(); const text = String(message || '').trim(); const who = String(contact || '').trim();
-  if (!CATEGORIES.includes(cat)) return bad(400, 'INVALID_CATEGORY', 'Choisissez un type de demande.');
+  const tickets = await ticketMode(db, env);
+  if (!(tickets ? TICKET_CATEGORIES : CATEGORIES).includes(cat)) return bad(400, 'INVALID_CATEGORY', 'Choisissez un type de demande.');
   if (text.length < 10 || text.length > 4000) return bad(400, 'INVALID_MESSAGE', 'Décrivez votre demande (10 à 4000 caractères).');
   if (who.length > 200) return bad(400, 'INVALID_CONTACT', 'Coordonnées trop longues.');
   const id = crypto.randomUUID();
-  await db.execute(sql`INSERT INTO "SupportRequest" (id, category, "messageEncrypted", "contactEncrypted", status, "createdAt", "updatedAt")
-    VALUES (${id}, ${cat}, ${sealText(text, { purpose: 'support-request', context: `support:${id}` })}, ${who ? sealText(who, { purpose: 'support-request', context: `support-contact:${id}` }) : null}, 'OPEN', NOW(), NOW())`);
-  return { ok: true, id, privacy: cat === 'PRIVACY' };
+  const sealedMessage = sealText(text, { purpose: 'support-request', context: `support:${id}` });
+  const sealedContact = who ? sealText(who, { purpose: 'support-request', context: `support-contact:${id}` }) : null;
+  if (!tickets) {
+    await db.execute(sql`INSERT INTO "SupportRequest" (id, category, "messageEncrypted", "contactEncrypted", status, "createdAt", "updatedAt")
+      VALUES (${id}, ${cat}, ${sealedMessage}, ${sealedContact}, 'OPEN', NOW(), NOW())`);
+    return { ok: true, id, reference: id.slice(0, 8), privacy: cat === 'PRIVACY' };
+  }
+  const reference = newReference();
+  const independent = cat === 'COMPLAINT' && concernsCurrentProfessional === true;
+  await db.execute(sql`INSERT INTO "SupportRequest" (id, category, "messageEncrypted", "contactEncrypted", status, priority, reference, "assigneeRole", "independentRouting", "createdAt", "updatedAt")
+    VALUES (${id}, ${cat}, ${sealedMessage}, ${sealedContact}, 'OPEN', ${cat === 'SECURITY' ? 'HIGH' : 'NORMAL'}, ${reference}, ${defaultRole(cat)}, ${independent}, NOW(), NOW())`);
+  return { ok: true, id, reference, privacy: cat === 'PRIVACY', independentRouting: independent };
 }
 
-export async function listRequests({ status, actor = null } = {}, db = defaultDb) {
-  const st = STATUSES.includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : null;
-  const rows = (await db.execute(sql`SELECT id, category, "messageEncrypted" AS m, "contactEncrypted" AS c, status, "assignedTo", "resolutionNote", "createdAt", "closedAt" FROM "SupportRequest"
+const routedTo = (r) => (r.category === 'PRIVACY' ? 'PRIVACY_CONSOLE' : r.independentRouting === true ? 'PLATFORM_ONLY' : null);
+
+export async function listRequests({ status, actor = null, role = null } = {}, db = defaultDb, env = process.env) {
+  const tickets = await ticketMode(db, env);
+  const known = tickets ? TICKET_STATUSES : STATUSES;
+  const st = known.includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : null;
+  const rl = tickets && ASSIGNEE_ROLES.includes(String(role || '').toUpperCase()) ? String(role).toUpperCase() : null;
+  const rows = tickets
+    ? (await db.execute(sql`SELECT id, category, "messageEncrypted" AS m, "contactEncrypted" AS c, status, "assignedTo", "resolutionNote", "createdAt", "closedAt",
+        priority, COALESCE(reference, left(id, 8)) AS reference, "assigneeRole", "independentRouting", "followUpAt", "reopenedAt",
+        (SELECT count(*)::int FROM "SupportMessage" sm WHERE sm."requestId" = r.id) AS "messageCount"
+      FROM "SupportRequest" r WHERE ${st ? sql`status = ${st}` : sql`status <> 'CLOSED'`} AND ${rl ? sql`"assigneeRole" = ${rl}` : sql`TRUE`}
+      ORDER BY array_position(ARRAY['URGENT', 'HIGH', 'NORMAL', 'LOW'], priority), "createdAt" LIMIT 200`)).rows
+    : (await db.execute(sql`SELECT id, category, "messageEncrypted" AS m, "contactEncrypted" AS c, status, "assignedTo", "resolutionNote", "createdAt", "closedAt" FROM "SupportRequest"
     WHERE ${st ? sql`status = ${st}` : sql`status <> 'CLOSED'`} ORDER BY "createdAt" LIMIT 200`)).rows;
   // R12 (A19): opening the sealed messages is journaled — who read which requests (ids only, never their content); no journal row, no decrypted list
   if (rows.length) await db.insert(AuditLog).values({ action: 'SUPPORT_REQUESTS_READ', actor, actor_id: actor, entity: 'SupportRequest', entity_id: null, details: { ids: rows.map((r) => r.id), status: st || 'OPEN' } });
-  return { ok: true, requests: rows.map((r) => ({ id: r.id, category: r.category, status: r.status, assignedTo: r.assignedTo, resolutionNote: r.resolutionNote, createdAt: r.createdAt, closedAt: r.closedAt,
+  return { ok: true, tickets, requests: rows.map((r) => ({ id: r.id, category: r.category, status: r.status, assignedTo: r.assignedTo, resolutionNote: r.resolutionNote, createdAt: r.createdAt, closedAt: r.closedAt,
     message: openText(r.m, { purpose: 'support-request', context: `support:${r.id}` }), contact: r.c ? openText(r.c, { purpose: 'support-request', context: `support-contact:${r.id}` }) : null,
-    routedTo: r.category === 'PRIVACY' ? 'PRIVACY_CONSOLE' : null })) };
+    routedTo: routedTo(r),
+    ...(tickets ? { reference: r.reference, priority: r.priority, assigneeRole: r.assigneeRole, independentRouting: r.independentRouting === true, followUpAt: r.followUpAt, reopenedAt: r.reopenedAt, messageCount: Number(r.messageCount || 0) } : {}) })) };
 }
 
-export async function updateRequest(id, { status, resolutionNote, assignToMe }, actor, db = defaultDb) {
+/** the thread of one request (ticket mode; journaled: ids only) */
+export async function getThread(id, actor, db = defaultDb, env = process.env) {
+  if (!(await ticketMode(db, env))) return notOpen();
+  const rid = String(id || '');
+  const [req] = (await db.execute(sql`SELECT id FROM "SupportRequest" WHERE id = ${rid}`)).rows;
+  if (!req) return bad(404, 'not_found', 'Demande introuvable.');
+  const rows = (await db.execute(sql`SELECT id, "authorKind", "authorRef", visibility, "bodySealed", "createdAt" FROM "SupportMessage" WHERE "requestId" = ${rid} ORDER BY "createdAt", id`)).rows;
+  await db.insert(AuditLog).values({ action: 'SUPPORT_THREAD_READ', actor, actor_id: actor, entity: 'SupportRequest', entity_id: rid, details: { messages: rows.length } });
+  return { ok: true, messages: rows.map((m) => ({ id: m.id, authorKind: m.authorKind, author: m.authorRef, visibility: m.visibility, createdAt: m.createdAt,
+    body: openText(m.bodySealed, { purpose: 'support-request', context: `support-message:${rid}` }) })) };
+}
+
+/** append one message to the thread (ticket mode): INTERNAL note or REPLY record; sealed; audited without its text */
+export async function addMessage(id, { visibility, body }, actor, db = defaultDb, env = process.env) {
+  if (!(await ticketMode(db, env))) return notOpen();
+  const vis = String(visibility || '').toUpperCase(); const text = String(body || '').trim(); const rid = String(id || '');
+  if (!VISIBILITIES.includes(vis)) return bad(400, 'INVALID_VISIBILITY', 'Choisissez « note interne » ou « réponse envoyée ».');
+  if (text.length < 1 || text.length > 4000) return bad(400, 'INVALID_MESSAGE', 'Le message doit faire de 1 à 4000 caractères.');
+  if (!actor) return bad(401, 'NO_ACTOR', 'Administrateur inconnu.');
+  const [req] = (await db.execute(sql`SELECT id, status FROM "SupportRequest" WHERE id = ${rid}`)).rows;
+  if (!req) return bad(404, 'not_found', 'Demande introuvable.');
+  if (req.status === 'CLOSED') return bad(409, 'REQUEST_CLOSED', 'Demande close : rouvrez-la avant d’ajouter un message.');
+  const mid = crypto.randomUUID();
+  await db.execute(sql`INSERT INTO "SupportMessage" (id, "requestId", "authorKind", "authorRef", visibility, "bodySealed", "createdAt")
+    VALUES (${mid}, ${rid}, 'ADMIN', ${actor}, ${vis}, ${sealText(text, { purpose: 'support-request', context: `support-message:${rid}` })}, NOW())`);
+  await db.execute(sql`UPDATE "SupportRequest" SET "updatedAt" = NOW() WHERE id = ${rid}`);
+  await db.insert(AuditLog).values({ action: 'SUPPORT_MESSAGE_ADDED', actor, actor_id: actor, entity: 'SupportRequest', entity_id: rid, details: { visibility: vis, messageId: mid } });
+  return { ok: true, message: { id: mid, visibility: vis } };
+}
+
+export async function updateRequest(id, body, actor, db = defaultDb, env = process.env) {
+  const { status, resolutionNote, assignToMe } = body || {};
+  const tickets = await ticketMode(db, env);
+  const wantsTicketFields = TICKET_FIELDS.some((f) => body?.[f] !== undefined);
+  if (wantsTicketFields && !tickets) return notOpen();
   const st = String(status || '').toUpperCase();
-  if (st && !STATUSES.includes(st)) return bad(400, 'INVALID_STATUS', 'Statut invalide.');
+  if (st && !(tickets ? TICKET_STATUSES : STATUSES).includes(st)) return bad(400, 'INVALID_STATUS', 'Statut invalide.');
   const note = resolutionNote === undefined ? undefined : String(resolutionNote).trim().slice(0, 2000);
   if (st === 'CLOSED' && !note) return bad(400, 'NOTE_REQUIRED', 'Indiquez comment la demande a été traitée.');
-  const rows = (await db.execute(sql`UPDATE "SupportRequest" SET status = COALESCE(${st || null}, status), "resolutionNote" = COALESCE(${note ?? null}, "resolutionNote"),
-    "assignedTo" = CASE WHEN ${assignToMe === true} THEN ${actor} ELSE "assignedTo" END, "closedAt" = CASE WHEN ${st === 'CLOSED'} THEN NOW() ELSE "closedAt" END, "updatedAt" = NOW()
-    WHERE id = ${String(id || '')} RETURNING id, status`)).rows;
-  if (!rows.length) return bad(404, 'not_found', 'Demande introuvable.');
-  await db.insert(AuditLog).values({ action: 'SUPPORT_REQUEST_UPDATED', actor, actor_id: actor, entity: 'SupportRequest', entity_id: rows[0].id, details: { status: rows[0].status, assigned: assignToMe === true } });
-  // A-20: the queue entry of an objection (RGPD art. 21) answered or closed → its row in the rights-request register is completed
-  if (['ANSWERED', 'CLOSED'].includes(rows[0].status)) {
-    const { completeObjectionOfSupportRequest } = await import('./processing-objection.js');
-    await completeObjectionOfSupportRequest(db, rows[0].id);
+  const rid = String(id || '');
+  if (!tickets) {
+    // R11: a request taken out of CLOSED loses its closing date (the E9b purge counts from closedAt: a reopened request must not be deleted as closed)
+    const rows = (await db.execute(sql`UPDATE "SupportRequest" SET status = COALESCE(${st || null}, status), "resolutionNote" = COALESCE(${note ?? null}, "resolutionNote"),
+      "assignedTo" = CASE WHEN ${assignToMe === true} THEN ${actor} ELSE "assignedTo" END,
+      "closedAt" = CASE WHEN ${st === 'CLOSED'} THEN NOW() WHEN ${Boolean(st) && st !== 'CLOSED'} THEN NULL ELSE "closedAt" END, "updatedAt" = NOW()
+      WHERE id = ${rid} RETURNING id, status`)).rows;
+    if (!rows.length) return bad(404, 'not_found', 'Demande introuvable.');
+    return afterUpdate(rows[0], { status: rows[0].status, assigned: assignToMe === true }, actor, db);
   }
-  return { ok: true, request: rows[0] };
+  // ticket fields (validated; undefined = unchanged)
+  const pr = body.priority === undefined ? null : String(body.priority).toUpperCase();
+  if (pr !== null && !PRIORITIES.includes(pr)) return bad(400, 'INVALID_PRIORITY', 'Priorité invalide.');
+  const role = body.assigneeRole === undefined ? undefined : body.assigneeRole === null ? null : String(body.assigneeRole).toUpperCase();
+  if (role && !ASSIGNEE_ROLES.includes(role)) return bad(400, 'INVALID_ROLE', 'File invalide.');
+  const cat = body.category === undefined ? null : String(body.category).toUpperCase();
+  if (cat !== null && !TICKET_CATEGORIES.includes(cat)) return bad(400, 'INVALID_CATEGORY', 'Type de demande invalide.');
+  const follow = body.followUpAt === undefined ? undefined : body.followUpAt === null || body.followUpAt === '' ? null : new Date(String(body.followUpAt));
+  if (follow instanceof Date && Number.isNaN(follow.getTime())) return bad(400, 'INVALID_DATE', 'Date de rappel invalide.');
+  const [cur] = (await db.execute(sql`SELECT id, category, status FROM "SupportRequest" WHERE id = ${rid}`)).rows;
+  if (!cur) return bad(404, 'not_found', 'Demande introuvable.');
+  const finalCat = cat || cur.category;
+  // independent routing belongs to a complaint only; reclassifying a complaint away clears it
+  if (body.independentRouting === true && finalCat !== 'COMPLAINT') return bad(400, 'INDEPENDENT_ROUTING_COMPLAINT_ONLY', 'Le traitement indépendant concerne une réclamation.');
+  const indep = body.independentRouting === undefined ? (finalCat === 'COMPLAINT' ? undefined : false) : body.independentRouting === true;
+  const reopening = st && st !== 'CLOSED' && ['ANSWERED', 'CLOSED'].includes(cur.status) && ['OPEN', 'IN_PROGRESS'].includes(st);
+  const rows = (await db.execute(sql`UPDATE "SupportRequest" SET status = COALESCE(${st || null}, status), "resolutionNote" = COALESCE(${note ?? null}, "resolutionNote"),
+    "assignedTo" = CASE WHEN ${assignToMe === true} THEN ${actor} ELSE "assignedTo" END,
+    "closedAt" = CASE WHEN ${st === 'CLOSED'} THEN NOW() WHEN ${Boolean(st) && st !== 'CLOSED'} THEN NULL ELSE "closedAt" END,
+    "reopenedAt" = CASE WHEN ${Boolean(reopening)} THEN NOW() ELSE "reopenedAt" END,
+    priority = COALESCE(${pr}, priority), category = COALESCE(${cat}, category),
+    "assigneeRole" = CASE WHEN ${role !== undefined} THEN ${role ?? null} ELSE "assigneeRole" END,
+    "independentRouting" = CASE WHEN ${indep !== undefined} THEN ${indep === true} ELSE "independentRouting" END,
+    "followUpAt" = CASE WHEN ${follow !== undefined} THEN ${follow ?? null}::timestamp ELSE "followUpAt" END,
+    "updatedAt" = NOW()
+    WHERE id = ${rid} RETURNING id, status, priority, category, "assigneeRole", "independentRouting"`)).rows;
+  if (!rows.length) return bad(404, 'not_found', 'Demande introuvable.');
+  const r = rows[0];
+  return afterUpdate(r, { status: r.status, assigned: assignToMe === true, priority: r.priority, category: r.category, role: r.assigneeRole, independentRouting: r.independentRouting === true, reopened: Boolean(reopening) }, actor, db);
+}
+
+async function afterUpdate(row, details, actor, db) {
+  await db.insert(AuditLog).values({ action: 'SUPPORT_REQUEST_UPDATED', actor, actor_id: actor, entity: 'SupportRequest', entity_id: row.id, details });
+  // A-20: the queue entry of an objection (RGPD art. 21) answered or closed → its row in the rights-request register is completed
+  if (['ANSWERED', 'CLOSED'].includes(row.status)) {
+    const { completeObjectionOfSupportRequest } = await import('./processing-objection.js');
+    await completeObjectionOfSupportRequest(db, row.id);
+  }
+  return { ok: true, request: { id: row.id, status: row.status } };
 }

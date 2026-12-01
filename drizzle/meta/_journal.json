@@ -470,6 +470,13 @@
       "when": 1795080000000,
       "tag": "0066_r11_casework_allocation",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795090000000,
+      "tag": "0067_r11_recovery_support_rekey",
+      "breakpoints": true
     }
   ]
 }

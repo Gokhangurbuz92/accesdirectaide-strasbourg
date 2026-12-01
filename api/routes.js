@@ -288,6 +288,7 @@ const routeTable = [
     { path: 'admin/bulk-repair', match: 'exact', handler: () => import('./_handlers/admin/bulk-repair.js') },
     { path: 'admin/mfa-setup', match: 'exact', handler: () => import('./_handlers/admin/mfa-setup.js') },
     { path: 'admin/mfa-verify', match: 'exact', handler: () => import('./_handlers/admin/mfa-verify.js') },
+    { path: 'admin/mfa-recovery-codes', match: 'exact', handler: () => import('./_handlers/admin/mfa-recovery-codes.js') },   // R11 / B11 part B: sealed-kit codes (MFA + fresh code)
     { path: 'admin/ai-metrics', match: 'exact', handler: () => import('./_handlers/admin/ai-metrics.js') },
     { path: 'admin/alerts', match: 'exact', handler: () => import('./_handlers/admin/alerts.js') },
     { path: 'admin/logs', match: 'exact', handler: () => import('./_handlers/admin/logs.js') },

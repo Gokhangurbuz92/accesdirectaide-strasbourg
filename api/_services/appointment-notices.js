@@ -72,10 +72,11 @@ export function localizeNotice(kind, message, lang) {
   const out = localizedMail(mailKind, lang, message.text);
   return { subject: out.subject, text: out.text };
 }
-import { NOTICE_KINDS_0045, noticeLedgerKinds } from '../_utils/schema-features.js';
+import { NOTICE_KINDS_0045, NOTICE_KINDS_0067, noticeLedgerKinds } from '../_utils/schema-features.js';
 
 export const NOTICE_KINDS = ['BOOKED_BY_STRUCTURE', 'CANCELLED_BY_CITIZEN', 'CANCELLED_BY_STRUCTURE', 'RESCHEDULED', 'REMINDER_J1', 'VISIO_APPROVED', 'VISIO_REVOKED', 'BOOKED_BY_GUEST', 'GUEST_CODE',   // R38: the two account-free kinds
-  'BOOKED_BY_CITIZEN', 'REQUEST_RECEIVED', 'REQUEST_ACCEPTED', 'REQUEST_REFUSED'];   // R42 booking kinds (ledger from migration 0045)
+  'BOOKED_BY_CITIZEN', 'REQUEST_RECEIVED', 'REQUEST_ACCEPTED', 'REQUEST_REFUSED',   // R42 booking kinds (ledger from migration 0045)
+  'REQUEST_UPDATE', 'WAITLIST_OFFER', 'WAITLIST_UPDATE'];   // R11 request actions and waiting list (ledger from migration 0067)
 export const formatParis = (d) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Europe/Paris' }).format(new Date(d));
 /** PKG-11 audit pass 2: the date and the time of an appointment as a person in Strasbourg reads them (the servers run in UTC: « 08:00 » for a 10:00 summer appointment). */
 export const formatParisDate = (d) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(new Date(d));
@@ -99,9 +100,14 @@ export function parisDayWindow(now = new Date(), plusDays = 1) {
  * asks the database (api/_utils/schema-features.js noticeLedgerKinds) and, where 0045 is not applied (Production 0042 until the owner migrates), SKIPS the
  * ledger row and counts it (ledgerSkipCounts) — never recorded under another kind, never a failed write. The notice itself (e-mail, in-app) is sent either way.
  * Any other kind (none today: REQUEST_EXPIRED is a journal action, not a notice) is skipped and counted the same way.
+ * R11 / 0067: the request-action and waiting-list notices (REQUEST_UPDATE, WAITLIST_OFFER, WAITLIST_UPDATE) were skipped as UNKNOWN_KIND because the CHECK
+ * lacked them; migration 0067 widens it and they are recorded like the 0045 kinds (asked of the database: MIGRATION_0067_NOT_APPLIED is skipped and counted,
+ * never recorded under another kind). A structure-level notice with no appointment (a new waiting-list entry) has no ledger row (NO_APPOINTMENT: the ledger
+ * is per appointment) — counted, never a failed write.
  */
 export const LEDGER_KINDS = Object.freeze(['BOOKED_BY_STRUCTURE', 'CANCELLED_BY_CITIZEN', 'CANCELLED_BY_STRUCTURE', 'RESCHEDULED', 'REMINDER_J1', 'VISIO_APPROVED', 'VISIO_REVOKED', 'BOOKED_BY_GUEST', 'GUEST_CODE']);
 export const BOOKING_LEDGER_KINDS = NOTICE_KINDS_0045;
+export const R11_LEDGER_KINDS = NOTICE_KINDS_0067;
 const ledgerSkips = new Map();
 /** how many ledger rows this process skipped, per kind and reason (no personal data) @returns {Record<string, number>} */
 export function ledgerSkipCounts() { return Object.fromEntries(ledgerSkips); }
@@ -111,10 +117,12 @@ function skipLedger(kind, reason) {
 }
 /** R43-MAIL: `id` (optional) = the row id chosen before the e-mail left, sent as its CustomID « appointment-notice/<id> » so a delivery event finds this row */
 export async function recordNotice(appointmentId, kind, recipient, channel, status, db = defaultDb, id = undefined) {
+  if (!appointmentId) return skipLedger(kind, 'NO_APPOINTMENT');
   if (!LEDGER_KINDS.includes(kind)) {
-    if (!BOOKING_LEDGER_KINDS.includes(kind)) return skipLedger(kind, 'UNKNOWN_KIND');
+    const migration = BOOKING_LEDGER_KINDS.includes(kind) ? '0045' : R11_LEDGER_KINDS.includes(kind) ? '0067' : null;
+    if (!migration) return skipLedger(kind, 'UNKNOWN_KIND');
     const accepted = await noticeLedgerKinds(db);
-    if (!accepted || !accepted.has(kind)) return skipLedger(kind, accepted ? 'MIGRATION_0045_NOT_APPLIED' : 'LEDGER_SCHEMA_UNKNOWN');
+    if (!accepted || !accepted.has(kind)) return skipLedger(kind, accepted ? `MIGRATION_${migration}_NOT_APPLIED` : 'LEDGER_SCHEMA_UNKNOWN');
   }
   try { await db.insert(AppointmentNotice).values({ ...(id ? { id } : {}), appointmentId, kind, recipient, channel, status }); }
   catch (err) { logger.warn({ err: { name: err?.name, code: err?.cause?.code || err?.code } }, '[appointment-notices] ledger write failed'); }

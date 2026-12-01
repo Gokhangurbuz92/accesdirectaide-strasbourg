@@ -35,7 +35,7 @@ Every procedure: **contain → preserve evidence (counts, ids, times — never c
 | Service abuse / DoS | rate-limit refusals, Upstash quota, Vercel usage | per-action rate limits exist; no edge firewall (gap, product decision) | — | — |
 | Suspicious automation | job alerts, interrupted runs (R11-F) | close the job (`ADA_BETA_OPEN_JOBS`) | — | — |
 | Provider / supply-chain compromise | provider notice; weekly `npm audit` (R11-F) | pin/rollback dependency via the release procedure | — | register when personal data is involved |
-| Loss of administrative access | sign-in impossible | § 5 sealed kit | — | audit row of the recovery |
+| Loss of administrative access | sign-in impossible | § 5 sealed kit (recovery code → re-enrolment, § 5.2) | — | audit row of the recovery |
 | Incorrect public social information with serious consequences | report from the public (`/api/reports`), veille contradiction | withdraw the record (veille / admin), keep the correction trail | re-verify against the official source | content ledger |
 
 ## 3. Dependency and security maintenance cadence (§ 20)
@@ -70,24 +70,62 @@ Corrections are prepared as normal commits and go through native QA + the releas
 ADA is **not** an emergency service: no page states or implies medical, safeguarding or crisis response. The emergency numbers of the existing help component
 (`src/components/help/EmergencyNumbers.jsx`) remain the referral for emergencies.
 
-## 5. Sealed emergency kit (owner decision Y05, 01/12/2026) — design only
+## 5. Sealed emergency kit (owner decision Y05, 01/12/2026)
 
 Decision: **no second administrator**; instead an offline, sealed kit held by the owner (and, at the owner's choice, a trusted custodian who cannot open
-it alone). **No secret is generated or stored in this repository by this design.**
+it alone). **No secret is generated or stored in this repository by this procedure.** B11 part B is built (migration 0067, ADR
+`docs/adr/R11-0067-recovery-support-rekey.md`); it is live in an environment only once 0067 is applied there (Production: owner apply, then step 1 below).
 
 Contents (paper, sealed envelope + encrypted USB copy; inventory list kept separately without values):
-1. Administrator MFA recovery codes — **requires B11 part B** (recovery codes stored hashed; migration `AdminUser.mfaRecoveryCodes`; new endpoint; script
-   `admin-mfa-recovery.mjs`). Not in this branch: **schema need reported** (no migration allowed here). Until then the kit holds the provider-console path
-   (Vercel + Neon access) as the documented last resort.
+1. **Administrator MFA recovery codes** — 10 one-time codes (16 characters, « XXXX-XXXX-XXXX-XXXX »). The server keeps only their hashes
+   (`AdminUser.mfaRecoveryCodes`, HMAC-SHA256 keyed per administrator); a code is never shown twice, never logged, never in the audit trail.
 2. Provider console recovery: for each account in `docs/ops/DEPENDENCY_INVENTORY.csv` (P01–P12) — login e-mail, where the password lives (password-manager
-   entry name, not the password), the provider's own recovery codes for its MFA.
+   entry name, not the password), the provider's own recovery codes for its MFA. These are the **last resort** when the codes of item 1 are lost too.
 3. Backup private key + passphrase and signing private key (K3) — already kept offline by the owner; the kit is the second offline copy.
 4. Tombstone-copy key (when activated).
 5. Password-manager emergency access (the manager's own emergency-access feature, if used) or its recovery kit.
-6. This procedure, printed: `docs/ops/GOVERNANCE_AND_DELEGATION.md` § 4 and `docs/ops/BACKUP_AND_DR.md` § 4.
+6. This procedure, printed: this § 5, `docs/ops/GOVERNANCE_AND_DELEGATION.md` § 4 and `docs/ops/BACKUP_AND_DR.md` § 4.
+
+### 5.1 Making (and renewing) the codes
+
+1. Sign in to `/admin/login` with password + 6-digit code.
+2. Paramètres › Sécurité › « Codes de secours MFA »: enter a **fresh** 6-digit code (one not used to sign in) → « Créer de nouveaux codes »
+   (`POST /api/admin/mfa-recovery-codes`: MFA session + fresh code; 5 wrong codes lock the account 15 minutes; audited `ADMIN_MFA_RECOVERY_CODES_ISSUED`,
+   count only).
+3. Copy the 10 codes on paper **now** (they are shown once), put them in the envelope, seal it, write the date on the inventory list (not the codes).
+4. Every regeneration **voids every earlier code**: replace the paper in the kit at once. The page shows how many codes remain and when they were made.
+   A first enrolment and every re-enrolment (§ 5.2) also issue a new set, shown once on the sign-in page.
+
+### 5.2 Using the kit: the authenticator is lost
+
+1. Open the envelope (record date, who, why — rule below). Sign in at `/admin/login` with the password.
+2. At the code step choose « Application perdue ? Utiliser un code de secours » and type one code (spaces, dashes and case do not matter).
+   The code is spent at once, even if the next steps are not finished; 5 wrong codes lock the account 15 minutes (shared with the 6-digit codes), and
+   the route is also limited per address. Audited `ADMIN_MFA_RECOVERY_CODE_USED` (or `ADMIN_MFA_RECOVERY_FAILED` / `ADMIN_LOGIN_LOCKED`).
+3. The code opens a **10-minute recovery session** that can do one thing: set up a new authenticator. It is not an MFA session and every other route
+   (reading included) refuses it (`api/_utils/auth.js`, route list in `api/_services/admin-mfa-recovery.js`).
+4. Scan the new QR code with the new device and type its first 6-digit code (`ADMIN_MFA_RECOVERY_SETUP`, then `ADMIN_MFA_REENROLLED`). At that moment:
+   every other session of the account ends, the remaining codes of the old set stop working, and a **new set of 10 codes** is shown once — copy it
+   into a new sealed envelope before leaving the page.
+5. If the 10 minutes pass, sign in again and use another code (the first one stays spent).
+6. Afterwards: check Paramètres › Sessions (the history lists each step), rotate whatever the lost device could reach (password-manager entry if it
+   was on that device), and record the opening.
+
+MFA is never switched off by this procedure: the account keeps MFA enabled throughout, a password alone never reaches the enrolment path, no HTTP route
+resets or disables MFA (route-inventory test `tests/unit/r11-0067-recovery-support-rekey.test.js`), and no second administrator or role is created (the
+single-administrator rule of migration 0058 is untouched). Tests: `tests/integration/r11-admin-mfa-recovery-db.test.js` (issue, regeneration, reuse,
+concurrent use, another administrator's code, brute force and lock, recovery session refused elsewhere and once expired, re-enrolment, audit without codes).
+
+### 5.3 Last resort: device and codes both lost
+
+There is no web path. The owner restores access through the provider consoles of item 2 (Vercel + Neon, after a Neon backup branch), as recorded in
+`docs/ops/GOVERNANCE_AND_DELEGATION.md` § 4. The dedicated operator script of the B11 design (dry run by default, host confirmation, audited break-glass row)
+is **not built yet** — open item; until it exists, the console path is the documented last resort and any manual change is recorded in the breach /
+incident register.
 
 Rules: opened only on the owner's written instruction or the agreed absence condition; every opening recorded (date, who, why) and followed by rotation of
-everything that was exposed; reviewed every 6 months (codes still valid, keys still decrypt a test backup in LAB); no hidden accounts, no bypass routes —
-the B11 part B tests must assert that no HTTP path resets MFA (route inventory).
+everything that was exposed; reviewed every 6 months (count of remaining codes on the Paramètres page matches the envelope's inventory, keys still
+decrypt a test backup in LAB); no hidden accounts, no bypass routes.
 
-Owner steps (none done by the engineering session): print/seal, choose custodian (optional), record the review date.
+Owner steps (none done by the engineering session): apply 0067 where it is wanted, generate the codes (§ 5.1), print/seal, choose custodian (optional),
+record the review date.

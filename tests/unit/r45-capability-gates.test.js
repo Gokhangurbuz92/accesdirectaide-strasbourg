@@ -390,7 +390,8 @@ describe('release gate and readiness doctor name the capability state (never a v
 describe('closed is not removed: every out-of-AIPD handler stays routed', () => {
   it('each out-of-AIPD capability has at least one routed path, or is a registry-only switch', () => {
     // R3: messaging.attachments is checked by the messaging handlers on the file itself (upload / download), not by a route of its own
-    const REGISTRY_ONLY = ['citizen.minor_accounts', 'messaging.attachments'];
+    // R11 (0067): support.tickets is checked by the support service (the 0026 queue on the same routes stays served while it is closed)
+    const REGISTRY_ONLY = ['citizen.minor_accounts', 'messaging.attachments', 'support.tickets'];
     for (const n of OUT_OF_AIPD) {
       if (REGISTRY_ONLY.includes(n)) continue;
       const routed = routes.some((r) => capabilitiesOfRoute(r.path.replace(/\/$/, '')).includes(n) || (n === 'video' && r.path === 'rdv'));

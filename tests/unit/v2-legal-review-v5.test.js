@@ -67,7 +67,11 @@ describe('legal drafts: what the v5 provider verification (15/11/2026) changed s
     expect(items[9]).toBe("Journaux d'administration et de sécurité (sans votre adresse électronique) : 12 mois.");
     // every duration of the policy that the notice states in days or months is still the policy's value
     const months = (/** @type {number} */ d) => Math.round(d / 30.4);
-    for (const [key, d] of Object.entries(RETENTION_POLICY.durations)) expect(Number.isFinite(policyDays(RETENTION_POLICY, key)) || d.ownerChoice !== undefined, key).toBe(true);
+    // R11: a line « à approuver » without a duration (days null + pendingApproval) states no figure: policyDays refuses it, so no step can run on it
+    for (const [key, d] of Object.entries(RETENTION_POLICY.durations)) {
+      if (d.days === null && typeof d.pendingApproval === 'string') { expect(() => policyDays(RETENTION_POLICY, key), key).toThrow(/no duration/); continue; }
+      expect(Number.isFinite(policyDays(RETENTION_POLICY, key)) || d.ownerChoice !== undefined, key).toBe(true);
+    }
     expect(months(days('SUPPORT_REQUEST_DAYS'))).toBe(12);
   });
 

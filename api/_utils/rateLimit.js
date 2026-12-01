@@ -65,6 +65,7 @@ const CONFIG = {
     REFRESH_PRO: { limit: 10, window: 900 },  // 10 per 15 min
     PROCONNECT_PRO: { limit: 20, window: 900 },  // R46 / N09: ProConnect start / callback / complete per IP (the ADA second factor keeps its own limits)
     LOGIN_USER: { limit: 8, window: 900 },  // 8 per 15 min
+    ADMIN_MFA_RECOVERY: { limit: 5, window: 900 },  // R11 / B11 part B: administrator recovery codes tried per address (the account lock counts them too)
     SIGNUP_USER: { limit: 5, window: 3600 }, // 5 per hour
     RESEND_VERIFY: { limit: 5, window: 3600 }, // 5 per hour
     FORGOT_USER: { limit: 5, window: 3600 }, // 5 per hour

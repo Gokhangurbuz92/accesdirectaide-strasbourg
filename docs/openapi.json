@@ -1772,9 +1772,23 @@
     "/admin/mfa-verify": {
       "post": {
         "tags": ["Admin"],
-        "summary": "Vérification MFA admin",
+        "summary": "Vérification MFA admin (code à 6 chiffres, ou code de secours : session de réinscription de 10 minutes)",
         "security": [{ "AdminToken": [] }],
-        "responses": { "200": { "description": "MFA validé" } }
+        "responses": { "200": { "description": "MFA validé, ou session de réinscription (mfa_recovery)" }, "403": { "description": "Code invalide" }, "423": { "description": "Compte verrouillé" } }
+      }
+    },
+    "/admin/mfa-recovery-codes": {
+      "get": {
+        "tags": ["Admin"],
+        "summary": "État des codes de secours MFA (jamais un code)",
+        "security": [{ "AdminToken": [] }],
+        "responses": { "200": { "description": "issued, remaining, issuedAt" } }
+      },
+      "post": {
+        "tags": ["Admin"],
+        "summary": "Nouveaux codes de secours MFA (session MFA + code à 6 chiffres frais) ; les anciens cessent de fonctionner",
+        "security": [{ "AdminToken": [] }],
+        "responses": { "200": { "description": "10 codes, affichés une seule fois" }, "403": { "description": "Code invalide" } }
       }
     },
     "/admin/ai-metrics": {

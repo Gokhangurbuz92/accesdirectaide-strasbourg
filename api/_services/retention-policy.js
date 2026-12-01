@@ -211,6 +211,15 @@ export const RETENTION_POLICY = deepFreeze({
     // decision, as the privacy notice already says. PROPOSAL « à approuver »: the step never executes while pendingApproval is set (dry-run count only).
     OWNERSHIP_RECOVERY_DECIDED_DAYS: { days: 365, anchor: 'OwnershipRecoveryCase.decidedAt of a case APPROVED or REJECTED', basis: PROOF, ecode: 'B11',
       pendingApproval: 'B11-A (30/11/2026): duration proposed to the owner (B11A_SAHIP_PAKETI_TR.md); the step then needs its approvedSteps record' },
+    // R11 (0066 / 0067, 01/12/2026) — NO duration is invented here (D1-§10-12: « no invented retention or purge without approved policy »). Each line is
+    // « à approuver »: `days` stays null, so policyDays() throws and no purge step can be built on it; the retention report (api/_services/retention.js)
+    // only COUNTS these records until the owner decides. Meanwhile they live as long as their parent (appointment, structure, support request).
+    WAITLIST_ENTRY_ENDED_DAYS: { days: null, anchor: 'ServiceWaitlistEntry.closedAt of an entry ACCEPTED, DECLINED, EXPIRED or CANCELLED (an OPEN / OFFERED entry is live)', basis: OPS, ecode: 'R11-D',
+      pendingApproval: 'R11 (01/12/2026): no duration proposed by engineering — owner decision; until then counted only (report), deleted with the service, the structure or the account' },
+    APPOINTMENT_ALLOCATION_RECORD_DAYS: { days: null, anchor: 'AppointmentAllocation.createdAt (internal explanation of an allocation decision; append-only)', basis: OPS, ecode: 'R11-D',
+      pendingApproval: 'R11 (01/12/2026): no duration proposed by engineering — owner decision (it may follow the appointment, E1 / E3); until then counted only, deleted with the appointment' },
+    SUPPORT_TICKET_THREAD_DAYS: { days: null, anchor: 'SupportMessage.createdAt / SupportRequest.closedAt of a complaint, correction, security or technical ticket (0067)', basis: OPS, ecode: 'E9b',
+      pendingApproval: 'R11 (01/12/2026, owner item OD-10): whether a complaint (independent routing) needs a proof duration other than E9b is the owner\'s decision; until then a ticket and its thread follow SUPPORT_REQUEST_DAYS (deleted with the request) and are counted apart' },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },
     UNVERIFIED_ACCOUNT_DAYS: { days: 7, anchor: 'CitizenUser.createdAt of an account whose address was never confirmed (emailVerifiedAt IS NULL)', basis: OPS, ecode: 'D4-V2' },

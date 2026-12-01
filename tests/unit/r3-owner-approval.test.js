@@ -97,7 +97,9 @@ describe('R3 owner approval — retention', () => {
     expect(KEYS.map((k) => D[k].days)).toEqual([730, 30, 365, 30, 90, 90, 365, 365, 365, 365, 1825]);
     for (const k of KEYS) { expect(D[k], k).toMatchObject({ decidedOn: '2026-11-24', basis: R3_DECISION }); expect(D[k].pendingApproval, k).toBeUndefined(); }
     // B11-A (30/11/2026): the only duration still « à approuver » is the proposed 12 months of the decided recovery cases (its step never executes meanwhile)
-    expect(Object.entries(D).filter(([, d]) => /** @type {any} */ (d).pendingApproval).map(([k]) => k)).toEqual(['OWNERSHIP_RECOVERY_DECIDED_DAYS']);
+    // R11 (0066 / 0067, 01/12/2026): three lines without any figure (days null) wait for the owner too — waiting list, allocation records, support threads
+    expect(Object.entries(D).filter(([, d]) => /** @type {any} */ (d).pendingApproval).map(([k]) => k)).toEqual(['OWNERSHIP_RECOVERY_DECIDED_DAYS', 'WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS']);
+    for (const k of ['WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS']) expect(D[k].days, k).toBeNull();
     expect(R3_DECISION).toMatch(/^décision du responsable 24\/11\/2026/);
   });
   it('their steps are decided, not approved: no execution without a dry run read and a verified backup recorded in approvedSteps', () => {

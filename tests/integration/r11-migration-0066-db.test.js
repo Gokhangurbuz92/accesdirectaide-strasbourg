@@ -107,11 +107,11 @@ describe.skipIf(!hasDatabase)('migration 0066 on a fresh database', () => {
     await admin?.end().catch(() => {});
   });
 
-  it('the journal ends with 0066 (idx 66, « when » after 0065) and the rollback forgets exactly that row', () => {
+  it('the journal has 0066 at idx 66 (« when » after 0065) and the rollback forgets exactly that row', () => {
     const entries = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
-    const last = entries.at(-1);
+    const last = entries[66];   // R11 0067 follows (its own test: r11-migration-0067-db)
     expect([last.idx, last.tag]).toEqual([66, TAG]);
-    expect(last.when).toBeGreaterThan(entries.at(-2).when);
+    expect(last.when).toBeGreaterThan(entries[65].when);
     expect(fs.readFileSync(DOWN, 'utf8')).toContain(`DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${last.when};`);
   });
 
@@ -263,9 +263,11 @@ describe.skipIf(!hasDatabase)('migration 0066 on an existing database: 0065 → 
   const NAME = `ada_s66_upgrade_${stamp}`;
   const p = 'r11u';
   let admin; let pool; let cut; let before;
-  const journal = () => JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
+  // R11 0067: this scenario stops at 0066 (a journal cut at idx 66); 0067 has its own up / down test (r11-migration-0067-db)
+  const journal = () => JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries.filter((e) => e.idx <= 66);
   const down = () => pool.query(fs.readFileSync(DOWN, 'utf8'));
-  const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
+  let cut66;
+  const up = () => migrate(drizzle(pool), { migrationsFolder: cut66 });
 
   beforeAll(async () => {
     admin = new pg.Client({ connectionString: process.env.DATABASE_URL }); await admin.connect();
@@ -276,6 +278,10 @@ describe.skipIf(!hasDatabase)('migration 0066 on an existing database: 0065 → 
     const entries = journal().filter((e) => e.idx <= 65);
     fs.writeFileSync(path.join(cut, 'meta', '_journal.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')), entries }));
     for (const e of entries) fs.copyFileSync(path.join('drizzle', `${e.tag}.sql`), path.join(cut, `${e.tag}.sql`));
+    cut66 = fs.mkdtempSync(path.join(os.tmpdir(), 'ada-s66b-'));
+    fs.mkdirSync(path.join(cut66, 'meta'));
+    fs.writeFileSync(path.join(cut66, 'meta', '_journal.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')), entries: journal() }));
+    for (const e of journal()) fs.copyFileSync(path.join('drizzle', `${e.tag}.sql`), path.join(cut66, `${e.tag}.sql`));
     await migrate(drizzle(pool), { migrationsFolder: cut });
     await seedBase(pool, p);
     before = await existingRows(pool);
@@ -285,6 +291,7 @@ describe.skipIf(!hasDatabase)('migration 0066 on an existing database: 0065 → 
     await admin?.query(`DROP DATABASE IF EXISTS ${NAME} WITH (FORCE)`).catch(() => {});
     await admin?.end().catch(() => {});
     if (cut) fs.rmSync(cut, { recursive: true, force: true });
+    if (cut66) fs.rmSync(cut66, { recursive: true, force: true });
   });
 
   it('before: 0065 is the newest recorded migration, no 0066 object exists, the CHECK has its 11 kinds, no drift', async () => {
