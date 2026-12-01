@@ -88,7 +88,7 @@ export default function CaseIntakePanel({ appointmentId }) {
           <input type="number" min="0" max="1440" inputMode="numeric" className={field} value={form.durationMinutes} onChange={set('durationMinutes')} /></label>
       </div>
       {d.narrative !== 'refused' ? (
-        <label className="block space-y-1 text-sm"><span className="font-medium text-ada-ink">{t('casework:intake.summary', 'Compte rendu factuel (facultatif, interne à l’équipe)')}</span>
+        <label className="block space-y-1 text-sm"><span className="font-medium text-ada-ink">{t('casework:intake.summary', 'Note factuelle de l’entretien (facultative, interne à la structure)')}</span>
           <textarea rows={4} maxLength={4000} className={field} value={form.summary} onChange={set('summary')} aria-describedby="intake-summary-help" data-testid="intake-summary" />
           <span id="intake-summary-help" className="block text-xs text-ada-ink-3">{t('casework:intake.summary_help', 'Les faits utiles au suivi seulement : pas de diagnostic, pas d’information sans lien avec la demande.')}</span></label>) : null}
       <fieldset className="space-y-2">

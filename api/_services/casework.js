@@ -42,7 +42,8 @@ export const OUTCOME_DEFINITION_VERSION = 'r11b.1';
 export const LEGACY_OUTCOME_OF = Object.freeze({ GOALS_MET: 'SUPPORT_COMPLETED', GOALS_PARTLY_MET: 'SUPPORT_COMPLETED', ONE_OFF_DONE: 'SUPPORT_COMPLETED', INFORMATION_PROVIDED: 'INFORMATION_PROVIDED',
   REFERRED_ELSEWHERE: 'REFERRED_ELSEWHERE', CITIZEN_DECLINED: 'CITIZEN_WITHDREW', CITIZEN_WITHDREW: 'CITIZEN_WITHDREW', NO_RESPONSE: 'NO_RESPONSE' });
 /** and the reverse, for a closure made through the legacy « Clôturer » form */
-export const CLOSURE_OF_LEGACY = Object.freeze({ SUPPORT_COMPLETED: 'GOALS_MET', APPLICATION_FILED: 'OTHER', INFORMATION_PROVIDED: 'INFORMATION_PROVIDED', REFERRED_ELSEWHERE: 'REFERRED_ELSEWHERE',
+// R11-H (AUD-205): « Accompagnement réalisé » is a completed action, not a resolved need — it never records GOALS_MET (the professional codes goals per episode)
+export const CLOSURE_OF_LEGACY = Object.freeze({ SUPPORT_COMPLETED: 'OTHER', APPLICATION_FILED: 'OTHER', INFORMATION_PROVIDED: 'INFORMATION_PROVIDED', REFERRED_ELSEWHERE: 'REFERRED_ELSEWHERE',
   CITIZEN_WITHDREW: 'CITIZEN_WITHDREW', NO_RESPONSE: 'NO_RESPONSE', OTHER: 'OTHER' });
 
 export const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
@@ -142,7 +143,9 @@ export async function syncCaseStatus(db, c, ctx) {
   } else if (live.length && cur.status === 'NEW' && live.some((e) => e.kind !== 'TRIAGE')) {
     await db.execute(sql`UPDATE "ProCase" SET status = 'IN_PROGRESS', "updatedAt" = NOW() WHERE id = ${c.id} AND status = 'NEW'`);
     await caseEvent(db, c, ctx, 'STATUS', 'NEW', 'IN_PROGRESS');
-  } else if (!live.length && cur.status !== 'CLOSED') {
+  } else if (!live.length && cur.status !== 'CLOSED' && (cur.status === 'NEW' || eps.some((e) => e.kind !== 'ONE_OFF'))) {
+    // R11-H (AUD-206): the end of the last episode closes the case — but a one-off intake on a case already worked on without episodes (before R11,
+    // or a grant triage) records the meeting and leaves the case relationship as it is (an episode is not the long-term relationship)
     const last = [...eps].filter((e) => e.closedAt).sort((a, b) => new Date(b.closedAt) - new Date(a.closedAt))[0];
     const outcome = LEGACY_OUTCOME_OF[last?.closureReasonCode] || 'OTHER';
     const done = await rows(db, sql`UPDATE "ProCase" SET status = 'CLOSED', outcome = ${outcome}, "closedAt" = NOW(), "updatedAt" = NOW() WHERE id = ${c.id} AND status <> 'CLOSED' RETURNING id`);

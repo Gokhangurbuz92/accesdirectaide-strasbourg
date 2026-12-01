@@ -5,6 +5,27 @@ import { runReferralTimeouts } from '../../_services/referrals.js';
 import { runSocialReferralTimeouts } from '../../_services/social-referrals.js';
 import { startCronRun, finishCronRun, countsOnly } from '../../_utils/cron-run.js';
 import { db } from '../../../src/db/index.js';
+import { capabilityOpen } from '../../_utils/capabilities.js';
+
+/**
+ * AUD-021 / AUD-022 (R11 audit): the case-work sweeps ride on this existing daily job (the cron budget of vercel.json is fixed at twelve entries):
+ * due-task reminders (in-app, deduplicated by the unread coalescing) and the expiry of acknowledgement requests whose deadline passed (until now only
+ * on read). Only while pro.case_management is open; on a database without the R11 tables (0066) they are skipped, never failed. Counts only.
+ */
+export async function runCaseworkSweeps({ open = capabilityOpen('pro.case_management'), deps = {} } = {}) {
+  if (!open) return { caseworkSkipped: 'CAPABILITY_CLOSED' };
+  const out = {};
+  try {
+    const { sendDueTaskReminders } = deps.tasks || (await import('../../_services/casework-tasks.js'));
+    const r = await sendDueTaskReminders(deps.db || db, deps.send ? { send: deps.send } : {});
+    out.dueTasks = r.due; out.dueTaskReminders = r.sent; out.dueTaskReminderFailed = r.due - r.sent;
+  } catch (e) { out.dueTasksSkipped = e?.code === '42P01' || e?.cause?.code === '42P01' ? 'NO_TABLE' : 'FAILED'; }
+  try {
+    const { expireDue } = deps.acks || (await import('../../_services/case-acknowledgements.js'));
+    out.acknowledgementsExpired = await expireDue(deps.db || db);
+  } catch (e) { out.acknowledgementsSkipped = e?.code === '42P01' || e?.cause?.code === '42P01' ? 'NO_TABLE' : 'FAILED'; }
+  return out;
+}
 
 /** PKG-4 / R10 — referral acknowledgement timeouts (GET|POST /api/cron/referral-timeouts, CRON_SECRET): notify the sender once when overdue, expire 14 days later (grant revoked). */
 export default async function handler(req, res) {
@@ -15,7 +36,8 @@ export default async function handler(req, res) {
   const cronRunId = await startCronRun(db, 'referral-timeouts', { trigger: scheduledByVercel(req) ? 'vercel-cron' : 'manual' });
   try {
     // G14-PS: the social referrals' timeouts run in the same job (counts only; skipped on a database without 0061)
-    const summary = { ...(await runReferralTimeouts()), ...(await runSocialReferralTimeouts().catch(() => ({ socialSkipped: 'FAILED' }))) };
+    const summary = { ...(await runReferralTimeouts()), ...(await runSocialReferralTimeouts().catch(() => ({ socialSkipped: 'FAILED' }))),
+      ...(await runCaseworkSweeps().catch(() => ({ caseworkSkipped: 'FAILED' }))) };
     logger.info(summary, '[Cron] referral timeouts');
     const failed = Number(summary?.expiredNoticeFailed || 0) + Number(summary?.pendingCitizenNoticeFailed || 0) + Number(summary?.overdueRetry || 0);
     await finishCronRun(db, cronRunId, summary?.skipped ? { status: 'skipped', skipReason: String(summary.skipped), startedAtMs, metrics: countsOnly(summary) }

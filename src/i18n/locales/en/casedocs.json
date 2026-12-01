@@ -6,6 +6,7 @@
  "ack.me": "Me, for the organisation",
  "ack.remind": "Remind",
  "ack.reminded": "Reminder sent to the person’s space (at most one every 3 days).",
+ "ack.not_reminded": "No reminder sent: the person was already reminded less than 3 days ago (or no request is pending).",
  "ack.requested": "Request created: the person will see it in their space.",
  "ack.signers": "Who answers",
  "ack.submit": "Ask for the answer",

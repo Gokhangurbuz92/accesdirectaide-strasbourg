@@ -109,7 +109,7 @@ export default function CollectiveActions() {
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-ada-ink">{t('collective:title', 'Actions collectives')}</h1>
-        <p className="max-w-3xl text-ada-ink-2">{t('collective:intro', 'Ateliers et séances de groupe de votre structure. La publication en ligne passe par la relecture de l’équipe ADA. Vous voyez des nombres (inscrits, places, besoins d’accessibilité, présences), jamais l’identité des participants.')}</p>
+        <p className="max-w-3xl text-ada-ink-2">{t('collective:intro', 'Ateliers et séances de groupe de votre structure. La publication en ligne passe par la relecture d’AccesDirectAide. Vous voyez des nombres (inscrits, places, besoins d’accessibilité, présences), jamais l’identité des participants.')}</p>
         <p className="max-w-3xl text-sm text-ada-ink-3">{t('collective:waitlist_note', 'Liste d’attente : pas encore disponible pour les actions collectives. Quand une séance est complète, proposez une autre date.')}</p>
       </header>
       <p role="status" aria-live="polite" className="text-ada-ink">{notice}</p>

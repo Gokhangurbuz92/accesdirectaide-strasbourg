@@ -54,5 +54,6 @@
   "correct.title": "Correct a counting mistake (place and purpose chosen above)",
   "correct.reason": "Reason",
   "correct.submit": "Remove from the counter",
-  "nav.title": "Reception and drop-in sessions"
+  "nav.title": "Reception and drop-in sessions",
+  "code.tile_body": "At an organisation’s reception desk: a single-use code, if you want the visit to be noted in your follow-up."
 }

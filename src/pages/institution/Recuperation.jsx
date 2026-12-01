@@ -44,7 +44,7 @@ export function InstitutionForgot() {
         <div><label htmlFor="forgot-email" className="block">{t('institution:recovery.adresse_mail', 'Adresse e-mail')}</label><input id="forgot-email" type="email" autoComplete="username" className="w-full rounded border p-2" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
         <Button type="submit" disabled={busy}>{t('institution:recovery.recevoir_lien', 'Recevoir un lien')}</Button>
       </form>
-      <p className="text-sm" data-testid="institution-forgot-fallback">{t('institution:recovery.vous_avez_plus_acces', 'Si vous n’avez plus accès à cette adresse ou si l’e-mail n’arrive pas, écrivez à l’équipe ADA depuis la page')} <Link to="/contact" className="underline">{t('institution:recovery.contact', 'Contact')}</Link> {t('institution:recovery.apres_verification_administrateur_vous', ': après vérification, un administrateur vous remet un mot de passe provisoire par un canal séparé.')}</p>
+      <p className="text-sm" data-testid="institution-forgot-fallback">{t('institution:recovery.vous_avez_plus_acces', 'Si vous n’avez plus accès à cette adresse ou si l’e-mail n’arrive pas, écrivez à AccesDirectAide depuis la page')} <Link to="/contact" className="underline">{t('institution:recovery.contact', 'Contact')}</Link> {t('institution:recovery.apres_verification_administrateur_vous', ': après vérification, un administrateur vous remet un mot de passe provisoire par un canal séparé.')}</p>
       <p><Link to="/institution" className="underline">{t('institution:recovery.retour_connexion', 'Retour à la connexion')}</Link></p>
     </div>
   );

@@ -68,7 +68,7 @@ export const METRICS = Object.freeze([
   {
     id: 'appointment_not_cancelled', status: 'PUBLISHED', unit: 'EVENT', label: 'Rendez-vous non annulé', publishedAs: ['appointments', 'rdv'],
     definition: 'Rendez-vous pris auprès d’une structure, dont l’heure tombe dans le trimestre et qui n’a pas été annulé (créneaux leurres exclus).',
-    source: 'ProAppointment.startAt, status <> cancelled',
+    source: 'ProAppointment.startAt, status IN (booked, confirmed, locked, done, no_show) — a request, a refusal, an expiry or a proposal is not an appointment (R11-H AUD-202)',
     isNot: 'Un rendez-vous pris n’est ni honoré ni une aide obtenue : il compte aussi les rendez-vous dont la présence n’a jamais été enregistrée.',
   },
   {

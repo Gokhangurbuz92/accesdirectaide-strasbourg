@@ -29,7 +29,7 @@ against `vercel.json` by `tests/unit/ra03-job-watch.test.js`), the job handlers 
 | ingest-aids | Aides-territoires ingestion | Vercel | `0 3 * * *` | B | 49 h | item cap `INGESTION_MAX_ITEMS_PER_RUN` | pipeline lock (TTL) | CronRun, ImportLog | `failed` + alert | public |
 | ingest-structures | structures ingestion | Vercel | `0 2 * * 0` | B | 337 h | idem | pipeline lock | CronRun | idem | public |
 | parcours-reminder | Mon Parcours reminders | Vercel | `0 7 * * *` | C | 49 h | per-person send outcome; no resend loop | claim per item | CronRun | `partial` | reminder flags |
-| referral-timeouts | referral deadlines | Vercel | `30 7 * * *` | C | 49 h | — | row-level state transitions | CronRun | `failed` + alert | referral states |
+| referral-timeouts | referral deadlines; R11-H: due-task reminders + acknowledgement expiry while pro.case_management is open | Vercel | `30 7 * * *` | C | 49 h | — | row-level state transitions | CronRun | `failed` + alert | referral states |
 | rdv-reminder | appointment reminders | Vercel | `0 8 * * *` | C | 49 h | claim released when a send fails; next run retries | claim-before-send (UPDATE … RETURNING) | CronRun | `partial` | reminder timestamp |
 | gdpr-purge | retention purge | Vercel | `0 3 * * *` | C | 49 h | dry run unless `GDPR_PURGE_ENABLED` + policy version + approved steps | approved-steps record | CronRun (counts) | refuses to delete without approval | deletes per approved policy only |
 | link-check | weekly official-link check | Vercel | `23 4 * * 1` | A | 337 h | `LINK_CHECK_MAX_REQUESTS`, `LINK_CHECK_BUDGET_SECONDS` | — | CronRun, link-check report | `partial` when the budget stops it | public |

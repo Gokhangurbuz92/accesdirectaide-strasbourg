@@ -54,5 +54,6 @@
   "correct.title": "Einen Zählfehler korrigieren (Ort und Anlass oben gewählt)",
   "correct.reason": "Grund",
   "correct.submit": "Vom Zähler abziehen",
-  "nav.title": "Empfang und Sprechstunden"
+  "nav.title": "Empfang und Sprechstunden",
+  "code.tile_body": "Am Empfang einer Einrichtung: ein Einmalcode, wenn Sie möchten, dass der Besuch in Ihrer Begleitung vermerkt wird."
 }

@@ -556,6 +556,7 @@
   "space.messages.none": "لا توجد مراسلات مع أي جهة حتى الآن.",
   "space.nav_label": "أقسام مساحتي",
   "space.next_appointment": "الموعد القادم",
+  "space.next_appointment_pending": "طلب في انتظار رد الجهة: هذا ليس موعدًا مؤكدًا بعد.",
   "space.next_due": "الموعد النهائي القادم",
   "space.next_due_empty": "لا يوجد موعد نهائي مسجّل. لا يُضاف موعد نهائي إلا مع مصدره الرسمي.",
   "space.no_appointment": "لا توجد مواعيد قادمة.",

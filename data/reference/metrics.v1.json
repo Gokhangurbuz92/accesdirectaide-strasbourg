@@ -601,7 +601,7 @@
       "level": "STRUCTURE",
       "unit": "DOCUMENTS",
       "dimension": "OPERATIONS",
-      "label": "Accusés de lecture en attente",
+      "label": "Réponses attendues sur des documents (accusé de réception, lecture ou accord)",
       "definition": "AcknowledgementRequest PENDING",
       "numerator": "AcknowledgementRequest PENDING",
       "denominator": null,
@@ -916,7 +916,7 @@
       "unit": "APPOINTMENTS",
       "dimension": "SERVICE_DELIVERED",
       "label": "Rendez-vous passés (non annulés)",
-      "definition": "Appointments whose start is in the period and in the past, not cancelled, not decoys",
+      "definition": "Appointments whose start is in the period and in the past and that were confirmed (booked, confirmed, locked, done, no_show), not decoys — a request, a refusal, an expiry or a proposal is not an appointment (R11-H AUD-202)",
       "numerator": "Appointments past, not cancelled",
       "denominator": null,
       "cohort": "The caller’s structure",
@@ -991,7 +991,7 @@
       "unit": "APPOINTMENTS",
       "dimension": "SERVICE_DELIVERED",
       "label": "Présence non renseignée",
-      "definition": "Past, not cancelled appointments with neither done nor no_show",
+      "definition": "Past confirmed appointments (booked, confirmed, locked) with neither done nor no_show",
       "numerator": "Other statuses",
       "denominator": "att.appointments_past",
       "cohort": "The caller’s structure",
@@ -2260,7 +2260,7 @@
       },
       "owner": "Observatory registry (api/lib/observatory-metrics.js)",
       "sources": [
-        "ProAppointment.startAt, status <> cancelled"
+        "ProAppointment.startAt, status IN (booked, confirmed, locked, done, no_show) — a request, a refusal, an expiry or a proposal is not an appointment (R11-H AUD-202)"
       ],
       "isNot": "Un rendez-vous pris n’est ni honoré ni une aide obtenue : il compte aussi les rendez-vous dont la présence n’a jamais été enregistrée.",
       "observatoryId": "appointment_not_cancelled"

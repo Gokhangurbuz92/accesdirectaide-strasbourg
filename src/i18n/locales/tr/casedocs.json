@@ -6,6 +6,7 @@
  "ack.me": "Ben, kuruluş adına",
  "ack.remind": "Hatırlat",
  "ack.reminded": "Kişinin alanına hatırlatma gönderildi (en fazla 3 günde bir).",
+ "ack.not_reminded": "Hatırlatma gönderilmedi: kişiye 3 günden kısa süre önce zaten hatırlatıldı (veya bekleyen talep yok).",
  "ack.requested": "Talep oluşturuldu: kişi bunu kendi alanında görecek.",
  "ack.signers": "Kim yanıtlayacak",
  "ack.submit": "Yanıt iste",

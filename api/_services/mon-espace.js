@@ -29,6 +29,10 @@ import { PARCOURS_ITEM_DOMAIN, PARCOURS_ITEM_PREFIX, createErasureTombstones } f
 /** G14-OBS: the states that end a step (a count of « closed » steps per type) */
 const FINAL_STATUSES = ['CLOSED', 'DECISION_POSITIVE', 'DECISION_NEGATIVE'];
 
+/** R11-H (AUD-201): the statuses an upcoming « Prochain rendez-vous » may show — confirmed ones, and live requests / proposals awaiting an answer (labelled as such) */
+export const CONFIRMED_APPOINTMENT_STATUSES = Object.freeze(['booked', 'confirmed', 'locked']);
+const NEXT_APPOINTMENT_STATUSES = sql.raw(`('booked', 'confirmed', 'locked', 'requested', 'clarification_requested', 'alternative_proposed', 'reassignment_proposed', 'offered')`);
+
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
 const notFound = () => bad('NOT_FOUND', 'Élément introuvable.', 404);
 
@@ -763,9 +767,14 @@ export async function espaceSummary(userId, db = defaultDb, opts = {}) {
   }
   if (isOpen('citizen.booking')) {
     const appts = await db.select({ id: ProAppointment.id, startAt: ProAppointment.startAt, status: ProAppointment.status }).from(ProAppointment)
-      .where(and(eq(ProAppointment.citizenUserId, userId), sql`${ProAppointment.startAt} > NOW()`, sql`${ProAppointment.status} <> 'cancelled'`)).orderBy(asc(ProAppointment.startAt)).limit(1);
-    summary.nextAppointment = appts[0] || null;
+      .where(and(eq(ProAppointment.citizenUserId, userId), sql`${ProAppointment.startAt} > NOW()`, sql`${ProAppointment.status} IN ${NEXT_APPOINTMENT_STATUSES}`)).orderBy(asc(ProAppointment.startAt)).limit(1);
+    // R11-H (AUD-201): a refused / expired / transferred request is never « the next appointment »; a pending request says it is not confirmed yet
+    summary.nextAppointment = appts[0] ? { ...appts[0], confirmed: CONFIRMED_APPOINTMENT_STATUSES.includes(String(appts[0].status)) } : null;
   }
+  // R11-H (AUD-223): the R11-X screens « Mes proches et mes représentants » (M01) and « Code de passage » (M02) get their Mon Espace entry only where
+  // they are open (a part without data: its presence is the signal, as for every tile)
+  if (isOpen('citizen.relations')) summary.relations = {};
+  if (isOpen('pro.reception')) summary.receptionCode = {};
   if (isOpen('citizen.booking_message')) {
     // C13: the message state of the account (no read markers exist, so no « unread » count is invented): how many conversations, when the latest message was
     // written and whether the structure wrote last (= the person may have something to read or answer). Message bodies are never read here.

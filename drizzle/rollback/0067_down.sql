@@ -50,7 +50,11 @@ DECLARE
     WHERE t.relname = 'AppointmentNotice' AND t.relnamespace = current_schema()::regnamespace AND c.conname = 'AppointmentNotice_kind_check');
   kinds text;
 BEGIN
-  SELECT string_agg(quote_literal(k), ', ' ORDER BY k) INTO kinds FROM (
+  -- AUD-020: restore the exact 0045 text — the kinds in 0045's own order (0020 kinds, then the 0043 guest kinds, then the 0045 kinds); an unknown kind
+  -- (none expected) keeps its place after them, alphabetically. 0067 sorted the list, so the order cannot be read back from « previous ».
+  SELECT string_agg(quote_literal(k), ', ' ORDER BY coalesce(array_position(ARRAY['BOOKED_BY_STRUCTURE', 'CANCELLED_BY_CITIZEN', 'CANCELLED_BY_STRUCTURE',
+    'RESCHEDULED', 'REMINDER_J1', 'VISIO_APPROVED', 'VISIO_REVOKED', 'BOOKED_BY_GUEST', 'GUEST_CODE', 'BOOKED_BY_CITIZEN', 'REQUEST_RECEIVED', 'REQUEST_ACCEPTED',
+    'REQUEST_REFUSED'], k), 1000), k) INTO kinds FROM (
     SELECT DISTINCT (regexp_matches(coalesce(previous, ''), '''([A-Z0-9_]+)''', 'g'))[1] AS k) s
     WHERE k NOT IN ('REQUEST_UPDATE', 'WAITLIST_OFFER', 'WAITLIST_UPDATE');
   IF kinds IS NOT NULL THEN

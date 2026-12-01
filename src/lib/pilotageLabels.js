@@ -34,7 +34,7 @@ export function usePilotageLabels() {
       'ops.requests_pending': [t('pilotage:m.requests_pending', 'Demandes de rendez-vous à traiter'), t('pilotage:d.requests_pending', 'Demandes en attente, à venir.')],
       'ops.waitlist_open': [t('pilotage:m.waitlist', 'Inscriptions en liste d’attente'), t('pilotage:d.waitlist', 'Ouvertes ou avec un créneau proposé. Jamais une promesse de place.')],
       'ops.documents_in_review': [t('pilotage:m.docs', 'Documents en relecture'), t('pilotage:d.docs', 'Versions de documents qui attendent une validation.')],
-      'ops.acknowledgements_pending': [t('pilotage:m.acks', 'Accusés de lecture en attente'), t('pilotage:d.acks', 'Ce n’est pas une signature.')],
+      'ops.acknowledgements_pending': [t('pilotage:m.acks', 'Réponses attendues sur des documents (accusé de réception, lecture ou accord)'), t('pilotage:d.acks', 'Ce n’est pas une signature.')],
       'ops.upcoming_replacements': [t('pilotage:m.replacements', 'Remplacements (14 jours)'), t('pilotage:d.replacements', 'Affectations temporaires ou remplacements en cours ou à venir. Aucun dossier ne change de main avec eux.')],
       'ops.upcoming_absences': [t('pilotage:m.absences', 'Absences à venir (14 jours)'), t('pilotage:d.absences', 'Membres avec une absence déclarée. Le motif n’est jamais lu.')],
       'ops.capacity_week': [t('pilotage:m.capacity', 'Rendez-vous de la semaine / capacité déclarée (minutes)'), t('pilotage:d.capacity', 'Total de l’équipe seulement, jamais par personne. Ce n’est pas une productivité.')],

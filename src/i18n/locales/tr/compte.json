@@ -556,6 +556,7 @@
   "space.messages.none": "Henüz bir kuruluşla yazışma yok.",
   "space.nav_label": "Alanım bölümleri",
   "space.next_appointment": "Sonraki randevu",
+  "space.next_appointment_pending": "Talep kuruluşun yanıtını bekliyor: henüz onaylanmış bir randevu değil.",
   "space.next_due": "Sonraki son tarih",
   "space.next_due_empty": "Kayıtlı son tarih yok. Bir son tarih yalnızca resmi kaynağıyla eklenir.",
   "space.no_appointment": "Yaklaşan randevu yok.",

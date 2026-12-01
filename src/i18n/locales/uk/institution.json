@@ -22,7 +22,7 @@
  "recovery.retour_connexion": "Назад до входу",
  "recovery.save_failed": "Зберегти наразі неможливо. Спробуйте ще раз.",
  "recovery.toutes_vos_sessions_ouvertes": "Усі ваші відкриті сеанси буде закрито.",
- "recovery.vous_avez_plus_acces": "Якщо ви більше не маєте доступу до цієї адреси або лист не надходить, напишіть команді ADA зі сторінки",
+ "recovery.vous_avez_plus_acces": "Якщо ви більше не маєте доступу до цієї адреси або лист не надходить, напишіть AccesDirectAide зі сторінки",
  "space.adresse_mail": "Адреса електронної пошти",
  "space.apres_verification_administrateur_vous": ": після перевірки адміністратор передасть вам тимчасовий пароль окремим каналом.",
  "space.besoin": "Потреба",

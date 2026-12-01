@@ -245,7 +245,7 @@ export async function structurePilotage(ctx, q = {}, deps = {}) {
 
   // ── attendance (appointments of the period already past) and interventions held
   const until = new Date(Math.min(to.getTime(), now.getTime()));
-  const at = await one(db, sql`SELECT count(*) FILTER (WHERE status NOT IN ('cancelled', 'offered'))::int AS past, count(*) FILTER (WHERE status = 'done')::int AS done,
+  const at = await one(db, sql`SELECT count(*) FILTER (WHERE status IN ('booked', 'confirmed', 'locked', 'done', 'no_show'))::int AS past, count(*) FILTER (WHERE status = 'done')::int AS done,
       count(*) FILTER (WHERE status = 'no_show')::int AS "noShow", count(*) FILTER (WHERE status = 'cancelled')::int AS cancelled
     FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a."startAt" >= ${from} AND a."startAt" < ${until} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)}`);
   const recorded = Number(at.done) + Number(at.noShow);

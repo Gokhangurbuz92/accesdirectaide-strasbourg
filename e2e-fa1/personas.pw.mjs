@@ -5,6 +5,7 @@
  * checked on the SERVER side too (API status, database rows), never by a click alone. Not a test with real people: real-user acceptance is NOT_YET_PERFORMED.
  */
 import { test, expect } from '@playwright/test';
+import { generateSync } from 'otplib';
 import { BASE, BASE_CLOSED, CREDS, person, bearer, db, citizenSignIn, outbox, axe, overflow, evidence, closeDb, finalResponse, settle } from './lib.mjs';
 
 test.describe.configure({ mode: 'serial' });
@@ -222,7 +223,17 @@ test('P5 low digital literacy: keyboard only at 320 px and at 200 % zoom (no sid
   expect(prop.status, prop.text).toBe(200);
   const self = await bearer('admin', 'POST', '/api/admin/privacy', { action: 'recovery_decide', id: prop.json.id, decision: 'APPROVE', note: 'Même administrateur : refusé' });
   expect(self.status, 'the proposer cannot approve').toBe(403);
-  const dec = await bearer('admin2', 'POST', '/api/admin/privacy', { action: 'recovery_decide', id: prop.json.id, decision: 'APPROVE', note: 'Vérification relue par un second administrateur (LAB).' });
+  // AUD-012 (B11-A): the account holder's objection window — no approval before the end of the hold, even by a second administrator
+  const early = await bearer('admin2', 'POST', '/api/admin/privacy', { action: 'recovery_decide', id: prop.json.id, decision: 'APPROVE', note: 'Trop tôt (LAB).', code: generateSync({ secret: CREDS.adminTotp.b }) });
+  expect(early.status, early.text).toBe(409);
+  expect(early.json?.error || early.text).toMatch(/RECOVERY_HOLD/);
+  // the LAB moves the proposal back past the longest hold (168 h) instead of waiting; a decision without a fresh TOTP code is refused
+  await db(`UPDATE "OwnershipRecoveryCase" SET "proposedAt" = NOW() - interval '169 hours' WHERE id = $1`, [prop.json.id]);
+  const noCode = await bearer('admin2', 'POST', '/api/admin/privacy', { action: 'recovery_decide', id: prop.json.id, decision: 'APPROVE', note: 'Sans code (LAB).' });
+  expect(noCode.status, 'a decision needs a fresh MFA code').toBe(403);
+  // the next 30-second step: the code of the refused « early » call was never spent (checked last), but a fresh step keeps the replay guard out of the way
+  const dec = await bearer('admin2', 'POST', '/api/admin/privacy', { action: 'recovery_decide', id: prop.json.id, decision: 'APPROVE', note: 'Vérification relue par un second administrateur (LAB).',
+    code: generateSync({ secret: CREDS.adminTotp.b, epoch: Math.floor(Date.now() / 1000) + 30 }) });
   expect(dec.status, dec.text).toBe(200);
   expect((await db(`SELECT status FROM "OwnershipRecoveryCase" WHERE id = $1`, [prop.json.id]))[0].status).toBe('APPROVED');
   expect((await db(`SELECT email FROM "CitizenUser" WHERE id = $1`, [C.clavier.id]))[0].email).toBe(newEmail);

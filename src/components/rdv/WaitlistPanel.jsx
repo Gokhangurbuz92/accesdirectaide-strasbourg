@@ -14,10 +14,21 @@ export default function WaitlistPanel({ onChanged, onProblem }) {
   const id = useId();
   const [entries, setEntries] = useState(/** @type {any[]} */ ([]));
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // R11-H (AUD-209): a failed load is said (an OFFERED slot must not silently disappear); a closed or absent waiting list (503 / 404) stays hidden
   const load = useCallback(async () => {
-    try { const out = await citizenApi.myWaitlist(); setEntries(Array.isArray(out?.entries) ? out.entries : []); } catch { setEntries([]); }
+    try { const out = await citizenApi.myWaitlist(); setEntries(Array.isArray(out?.entries) ? out.entries : []); setFailed(false); }
+    catch (/** @type {any} */ err) { setEntries([]); setFailed(![404, 503].includes(Number(err?.status)) && err?.code !== 'CAPABILITY_NOT_OPEN'); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  if (failed) {
+    return (
+      <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-slate-800" data-testid="rdv-waitlist-failed">
+        <p>{t('booking:waitlist.load_failed', 'Impossible de charger vos listes d’attente pour le moment. Réessayez dans un instant.')}</p>
+        <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => load()}>{t('booking:waitlist.retry', 'Réessayer')}</Button>
+      </div>
+    );
+  }
   if (!entries.length) return null;
   const run = async (/** @type {() => Promise<unknown>} */ task, /** @type {string} */ done) => {
     setBusy(true);
