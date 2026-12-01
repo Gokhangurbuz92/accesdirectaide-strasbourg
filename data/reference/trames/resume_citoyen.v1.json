@@ -1,0 +1,70 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "resume_citoyen",
+ "documentType": "RECAP_CITOYEN",
+ "form": "SHORT",
+ "audiences": [
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Résumé lisible pour la personne",
+  "en": "Plain-language summary for the person",
+  "de": "Leicht verständliche Zusammenfassung für die Person",
+  "tr": "Kişi için anlaşılır özet",
+  "uk": "Зрозумілий підсумок для особи",
+  "ar": "ملخص مفهوم للشخص"
+ },
+ "sections": [
+  {
+   "key": "person",
+   "label": {
+    "fr": "La personne",
+    "en": "The person",
+    "de": "Die Person",
+    "tr": "Kişi",
+    "uk": "Особа",
+    "ar": "الشخص"
+   },
+   "fields": [
+    {
+     "ref": "structure_name",
+     "requirement": "optional"
+    },
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "readable_summary",
+     "requirement": "required"
+    },
+    {
+     "ref": "goals_status",
+     "requirement": "optional"
+    },
+    {
+     "ref": "next_steps",
+     "requirement": "optional"
+    },
+    {
+     "ref": "next_appointment",
+     "requirement": "optional"
+    },
+    {
+     "ref": "person_rights_statement",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

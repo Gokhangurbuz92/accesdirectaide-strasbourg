@@ -34,7 +34,16 @@ async function citizenCase(caseId, citizenId) {
   return c ? { id: String(c.id), structureId: String(c.structureId) } : null;
 }
 
-/** @param {{ ageGate?: (id: string) => Promise<{ allowed: boolean }>, conversationOf?: (conversationId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, caseOf?: (caseId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, env?: Record<string, string | undefined> }} [deps] */
+/** R11 phase C: a version of a case document with a live share / request for THIS person (and the document not withdrawn) @param {string} caseId @param {string} versionId @param {string} citizenId */
+async function citizenDocument(caseId, versionId, citizenId) {
+  const { db } = await import('../../../src/db/index.js');
+  const { sql } = await import('drizzle-orm');
+  const [r] = (await db.execute(sql`SELECT 1 AS ok FROM "AcknowledgementRequest" r JOIN "ProCaseDocumentVersion" v ON v.id = r."documentVersionId" JOIN "ProCaseDocument" d ON d.id = v."documentId"
+    WHERE r."caseId" = ${caseId} AND r."documentVersionId" = ${versionId} AND r."signerCitizenUserId" = ${citizenId} AND r.status IN ('PENDING', 'ACKNOWLEDGED', 'DECLINED') AND r."expiresAt" > NOW() AND d.status = 'ACTIVE' LIMIT 1`)).rows;
+  return Boolean(r);
+}
+
+/** @param {{ documentOf?: (caseId: string, versionId: string, citizenId: string) => Promise<boolean>, ageGate?: (id: string) => Promise<{ allowed: boolean }>, conversationOf?: (conversationId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, caseOf?: (caseId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, env?: Record<string, string | undefined> }} [deps] */
 export function createHdsTicketHandler(deps = {}) {
   return citizenHandler('hds-ticket', ['GET'], async (/** @type {any} */ citizen, /** @type {any} */ req) => {
     const env = deps.env || process.env;
@@ -66,6 +75,13 @@ export function createHdsTicketHandler(deps = {}) {
       const c = await (deps.caseOf || citizenCase)(caseId, String(citizen.id));
       if (!c) return { ok: false, status: 404, code: 'not_found', message: 'Accompagnement introuvable.' };
       obj = `procasecit:${c.id}:${c.structureId}:${citizen.id}`;
+      // R11 phase C: ONE document version shared with the person or awaiting her acknowledgement (a live request of HERS on it) — never the case's other documents
+      if (req.query?.doc !== undefined) {
+        const versionId = String(req.query.doc || '');
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(versionId)) return { ok: false, status: 400, code: 'INVALID_DOCUMENT', message: 'Document inconnu.' };
+        if (!(await (deps.documentOf || citizenDocument)(c.id, versionId, String(citizen.id)))) return { ok: false, status: 404, code: 'not_found', message: 'Document introuvable.' };
+        obj = `procasecitdoc:${c.id}:${c.structureId}:${citizen.id}:${versionId}`;
+      }
     }
     const t = signHdsTicket({ sub: citizen.id, typ: 'citizen', caps, ...(obj ? { obj } : {}) }, { privateKey: key, kid: String(env.HDS_TICKET_KID).trim() });
     return { ok: true, status: 200, ticket: t.ticket, expiresAt: t.expiresAt, origin: gw.origin };

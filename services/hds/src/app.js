@@ -50,6 +50,11 @@
  *   GET    /v1/casework/narratives                   pro | citizen, cap pro.case_management, obj   the texts of that case (the person: CITIZEN ones)
  *   POST   /v1/casework/narratives                   pro | citizen, cap pro.case_management, obj   { ref, visibility, body } append-only
  *   POST   /v1/internal/casework-erase               system, cap hds.erase         { structureId, caseId?, scope } (organisation closure, deleted case)
+ * R11 phase C — the bodies of the individual case documents (src/documents.js); pro: obj procase: (the case), the person: obj procasecitdoc: (ONE version).
+ *   GET    /v1/casework/documents/:versionId         pro | citizen, cap pro.case_management, obj   the canonical bytes + SHA-256 (the person: frozen CITIZEN ones)
+ *   PUT    /v1/casework/documents/:versionId         pro, cap pro.case_management, obj             { body, audience } a DRAFT body (a frozen one: 409)
+ *   POST   /v1/internal/casedoc-freeze               system, cap hds.casedoc       { structureId, caseId, versionId } → { sha256, byteLength } (finalisation)
+ *   POST   /v1/internal/casedoc-verify               system, cap hds.casedoc       { structureId, caseId, versionId } → { sha256 recomputed now }
  */
 import crypto from 'node:crypto';
 import { log } from './log.js';
@@ -57,6 +62,7 @@ import { verifyTicket } from './ticket.js';
 import * as svc from './service.js';
 import * as sh from './sharing.js';
 import * as cw from './casework.js';
+import * as docs from './documents.js';
 
 const MAX_BODY = 5 * 1024 * 1024;
 const RATE_PER_MIN = 120;
@@ -107,6 +113,10 @@ const ROUTES = [
   { m: 'GET', re: /^\/v1\/casework\/narratives$/, tpl: '/v1/casework/narratives', typ: ['pro', 'citizen'], cap: ['pro.case_management'], run: (ctx, p) => cw.narrativeList(ctx, p) },
   { m: 'POST', re: /^\/v1\/casework\/narratives$/, tpl: '/v1/casework/narratives', typ: ['pro', 'citizen'], cap: ['pro.case_management'], run: (ctx, p, _a, b) => cw.narrativePut(ctx, p, b) },
   { m: 'POST', re: /^\/v1\/internal\/casework-erase$/, tpl: '/v1/internal/casework-erase', typ: ['system'], cap: ['hds.erase'], run: (ctx, _p, _a, b) => cw.internalCaseworkErase(ctx, b) },
+  { m: 'GET', re: /^\/v1\/casework\/documents\/([A-Za-z0-9_-]{8,64})$/, tpl: '/v1/casework/documents/:id', typ: ['pro', 'citizen'], cap: ['pro.case_management'], run: (ctx, p, a) => docs.documentGet(ctx, p, a[0]) },
+  { m: 'PUT', re: /^\/v1\/casework\/documents\/([A-Za-z0-9_-]{8,64})$/, tpl: '/v1/casework/documents/:id', typ: ['pro'], cap: ['pro.case_management'], run: (ctx, p, a, b) => docs.documentPut(ctx, p, a[0], b) },
+  { m: 'POST', re: /^\/v1\/internal\/casedoc-freeze$/, tpl: '/v1/internal/casedoc-freeze', typ: ['system'], cap: ['hds.casedoc'], run: (ctx, _p, _a, b) => docs.internalFreeze(ctx, b) },
+  { m: 'POST', re: /^\/v1\/internal\/casedoc-verify$/, tpl: '/v1/internal/casedoc-verify', typ: ['system'], cap: ['hds.casedoc'], run: (ctx, _p, _a, b) => docs.internalVerify(ctx, b) },
   { m: 'POST', re: /^\/v1\/internal\/dossier-ref$/, tpl: '/v1/internal/dossier-ref', typ: ['system'], cap: ['hds.dossier-ref'], run: (ctx, _p, _a, b) => sh.internalDossierRef(ctx, b) },
 ];
 

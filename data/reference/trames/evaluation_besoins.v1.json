@@ -1,0 +1,109 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "evaluation_besoins",
+ "documentType": "NOTE_SITUATION",
+ "form": "EXPANDED",
+ "audiences": [
+  "INTERNAL",
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Évaluation et carte des besoins",
+  "en": "Assessment and needs map",
+  "de": "Einschätzung und Bedarfsübersicht",
+  "tr": "Değerlendirme ve ihtiyaç haritası",
+  "uk": "Оцінка та карта потреб",
+  "ar": "التقييم وخريطة الاحتياجات"
+ },
+ "sections": [
+  {
+   "key": "ident",
+   "label": {
+    "fr": "Identification",
+    "en": "Identification",
+    "de": "Angaben",
+    "tr": "Kimlik bilgileri",
+    "uk": "Ідентифікація",
+    "ar": "التعريف"
+   },
+   "fields": [
+    {
+     "ref": "structure_name",
+     "requirement": "optional"
+    },
+    {
+     "ref": "person_display",
+     "requirement": "optional"
+    },
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "author_line",
+     "requirement": "optional"
+    }
+   ]
+  },
+  {
+   "key": "facts",
+   "label": {
+    "fr": "Faits et situation",
+    "en": "Facts and situation",
+    "de": "Fakten und Situation",
+    "tr": "Olgular ve durum",
+    "uk": "Факти та ситуація",
+    "ar": "الوقائع والوضع"
+   },
+   "fields": [
+    {
+     "ref": "situation_summary",
+     "requirement": "required"
+    },
+    {
+     "ref": "person_expressed_needs",
+     "requirement": "required"
+    },
+    {
+     "ref": "needs_domains",
+     "requirement": "required"
+    },
+    {
+     "ref": "demarches_status",
+     "requirement": "optional"
+    }
+   ]
+  },
+  {
+   "key": "analysis",
+   "label": {
+    "fr": "Analyse professionnelle",
+    "en": "Professional analysis",
+    "de": "Fachliche Einschätzung",
+    "tr": "Mesleki değerlendirme",
+    "uk": "Професійний аналіз",
+    "ar": "التحليل المهني"
+   },
+   "fields": [
+    {
+     "ref": "professional_observations",
+     "requirement": "optional"
+    },
+    {
+     "ref": "priorities",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

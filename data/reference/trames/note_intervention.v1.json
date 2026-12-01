@@ -1,0 +1,58 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": true,
+ "key": "note_intervention",
+ "documentType": "COMPTE_RENDU_ENTRETIEN",
+ "form": "SHORT",
+ "audiences": [
+  "INTERNAL"
+ ],
+ "label": {
+  "fr": "Note d’intervention ou d’appel",
+  "en": "Intervention or call note",
+  "de": "Notiz zu Maßnahme oder Anruf",
+  "tr": "Müdahale veya arama notu",
+  "uk": "Нотатка про втручання чи дзвінок",
+  "ar": "مذكرة تدخل أو مكالمة"
+ },
+ "sections": [
+  {
+   "key": "facts",
+   "label": {
+    "fr": "Faits et situation",
+    "en": "Facts and situation",
+    "de": "Fakten und Situation",
+    "tr": "Olgular ve durum",
+    "uk": "Факти та ситуація",
+    "ar": "الوقائع والوضع"
+   },
+   "fields": [
+    {
+     "ref": "document_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "channel",
+     "requirement": "required"
+    },
+    {
+     "ref": "intervention_summary",
+     "requirement": "required"
+    },
+    {
+     "ref": "next_steps",
+     "requirement": "optional"
+    }
+   ]
+  }
+ ]
+}

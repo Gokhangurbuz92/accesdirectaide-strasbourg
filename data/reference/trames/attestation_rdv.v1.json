@@ -1,0 +1,74 @@
+{
+ "schema": "ada.trame/1",
+ "version": "1.0.0",
+ "reviewState": "APPROVED",
+ "reviewedBy": "ADA_EDITORIAL",
+ "reviewedAt": "2026-12-01",
+ "source": {
+  "kind": "ADA_EDITORIAL",
+  "note": "Trame de travail ADA ; ni formulaire officiel ni échelle d’évaluation réglementaire."
+ },
+ "owner": "ADA",
+ "duplicable": false,
+ "key": "attestation_rdv",
+ "documentType": "ATTESTATION_PRESENCE",
+ "form": "SHORT",
+ "audiences": [
+  "CITIZEN"
+ ],
+ "label": {
+  "fr": "Attestation de rendez-vous ou de présence",
+  "en": "Appointment or attendance certificate",
+  "de": "Termin- oder Anwesenheitsbescheinigung",
+  "tr": "Randevu veya katılım belgesi",
+  "uk": "Довідка про зустріч чи присутність",
+  "ar": "شهادة موعد أو حضور"
+ },
+ "description": {
+  "fr": "Atteste un fait (un rendez-vous a eu lieu). Ne dit rien de la situation de la personne.",
+  "en": "Attests a fact (an appointment took place). Says nothing about the person’s situation.",
+  "de": "Bescheinigt eine Tatsache (ein Termin fand statt). Sagt nichts über die Situation der Person.",
+  "tr": "Bir olguyu belgeler (randevu gerçekleşti). Kişinin durumu hakkında bir şey söylemez.",
+  "uk": "Засвідчує факт (зустріч відбулася). Нічого не каже про ситуацію особи.",
+  "ar": "يُثبت واقعة (حدوث موعد). ولا يذكر شيئاً عن وضع الشخص."
+ },
+ "sections": [
+  {
+   "key": "ident",
+   "label": {
+    "fr": "Identification",
+    "en": "Identification",
+    "de": "Angaben",
+    "tr": "Kimlik bilgileri",
+    "uk": "Ідентифікація",
+    "ar": "التعريف"
+   },
+   "fields": [
+    {
+     "ref": "structure_name",
+     "requirement": "required"
+    },
+    {
+     "ref": "person_display",
+     "requirement": "required"
+    },
+    {
+     "ref": "attendance_date",
+     "requirement": "required"
+    },
+    {
+     "ref": "attendance_status",
+     "requirement": "required"
+    },
+    {
+     "ref": "attendance_object",
+     "requirement": "optional"
+    },
+    {
+     "ref": "author_line",
+     "requirement": "required"
+    }
+   ]
+  }
+ ]
+}

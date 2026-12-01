@@ -1,0 +1,109 @@
+{
+ "schema": "ada.trame-index/1",
+ "version": "1.0.0",
+ "library": "fields.v1.json",
+ "trames": [
+  {
+   "key": "entretien_initial",
+   "version": "1.0.0",
+   "file": "entretien_initial.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "evaluation_besoins",
+   "version": "1.0.0",
+   "file": "evaluation_besoins.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "plan_action",
+   "version": "1.0.0",
+   "file": "plan_action.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "compte_rendu_entretien",
+   "version": "1.0.0",
+   "file": "compte_rendu_entretien.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "note_suivi",
+   "version": "1.0.0",
+   "file": "note_suivi.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "checklist_documents",
+   "version": "1.0.0",
+   "file": "checklist_documents.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "note_intervention",
+   "version": "1.0.0",
+   "file": "note_intervention.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "note_coordination",
+   "version": "1.0.0",
+   "file": "note_coordination.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "revue_periodique",
+   "version": "1.0.0",
+   "file": "revue_periodique.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "budget",
+   "version": "1.0.0",
+   "file": "budget.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "checklist_echeances",
+   "version": "1.0.0",
+   "file": "checklist_echeances.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "bilan_intermediaire",
+   "version": "1.0.0",
+   "file": "bilan_intermediaire.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "bilan_fin",
+   "version": "1.0.0",
+   "file": "bilan_fin.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "resume_citoyen",
+   "version": "1.0.0",
+   "file": "resume_citoyen.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "attestation_rdv",
+   "version": "1.0.0",
+   "file": "attestation_rdv.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "accord_accompagnement",
+   "version": "1.0.0",
+   "file": "accord_accompagnement.v1.json",
+   "reviewState": "APPROVED"
+  },
+  {
+   "key": "projet_grille_autonomie",
+   "version": "0.1.0-draft",
+   "file": "projet_grille_autonomie.v0.json",
+   "reviewState": "DRAFT_AWAITING_EXPERT"
+  }
+ ]
+}

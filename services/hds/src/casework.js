@@ -20,7 +20,7 @@ import { actorRef, fail, serverLayer, serverOpen, tx } from './service.js';
 /** @typedef {{ sub: string, typ: string, caps: string[], str?: string, role?: string, obj?: string }} Principal */
 
 export const CASE_OBJ = /^(procase|procasecit):([A-Za-z0-9_-]{1,64}):([A-Za-z0-9_-]{1,64}):([A-Za-z0-9_.:-]{1,128})$/;
-export const NARRATIVE_REF = /^(contact|goal|goalc|task|note|closure):[A-Za-z0-9-]{8,64}(:[1-9][0-9]{0,4})?$/;
+export const NARRATIVE_REF = /^(contact|goal|goalc|task|note|closure|docc):[A-Za-z0-9-]{8,64}(:[1-9][0-9]{0,4})?$/;   // R11 phase C: docc = the person's comment on a shared document
 export const NARRATIVE_MAX = 4000;
 const aad = (/** @type {string} */ caseId, /** @type {string} */ ref) => `casework:${caseId}:${ref}`;
 
@@ -59,7 +59,7 @@ export async function narrativePut(ctx, p, input) {
   if (!NARRATIVE_REF.test(ref)) return fail(400, 'INVALID_REF', 'Référence invalide.');
   const text = typeof input?.body === 'string' ? input.body.trim() : '';
   if (!text || text.length > NARRATIVE_MAX) return fail(400, 'INVALID_BODY', `Le texte fait 1 à ${NARRATIVE_MAX} caractères.`);
-  if (b.citizen && !ref.startsWith('goalc:')) return fail(403, 'TICKET_SCOPE', 'La personne n’écrit ici que ses commentaires sur les objectifs.');
+  if (b.citizen && !ref.startsWith('goalc:') && !ref.startsWith('docc:')) return fail(403, 'TICKET_SCOPE', 'La personne n’écrit ici que ses commentaires sur les objectifs et sur les documents qui lui sont transmis.');
   const visibility = b.citizen ? 'CITIZEN' : input?.visibility === 'CITIZEN' ? 'CITIZEN' : 'INTERNAL';
   const digest = sha256(Buffer.from(text, 'utf8'));
   return tx(ctx.pool, async (c) => {
@@ -85,7 +85,10 @@ export async function internalCaseworkErase(ctx, input) {
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(structureId) || (caseId && !/^[A-Za-z0-9_-]{1,64}$/.test(caseId))) return fail(400, 'INVALID_INPUT', 'invalid');
   const r = await ctx.pool.query(`DELETE FROM hds.case_narrative WHERE structure_id = $1 ${caseId ? 'AND case_id = $2' : ''} ${scope === 'INTERNAL' ? "AND visibility = 'INTERNAL'" : ''}`,
     caseId ? [structureId, caseId] : [structureId]);
-  return { status: 200, body: { narratives: r.rowCount || 0 } };
+  // R11 phase C: the document bodies follow the same rule (closure: INTERNAL-audience documents; a deleted case: all of them)
+  const { eraseDocuments } = await import('./documents.js');
+  const documents = await eraseDocuments(ctx.pool, { structureId, caseId, scope });
+  return { status: 200, body: { narratives: r.rowCount || 0, documents } };
 }
 
 /** erasure of a person (art. 17, called by eraseSubject): every text of the cases about them @param {import('pg').PoolClient} c @param {string} subjectId */

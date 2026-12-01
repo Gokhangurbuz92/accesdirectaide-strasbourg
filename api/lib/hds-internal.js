@@ -59,3 +59,18 @@ export async function eraseBinding(binding, o) {
   const b = await systemCall('/v1/internal/erase-binding', 'hds.erase', { binding }, o);
   return { attachments: Number(b.attachments) || 0 };
 }
+
+/**
+ * R11 phase C — freeze a case document body at finalisation and return its identity (identifiers in; SHA-256 and size out; never content).
+ * @param {{ structureId: string, caseId: string, versionId: string }} q @param {Parameters<typeof systemCall>[3]} [o]
+ */
+export async function freezeCaseDocument(q, o) {
+  const b = await systemCall('/v1/internal/casedoc-freeze', 'hds.casedoc', { structureId: q.structureId, caseId: q.caseId, versionId: q.versionId }, o);
+  return { sha256: typeof b.sha256 === 'string' ? b.sha256 : null, byteLength: Number(b.byteLength) || 0 };
+}
+
+/** R11 phase C — the SHA-256 of the body the service holds NOW (tamper check) @param {{ structureId: string, caseId: string, versionId: string }} q @param {Parameters<typeof systemCall>[3]} [o] */
+export async function verifyCaseDocument(q, o) {
+  const b = await systemCall('/v1/internal/casedoc-verify', 'hds.casedoc', { structureId: q.structureId, caseId: q.caseId, versionId: q.versionId }, o);
+  return { sha256: typeof b.sha256 === 'string' ? b.sha256 : null, frozen: b.frozen === true };
+}
