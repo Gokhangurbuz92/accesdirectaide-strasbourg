@@ -1538,6 +1538,7 @@
  "thread.attachments_closed": "Anhänge: auf diesem Dienst noch nicht geöffnet (eine Datei kann Gesundheitsangaben enthalten, die ein zertifiziertes Hosting erfordern). Schreiben Sie Ihre Nachricht ohne Dokument.",
  "thread.privacy_hint": "Schreiben Sie nur, was für den Termin nützlich ist. Keine Gesundheitsangaben und keine Diagnose: Diese Nachrichtenfunktion ist keine Fallakte. Die Nachrichten sind auf unseren Servern verschlüsselt, aber nicht Ende-zu-Ende.",
  "hds.org_locked": "Ihr Schlüssel kann die Dossiers der Einrichtung noch nicht öffnen: Eine Administratorin oder ein Administrator muss Ihnen Zugriff geben.",
+ "hds.share_scope": "Geteilt für: {{purpose}} — Inhalte: {{sections}}.",
  "hds.org_missing": "Die empfangende Einrichtung kann noch kein verschlüsseltes Dossier empfangen.",
  "hds.bad_type": "Nur PDF-, PNG- und JPEG-Dateien werden akzeptiert.",
  "hds.rekey_pending": "Die Person verschlüsselt dieses Dossier gerade neu. Bitte versuchen Sie es später erneut.",

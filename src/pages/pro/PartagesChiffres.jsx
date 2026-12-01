@@ -7,6 +7,7 @@ import OrgKeyMembers from '@/components/hds/OrgKeyMembers';
 import { proRdvRequest } from '@/api/pro-rdv-client';
 import { useCaseLabels } from '@/lib/caseLabelsI18n';
 import { formatDate, useT } from '@/i18n';
+import { shareLabels } from '@/components/hds/shareLabels';
 import { getMemberKey, subscribeKeys } from '@/lib/hdsKeys';
 import { saveBlob } from '@/lib/hdsClient';
 import * as hs from '@/lib/hdsSharing';
@@ -24,7 +25,8 @@ const REASONS = ['SPECIALISED_SUPPORT', 'ACCESS_TO_RIGHTS', 'HOUSING', 'EMPLOYME
  * account is ACTIVE (team list of the main API) — after « Changer la clé » a deactivated member still holding a personal key is never re-wrapped.
  */
 export default function PartagesChiffres() {
-  const { t } = useT('pro');
+  const { t } = useT(['pro', 'compte']);
+  const L = shareLabels(t);   // CR-01 D-15: the scope the person chose (v2 shares only)
   const { reason: REASON_LABELS } = useCaseLabels();
   const ids = { msg: useId(), q: useId(), reason: useId(), note: useId(), file: useId() };
   const [keysState, setKeysState] = useState({ loading: true, unavailable: false, data: null });
@@ -138,6 +140,7 @@ export default function PartagesChiffres() {
         {open ? (
           <section className={`${box} print:border-0 print:shadow-none`} aria-labelledby="pro-hds-open" data-testid="pro-hds-detail">
             <h2 id="pro-hds-open" className="text-lg font-semibold text-slate-900">{open.decrypted?.title}</h2>
+            {open.sharePurpose ? <p className="text-sm text-slate-700" data-testid="pro-hds-scope">{t('pro:hds.share_scope', 'Partagé pour : {{purpose}} — éléments : {{sections}}.', { purpose: L.purpose[open.sharePurpose] || open.sharePurpose, sections: (open.sections || []).map((x) => L.section[x] || x).join(', ') })}</p> : null}
             {open.decrypted?.summary ? <p className="whitespace-pre-wrap text-sm text-slate-800">{open.decrypted.summary}</p> : null}
             <ul className="space-y-1 print:hidden">{open.files.map((f) => <li key={f.id}><button type="button" className="text-sm text-blue-800 underline" onClick={() => download(f)}>{t('pro:hds.download', 'Télécharger « {{name}} »', { name: f.name })}</button></li>)}</ul>
             <form className="flex flex-wrap items-end gap-2 print:hidden" onSubmit={addFile}>
