@@ -115,7 +115,7 @@ describe('G14-R3 durations and purge steps — decided by the owner 24/11/2026, 
     expect(D.DELEGATION_ENDED_DAYS).toMatchObject({ days: 365, ecode: 'C23', decidedOn: '2026-11-24', basis: R3_DECISION });
     expect(D.GUARDIAN_LINK_REVOKED_DAYS).toMatchObject({ days: 30, ecode: 'C05', decidedOn: '2026-11-24', basis: R3_DECISION });
     for (const k of ['DELEGATION_INVITATION_EXPIRED_DAYS', 'DELEGATION_ENDED_DAYS', 'GUARDIAN_LINK_REVOKED_DAYS']) expect(D[k].pendingApproval, k).toBeUndefined();
-    expect(RETENTION_POLICY.version).toBe('g14-r3-2026-11-24-a7-365d');
+    expect(RETENTION_POLICY.version).toBe('cr01-2026-12-01-a7-365d');   // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
     for (const id of ids) { expect(RETENTION_POLICY.decidedSteps[id], id).toMatchObject({ decidedOn: '2026-11-24' }); expect(RETENTION_POLICY.approvedSteps[id], id).toBeUndefined(); }
   });
   it('the steps exist; refused without an approval record, accepted with a complete one', () => {
@@ -161,10 +161,10 @@ const OPEN_R3 = 'cgu-citoyen@v13-2026-11-24,notice-confidentialite@v14-2026-11-2
 describe('G14-R3 legal drafts — notice v14-2026-11-24 and cgu-citoyen v13-2026-11-24 (approved by the owner 24/11/2026)', () => {
   it('versions, order, status: drafts until the build names them; release 2 value keeps v13 / v12', () => {
     expect([L.LEGAL_DRAFTS_R3_NOTICE, L.LEGAL_DRAFTS_R3_CGU]).toEqual(['v14-2026-11-24', 'v13-2026-11-24']);
-    expect([...L.LEGAL_DRAFT_VERSIONS].slice(-7, -4)).toEqual([L.LEGAL_DRAFTS_R3_CGU, L.LEGAL_DRAFTS_R3_NOTICE, L.LEGAL_DRAFTS_PRO_V11]);   // TG: notice v16 follows   // R5: cgu-professionnel v12 follows   // + cgu-professionnel v11 (release-3 follow-up); G14-R4: notice v15 follows
+    expect([...L.LEGAL_DRAFT_VERSIONS].slice(-10, -7)).toEqual([L.LEGAL_DRAFTS_R3_CGU, L.LEGAL_DRAFTS_R3_NOTICE, L.LEGAL_DRAFTS_PRO_V11]);   // TG: notice v16 follows   // R5: cgu-professionnel v12 follows   // + cgu-professionnel v11 (release-3 follow-up); G14-R4: notice v15 follows
     expect(L.LEGAL_DRAFTS_R3_STATUS).toMatch(/^APPROVED — approuvée le 24\/11\/2026 par le responsable/);
     expect(L.LEGAL_DRAFTS_R3_STATUS).not.toMatch(/avocat|expert|proposée|en attente/);
-    expect(L.latestDraftVersionOf(N)).toBe('v17-2026-12-01');   // B21 (proposed)   // TG (approved 25/11/2026) expect(L.latestDraftVersionOf(C)).toBe('v14-2026-11-24');   // G14-R4 drafts are newer
+    expect(L.latestDraftVersionOf(N)).toBe('v18-2026-12-01');   // B21 (proposed)   // TG (approved 25/11/2026) expect(L.latestDraftVersionOf(C)).toBe('v14-2026-11-24');   // G14-R4 drafts are newer
     expect(L.approvedVersionOf(N, OPEN_R2)).toBe('v13-2026-11-23'); expect(L.approvedVersionOf(C, OPEN_R2)).toBe('v12-2026-11-23');
     expect(L.approvedVersionOf(N, OPEN_R3)).toBe('v14-2026-11-24'); expect(L.approvedVersionOf(C, OPEN_R3)).toBe('v13-2026-11-24');
     for (const t of OPEN_R3.split(',')) expect(L.knownApprovalToken(t), t).toBe(true);
@@ -225,7 +225,7 @@ describe('G14-R3 legal drafts — notice v14-2026-11-24 and cgu-citoyen v13-2026
   });
 
   it('LEGAL_DRAFT_DOCUMENTS shows the newest drafts (G14-R4: notice v15, cgu v14 — they carry the release-3 texts)', () => {
-    expect(find(L.LEGAL_DRAFT_DOCUMENTS, N).version).toBe('v17-2026-12-01');   // B21: notice v17 (proposed)   // TG: notice v16
+    expect(find(L.LEGAL_DRAFT_DOCUMENTS, N).version).toBe('v18-2026-12-01');   // B21: notice v17 (proposed)   // TG: notice v16
     expect(find(L.LEGAL_DRAFT_DOCUMENTS, C).version).toBe('v14-2026-11-24');
   });
 });

@@ -25,6 +25,8 @@ import { readMemberHours } from './rdv-member-hours.js';
 
 /** @typedef {import('./rdv-booking-config.js').BookingConfig} BookingConfig */
 /** @typedef {{ start: Date, end: Date }} Interval */
+/** CR-01 C1 (décision du responsable 01/12/2026): the label of a member without a display name — « Membre » and the last four characters of the account id, never the e-mail */
+export const NEUTRAL_MEMBER_LABEL_SQL = sql`'Membre ' || right(u.id, 4)`;
 /** @typedef {{ id: string, email: string, displayName: string | null, jobTitle: string | null, selectable: boolean, windows?: Interval[] | null }} Candidate */
 /** @typedef {any} Runner the pool or a transaction */
 
@@ -289,7 +291,8 @@ export async function whyView(proCtx, appointmentId, database = defaultDb) {
   const records = rowsOf(await database.execute(sql`SELECT id, mode, "ruleVersion", candidates, "candidateCount", "eligibleCount", "chosenProUserId", "reasonCodes", continuity,
     "capacityBasis", "capacityWindowDays", "decidedByProUserId", "supersedesAllocationId", "createdAt" FROM "AppointmentAllocation"
     WHERE "appointmentId" = ${appointmentId} AND "structureId" = ${proCtx.structureId} ORDER BY "createdAt", id`));
-  const labels = new Map(rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), u.email) AS label FROM "ProUser" u
+  // CR-01 C1 / notice v18 P35: a member without a display name is shown by a neutral alias, never by the sign-in address
+  const labels = new Map(rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), ${NEUTRAL_MEMBER_LABEL_SQL}) AS label FROM "ProUser" u
     LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId}`)).map((/** @type {any} */ r) => [String(r.id), String(r.label)]));
   const label = (/** @type {unknown} */ id) => (typeof id === 'string' ? labels.get(id) || null : null);
   return { status: 200, body: { appointmentId, scope: coordinator ? 'FULL' : 'OWN', records: records.map((/** @type {any} */ r) => ({
@@ -310,9 +313,9 @@ export async function whyView(proCtx, appointmentId, database = defaultDb) {
  */
 export async function fairnessView(proCtx, { config, now = new Date() }, database = defaultDb) {
   if (!(await isAllocationManager(proCtx, database))) return { status: 403, body: { error: 'FORBIDDEN', code: 'FAIRNESS_MANAGERS_ONLY' } };
-  // R11-H (AUD-123): a unit manager sees the load of their units' members, labelled without e-mail; the administrator sees the whole team
+  // R11-H (AUD-123): a unit manager sees the load of their units' members; the administrator sees the whole team — CR-01 C1: both labelled without e-mail
   const scope = await (await import('./pro-org.js')).managerScope(proCtx, database, { now });
-  const members = rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), ${scope ? sql`'Membre ' || right(u.id, 4)` : sql`u.email`}) AS label FROM "ProUser" u
+  const members = rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), ${NEUTRAL_MEMBER_LABEL_SQL}) AS label FROM "ProUser" u
     LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId} AND u.status = 'active' ORDER BY 2`))
     .filter((/** @type {any} */ m) => config.team.members[String(m.id)]?.bookable && (!scope || scope.memberIds.has(String(m.id))));
   const ids = members.map((/** @type {any} */ m) => String(m.id));

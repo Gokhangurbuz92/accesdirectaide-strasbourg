@@ -9,7 +9,7 @@
 import { evaluateMailerConfig } from '../api/_utils/mailer.js';
 import { LEGAL_PLACEHOLDERS } from '../src/config/legal-documents.js';
 import { openSurfaces, openJobs, proSelfRegistrationOpen, accountsScope, accountsExtras } from '../api/_utils/public-beta.js';
-import { LEGAL_DRAFTS_V17_NOTICE, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
+import { LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
 import { externalBookingMode } from '../api/lib/external-booking.js';
 import { partnerAdapterConfig } from '../api/lib/partner-adapter/config.js';
 import { CAPABILITIES, capabilityState, capabilityStates, hdsAttestation, hdsAttestationProvider } from '../api/_utils/capabilities.js';
@@ -77,6 +77,41 @@ export function r4LegalChecks(env, { get }) {
   if (open('citizen.vault')) out.push(['hds.health_consent_version', 'WARN', `citizen.vault open: health documents stay refused unless the HDS service carries HDS_HEALTH_CATEGORY_ENABLED=true AND HDS_HEALTH_CONSENT_VERSION=${HEALTH_CONSENT_VERSION_PROPOSED} once the owner approved that text (Scalingo env; not visible here)`]);
   if (open('citizen.shared_dossier')) out.push(['hds.share_consent_version', 'WARN', 'citizen.shared_dossier open: the HDS service must carry HDS_SHARE_CONSENT_VERSION = the approved consent text version (Scalingo env; not visible here) — absent, every share is refused']);
   return out;
+}
+
+/**
+ * CR-01 (approved 01/12/2026, D-2026-12-01-10) — the R11 processings are described only from notice-confidentialite v18-2026-12-01 (P33–P43, § 4 durations,
+ * R-01…R-06), their professional obligations from cgu-professionnel v13-2026-12-01 and the structure roles (annexes 2A / 2B / 2C, HDS) from
+ * conditions-structures v10-2026-12-01. Opening one of these capabilities under an older approved text would process data the text in force does not describe.
+ * Names only, never values; the capability's own conditions (AIPD line, HDS, signed annexes) stay with its own gate.
+ * @type {Readonly<Record<string, ReadonlyArray<'notice' | 'pro' | 'structures'>>>}
+ */
+export const R11_LEGAL_TEXTS = Object.freeze({
+  'rdv.allocation_v2': ['notice', 'pro', 'structures'],
+  'pro.workspace_v2': ['notice', 'pro', 'structures'],
+  'support.tickets': ['notice'],
+  'citizen.action_plan': ['notice'],
+  'pro.outcome_measurement': ['notice', 'pro', 'structures'],
+  'citizen.relations': ['notice'],
+  'pro.reception': ['notice', 'pro', 'structures'],
+  'pro.collective_actions': ['notice', 'pro', 'structures'],
+  'pro.resource_centre': ['notice', 'pro'],
+  'pro.case_management': ['notice', 'pro', 'structures'],
+});
+/**
+ * @param {Record<string, string | undefined>} env @param {{ get: (k: string) => string }} ctx
+ * @returns {Array<[string, 'PASS' | 'WARN' | 'FAIL', string]>}
+ */
+export function r11LegalChecks(env, { get }) {
+  const prodEnv = { ...env, VERCEL_ENV: 'production' };
+  const approved = get('VITE_LEGAL_DOCS_APPROVED_VERSION');
+  /** @type {Record<'notice' | 'pro' | 'structures', [string, string]>} */
+  const DOCS = { notice: ['notice-confidentialite', LEGAL_DRAFTS_V18_NOTICE], pro: ['cgu-professionnel', LEGAL_DRAFTS_PRO_V13], structures: ['conditions-structures', LEGAL_DRAFTS_STRUCTURES_V10] };
+  const on = Object.keys(R11_LEGAL_TEXTS).filter((c) => capabilityState(c, prodEnv).open);
+  if (!on.length) return [];
+  const missing = [...new Set(on.flatMap((c) => R11_LEGAL_TEXTS[c].map((k) => DOCS[k]).filter(([id, v]) => !approvedAtLeast(id, v, approved)).map(([id, v]) => `${id}@${v}`)))];
+  return [['legal.cr01_texts', missing.length ? 'FAIL' : 'PASS', missing.length ? `${on.join(', ')} open but VITE_LEGAL_DOCS_APPROVED_VERSION does not name ${missing.join(', ')} (or later)`
+    : `${on.join(', ')} open with the CR-01 texts that describe them in force`]];
 }
 
 /**
@@ -417,6 +452,7 @@ export function evaluateReleasePreflight(env, opts = {}) {
   }
   // G14-R4: the texts of the Release-4 features and of X01 / X02 / X05; the moderation reminder
   for (const [id, status, detail] of r4LegalChecks(env, { get })) add(id, status, detail);
+  for (const [id, status, detail] of r11LegalChecks(env, { get })) add(id, status, detail);
   if (betaOn && opened.has('accounts')) add('beta.accounts_scope', accountsScope(env) === 'full' ? 'WARN' : 'PASS', accountsScope(env) === 'full'
     ? 'ADA_BETA_ACCOUNTS_SCOPE=full: the whole citizen space is open (household, guardians, push, shares, parcours, favourites, history, delegations, referrals)'
     : `accounts in the booking scope: sign-up/in, verification, password, profile, adult statement, rectification, preferences, restriction, deletion, export, Mon Espace summary${

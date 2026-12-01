@@ -70,13 +70,19 @@ export default function CompteCoffre() {
     setMessage(''); setProblem(''); setBusy(true);
     try { await citizenApi.giveCoffreHealthConsent(version); setMessage(t('compte:coffre_sante.given_saved', 'Votre accord est enregistré.')); await load(); } catch (err) { setProblem(err.message); } finally { setBusy(false); }
   };
+  // CR-01 (06 § 2, notice v18 P28): the confirmed withdrawal first deletes the health documents (the card offered their download), then records the withdrawal;
+  // a failed deletion stops before the withdrawal, so nothing is left half-done without the person knowing
   const withdrawHealth = async () => {
     setMessage(''); setProblem(''); setBusy(true);
     try {
+      const healthDocs = state.documents.filter((d) => d.category === 'sante');
+      for (const d of healthDocs) await citizenApi.deleteCoffre(d.id);
       await citizenApi.withdrawCoffreHealthConsent();
       if (form.category === 'sante') setForm((f) => ({ ...f, category: 'identite' }));
-      setMessage(t('compte:coffre_sante.withdrawn_saved', 'Votre accord est retiré. Les documents de santé déjà conservés restent jusqu’à ce que vous les supprimiez.')); await load();
-    } catch (err) { setProblem(err.message); } finally { setBusy(false); }
+      setMessage(healthDocs.length ? t('compte:coffre_sante.withdrawn_deleted', 'Votre accord est retiré et vos documents de santé ont été supprimés de Mon Coffre.')
+        : t('compte:coffre_sante.withdrawn_saved', 'Votre accord est retiré. Les documents de santé déjà conservés restent jusqu’à ce que vous les supprimiez.'));
+      await load();
+    } catch (err) { setProblem(err.message); await load().catch(() => null); } finally { setBusy(false); }
   };
 
   const upload = async (e) => {
@@ -227,7 +233,8 @@ export default function CompteCoffre() {
       </Card>
 
       {e2e.on && healthCategoryOffered(health.category) ? <VaultHealthConsent consent={health.consent === health.category.version ? health.consent : null} busy={busy}
-        hasHealthDocuments={state.documents.some((d) => d.category === 'sante')} onGive={giveHealth} onWithdraw={withdrawHealth} /> : null}
+        hasHealthDocuments={state.documents.some((d) => d.category === 'sante')} healthDocuments={state.documents.filter((d) => d.category === 'sante')}
+        onDownload={download} onGive={giveHealth} onWithdraw={withdrawHealth} /> : null}
       {e2e.on ? <VaultSecurityCard busy={busy} hasRecovery={Boolean(e2e.keyring?.recovery)} onChange={changePass} onRenew={renewCode} onProblem={setProblem} /> : null}
       {e2e.on ? <p className="text-sm" data-testid="coffre-dossiers-link"><Link className="text-blue-800 underline" to="/compte/dossiers-chiffres">{t('compte:coffre.e2e_dossiers_link', 'Mes dossiers partagés avec des structures (chiffrés)')}</Link></p> : null}
       <Card>

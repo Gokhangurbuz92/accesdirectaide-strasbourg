@@ -12,7 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // v7 (18/11/2026) coexists with v6: this file pins the v6 texts themselves (unchanged, still approvable by name)
-import { LEGAL_DRAFT_DOCUMENTS_V17_NOTICE, LEGAL_DRAFT_DOCUMENTS_TG_NOTICE, LEGAL_DRAFT_DOCUMENTS_R4_NOTICE, LEGAL_DRAFT_DOCUMENTS_R4_CGU, LEGAL_DRAFT_DOCUMENTS_R3_NOTICE, LEGAL_DRAFT_DOCUMENTS_R3_CGU, LEGAL_DRAFT_DOCUMENTS_V6 as LEGAL_DRAFT_DOCUMENTS, LEGAL_DRAFT_STATUS, LEGAL_DRAFTS_V6 as LEGAL_DRAFTS_VERSION, LEGAL_NOTICE_VARIANT_DOCUMENT_V6 as LEGAL_NOTICE_VARIANT_DOCUMENT, LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_DRAFT_DOCUMENTS_V8, LEGAL_DRAFT_DOCUMENTS_V9, draftTextKeys, draftVisibility, LEGAL_DRAFT_DOCUMENTS_V10, LEGAL_DRAFT_DOCUMENTS_V11, LEGAL_DRAFT_DOCUMENTS_V12, LEGAL_DRAFT_DOCUMENTS_V13 } from '../../src/config/legal-drafts.js';
+import { LEGAL_DRAFT_DOCUMENTS_V18_NOTICE, LEGAL_DRAFT_DOCUMENTS_PRO_V13, LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10, LEGAL_DRAFT_DOCUMENTS_V17_NOTICE, LEGAL_DRAFT_DOCUMENTS_TG_NOTICE, LEGAL_DRAFT_DOCUMENTS_R4_NOTICE, LEGAL_DRAFT_DOCUMENTS_R4_CGU, LEGAL_DRAFT_DOCUMENTS_R3_NOTICE, LEGAL_DRAFT_DOCUMENTS_R3_CGU, LEGAL_DRAFT_DOCUMENTS_V6 as LEGAL_DRAFT_DOCUMENTS, LEGAL_DRAFT_STATUS, LEGAL_DRAFTS_V6 as LEGAL_DRAFTS_VERSION, LEGAL_NOTICE_VARIANT_DOCUMENT_V6 as LEGAL_NOTICE_VARIANT_DOCUMENT, LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_DRAFT_DOCUMENTS_V8, LEGAL_DRAFT_DOCUMENTS_V9, draftTextKeys, draftVisibility, LEGAL_DRAFT_DOCUMENTS_V10, LEGAL_DRAFT_DOCUMENTS_V11, LEGAL_DRAFT_DOCUMENTS_V12, LEGAL_DRAFT_DOCUMENTS_V13 } from '../../src/config/legal-drafts.js';
 import { citizenTermsInForce } from '../../api/_utils/terms-in-force.js';
 import { MAIL_CONTACT_DEADLINE_MARGIN_DAYS, MAIL_CONTACT_RETRY_WINDOW_DAYS } from '../../api/_services/privacy.js';
 import { RETENTION_POLICY } from '../../api/_services/retention-policy.js';
@@ -134,7 +134,9 @@ describe('legal drafts v6-2026-11-17', () => {
         // and keys of the TG notice (« …_v16 », approved 25/11/2026) have theirs there (tests/unit/tg-notice-v16.test.js)
         const tgdoc = LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((d) => d.id === doc.id);
         const v17doc = LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((d) => d.id === doc.id);   // B21 (« …_v17 », proposed 30/11/2026)
-        const v8 = new Set([...(v8doc ? draftTextKeys(v8doc) : []), ...(v9doc ? draftTextKeys(v9doc) : []), ...(v10doc ? draftTextKeys(v10doc) : []), ...(v11doc ? draftTextKeys(v11doc) : []), ...(v12doc ? draftTextKeys(v12doc) : []), ...(v13doc ? draftTextKeys(v13doc) : []), ...(r3doc ? draftTextKeys(r3doc) : []), ...(r4doc ? draftTextKeys(r4doc) : []), ...(tgdoc ? draftTextKeys(tgdoc) : []), ...(v17doc ? draftTextKeys(v17doc) : [])].map(([k]) => `${doc.key}.${k}`));
+        // CR-01 (« …_v18 » notice, « …_v13 » cgu-professionnel, « …_v10 » conditions-structures, approved 01/12/2026: tests/unit/cr01-legal-texts.test.js)
+        const cr01doc = [...LEGAL_DRAFT_DOCUMENTS_V18_NOTICE, ...LEGAL_DRAFT_DOCUMENTS_PRO_V13, ...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10].find((d) => d.id === doc.id);
+        const v8 = new Set([...(v8doc ? draftTextKeys(v8doc) : []), ...(v9doc ? draftTextKeys(v9doc) : []), ...(v10doc ? draftTextKeys(v10doc) : []), ...(v11doc ? draftTextKeys(v11doc) : []), ...(v12doc ? draftTextKeys(v12doc) : []), ...(v13doc ? draftTextKeys(v13doc) : []), ...(r3doc ? draftTextKeys(r3doc) : []), ...(r4doc ? draftTextKeys(r4doc) : []), ...(tgdoc ? draftTextKeys(tgdoc) : []), ...(v17doc ? draftTextKeys(v17doc) : []), ...(cr01doc ? draftTextKeys(cr01doc) : [])].map(([k]) => `${doc.key}.${k}`));
         const extra = Object.keys(tr).filter((k) => k.startsWith(`${doc.key}.`) && !(k in fr) && !(k in v7) && !v8.has(k) && !/\.(badge|label)\b/.test(k));
         expect(extra, `${lang} keys with no French master`).toEqual([]);
       }

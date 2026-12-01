@@ -30,7 +30,7 @@ describe('notice v15 / cgu-citoyen v14 — NEW drafts on top of the release-3 dr
     expect(Object.keys(n15).filter((k) => n14[k] !== n15[k]).sort()).toEqual([...NOTICE_CHANGED].sort());
     expect(Object.keys(n14).filter((k) => !(k in n15)).sort()).toEqual(['moderation.p1_v14', 'processors.scalingo_v14', 'purposes.p28_v14', 'purposes.p29_v14']);   // p1_v14 = the approved conditional wording of 24/11, kept inside p1_v15
     expect(Object.keys(c14).filter((k) => c13[k] !== c14[k]).sort()).toEqual([...CGU_CHANGED].sort());
-    expect(L.LEGAL_DRAFTS_R4_STATUS).toMatch(/^DRAFT — proposée le 24\/11\/2026/);
+    expect(L.LEGAL_DRAFTS_R4_STATUS).toMatch(/^APPROVED — approuvée le 24\/11\/2026/);   // CR-01 audit: approved by the owner 24/11/2026 (R4_OWNER_APPROVAL_2026-11-24)
     expect(L.knownApprovalToken('notice-confidentialite@v15-2026-11-24')).toBe(true);
     expect(L.knownApprovalToken('cgu-citoyen@v14-2026-11-24')).toBe(true);
     expect(L.approvedVersionOf('notice-confidentialite', 'notice-confidentialite@v14-2026-11-24')).toBe('v14-2026-11-24');   // v14 stays approvable by name

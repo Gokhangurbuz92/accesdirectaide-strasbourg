@@ -75,12 +75,12 @@ describe('support tickets — capability and vocabulary', () => {
 });
 
 describe('retention: no invented duration', () => {
-  it('waiting-list entries, allocation records and support ticket threads are « à approuver »: no figure, no runnable step', () => {
-    for (const k of ['WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS']) {
+  it('waiting-list entries, allocation records and support ticket threads: decided by CR-01 (01/12/2026) — a figure, but a step runs only once approved', () => {
+    for (const [k, days] of [['WAITLIST_ENTRY_ENDED_DAYS', 90], ['APPOINTMENT_ALLOCATION_RECORD_DAYS', 365], ['SUPPORT_TICKET_THREAD_DAYS', 365]]) {
       const d = RETENTION_POLICY.durations[k];
-      expect(d.days, k).toBeNull(); expect(d.pendingApproval, k).toMatch(/R11/);
-      expect(() => policyDays(RETENTION_POLICY, k), k).toThrow(/no duration/);
-      expect(stepApprovalProblem(RETENTION_POLICY, { id: `x-${k}`, durationKey: k })).toBe('DURATION_PENDING_APPROVAL');
+      expect(d.days, k).toBe(days); expect(d.pendingApproval, k).toBeUndefined(); expect(d.decidedOn, k).toBe('2026-12-01');
+      expect(policyDays(RETENTION_POLICY, k), k).toBe(days);
+      expect(stepApprovalProblem(RETENTION_POLICY, { id: `x-${k}`, durationKey: k })).toBe('STEP_NOT_APPROVED_IN_POLICY');
     }
     expect(policyDays(RETENTION_POLICY, 'SUPPORT_REQUEST_DAYS')).toBe(365);   // the decided E9b line is unchanged
   });

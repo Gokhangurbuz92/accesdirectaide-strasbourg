@@ -109,6 +109,14 @@ export const RECOVERY_OBJECTION_TOKEN = 'RECOVERY_OBJECTION';
 export const RECOVERY_OBJECTION_DECIDER = 'account-holder-objection';
 /** the objection link stays usable this long after the end of the hold, while the case is still open */
 const OBJECTION_LINK_DAYS_AFTER_HOLD = 30;
+/**
+ * CR-01 B1 (décision du responsable 01/12/2026; notice v18 § 4 « Récupération du compte : demande ouverte sans suite expirant après 30 jours à compter du moment
+ * où elle peut être examinée »): a case still PROPOSED 30 days after the end of its hold is closed as REJECTED by the system — no tacit extension; the 72 h hold
+ * is never shortened. It is then a decided case (12 months, OWNERSHIP_RECOVERY_DECIDED_DAYS).
+ */
+export const RECOVERY_OPEN_CASE_DAYS_AFTER_HOLD = 30;
+export const RECOVERY_EXPIRY_DECIDER = 'system-recovery-expiry';
+export const RECOVERY_EXPIRY_NOTE = 'Demande expirée sans décision 30 jours après la fin du délai d’opposition.';
 
 /** @param {Record<string, string | undefined>} [env] @returns {number} */
 export function recoveryHoldHours(env = process.env) {
@@ -150,12 +158,28 @@ function parisDate(iso) {
 }
 
 /**
+ * CR-01 B1 — closes the open cases whose hold ended more than RECOVERY_OPEN_CASE_DAYS_AFTER_HOLD days ago (REJECTED, decided by the system, audited). Idempotent.
+ * @param {any} db @returns {Promise<string[]>} the ids closed
+ */
+export async function expireStaleRecoveryCases(db) {
+  const rows = (await db.execute(sql`UPDATE "OwnershipRecoveryCase" c SET status = 'REJECTED', "decidedBy" = ${RECOVERY_EXPIRY_DECIDER}, "decidedAt" = NOW(),
+      "decisionNote" = ${RECOVERY_EXPIRY_NOTE}
+    WHERE c.status = 'PROPOSED' AND c."proposedAt" + make_interval(hours => ${holdHoursSql(sql`c`)}) + make_interval(days => ${RECOVERY_OPEN_CASE_DAYS_AFTER_HOLD}) <= NOW()
+    RETURNING c.id`)).rows;
+  for (const r of rows) {
+    await db.insert(AuditLog).values({ action: 'OWNERSHIP_RECOVERY_EXPIRED', actor: RECOVERY_EXPIRY_DECIDER, actor_id: RECOVERY_EXPIRY_DECIDER, entity: 'OwnershipRecoveryCase', entity_id: String(r.id), details: { daysAfterHold: RECOVERY_OPEN_CASE_DAYS_AFTER_HOLD } });
+  }
+  return rows.map((/** @type {any} */ r) => String(r.id));
+}
+
+/**
  * Open cases for the privacy console. Never an e-mail address (neither the person's, nor the claimed one, nor the proposer's: `proposedByYou` only) and
  * never dossier content: the method, the administrator's note (checked for identifiers when written), the dates.
  * @param {any} db @param {string | null} viewer
  */
 export async function recoveryOverview(db, viewer) {
   const me = String(viewer || '').trim().toLowerCase();
+  await expireStaleRecoveryCases(db);
   return (await db.execute(sql`SELECT c.id, c."citizenUserId", c."evidenceNote", c.status, c."proposedAt", (lower(c."proposedBy") = ${me}) AS "proposedByYou",
       (SELECT a.details->>'method' FROM "AuditLog" a WHERE a.action = 'OWNERSHIP_RECOVERY_PROPOSED' AND a.entity = 'OwnershipRecoveryCase' AND a.entity_id = c.id ORDER BY a.timestamp LIMIT 1) AS "evidenceMethod",
       ${holdHoursSql(sql`c`)} AS "holdHours",
@@ -187,6 +211,7 @@ export async function proposeRecovery({ currentEmail, newEmail, evidenceNote, ev
     // one open case per account: the account row is locked, so two proposals at once cannot both pass the check
     const [locked] = (await tx.execute(sql`SELECT id, email FROM "CitizenUser" WHERE id = ${u.id} FOR UPDATE`)).rows;
     if (!locked) return bad(404, 'not_found', 'Compte introuvable.');
+    await expireStaleRecoveryCases(tx);
     const [open] = (await tx.execute(sql`SELECT 1 AS x FROM "OwnershipRecoveryCase" WHERE "citizenUserId" = ${u.id} AND status = 'PROPOSED' LIMIT 1`)).rows;
     if (open) return bad(409, 'RECOVERY_ALREADY_OPEN', 'Une demande de récupération est déjà ouverte pour ce compte : elle doit être décidée avant d’en proposer une autre.');
     const [row] = (await tx.execute(sql`INSERT INTO "OwnershipRecoveryCase" (id, "citizenUserId", "newEmailEncrypted", "evidenceNote", status, "proposedBy", "proposedAt")
@@ -239,12 +264,14 @@ export async function decideRecovery(id, { decision, note, code }, actor, db = d
   if (String(note || '').trim().length < 10) return bad(400, 'NOTE_REQUIRED', 'Motivez la décision (au moins 10 caractères).');
   let mails = null;
   const out = await db.transaction(async (tx) => {
+    await expireStaleRecoveryCases(tx);
     const [c] = (await tx.execute(sql`SELECT c.id, c."citizenUserId" AS uid, c."newEmailEncrypted" AS enc, c."proposedBy" AS p, c."proposedAt" AS at, c.status, c."decidedBy" AS by,
         ${isoSql(sql`c."proposedAt" + make_interval(hours => ${holdHoursSql(sql`c`)})`)} AS "decidableFrom",
         (c."proposedAt" + make_interval(hours => ${holdHoursSql(sql`c`)}) <= NOW()) AS decidable
       FROM "OwnershipRecoveryCase" c WHERE c.id = ${String(id || '')} FOR UPDATE`)).rows;
     if (!c) return bad(404, 'not_found', 'Demande introuvable ou déjà décidée.');
     if (c.status !== 'PROPOSED') {
+      if (c.by === RECOVERY_EXPIRY_DECIDER) return bad(409, 'RECOVERY_EXPIRED', 'Cette demande a expiré sans décision 30 jours après la fin du délai d’opposition : proposez une nouvelle demande si nécessaire.');
       return c.by === RECOVERY_OBJECTION_DECIDER ? bad(409, 'RECOVERY_OBJECTED', 'Le titulaire du compte s’est opposé à cette demande : elle est annulée.') : bad(404, 'not_found', 'Demande introuvable ou déjà décidée.');
     }
     // G12 (0058): the sole MFA administrator decides their own proposal after 24 h; with two or more administrators another one decides
