@@ -227,11 +227,8 @@ for (const s of LIST) {
       if (m.junk.length) problems.push(`junk: ${m.junk[0]}`);
       if (kb.noRing.length) problems.push(`focus not visible: ${kb.noRing.slice(0, 3).join(', ')}`);
       if (kb.stuck > 2) problems.push(`focus stuck (${kb.stuck})`);
+      if (kb.first && !/contenu principal/i.test(kb.first)) problems.push(`first Tab stop is not the skip link: ${kb.first}`);
       if (m.h1 !== 1) problems.push(`h1 count ${m.h1}`);
-      if (SHOTS && s.shot) {
-        await page.setViewportSize({ width: 1440, height: 900 }); await settle(page);
-        await page.screenshot({ path: path.join(SHOTS, `${s.shot}--desktop-1440.png`), fullPage: false });
-      }
       await context.close();
     }
     // 2. 320 px reflow (French) + axe on the mobile layout
@@ -266,7 +263,7 @@ for (const s of LIST) {
       if (m.rawKeys.length) problems.push(`ar raw keys: ${m.rawKeys.slice(0, 3).join(', ')}`);
       for (const x of v.filter((y) => y.impact === 'serious' || y.impact === 'critical')) problems.push(`ar axe ${x.id} ${x.targets[0]}`);
       if (SHOTS && s.shot && ['citizen-dashboard', 'public-discovery-par-ou-commencer', 'pro-dashboard-bureau-du-jour', 'action-plan'].includes(s.shot)) {
-        await page.screenshot({ path: path.join(SHOTS, `${s.shot}--arabic-rtl-desktop-1440.png`) });
+        await page.screenshot({ path: path.join(SHOTS, `${s.shot}--arabic-rtl-desktop-1280.png`) });
       }
       await context.close();
     }
@@ -304,6 +301,11 @@ for (const s of LIST) {
     }
     // screenshots: mobile 390, FALC
     if (SHOTS && s.shot) {
+      // each screenshot in a fresh page at the top (never the page the keyboard walk scrolled and focused)
+      const d = await open(browser, s.role, { own: s.own, lang: 'fr', width: 1440, height: 900 });
+      await load(d.page, url);
+      await d.page.screenshot({ path: path.join(SHOTS, `${s.shot}--desktop-1440.png`) });
+      await d.context.close();
       const { context, page } = await open(browser, s.role, { own: s.own, lang: 'fr', width: 390, height: 844 });
       await load(page, url);
       await page.screenshot({ path: path.join(SHOTS, `${s.shot}--mobile-390.png`) });

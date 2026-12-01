@@ -10,6 +10,7 @@
  *   AUD-307  /structures/comparer: a failed read alerts, never « choose at least two places »
  *   AUD-308  the document print view keeps its h1 while loading and on error
  *   AUD-309  the professional directory marks the producers' French texts lang="fr" (WCAG 3.1.2)
+ *   AUD-310  « Organisation interne »: the template wizard does not take the focus when the page opens (WCAG 2.4.3)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -175,5 +176,16 @@ describe('AUD-309 — language of parts in the professional directory', () => {
       const i = src.indexOf(`>${v}<`); expect(i, v).toBeGreaterThan(0);
       expect(src.slice(src.lastIndexOf('<', i), i), v).toMatch(/lang="fr"/);
     }
+  });
+});
+
+describe('AUD-310 — template wizard focus on page load', () => {
+  it('opening the setup step leaves the focus where it was (no jump past the skip link and the navigation)', async () => {
+    const { default: TemplateWizard } = await import('../../src/components/pro/org/TemplateWizard.jsx');
+    const before = globalThis.document.createElement('button'); globalThis.document.body.appendChild(before); before.focus();
+    render(createElement(TemplateWizard, { overview: { canEdit: true }, library: { templates: [{ key: 'ccas', fr: 'CCAS', description: 'x', units: [], services: [] }], functions: [] }, onApplied: () => {}, goTo: () => {} }));
+    expect(screen.getByRole('heading', { level: 2 })).toBeTruthy();
+    expect(globalThis.document.activeElement).toBe(before);
+    before.remove();
   });
 });
