@@ -49,6 +49,12 @@ const publicTask = (t, env) => ({ id: t.id, caseId: t.caseId, episodeId: t.episo
   dueAt: t.dueAt, snoozedUntil: t.snoozedUntil, recurrence: t.recurrence, dependsOnTaskId: t.dependsOnTaskId, completedAt: t.completedAt, completionEvidenceRef: t.completionEvidenceRef,
   updatedAt: t.updatedAt, detail: t.caseId ? openNarrative(t.caseId, t.detailSealed, env).text : null, ref: `task:${t.id}` });
 
+/** AUD-103: the replayed task is visible to the caller (same rule as every task read) @param {any} tx @param {{ id: string }} t @param {any} ctx */
+async function replayVisible(tx, t, ctx) {
+  return Boolean(await one(tx, sql`SELECT 1 AS ok FROM "ProTask" t WHERE t.id = ${t.id} AND ${taskVisibleSql(ctx)}`));
+}
+const keyConflict = () => bad('IDEMPOTENCY_KEY_CONFLICT', 'Cette clé de requête est déjà utilisée : réessayez avec une nouvelle clé.', 409);
+
 /** create a task (idempotent on the structure × key) */
 export async function createTask(input, ctx, deps = {}) {
   const db = deps.db || defaultDb; const env = deps.env || process.env;
@@ -73,8 +79,9 @@ export async function createTask(input, ctx, deps = {}) {
   return db.transaction(async (tx) => {
     if (!(await one(tx, sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`))) return bad('forbidden', 'Accès refusé.', 403);
     if (key) {
-      const replay = await one(tx, sql`SELECT * FROM "ProTask" WHERE "structureId" = ${ctx.structureId} AND "idempotencyKey" = ${key}`);
-      if (replay) return { ok: true, status: 200, task: publicTask(replay, env), replay: true };
+      // AUD-103: a replay returns the task only to a caller who may see it (the key namespace is shared with server-made keys such as handover-<caseId>)
+      const replay = await one(tx, sql`SELECT t.* FROM "ProTask" t WHERE t."structureId" = ${ctx.structureId} AND t."idempotencyKey" = ${key}`);
+      if (replay) return (await replayVisible(tx, replay, ctx)) ? { ok: true, status: 200, task: publicTask(replay, env), replay: true } : keyConflict();
     }
     let c = null;
     if (caseId) { c = await openCaseRecord(caseId, ctx, tx); if (!c) return notFound(); }
@@ -106,7 +113,10 @@ export async function createTask(input, ctx, deps = {}) {
         status, priority, "dueAt", recurrence, "dependsOnTaskId", "createdByProUserId", "idempotencyKey", "updatedAt")
       VALUES (${id}, ${ctx.structureId}, ${c?.id || null}, ${episodeId}, ${goalKey}, ${appointmentId}, ${type}, ${detail.value}, ${kind}, ${assigneeProUserId}, ${assigneeOrgUnitId}, ${assigneeStructureId},
         'OPEN', ${priority}, ${dueAt}, ${recurrence}, ${depends}, ${ctx.userId}, ${key}, NOW()) ON CONFLICT DO NOTHING RETURNING *`);
-    if (!r.length) { const again = await one(tx, sql`SELECT * FROM "ProTask" WHERE "structureId" = ${ctx.structureId} AND "idempotencyKey" = ${key}`); return { ok: true, status: 200, task: publicTask(again, env), replay: true }; }
+    if (!r.length) {
+      const again = await one(tx, sql`SELECT t.* FROM "ProTask" t WHERE t."structureId" = ${ctx.structureId} AND t."idempotencyKey" = ${key}`);
+      return again && (await replayVisible(tx, again, ctx)) ? { ok: true, status: 200, task: publicTask(again, env), replay: true } : keyConflict();
+    }
     if (c) await caseEvent(tx, c, ctx, 'TASK', null, type);
     if (assigneeProUserId && assigneeProUserId !== ctx.userId) await notifyMember(assigneeProUserId, ctx.structureId, 'case_task_assigned', { caseId: c?.id });
     return { ok: true, status: 201, task: publicTask(r[0], env), narrativeRef: `task:${id}`, narrative: narrativeState(env).mode };

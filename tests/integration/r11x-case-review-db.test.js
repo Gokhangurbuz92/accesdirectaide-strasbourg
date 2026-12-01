@@ -241,6 +241,29 @@ describe.skipIf(!hasDatabase)('R11-X §7.5 / §7.6 — synthesis meetings and su
     expect(view).toMatchObject({ ok: true, pack: null, packState: 'unavailable' });
   });
 
+  it('AUD-104: a pack / excerpt is withdrawn from every reader once its author can no longer open the case (reassigned away), and comes back with access', async () => {
+    const m = await svc.createMeeting(ctxOf(P.pro1), { caseId: caseA, purposeCode: 'SYNTHESIS', at: new Date(Date.now() + 864e5).toISOString(), participantIds: [P.admin.id], items: [`goal:${goalKey}`] });
+    expect(m, JSON.stringify(m)).toMatchObject({ ok: true, status: 201 });
+    const sv = await svc.requestSupervision(ctxOf(P.pro1), { caseId: caseA, supervisorId: P.sup.id, question: 'Quelle priorité pour le logement ?', items: [`goal:${goalKey}`] });
+    expect(sv, JSON.stringify(sv)).toMatchObject({ ok: true, status: 201 });
+    expect((await svc.getMeeting(ctxOf(P.admin), m.meetingId)).pack).not.toBeNull();
+    await db.execute(sql`UPDATE "ProCase" SET "assigneeProUserId" = ${P.pro3.id} WHERE id = ${caseA}`);
+    try {
+      for (const reader of [P.admin, P.pro1]) {
+        const v = await svc.getMeeting(ctxOf(reader), m.meetingId);
+        expect(v, reader.id).toMatchObject({ ok: true, pack: null, packState: 'withdrawn' });
+        expect(JSON.stringify(v)).not.toContain('Stabiliser');
+      }
+      const ex = await svc.getSupervision(ctxOf(P.sup), sv.requestId);
+      expect(ex).toMatchObject({ ok: false, status: 410, code: 'EXCERPT_WITHDRAWN' });
+      expect(JSON.stringify(ex)).not.toContain('logement');
+    } finally {
+      await db.execute(sql`UPDATE "ProCase" SET "assigneeProUserId" = ${P.pro1.id} WHERE id = ${caseA}`);
+    }
+    expect((await svc.getMeeting(ctxOf(P.admin), m.meetingId)).packState).toBe('present');
+    expect((await svc.getSupervision(ctxOf(P.sup), sv.requestId)).ok).toBe(true);
+  });
+
   it('a database failure is a 503, never a fake success', async () => {
     const r = mk();
     // through the handler: a thrown service error is answered 503 SERVICE_UNAVAILABLE

@@ -39,7 +39,7 @@ import { activeAppointmentWhere } from '../_utils/rdv-active.js';
 import { appointmentTable, requestGuestSchema } from '../_utils/schema-features.js';
 import { rulesFor } from '../lib/appointment-modes.js';
 import { allocationV2, nominativeChoice, previousChoice, serviceScopeRefusal } from './rdv-booking-config.js';
-import { CODES, chooseMember, capacityState } from '../lib/rdv-allocation-rules.js';
+import { CODES, chooseMember, capacityState, parisWeek } from '../lib/rdv-allocation-rules.js';
 import { calendarBusyFor } from './rdv-calendar-busy.js';
 import { allowedBy, memberWindows, readMemberHours } from './rdv-member-hours.js';
 
@@ -306,6 +306,9 @@ export async function pickUnderLockV2(tx, { structureId, service, mode, startAt,
   void calendarExcluded;
   const eligible = evaluation.eligible;
   const ids = eligible.map((c) => c.id);
+  // AUD-119: the weekly capacity of a member is read under a per-member × Paris-week lock (the structure × day lock does not cover another day of the
+  // same week). Taken in a fixed order (sorted ids) after the day lock, by this function only: no lock cycle.
+  for (const m of [...ids].sort()) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`rdv:member-week:${structureId}:${m}:${parisWeek(startAt).from.toISOString()}`}, 0))`);
   const day = { from: plusDays(startAt, -1), to: plusDays(endAt, 1) };
   const [appointments, offs, hours, bookings, bases, last, previous] = await Promise.all([
     activeAppointments(tx, structureId, day, exceptId), timeOffs(tx, structureId, ids, { from: startAt, to: endAt }), readMemberHours(structureId, ids, /** @type {any} */ (tx)),

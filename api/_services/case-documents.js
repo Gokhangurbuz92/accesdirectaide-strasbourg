@@ -573,6 +573,8 @@ export async function aiGate(c, ctx, env, db) {   // R11-E2: also the gate of th
   if (!g || !grantHasPurpose(g, PURPOSE_AI)) return bad('AI_CONSENT_REQUIRED', 'La personne n’a pas autorisé l’analyse par IA (PURP-05) pour votre structure.', 403);
   return null;
 }
+/** prefill sources never given to the model (AUD-109) */
+export const AI_EXCLUDED_SOURCES = Object.freeze(['plan.goals', 'person.display']);
 /** the only data the model sees: the prefilled FACT lines of the draft (never a manual text, an override, a note or an internal summary) */
 export function aiInputOf(body) {
   const facts = {};
@@ -580,6 +582,8 @@ export function aiInputOf(body) {
     const a = body.answers[f.key];
     if (f.type !== 'prefill' || f.internalOnly || a?.origin !== 'PREFILL' || a?.state !== 'VALUE' || (body.excluded || []).includes(f.key)) continue;
     if (['contacts.citizen', 'contacts.internal'].includes(f.source)) continue;   // narrative summaries are not facts: never given to the model
+    // AUD-109: the goal wording is free text typed by a professional, the display name identifies the person — neither is a fact for the model
+    if (AI_EXCLUDED_SOURCES.includes(f.source)) continue;
     facts[f.key] = a.value;
   }
   return { faits: facts };

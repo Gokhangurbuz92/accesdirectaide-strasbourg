@@ -250,6 +250,38 @@ describe.skipIf(!hasDatabase)('R11-D v2 allocation (real DB)', () => {
     expect(b.statusCode).toBe(409);
   });
 
+  it('AUD-114: a booking contact e-mail that is a staff login is never given to the public; an organisational address is', async () => {
+    try {
+      await db.execute(sql`UPDATE "StructureRdvSettings" SET "contactEmail" = ${M1.email.toUpperCase()} WHERE "structureId" = ${V.id}`);
+      const r = await slotsOf(V, S4, C[0]);
+      expect(r.body.alternatives.contact).toMatchObject({ phone: '03 00 00 00 00', email: null });
+      expect(JSON.stringify(r.body)).not.toContain(M1.email);
+      await db.execute(sql`UPDATE "StructureRdvSettings" SET "contactEmail" = 'accueil@example.test' WHERE "structureId" = ${V.id}`);
+      expect((await slotsOf(V, S4, C[0])).body.alternatives.contact.email).toBe('accueil@example.test');
+    } finally {
+      await db.execute(sql`UPDATE "StructureRdvSettings" SET "contactEmail" = NULL WHERE "structureId" = ${V.id}`);
+    }
+  });
+
+  it('AUD-119: a v2 booking reads a member\'s weekly capacity under that member × Paris-week lock (another day of the same week waits)', async () => {
+    const { default: pg } = await import('pg');
+    const { parisWeek } = await import('../../api/lib/rdv-allocation-rules.js');
+    const slots = (await slotsOf(V, S1, C[10])).body.slots;
+    expect(slots.length).toBeGreaterThan(0);
+    const startAt = new Date(slots[0].startAt);
+    const holder = new pg.Client({ connectionString: process.env.DATABASE_URL }); await holder.connect();
+    try {
+      // another transaction holds the week lock of an eligible member (as a concurrent booking on another day of the week would)
+      await holder.query(`SELECT pg_advisory_lock(hashtextextended($1, 0))`, [`rdv:member-week:${V.id}:${M1.id}:${parisWeek(startAt).from.toISOString()}`]);
+      const pending = book(V, S1, C[10], slots[0].startAt);
+      const raced = await Promise.race([pending.then(() => 'done'), new Promise((r) => setTimeout(() => r('waiting'), 1500))]);
+      expect(raced, 'the booking waits for the member-week lock').toBe('waiting');
+      await holder.query(`SELECT pg_advisory_unlock_all()`);
+      const r = await pending;
+      expect(r.statusCode, JSON.stringify(r.body)).toBe(201);
+    } finally { await holder.end(); }
+  });
+
   it('shared resources: a service needing the only room cannot be double-booked at the same time even with two free members', async () => {
     await setBooking(db, sql, R.id, { v: 2, confirmation: 'DIRECT', services: { [RS]: { resources: [{ kind: 'ROOM', units: 1 }] } },
       team: { enabled: true, members: { [R1.id]: { bookable: true, serviceIds: [RS] }, [R2.id]: { bookable: true, serviceIds: [RS] } } }, allocation: { engine: 'V2' }, publicChoice: { nominative: false, previous: false } });

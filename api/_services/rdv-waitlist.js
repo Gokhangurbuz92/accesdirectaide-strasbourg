@@ -55,7 +55,10 @@ export async function alternativesFor({ structure, service, mode, config, citize
   const externalIds = config.services[service.id]?.external || [];
   const external = externalIds.length ? rowsOf(await database.execute(sql`SELECT slug, nom AS name, ville AS city FROM "Structure"
     WHERE id = ANY(${`{${externalIds.join(',')}}`}::text[]) AND statut = 'actif' AND verification_status = 'VERIFIED' AND id <> ${structure.id} ORDER BY nom LIMIT 5`)) : [];
-  const [contact] = rowsOf(await database.execute(sql`SELECT "contactPhone" AS phone, "contactEmail" AS email FROM "StructureRdvSettings" WHERE "structureId" = ${structure.id} LIMIT 1`));
+  // AUD-114: a booking contact e-mail that is a staff member's own login is never shown to the public (same rule as the directory, pro-resources.js)
+  const [contact] = rowsOf(await database.execute(sql`SELECT "contactPhone" AS phone,
+      CASE WHEN EXISTS (SELECT 1 FROM "ProUser" u WHERE lower(u.email) = lower(btrim(COALESCE(r."contactEmail", '')))) THEN NULL ELSE r."contactEmail" END AS email
+    FROM "StructureRdvSettings" r WHERE r."structureId" = ${structure.id} LIMIT 1`));
   return {
     noEligibleProfessional: noEligible,
     nextAvailableDay,

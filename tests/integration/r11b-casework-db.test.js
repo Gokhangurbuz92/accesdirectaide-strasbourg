@@ -228,6 +228,12 @@ describe.skipIf(!hasDatabase)('R11 phase B — case work core (real DB, two orga
     expect(desk.body.counters.managerTasks).toBeNull();
   });
 
+  it('AUD-107: an intervention never links ANOTHER person\'s appointment to the case', async () => {
+    const r = await act(P.pro1, { action: 'contact', caseId: caseA, channel: 'IN_PERSON', purposeCode: 'HOUSING', appointmentId: APPT.c1, summary: 'Rendez-vous' });
+    expect(r.statusCode, JSON.stringify(r.body)).toBe(409); expect(r.body.code || r.body.error).toBe('OTHER_PERSON');
+    expect(await count(sql`SELECT count(*)::int n FROM "ProCaseAppointmentLink" WHERE "caseId" = ${caseA} AND "appointmentId" = ${APPT.c1}`)).toBe(0);
+  });
+
   it('2c. closure: coded reason, per-goal outcome UNKNOWN written explicitly; reopening is a NEW linked episode, the closure stays (AUD-007)', async () => {
     const out = await act(P.pro1, { action: 'episode_close', caseId: caseA, episodeId: followUp, reasonCode: 'GOALS_PARTLY_MET', goals: [] });
     expect(out.statusCode, JSON.stringify(out.body)).toBe(200);
@@ -312,6 +318,17 @@ describe.skipIf(!hasDatabase)('R11 phase B — case work core (real DB, two orga
     expect(handover.body.tasks.some((t) => t.taskTypeCode === 'CASE_HANDOVER' && t.caseId === caseA && t.assigneeProUserId === P.admin.id)).toBe(true);
     expect(await count(sql`SELECT count(*)::int n FROM "ProTask" WHERE "assigneeProUserId" = ${P.pro1.id} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING')`)).toBe(0);
     await pro(H.team, P.admin, { method: 'PATCH', body: { targetUserId: P.pro1.id, reactivate: true } });
+  });
+
+  it('AUD-103: a task replay is answered only to a member who may see the task (server-made keys are not an oracle)', async () => {
+    const h = await one(sql`SELECT "idempotencyKey" k FROM "ProTask" WHERE "caseId" = ${caseA} AND "taskTypeCode" = 'CASE_HANDOVER' AND "idempotencyKey" IS NOT NULL LIMIT 1`);
+    expect(h?.k).toBeTruthy();
+    const probe = await act(P.pro2, { action: 'task_create', taskTypeCode: 'FOLLOW_UP', idempotencyKey: h.k });
+    expect(probe.statusCode, JSON.stringify(probe.body)).toBe(409);
+    expect(JSON.stringify(probe.body)).not.toContain('CASE_HANDOVER'); expect(JSON.stringify(probe.body)).not.toContain(caseA);
+    // the administrator who may see it still gets the idempotent replay
+    const adm = await act(P.admin, { action: 'task_create', taskTypeCode: 'FOLLOW_UP', idempotencyKey: h.k });
+    expect(adm.statusCode, JSON.stringify(adm.body)).toBe(200); expect(adm.body.replay).toBe(true);
   });
 
   it('3c. organisation closure: INTERNAL interventions erased, live episodes closed with a coded reason, open tasks cancelled, saved views erased', async () => {

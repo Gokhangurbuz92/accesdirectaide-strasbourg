@@ -85,12 +85,15 @@ export async function requestAction(proCtx, input, deps = {}) {
   if (!row || row.structureId !== proCtx.structureId) return bad(404, 'NOT_FOUND', 'Rendez-vous introuvable.');
   const config = await readBookingConfig(proCtx.structureId, database);
   if (!(await allocationV2Active(config, database))) return bad(409, 'ALLOCATION_V2_NOT_ENABLED', 'Ces actions demandent l’allocation v2 de la structure.');
-  // idempotent replay: the same key on the same appointment answers what was recorded, and does nothing again
+  const coordinator = await isAllocationCoordinator(proCtx, database);
+  const privileged = coordinator || proCtx.role === AUTH_ROLE.STRUCTURE_ADMIN || proCtx.role === AUTH_ROLE.SUPERADMIN || (await canManageSchedule(proCtx, database));
+  const allowed = privileged || !row.pro || row.pro === proCtx.userId;
+  if (!allowed) return bad(403, 'REQUEST_DECISION_FORBIDDEN', 'Seuls la personne concernée, l’administrateur ou un membre chargé du planning peuvent agir sur cette demande.');
+  // AUD-115: an UNASSIGNED request is handed to a colleague or to another organisation only by a coordinator, an administrator or a schedule manager
+  if (!row.pro && !privileged && ['REASSIGN_INTERNAL', 'PROPOSE_TRANSFER'].includes(kind)) return bad(403, 'REQUEST_DECISION_FORBIDDEN', 'Une demande non attribuée est réattribuée ou orientée par un coordinateur, l’administrateur ou un membre chargé du planning.');
+  // idempotent replay (after the permission check, AUD-115): the same key on the same appointment answers what was recorded, and does nothing again
   const [done] = rowsOf(await database.execute(sql`SELECT kind, "toStatus", "referralId" FROM "AppointmentRequestAction" WHERE "appointmentId" = ${row.id} AND "idempotencyKey" = ${key}`));
   if (done) return done.kind === kind ? { status: 200, body: { ok: true, replay: true, id: row.id, status: done.toStatus } } : bad(409, 'IDEMPOTENCY_KEY_REUSED', 'Cette clé a déjà servi pour une autre action.');
-  const coordinator = await isAllocationCoordinator(proCtx, database);
-  const allowed = coordinator || !row.pro || row.pro === proCtx.userId || proCtx.role === AUTH_ROLE.STRUCTURE_ADMIN || proCtx.role === AUTH_ROLE.SUPERADMIN || (await canManageSchedule(proCtx, database));
-  if (!allowed) return bad(403, 'REQUEST_DECISION_FORBIDDEN', 'Seuls la personne concernée, l’administrateur ou un membre chargé du planning peuvent agir sur cette demande.');
   if (PENDING_FOR_EXPIRY.includes(row.status) && new Date(row.startAt).getTime() <= now.getTime()) {
     await expirePending({ structureId: proCtx.structureId }, { database, now });
     return bad(409, 'REQUEST_EXPIRED', 'L’heure de cette demande est passée : elle a expiré sans être confirmée.');

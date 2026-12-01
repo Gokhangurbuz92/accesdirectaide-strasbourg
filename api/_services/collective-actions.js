@@ -330,10 +330,14 @@ export function collectiveActions({ db = defaultDb, now = () => new Date(), env 
       const o = await own(ctx, id); if (!o) return NOT_FOUND;
       if (!mayEdit(ctx, o.meta)) return bad('NOT_RESPONSIBLE', 403);
       if (!['draft', 'review'].includes(o.it.status)) return bad('PUBLISHED_CANCEL_INSTEAD', 409);
-      await db.transaction(async (tx) => {
-        await tx.execute(sql`DELETE FROM "AcademyItem" WHERE id = ${o.it.id} AND status IN ('draft', 'review')`);
+      // AUD-113: the structure link is dropped only when the row was really deleted (approved meanwhile → 409, the link stays)
+      const deleted = await db.transaction(async (tx) => {
+        const r = await tx.execute(sql`DELETE FROM "AcademyItem" WHERE id = ${o.it.id} AND status IN ('draft', 'review') RETURNING id`);
+        if (!(r.rows || r).length) return false;
         await dropMeta(tx, ctx.structureId, o.it.id);
+        return true;
       });
+      if (!deleted) return bad('PUBLISHED_CANCEL_INSTEAD', 409);
       await journal('COLLECTIVE_ACTION_DELETED', ctx, { itemId: o.it.id });
       return ok({ id: o.it.id, deleted: true });
     },

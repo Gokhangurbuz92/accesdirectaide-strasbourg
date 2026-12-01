@@ -260,6 +260,13 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     expect(find('out.citizen_receipt', 'repondants').slice(8)).toEqual(['5', '', 'PUBLIE']);
     expect(find('out.citizen_receipt', 'RECEIVED').slice(8)).toEqual(['<5', '5', 'MASQUE']);
     expect(find('ref.reply_hours', 'mediane').slice(8)).toEqual(['', '', 'TROP_PEU']);
+    // AUD-118: rows that add up are masked together — no masked cell can be recovered by subtraction
+    expect(find('out.interruptions', 'total').slice(8)).toEqual(['', '', 'MASQUE']);   // the closure breakdown has a masked cell
+    expect(lines.filter((l) => l.split(',')[1] === 'out.interruptions')).toHaveLength(1);
+    const parts = ['att.attended', 'att.no_show', 'att.not_recorded'].map((id) => find(id, 'total'));
+    const st = parts.map((x) => x[10]);
+    if (st.includes('MASQUE')) for (const [i, x] of parts.entries()) expect(x[10] === 'MASQUE' || x[8] === '0', `${i} ${x}`).toBe(true);
+    expect(st.filter((x) => x === 'MASQUE').length).not.toBe(1);
     for (const l of lines.slice(1)) for (const c of l.split(',')) expect(/^[=+\-@\t\r]/.test(c), c).toBe(false);
     for (const secret of [...C, NAME, U.mPro, S.M, 'Fixture', 'example.test']) expect(a.csv).not.toContain(secret);
     expect(a.csv).not.toMatch(/,(ops|q|caseload)\./);   // current-state operations and the quality list are not exported

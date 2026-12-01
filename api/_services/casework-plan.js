@@ -27,6 +27,8 @@ export const APPLICATION_STATUSES = Object.freeze(['TO_PREPARE', 'DOCUMENTS_MISS
 export const OFFICIAL_RESPONSES = Object.freeze(['GRANTED', 'PARTLY_GRANTED', 'REFUSED', 'NO_DECISION_YET', 'UNKNOWN']);
 export const CORRECTION_REASONS = Object.freeze(['WRONG_DATE', 'WRONG_CHANNEL', 'WRONG_PERSON_OR_CASE', 'DUPLICATE', 'INACCURATE_SUMMARY', 'WRONG_STATUS', 'OTHER']);
 const CATALOGUE = { aide: 'Aide', demarche: 'Demarche' };
+/** AUD-108: own keys only (« constructor », « toString » … are not catalogues) @param {string} k */
+const catalogueTable = (k) => (Object.prototype.hasOwnProperty.call(CATALOGUE, k) ? CATALOGUE[k] : null);
 
 const firstNameOf = (v) => {
   let s = null;
@@ -142,7 +144,12 @@ export async function recordContact(caseId, input, ctx, deps = {}) {
     if (episodeId && !(await one(tx, sql`SELECT 1 AS ok FROM "ProCaseEpisode" WHERE id = ${episodeId} AND "caseId" = ${c.id}`))) return bad('INVALID_EPISODE', 'Accompagnement inconnu.');
     if (!episodeId) episodeId = (await one(tx, sql`SELECT id FROM "ProCaseEpisode" WHERE "caseId" = ${c.id} AND status IN ('PROPOSED', 'ACTIVE', 'PAUSED') ORDER BY sequence DESC LIMIT 1`))?.id || null;
     const appointmentId = input?.appointmentId ? String(input.appointmentId) : null;
-    if (appointmentId && !(await one(tx, sql`SELECT 1 AS ok FROM "ProAppointment" WHERE id = ${appointmentId} AND "structureId" = ${c.structureId}`))) return bad('INVALID_APPOINTMENT', 'Rendez-vous inconnu.');
+    if (appointmentId) {
+      const a = await one(tx, sql`SELECT id, "citizenUserId" FROM "ProAppointment" WHERE id = ${appointmentId} AND "structureId" = ${c.structureId}`);
+      if (!a) return bad('INVALID_APPOINTMENT', 'Rendez-vous inconnu.');
+      // AUD-107: same rule as linkAppointment — another person's appointment is never linked to this case (its name would reach this case's documents)
+      if (a.citizenUserId && c.ownerCitizenId && a.citizenUserId !== c.ownerCitizenId) return bad('OTHER_PERSON', 'Ce rendez-vous concerne une autre personne.', 409);
+    }
     const summary = narrativeColumn(c.id, input?.summary, env);
     const id = crypto.randomUUID();
     await tx.execute(sql`INSERT INTO "ProCaseContact" (id, "structureId", "caseId", "episodeId", "appointmentId", channel, "purposeCode", attendance, "occurredAt", "durationMinutes", visibility, "summarySealed", "correctionOfContactId", "correctionReasonCode", "authorProUserId")
@@ -171,14 +178,14 @@ export async function linkAppointment(caseId, appointmentId, ctx, db = defaultDb
 // ───────────── démarches / droits (manual external status, catalogue links)
 export async function recordDemarche(caseId, input, ctx, db = defaultDb) {
   const kind = String(input?.catalogue || ''); const refId = String(input?.refId || '');
-  if (!CATALOGUE[kind] || !/^[A-Za-z0-9-]{1,64}$/.test(refId)) return bad('INVALID_REFERENCE', 'Choisissez une aide ou une démarche du catalogue.');
+  if (!catalogueTable(kind) || !/^[A-Za-z0-9-]{1,64}$/.test(refId)) return bad('INVALID_REFERENCE', 'Choisissez une aide ou une démarche du catalogue.');
   const dimension = input?.dimension === 'OFFICIAL_RESPONSE' ? 'OFFICIAL_RESPONSE' : 'APPLICATION';
   const value = String(input?.valueCode || '');
   if (!(dimension === 'APPLICATION' ? APPLICATION_STATUSES : OFFICIAL_RESPONSES).includes(value)) return bad('INVALID_STATUS', 'Statut inconnu.');
   const source = input?.source === 'OFFICIAL' ? 'OFFICIAL' : 'PROFESSIONAL';
   const c = await openCaseRecord(caseId, ctx, db);
   if (!c) return notFound();
-  const exists = await one(db, sql`SELECT 1 AS ok FROM ${sql.raw(`"${CATALOGUE[kind]}"`)} WHERE id = ${refId}`);
+  const exists = await one(db, sql`SELECT 1 AS ok FROM ${sql.raw(`"${catalogueTable(kind)}"`)} WHERE id = ${refId}`);
   if (!exists) return bad('INVALID_REFERENCE', 'Cette fiche du catalogue est introuvable.');
   const episodeId = (await one(db, sql`SELECT id FROM "ProCaseEpisode" WHERE "caseId" = ${c.id} AND status IN ('PROPOSED', 'ACTIVE', 'PAUSED') ORDER BY sequence DESC LIMIT 1`))?.id || null;
   const id = await observe(db, c, { episodeId, dimension, valueCode: value, source, sourceRef: `${kind}:${refId}`, by: ctx.userId });
@@ -250,7 +257,7 @@ export async function caseSections(caseId, ctx, deps = {}) {
   const titles = new Map();
   for (const ref of demarcheRefs.slice(0, 50)) {
     const [k, id] = ref.split(':');
-    if (CATALOGUE[k]) { const r = await one(db, sql`SELECT titre FROM ${sql.raw(`"${CATALOGUE[k]}"`)} WHERE id = ${id}`); if (r) titles.set(ref, r.titre); }
+    if (catalogueTable(k)) { const r = await one(db, sql`SELECT titre FROM ${sql.raw(`"${catalogueTable(k)}"`)} WHERE id = ${id}`); if (r) titles.set(ref, r.titre); }
   }
   const demarches = demarcheRefs.map((ref) => ({ ref, catalogue: ref.split(':')[0], refId: ref.split(':')[1], title: titles.get(ref) || null,
     history: observations.filter((o) => o.sourceRef === ref).map((o) => ({ id: o.id, dimension: o.dimension, value: o.valueCode, source: o.source, at: o.observedAt, correctionOf: o.correctionOfId })) }));

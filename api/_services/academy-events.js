@@ -157,7 +157,10 @@ export function academyEditorial({ db = defaultDb, now = () => new Date(), env =
         if (![STATES.draft, STATES.review].includes(row.status)) throw err('PUBLISHED_ITEM_NOT_EDITABLE', 409);
         const d = normaliseDraft(input, row.kind);
         if (d.title.length < 3) throw err('TITLE_REQUIRED');
-        await db.update(AcademyItem).set({ ...d, status: STATES.draft, updatedBy: actor, updatedAt: at }).where(eq(AcademyItem.id, row.id));
+        // AUD-112: the state check is part of the UPDATE (an item approved meanwhile is never rewritten)
+        const saved = await db.update(AcademyItem).set({ ...d, status: STATES.draft, updatedBy: actor, updatedAt: at })
+          .where(and(eq(AcademyItem.id, row.id), inArray(AcademyItem.status, [STATES.draft, STATES.review]))).returning({ id: AcademyItem.id });
+        if (!saved.length) throw err('PUBLISHED_ITEM_NOT_EDITABLE', 409);
         await audit('ACADEMY_SAVE', actor, row.id, { kind: row.kind });
         return { id: row.id, status: STATES.draft, problems: approvalProblems(d, row.kind, at) };
       }
@@ -184,10 +187,12 @@ export function academyEditorial({ db = defaultDb, now = () => new Date(), env =
       await db.update(AcademyItem).set({ status: STATES.draft, reviewNote: plain(note, 500) || 'Renvoyé en rédaction', updatedBy: actor, updatedAt: now() }).where(eq(AcademyItem.id, row.id));
       await audit('ACADEMY_REJECT', actor, row.id); return { id: row.id, status: STATES.draft };
     },
-    async approve(actor, id) {
+    /** AUD-112: `expectedUpdatedAt` = the version the approver reviewed; the publication is refused when the item changed since (or meanwhile) */
+    async approve(actor, id, expectedUpdatedAt = undefined) {
       await requireSchema(db);
       const row = await mustGet(id);
       if (row.status !== STATES.review) throw err('NOT_IN_REVIEW', 409);
+      if (expectedUpdatedAt !== undefined && expectedUpdatedAt !== null && new Date(expectedUpdatedAt instanceof Date ? expectedUpdatedAt.getTime() : String(expectedUpdatedAt)).getTime() !== new Date(row.updatedAt).getTime()) throw err('CHANGED_SINCE_REVIEW', 409);
       const at = now();
       const problems = approvalProblems(draftOfRow(row), row.kind, at);
       if (env.ACADEMY_EDITORIAL_FOUR_EYES === 'on' && (row.createdBy === actor || row.submittedBy === actor)) problems.push('FOUR_EYES_APPROVER_IS_AUTHOR');
@@ -195,8 +200,9 @@ export function academyEditorial({ db = defaultDb, now = () => new Date(), env =
       let slug = `${slugify(row.title) || (row.kind === 'EVENT' ? 'evenement' : 'academie')}-${String(row.id).slice(0, 6)}`;
       const clash = await db.select({ id: AcademyItem.id }).from(AcademyItem).where(eq(AcademyItem.slug, slug)).limit(1);
       if (clash[0] && clash[0].id !== row.id) slug = `${slug}-${crypto.randomBytes(2).toString('hex')}`;
-      await db.update(AcademyItem).set({ status: STATES.published, slug: row.slug || slug, approvedBy: actor, approvedAt: at, publishedAt: at, updatedBy: actor, updatedAt: at })
-        .where(eq(AcademyItem.id, row.id));
+      const published = await db.update(AcademyItem).set({ status: STATES.published, slug: row.slug || slug, approvedBy: actor, approvedAt: at, publishedAt: at, updatedBy: actor, updatedAt: at })
+        .where(and(eq(AcademyItem.id, row.id), eq(AcademyItem.status, STATES.review), eq(AcademyItem.updatedAt, row.updatedAt))).returning({ id: AcademyItem.id });
+      if (!published.length) throw err('CHANGED_SINCE_REVIEW', 409);
       await audit('ACADEMY_APPROVE', actor, row.id, { kind: row.kind });
       return { id: row.id, status: STATES.published, slug: row.slug || slug };
     },

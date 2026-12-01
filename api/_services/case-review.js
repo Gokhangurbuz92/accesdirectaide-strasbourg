@@ -208,6 +208,18 @@ async function meetingRow(db, ctx, id) {
 async function participationsOf(db, meetingId) {
   return rows(db, sql`SELECT id, "assigneeProUserId", status FROM "ProTask" WHERE "dependsOnTaskId" = ${meetingId} AND "taskTypeCode" = 'SYNTHESIS_PARTICIPATION' ORDER BY "createdAt", id`);
 }
+/**
+ * AUD-104: a case pack / excerpt is served only while its AUTHOR may still open the case NOW (same rule as when it was built): a revoked share grant, a
+ * restriction of processing (art. 18), the author's departure or the case moving to a colleague withdraw it from every reader.
+ * @param {any} db @param {string} structureId @param {string} authorId @param {string | null | undefined} caseId
+ */
+async function authorStillOpens(db, structureId, authorId, caseId) {
+  if (!caseId) return true;
+  const u = await memberOf(db, structureId, authorId);
+  if (!u || !u.sameStructure || !u.active) return false;
+  return Boolean(await openCaseRecord(String(caseId), memberCtx(u), db));
+}
+
 /** organiser | participant | null */
 async function roleInMeeting(db, ctx, m) {
   if (!(await one(db, sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`))) return null;
@@ -336,6 +348,7 @@ export async function getMeeting(ctx, id, deps = {}) {
   let pack = null; let packState = m.detailSealed ? 'present' : 'none';
   if (m.detailSealed) {
     if (!packStoreOk(env)) packState = 'unavailable';
+    else if (!(await authorStillOpens(db, ctx.structureId, m.createdByProUserId, m.caseId))) packState = 'withdrawn';
     else {
       pack = openPack('meeting', m.id, m.detailSealed);
       if (!pack) packState = 'unreadable';
@@ -501,6 +514,7 @@ export async function getSupervision(ctx, id, deps = {}) {
   if (!packStoreOk(env)) return packRefused();
   const pack = openPack('supervision', t.id, t.detailSealed);
   if (!pack) return packRefused();
+  if (!(await authorStillOpens(db, ctx.structureId, t.createdByProUserId, pack.caseId))) return bad('EXCERPT_WITHDRAWN', 'Cet extrait n’est plus consultable : l’accès au dossier a pris fin.', 410);
   const role = t.assigneeProUserId === ctx.userId ? 'supervisor' : 'requester';
   await audit(db, ctx, 'SUPERVISION_EXCERPT_VIEWED', t.id, { role });
   await db.execute(sql`INSERT INTO "ProCaseEvent" (id, "caseId", "structureId", "actorProUserId", kind, "fromValue", "toValue") VALUES (${crypto.randomUUID()}, ${pack.caseId}, ${t.structureId}, ${ctx.userId}, 'TASK', 'SUPERVISION_VIEWED', ${`supervision:${t.id}`})`).catch(() => {});

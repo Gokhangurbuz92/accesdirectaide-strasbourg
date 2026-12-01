@@ -476,6 +476,29 @@ describe.skipIf(!hasDatabase)('R11 phase C — reports, sharing and native ackno
     await expect(db.execute(sql`UPDATE "AcknowledgementRequest" SET "evidenceLevel" = 'QUALIFIED' WHERE id = ${p.body.requestId}`)).rejects.toThrow();
   });
 
+  it('AUD-105 / AUD-106: a withdrawn share closes the declined share AND the answered acknowledgement of that version; a paper signer is a member of the structure', async () => {
+    const v = await finalDoc('accord_accompagnement', { document_date: { value: '2026-11-30' }, author_line: { value: 'Conseillère' }, agreement_scope: { value: 'Suivi AUD' }, agreement_duration: { value: 'P3M' } });
+    const sh = await dpost(P.pro1, { action: 'share', versionId: v, purposeCode: 'FOR_YOUR_RECORDS', expiresInDays: 30 });
+    expect(sh.statusCode, JSON.stringify(sh.body)).toBe(201);
+    const rq = await dpost(P.pro1, { action: 'request_ack', versionId: v, intent: 'AGREE_CONTENT', signers: [{ kind: 'CITIZEN' }, { kind: 'PROFESSIONAL', proUserId: P.pro1.id }] });
+    expect(rq.statusCode, JSON.stringify(rq.body)).toBe(201);
+    const citReq = rq.body.requestIds[0];
+    expect((await cit(CIT, { method: 'POST', body: { action: 'decline', requestId: citReq, reasonCode: 'NEED_CORRECTION' } })).statusCode).toBe(200);
+    expect((await cit(CIT, { method: 'POST', body: { action: 'decline', requestId: sh.body.shareId, reasonCode: 'NEED_CORRECTION' } })).statusCode).toBe(200);
+    expect((await cit(CIT, { method: 'POST', body: { action: 'open', requestId: citReq } })).statusCode, 'declined: still readable while shared').toBe(200);
+    const w = await dpost(P.pro1, { action: 'withdraw_share', versionId: v, reasonCode: 'SENT_BY_MISTAKE' });
+    expect(w.body).toMatchObject({ cancelled: 1 });
+    for (const id of [sh.body.shareId, citReq]) expect((await cit(CIT, { method: 'POST', body: { action: 'open', requestId: id } })).statusCode, id).toBe(410);
+    // the person's answer stays as evidence
+    expect((await one(sql`SELECT status FROM "AcknowledgementRequest" WHERE id = ${citReq}`)).status).toBe('DECLINED');
+    // AUD-106: a paper signature of a professional of ANOTHER structure is refused, nothing recorded
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 1)]).toString('base64');
+    const before = await count(sql`SELECT count(*)::int n FROM "AcknowledgementRequest" WHERE "documentVersionId" = ${v}`);
+    const foreign = await dpost(P.pro1, { action: 'paper', versionId: v, signerKind: 'PROFESSIONAL', proUserId: P.b.id, intent: 'AGREE_CONTENT', signedOn: '2026-11-30', scanBase64: png, scanMime: 'image/png' });
+    expect(foreign.statusCode, JSON.stringify(foreign.body)).toBe(422); expect(foreign.body.error).toBe('INVALID_SIGNER');
+    expect(await count(sql`SELECT count(*)::int n FROM "AcknowledgementRequest" WHERE "documentVersionId" = ${v}`)).toBe(before);
+  });
+
   it('6f. the person is told in her inbox (kind + link only, re-raised by a reminder); organisation closure ends pending requests with their evidence', async () => {
     const v = await finalDoc('resume_citoyen', { document_date: { value: '2026-11-30' }, readable_summary: { value: `Point ${CANARY}-INBOX` } });
     const rq = await dpost(P.pro1, { action: 'request_ack', versionId: v, intent: 'CONFIRM_READ', signers: [{ kind: 'CITIZEN' }] });
