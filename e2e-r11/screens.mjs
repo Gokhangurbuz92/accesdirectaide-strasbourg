@@ -54,7 +54,7 @@ export function screens(seed) {
     { id: 'admin-observability', surface: 'admin', role: 'admin', path: '/admin/observability', shot: 'operations', r11: true },
     { id: 'admin-support', surface: 'admin', role: 'admin', path: '/admin/support', r11: true },
     { id: 'admin-sources', surface: 'admin', role: 'admin', path: '/admin/sources', shot: 'quality-source', r11: true },
-    { id: 'admin-parametres', surface: 'admin', role: 'admin', path: '/admin/parametres', r11: true },
+    { id: 'admin-parametres', surface: 'admin', role: 'admin', path: '/admin/parametres', r11: true, noDegraded: true },   // the default tab (profile) reads nothing; the R11 recovery-code card (Security tab): unit test AUD-306
     // institution
     { id: 'institution', surface: 'institution', role: 'institution', path: '/institution' },
   ];

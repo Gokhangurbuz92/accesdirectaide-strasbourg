@@ -284,7 +284,7 @@ for (const s of LIST) {
       await context.close();
     }
     // 6. degraded state (R11 screens): the product API unavailable → an explained state, never a blank page or a crash
-    if (s.r11) {
+    if (s.r11 && !s.noDegraded) {
       const { context, page, consoleErrors } = await open(browser, s.role, { own: s.own, lang: 'fr', width: 1280, height: 800, failApi: true });
       await load(page, url);
       // the data layer retries a failed read a few times before it shows the error: give it up to 15 s
