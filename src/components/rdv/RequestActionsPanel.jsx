@@ -12,7 +12,7 @@ import { actionLabel, allocationCodeLabel, explanationText, questionText, reason
 import { socialReferralLabels } from '@/lib/socialReferralLabels';
 
 const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-const field = 'w-full rounded-md border border-slate-300 bg-white px-2 py-1 text-sm text-slate-900';
+const field = 'w-full rounded-md border border-ada-line-strong bg-white px-2 py-1 text-sm text-ada-ink';
 
 /**
  * @param {{ appointment: any, members: Array<{ id: string, label: string }>, services: Array<{ id: string, name: string }>, onDone: (message: string) => void, onCancel: () => void }} props
@@ -76,7 +76,7 @@ export default function RequestActionsPanel({ appointment, members, services, on
   };
 
   return (
-    <div role="group" aria-labelledby={`${id}-title`} aria-busy={busy || undefined} data-testid="pro-request-actions" className="w-full space-y-3 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-900">
+    <div role="group" aria-labelledby={`${id}-title`} aria-busy={busy || undefined} data-testid="pro-request-actions" className="w-full space-y-3 rounded-lg border border-ada-line-strong bg-ada-sunken p-3 text-sm text-ada-ink">
       <h3 id={`${id}-title`} ref={headingRef} tabIndex={-1} className="font-semibold focus:outline-none">{t('pro:request_actions.title', 'Traiter cette demande')}</h3>
       <fieldset className="space-y-1">
         <legend className="font-medium">{t('pro:request_actions.legend', 'Que souhaitez-vous faire ?')}</legend>
@@ -129,7 +129,7 @@ export default function RequestActionsPanel({ appointment, members, services, on
         <div className="space-y-1">
           <label className="block font-medium" htmlFor={`${id}-extra`}>{extraRequired ? t('pro:request_actions.extra_label_required', 'Explication pour la personne (obligatoire)') : t('pro:request_actions.extra_label', 'Explication pour la personne (facultative)')}</label>
           <textarea id={`${id}-extra`} className={field} rows={3} maxLength={EXTRA_TEXT_MAX} value={extra} aria-required={extraRequired || undefined} aria-describedby={`${id}-extra-hint`} onChange={(e) => setExtra(e.target.value)} data-testid="pro-request-extra" />
-          <p id={`${id}-extra-hint`} className="text-xs text-slate-700">{t('pro:request_actions.extra_hint', 'Texte simple, sans détail de santé ni information personnelle. Il est chiffré et n’apparaît dans aucun e-mail.')}</p>
+          <p id={`${id}-extra-hint`} className="text-xs text-ada-ink-2">{t('pro:request_actions.extra_hint', 'Texte simple, sans détail de santé ni information personnelle. Il est chiffré et n’apparaît dans aucun e-mail.')}</p>
         </div>
       ) : null}
 
@@ -156,7 +156,7 @@ export default function RequestActionsPanel({ appointment, members, services, on
 
       {kind === 'PROPOSE_TRANSFER' ? (
         <div className="space-y-2">
-          <p className="text-xs text-slate-700">{t('pro:request_actions.transfer_hint', 'Une orientation est préparée : rien n’est transmis à l’autre structure tant que la personne n’a pas donné son accord dans son espace. Ce n’est pas un rendez-vous.')}</p>
+          <p className="text-xs text-ada-ink-2">{t('pro:request_actions.transfer_hint', 'Une orientation est préparée : rien n’est transmis à l’autre structure tant que la personne n’a pas donné son accord dans son espace. Ce n’est pas un rendez-vous.')}</p>
           <div className="flex flex-wrap gap-2">
             <label className="sr-only" htmlFor={`${id}-rq`}>{t('pro:request_actions.receiver_search', 'Rechercher une structure')}</label>
             <input id={`${id}-rq`} className={field} value={receiverQuery} onChange={(e) => setReceiverQuery(e.target.value)} placeholder={t('pro:request_actions.receiver_search', 'Rechercher une structure')} />
@@ -189,14 +189,14 @@ export default function RequestActionsPanel({ appointment, members, services, on
       ) : null}
 
       {kind === 'REFUSE' && explanation ? (
-        <div className="rounded-md border border-slate-200 bg-white p-2" data-testid="pro-request-preview">
-          <p className="text-xs font-medium text-slate-700">{t('pro:appointments.refusal.preview', 'La personne lira :')}</p>
+        <div className="rounded-md border border-ada-line bg-white p-2" data-testid="pro-request-preview">
+          <p className="text-xs font-medium text-ada-ink-2">{t('pro:appointments.refusal.preview', 'La personne lira :')}</p>
           <p>{explanationText(t, explanation)}</p>
           {extra.trim() ? <p className="mt-1 whitespace-pre-line">{extra.trim()}</p> : null}
         </div>
       ) : null}
 
-      {problem ? <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-rose-800">{problem}</p> : null}
+      {problem ? <p role="alert" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft px-2 py-1 text-ada-danger">{problem}</p> : null}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={kind === 'REFUSE' ? 'destructive' : 'default'} disabled={busy} onClick={submit} data-testid="pro-request-submit">{t('pro:request_actions.submit', 'Confirmer')}</Button>
         <Button size="sm" variant="outline" disabled={busy} onClick={onCancel}>{t('pro:request_actions.cancel', 'Fermer')}</Button>

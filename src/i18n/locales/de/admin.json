@@ -2322,6 +2322,7 @@
  "recovery.title": "MFA-Wiederherstellungscodes",
  "recovery.status": "{{n}} Code(s) übrig, erstellt am {{date}}.",
  "recovery.none": "Kein Wiederherstellungscode: Erstellen Sie welche für das versiegelte Notfallset.",
+ "recovery.load_failed": "Der Stand der Wiederherstellungscodes konnte nicht gelesen werden. Laden Sie die Seite neu, bevor Sie annehmen, dass keine mehr übrig sind.",
  "recovery.fresh_code": "6-stelliger Code aus Ihrer App",
  "recovery.generate": "Neue Codes erstellen",
  "k5.support.cat.complaint": "Beschwerde",

@@ -24,6 +24,7 @@ export default function StructureCompare() {
   const results = useQueries({ queries: ids.map((id) => ({ queryKey: ['structure', id], queryFn: () => client.entities.Structure.filter({ id }), retry: false })) });
   const places = results.map((r) => (Array.isArray(r.data) ? r.data[0] : r.data?.items ? r.data.items[0] : r.data)).filter(Boolean);
   const loading = results.some((r) => r.isLoading);
+  const failed = !loading && results.some((r) => r.isError);   // AUD-307: the API did not answer — say so, never « choose two places »
   const cond = places.map((s) => accessConditions(s));
 
   return (
@@ -32,7 +33,8 @@ export default function StructureCompare() {
       <h1 className="text-2xl font-bold text-ada-ink">{t('journey:compare.title', 'Comparer des lieux')}</h1>
       <p className="mt-2 max-w-prose text-sm text-ada-ink-2">{t('journey:compare.intro', 'Ce tableau montre seulement ce que disent les sources de chaque fiche. « Non connu » veut dire que la source ne le dit pas : demandez au lieu. Aucun lieu n’est classé et aucune disponibilité n’est inventée.')}</p>
       {loading ? <p role="status" className="mt-4 text-ada-ink-2">{t('journey:compare.loading', 'Chargement…')}</p> : null}
-      {!loading && places.length < 2 ? <p className="mt-4 text-ada-ink-2" data-testid="compare-empty">{t('journey:compare.need_two', 'Choisissez au moins deux lieux depuis une fiche de l’annuaire (« Autres lieux du même type »).')} <Link to="/structures" className="font-medium text-ada-link underline">{t('journey:route.structures', 'Annuaire des lieux')}</Link></p> : null}
+      {failed ? <p role="alert" className="mt-4 text-ada-danger" data-testid="compare-failed">{t('journey:compare.failed', 'Les fiches n’ont pas pu être chargées. Réessayez dans un instant.')}</p> : null}
+      {!loading && !failed && places.length < 2 ? <p className="mt-4 text-ada-ink-2" data-testid="compare-empty">{t('journey:compare.need_two', 'Choisissez au moins deux lieux depuis une fiche de l’annuaire (« Autres lieux du même type »).')} <Link to="/structures" className="font-medium text-ada-link underline">{t('journey:route.structures', 'Annuaire des lieux')}</Link></p> : null}
       {places.length >= 2 ? (
         <div className="mt-4 overflow-x-auto">
           <table className="min-w-[40rem] border-collapse text-sm" data-testid="compare-table">

@@ -48,6 +48,7 @@
   "compare.intro": "Diese Tabelle zeigt nur, was die Quellen jedes Eintrags sagen. « Nicht bekannt » bedeutet, dass die Quelle es nicht angibt: Fragen Sie die Stelle. Keine Stelle wird bewertet und keine Verfügbarkeit wird erfunden.",
   "compare.known": "{{n}} bekannte Angabe(n) von {{total}}",
   "compare.loading": "Wird geladen…",
+  "compare.failed": "Die Einträge konnten nicht geladen werden. Versuchen Sie es gleich noch einmal.",
   "compare.need_two": "Wählen Sie mindestens zwei Stellen über einen Verzeichniseintrag aus (« Andere Stellen derselben Art »).",
   "compare.row": "Angabe",
   "compare.title": "Stellen vergleichen",
@@ -251,6 +252,7 @@
   "contradictions.intro": "Wenn zwei amtliche Texte nicht dasselbe sagen, melden wir es hier nach Prüfung durch eine Person. Wir entscheiden nicht: Die zuständige Stelle entscheidet. Fragen Sie im Zweifel dort nach.",
   "contradictions.loading": "Wird geladen…",
   "contradictions.failed": "Das Register konnte nicht geladen werden.",
+  "contradictions.closed": "Dieses Register ist noch nicht geöffnet.",
   "contradictions.empty": "Derzeit ist kein Widerspruch veröffentlicht.",
   "contradictions.published": "veröffentlicht am {{date}}"
 }

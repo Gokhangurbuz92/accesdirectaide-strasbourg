@@ -205,6 +205,7 @@
  "print.back": "Dosyaya dön",
  "print.note": "Tarayıcının oluşturduğu PDF bu sayfayı yansıtır; indirilen HTML erişilebilir referans sürüm olarak kalır.",
  "print.print": "Yazdır veya PDF olarak kaydet",
+ "print.title": "Yazdırılacak belge",
  "purpose.before": "Onay talebinden önce",
  "purpose.comment": "Görüşünüz için",
  "purpose.info": "Bilgi için",

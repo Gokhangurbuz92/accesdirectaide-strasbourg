@@ -68,6 +68,13 @@
   --duration-page: 360ms;
 }
 
+/* WCAG 1.4.10 reflow (R11 UX review AUD-303): a select sizes itself to its longest option (a sentence used as the first, prompting option; a member's
+   e-mail address); at 320 px it pushed the page into horizontal scrolling. A percentage max-width keeps it inside its container, and a select with one
+   is « compressible » (CSS Sizing 3): it no longer forces its flex / inline parent wider either. */
+@layer base {
+  select { max-width: 100%; }
+}
+
 /* Base Styles */
 @layer base {
   :root {

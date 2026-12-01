@@ -2322,6 +2322,7 @@
  "recovery.title": "MFA kurtarma kodları",
  "recovery.status": "{{n}} kod kaldı, {{date}} tarihinde oluşturuldu.",
  "recovery.none": "Kurtarma kodu yok: mühürlü acil durum seti için oluşturun.",
+ "recovery.load_failed": "Kurtarma kodlarının durumu okunamadı. Hiç kalmadığı sonucuna varmadan önce sayfayı yeniden yükleyin.",
  "recovery.fresh_code": "Uygulamanızdaki 6 haneli kod",
  "recovery.generate": "Yeni kodlar oluştur",
  "k5.support.cat.complaint": "Şikâyet",

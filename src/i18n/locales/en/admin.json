@@ -2322,6 +2322,7 @@
  "recovery.title": "MFA recovery codes",
  "recovery.status": "{{n}} code(s) left, created on {{date}}.",
  "recovery.none": "No recovery code: create some for the sealed emergency kit.",
+ "recovery.load_failed": "The state of the recovery codes could not be read. Reload the page before concluding that none are left.",
  "recovery.fresh_code": "6-digit code from your app",
  "recovery.generate": "Create new codes",
  "k5.support.cat.complaint": "Complaint",

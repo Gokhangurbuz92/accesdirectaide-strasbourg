@@ -105,7 +105,7 @@ function CaseDetail({ id }) {
       setMessage(ok); await load(); return true;
     } catch (e) { setProblem(e?.payload?.message || e?.serverMessage || t('pro:cases.action_failed', 'Action impossible.')); return false; } finally { setBusy(false); }
   };
-  if (error) return <div className="space-y-3" data-testid="pro-case-detail"><h1 className="text-xl font-bold text-slate-900">{t('pro:cases.detail_title', 'Dossier suivi')}</h1><p role="alert" data-testid="pro-case-error" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{error}</p><Button variant="outline" onClick={() => navigate('/pro/dossiers')}>{t('pro:cases.back_to_list', 'Retour aux dossiers')}</Button></div>;
+  if (error) return <div className="space-y-3" data-testid="pro-case-detail"><h1 className="text-xl font-bold text-ada-ink">{t('pro:cases.detail_title', 'Dossier suivi')}</h1><p role="alert" data-testid="pro-case-error" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft p-3 text-ada-danger">{error}</p><Button variant="outline" onClick={() => navigate('/pro/dossiers')}>{t('pro:cases.back_to_list', 'Retour aux dossiers')}</Button></div>;
   if (!data) return <p role="status">{t('pro:cases.loading', 'Chargement…')}</p>;
   const c = data.case; const closed = c.status === 'CLOSED';
   const mine = c.assignee && c.assignee.id === me.id;
@@ -113,16 +113,16 @@ function CaseDetail({ id }) {
     <div className="space-y-4" data-testid="pro-case-detail">
       <SEO title={t('pro:cases.detail_title', 'Dossier suivi')} noindex />
       <p><Link className="text-blue-800 underline" to="/pro/dossiers">← {t('pro:cases.title', 'Dossiers suivis')}</Link></p>
-      <h1 className="text-xl font-bold text-slate-900">{t('pro:cases.item_title', 'Dossier {{id}}', { id: c.dossierId.slice(0, 8) })} — <span data-testid="pro-case-detail-status">{label(CASE_STATUS_LABELS, c.status)}</span></h1>
+      <h1 className="text-xl font-bold text-ada-ink">{t('pro:cases.item_title', 'Dossier {{id}}', { id: c.dossierId.slice(0, 8) })} — <span data-testid="pro-case-detail-status">{label(CASE_STATUS_LABELS, c.status)}</span></h1>
       <div aria-live="polite" role="status" data-testid="pro-case-status-msg">{busy ? <span className="sr-only">{t('common:form.status.saving', 'Enregistrement en cours…')}</span> : null}{message ? <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">{message}</p> : null}</div>
-      {problem ? <p role="alert" data-testid="pro-case-problem" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{problem}</p> : null}
+      {problem ? <p role="alert" data-testid="pro-case-problem" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft p-3 text-ada-danger">{problem}</p> : null}
       <Card><CardHeader><CardTitle className="text-lg">{t('pro:cases.card_followup', 'Suivi')}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
         <p>{t('pro:cases.followed_by_label', 'Suivi par :')} <strong data-testid="pro-case-assignee">{c.assignee ? c.assignee.email : t('pro:cases.nobody_assigned', 'personne (à attribuer)')}</strong></p>
         <div className="flex flex-wrap items-end gap-2">
           {!c.assignee && !closed ? <Button type="button" size="sm" disabled={busy} data-testid="pro-case-take" onClick={() => run({ action: 'assign', userId: me.id }, t('pro:cases.assigned_to_me', 'Le dossier vous est attribué.'))}>{t('pro:cases.take', 'Me l’attribuer')}</Button> : null}
           {(data.canAssignOthers || mine) && !closed ? (
-            <label className="text-sm">{t('pro:cases.assign_to', 'Attribuer à')}{' '}
-              <select data-testid="pro-case-assign" className="rounded-md border border-slate-300 p-1" disabled={busy} value="" onChange={(e) => e.target.value && run({ action: 'assign', userId: e.target.value === '__none' ? null : e.target.value }, t('pro:cases.assignment_changed', 'Attribution modifiée.'))}>
+            <label className="min-w-0 max-w-full text-sm">{t('pro:cases.assign_to', 'Attribuer à')}{' '}
+              <select data-testid="pro-case-assign" className="max-w-full rounded-md border border-ada-line-strong p-1" disabled={busy} value="" onChange={(e) => e.target.value && run({ action: 'assign', userId: e.target.value === '__none' ? null : e.target.value }, t('pro:cases.assignment_changed', 'Attribution modifiée.'))}>
                 <option value="">{t('pro:cases.choose', 'Choisir…')}</option>
                 {data.members.filter((m) => !c.assignee || m.id !== c.assignee.id).map((m) => <option key={m.id} value={m.id}>{m.email}</option>)}
                 {data.canAssignOthers && c.assignee ? <option value="__none">{t('pro:cases.unassign', 'Remettre dans la file')}</option> : null}
@@ -130,8 +130,8 @@ function CaseDetail({ id }) {
             </label>
           ) : null}
           {!closed ? (
-            <label className="text-sm">{t('pro:cases.status', 'Statut')}{' '}
-              <select data-testid="pro-case-status-select" className="rounded-md border border-slate-300 p-1" disabled={busy} value={c.status} onChange={(e) => run({ action: 'status', status: e.target.value }, t('pro:cases.status_updated', 'Statut mis à jour.'))}>
+            <label className="min-w-0 max-w-full text-sm">{t('pro:cases.status', 'Statut')}{' '}
+              <select data-testid="pro-case-status-select" className="max-w-full rounded-md border border-ada-line-strong p-1" disabled={busy} value={c.status} onChange={(e) => run({ action: 'status', status: e.target.value }, t('pro:cases.status_updated', 'Statut mis à jour.'))}>
                 {Object.entries(CASE_STATUS_LABELS).filter(([k]) => k !== 'CLOSED').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
@@ -148,7 +148,7 @@ function CaseDetail({ id }) {
 
       {/* M2 / G5 — the contact person of the person's path: declarative, no access, no legal responsibility; effective only with the person's agreement */}
       <Card data-testid="pro-case-referent"><CardHeader><CardTitle className="text-lg">{t('pro:referent.title', 'Personne de contact du parcours')}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-        <p className="text-slate-700">{t('pro:referent.notice', 'Rôle déclaratif : il ne donne aucun accès supplémentaire au dossier, ne remplace aucune désignation légale ou contractuelle et ne crée aucune obligation de résultat. Il ne prend effet qu’avec l’accord de la personne, qui peut y mettre fin à tout moment.')}</p>
+        <p className="text-ada-ink-2">{t('pro:referent.notice', 'Rôle déclaratif : il ne donne aucun accès supplémentaire au dossier, ne remplace aucune désignation légale ou contractuelle et ne crée aucune obligation de résultat. Il ne prend effet qu’avec l’accord de la personne, qui peut y mettre fin à tout moment.')}</p>
         {data.referent ? (
           <div className="space-y-2">
             <p data-testid="pro-case-referent-current"><strong>{data.referent.displayName}</strong> — {data.referent.organization} — {data.referent.status === 'ACCEPTED_BY_CITIZEN' ? t('pro:referent.accepted', 'désignée avec l’accord de la personne') : t('pro:referent.proposed', 'proposée : en attente de l’accord de la personne')}</p>
@@ -160,7 +160,7 @@ function CaseDetail({ id }) {
             {!closed ? (
               <form className="space-y-2" data-testid="pro-case-referent-form" onSubmit={async (e) => { e.preventDefault(); if (await run({ action: 'referent_volunteer', displayName: referentForm.displayName, displayNameConsent: referentForm.consent }, t('pro:referent.volunteered', 'Proposition envoyée : la personne décide depuis son espace.'))) setReferentForm({ displayName: '', consent: false }); }}>
                 <label className="block" htmlFor="case-referent-name">{t('pro:referent.name', 'Nom à afficher (par exemple votre prénom et votre fonction)')}</label>
-                <input id="case-referent-name" data-testid="pro-case-referent-name" maxLength={80} className="w-full rounded-md border border-slate-300 p-2" value={referentForm.displayName} onChange={(e) => setReferentForm({ ...referentForm, displayName: e.target.value })} />
+                <input id="case-referent-name" data-testid="pro-case-referent-name" maxLength={80} className="w-full rounded-md border border-ada-line-strong p-2" value={referentForm.displayName} onChange={(e) => setReferentForm({ ...referentForm, displayName: e.target.value })} />
                 <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" data-testid="pro-case-referent-consent" checked={referentForm.consent} onChange={(e) => setReferentForm({ ...referentForm, consent: e.target.checked })} /><span>{t('pro:referent.consent', 'J’accepte que ce nom soit montré à la personne et aux structures qui ont accès à son dossier.')}</span></label>
                 <Button type="submit" size="sm" variant="outline" disabled={busy || !referentForm.consent || referentForm.displayName.trim().length < 2} data-testid="pro-case-referent-volunteer">{t('pro:referent.volunteer', 'Me proposer comme personne de contact')}</Button>
               </form>
@@ -177,7 +177,7 @@ function CaseDetail({ id }) {
               <label className="flex items-center gap-1"><input type="radio" name="vis" data-testid="pro-note-internal" checked={note.visibility === 'INTERNAL'} onChange={() => setNote({ ...note, visibility: 'INTERNAL' })} />{t('pro:cases.vis_internal', 'Interne à l’équipe (jamais montrée à la personne ni à une autre structure)')}</label>
               <label className="flex items-center gap-1"><input type="radio" name="vis" data-testid="pro-note-citizen" checked={note.visibility === 'CITIZEN'} onChange={() => setNote({ ...note, visibility: 'CITIZEN', mentions: [] })} />{t('pro:cases.vis_citizen', 'Visible par la personne')}</label>
             </fieldset>
-            <div className="space-y-1"><label htmlFor="case-note-body" className="block text-sm">{t('pro:cases.note', 'Note')}</label><textarea id="case-note-body" data-testid="pro-note-body" aria-required="true" maxLength={4000} className="w-full rounded-md border border-slate-300 p-2" value={note.body} {...fieldA11y('case-note-body', noteErr.errors)} onChange={(e) => { setNote({ ...note, body: e.target.value }); noteErr.clear('case-note-body'); }} /><FieldError field="case-note-body" errors={noteErr.errors} /></div>
+            <div className="space-y-1"><label htmlFor="case-note-body" className="block text-sm">{t('pro:cases.note', 'Note')}</label><textarea id="case-note-body" data-testid="pro-note-body" aria-required="true" maxLength={4000} className="w-full rounded-md border border-ada-line-strong p-2" value={note.body} {...fieldA11y('case-note-body', noteErr.errors)} onChange={(e) => { setNote({ ...note, body: e.target.value }); noteErr.clear('case-note-body'); }} /><FieldError field="case-note-body" errors={noteErr.errors} /></div>
             {note.visibility === 'INTERNAL' && data.members.length > 1 ? (
               <fieldset className="text-sm"><legend>{t('pro:cases.mention', 'Mentionner (notification sans le contenu)')}</legend>
                 {data.members.filter((m) => m.id !== me.id).map((m) => <label key={m.id} className="me-3 inline-flex items-center gap-1"><input type="checkbox" checked={note.mentions.includes(m.id)} onChange={(e) => setNote({ ...note, mentions: e.target.checked ? [...note.mentions, m.id] : note.mentions.filter((x) => x !== m.id) })} />{m.email}</label>)}
@@ -187,9 +187,9 @@ function CaseDetail({ id }) {
           </form>
         ) : null}
         {data.notes.length ? <ul className="space-y-2" data-testid="pro-case-notes">{data.notes.map((n) => (
-          <li key={n.id} data-testid="pro-case-note" className={`rounded-md border p-2 text-sm ${n.visibility === 'CITIZEN' ? 'border-blue-200 bg-blue-50' : 'border-slate-200'}`}>
+          <li key={n.id} data-testid="pro-case-note" className={`rounded-md border p-2 text-sm ${n.visibility === 'CITIZEN' ? 'border-blue-200 bg-blue-50' : 'border-ada-line'}`}>
             <span className="text-xs font-semibold">{n.visibility === 'CITIZEN' ? t('pro:cases.vis_citizen', 'Visible par la personne') : t('pro:cases.internal', 'Interne')} · {when(n.at)} · <span data-testid="pro-case-note-author">{t('pro:cases.note_author', 'par {{author}}', { author: noteAuthor(n.authorId, data.members, t) })}</span></span><p className="whitespace-pre-wrap">{n.body}</p></li>
-        ))}</ul> : <p className="text-sm text-slate-700">{t('pro:cases.no_note', 'Aucune note.')}</p>}
+        ))}</ul> : <p className="text-sm text-ada-ink-2">{t('pro:cases.no_note', 'Aucune note.')}</p>}
       </CardContent></Card>
 
       {!closed ? (
@@ -198,25 +198,25 @@ function CaseDetail({ id }) {
           <form className="space-y-2" data-testid="pro-referral-form" noValidate aria-busy={busy || undefined} onSubmit={propose}>
             <ErrorSummary ref={referralErr.summaryRef} errors={referralErr.errors} order={['case-referral-search', 'case-referral-target', 'case-referral-reason']} testid="pro-referral-errors" />
             <div className="flex flex-wrap items-end gap-2">
-              <label htmlFor="case-referral-search">{t('pro:cases.structure_search', 'Structure (vérifiées uniquement)')}</label><input id="case-referral-search" data-testid="pro-referral-search" className="rounded-md border border-slate-300 p-1" value={referral.q} {...fieldA11y('case-referral-search', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, q: e.target.value }); referralErr.clear('case-referral-search'); }} />
+              <label htmlFor="case-referral-search">{t('pro:cases.structure_search', 'Structure (vérifiées uniquement)')}</label><input id="case-referral-search" data-testid="pro-referral-search" className="rounded-md border border-ada-line-strong p-1" value={referral.q} {...fieldA11y('case-referral-search', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, q: e.target.value }); referralErr.clear('case-referral-search'); }} />
               <Button type="button" size="sm" variant="outline" onClick={searchReceivers} data-testid="pro-referral-search-btn">{t('pro:cases.search', 'Rechercher')}</Button>
             </div>
             <FieldError field="case-referral-search" errors={referralErr.errors} />
             {referral.receivers.length ? (
-              <select id="case-referral-target" aria-label={t('pro:cases.target', 'Structure destinataire')} data-testid="pro-referral-target" aria-required="true" className="w-full rounded-md border border-slate-300 p-2" value={referral.toStructureId} {...fieldA11y('case-referral-target', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, toStructureId: e.target.value }); referralErr.clear('case-referral-target'); referralErr.clear('case-referral-search'); }}>
+              <select id="case-referral-target" aria-label={t('pro:cases.target', 'Structure destinataire')} data-testid="pro-referral-target" aria-required="true" className="w-full rounded-md border border-ada-line-strong p-2" value={referral.toStructureId} {...fieldA11y('case-referral-target', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, toStructureId: e.target.value }); referralErr.clear('case-referral-target'); referralErr.clear('case-referral-search'); }}>
                 <option value="">{t('pro:cases.choose_structure', 'Choisir la structure…')}</option>{referral.receivers.map((s) => <option key={s.id} value={s.id}>{s.name}{s.city ? ` (${s.city})` : ''}</option>)}
               </select>
             ) : null}
             {referral.searched && !referral.receivers.length ? <p role="status" data-testid="pro-referral-no-receiver">{t('pro:cases.no_receiver', 'Aucune structure vérifiée ne correspond et ne reçoit encore d’orientations sur AccesDirectAide. Vous pouvez donner à la personne les coordonnées publiques de la structure ; rien n’est transmis par ce moyen.')}</p> : null}
             <FieldError field="case-referral-target" errors={referralErr.errors} />
-            <select id="case-referral-reason" aria-label={t('pro:cases.reason', 'Motif de l’orientation')} data-testid="pro-referral-reason" aria-required="true" className="w-full rounded-md border border-slate-300 p-2" value={referral.reasonCode} {...fieldA11y('case-referral-reason', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, reasonCode: e.target.value }); referralErr.clear('case-referral-reason'); }}>
+            <select id="case-referral-reason" aria-label={t('pro:cases.reason', 'Motif de l’orientation')} data-testid="pro-referral-reason" aria-required="true" className="w-full rounded-md border border-ada-line-strong p-2" value={referral.reasonCode} {...fieldA11y('case-referral-reason', referralErr.errors)} onChange={(e) => { setReferral({ ...referral, reasonCode: e.target.value }); referralErr.clear('case-referral-reason'); }}>
               <option value="">{t('pro:cases.reason_placeholder', 'Motif…')}</option>{Object.entries(REASON_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <FieldError field="case-referral-reason" errors={referralErr.errors} />
-            {referral.freeText !== false ? <label className="block">{t('pro:cases.message_to_structure', 'Message à la structure (la personne pourra le lire)')}<textarea data-testid="pro-referral-message" maxLength={1500} className="mt-1 w-full rounded-md border border-slate-300 p-2" value={referral.message} onChange={(e) => setReferral({ ...referral, message: e.target.value })} /></label> : <p data-testid="pro-referral-no-free-text">{t('pro:cases.message_in_hds', 'Le message libre se transmet avec le dossier chiffré chez l’hébergeur certifié, pas ici.')}</p>}
+            {referral.freeText !== false ? <label className="block">{t('pro:cases.message_to_structure', 'Message à la structure (la personne pourra le lire)')}<textarea data-testid="pro-referral-message" maxLength={1500} className="mt-1 w-full rounded-md border border-ada-line-strong p-2" value={referral.message} onChange={(e) => setReferral({ ...referral, message: e.target.value })} /></label> : <p data-testid="pro-referral-no-free-text">{t('pro:cases.message_in_hds', 'Le message libre se transmet avec le dossier chiffré chez l’hébergeur certifié, pas ici.')}</p>}
             <Button type="submit" size="sm" disabled={busy} data-testid="pro-referral-propose">{t('pro:cases.propose', 'Proposer l’orientation')}</Button>
           </form>
-          {referralsProblem ? <p role="alert" className="text-sm text-red-800">{t('pro:cases.referrals_failed', 'Les orientations envoyées n’ont pas pu être chargées.')}</p> : null}
+          {referralsProblem ? <p role="alert" className="text-sm text-ada-danger">{t('pro:cases.referrals_failed', 'Les orientations envoyées n’ont pas pu être chargées.')}</p> : null}
           {referrals.length ? <ul className="space-y-1" data-testid="pro-case-referrals">{referrals.map((r) => <li key={r.id}><Link className="text-blue-800 underline" to={`/pro/orientations/${encodeURIComponent(r.id)}`}>{r.toName}</Link> — {label(REFERRAL_STATUS_LABELS, r.status)}</li>)}</ul> : null}
         </CardContent></Card>
       ) : null}
@@ -225,11 +225,11 @@ function CaseDetail({ id }) {
         <Card><CardHeader><CardTitle className="text-lg">{t('pro:cases.card_close', 'Clôturer')}</CardTitle></CardHeader><CardContent>
           <form className="space-y-2 text-sm" data-testid="pro-case-close-form" noValidate aria-busy={busy || undefined} onSubmit={(e) => { e.preventDefault(); if (!closeErr.check(closing.outcome ? {} : { 'case-close-outcome': chooseMessage(t, t('pro:cases.outcome', 'Résultat de l’accompagnement')) })) return; run({ action: 'close', ...closing }, t('pro:cases.closed', 'Dossier clôturé.')); }}>
             <ErrorSummary ref={closeErr.summaryRef} errors={closeErr.errors} order={['case-close-outcome']} testid="pro-case-close-errors" />
-            <select id="case-close-outcome" aria-label={t('pro:cases.outcome', 'Résultat de l’accompagnement')} data-testid="pro-case-outcome" aria-required="true" className="w-full rounded-md border border-slate-300 p-2" value={closing.outcome} {...fieldA11y('case-close-outcome', closeErr.errors)} onChange={(e) => { setClosing({ ...closing, outcome: e.target.value }); closeErr.clear('case-close-outcome'); }}>
+            <select id="case-close-outcome" aria-label={t('pro:cases.outcome', 'Résultat de l’accompagnement')} data-testid="pro-case-outcome" aria-required="true" className="w-full rounded-md border border-ada-line-strong p-2" value={closing.outcome} {...fieldA11y('case-close-outcome', closeErr.errors)} onChange={(e) => { setClosing({ ...closing, outcome: e.target.value }); closeErr.clear('case-close-outcome'); }}>
               <option value="">{t('pro:cases.outcome_placeholder', 'Résultat de l’accompagnement…')}</option>{Object.entries(OUTCOME_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <FieldError field="case-close-outcome" errors={closeErr.errors} />
-            <label className="block">{t('pro:cases.summary', 'Message à la personne (facultatif)')}<textarea data-testid="pro-case-summary" maxLength={1000} className="mt-1 w-full rounded-md border border-slate-300 p-2" value={closing.citizenSummary} onChange={(e) => setClosing({ ...closing, citizenSummary: e.target.value })} /></label>
+            <label className="block">{t('pro:cases.summary', 'Message à la personne (facultatif)')}<textarea data-testid="pro-case-summary" maxLength={1000} className="mt-1 w-full rounded-md border border-ada-line-strong p-2" value={closing.citizenSummary} onChange={(e) => setClosing({ ...closing, citizenSummary: e.target.value })} /></label>
             <Button type="submit" size="sm" disabled={busy} data-testid="pro-case-close">{t('pro:cases.close', 'Clôturer le dossier')}</Button>
           </form>
         </CardContent></Card>

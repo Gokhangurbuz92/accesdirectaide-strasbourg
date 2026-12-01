@@ -48,7 +48,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
   const v2 = a.engine === 'V2';
 
   return (
-    <section aria-labelledby={`${id}-h`} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900" data-testid="pro-allocation-settings">
+    <section aria-labelledby={`${id}-h`} className="space-y-3 rounded-lg border border-ada-line bg-ada-sunken p-3 text-sm text-ada-ink" data-testid="pro-allocation-settings">
       <h4 id={`${id}-h`} className="font-semibold">{t('pro:allocation_settings.title', 'Attribution automatique (version 2)')}</h4>
       {!a.available ? <p>{t('pro:allocation_settings.unavailable', 'L’attribution version 2 n’est pas encore ouverte sur ce service. Les règles actuelles continuent de s’appliquer sans changement.')}</p> : (
         <>
@@ -69,7 +69,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
             <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4" disabled={disabled} checked={a.waitlist === true} onChange={(e) => save({ allocation: { waitlist: e.target.checked } })} />
               <span>{t('pro:allocation_settings.waitlist', 'Proposer une liste d’attente quand aucun créneau n’est libre')}</span></label>
             <label className="flex flex-wrap items-center gap-2" htmlFor={`${id}-hours`}>{t('pro:allocation_settings.offer_hours', 'Délai de réponse à une proposition (heures)')}
-              <input id={`${id}-hours`} type="number" min={1} max={336} className="w-24 rounded-md border border-slate-300 px-2 py-1" disabled={disabled} defaultValue={a.offerHours}
+              <input id={`${id}-hours`} type="number" min={1} max={336} className="w-24 rounded-md border border-ada-line-strong px-2 py-1" disabled={disabled} defaultValue={a.offerHours}
                 onBlur={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n !== a.offerHours) save({ allocation: { offerHours: n } }); }} /></label>
           </fieldset>
           <table className="w-full text-xs">
@@ -80,23 +80,23 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
                 const cfg = view.team.members[m.id];
                 const who = m.displayName || m.email;
                 return (
-                  <tr key={m.id} className="border-t border-slate-200 align-top">
+                  <tr key={m.id} className="border-t border-ada-line align-top">
                     <td className="py-1" dir="auto">{who}{view.scopeToConfirm?.includes(m.id) ? <span className="block text-amber-900">{t('pro:allocation_settings.unconfirmed', 'Services à confirmer')}</span> : null}</td>
                     <td className="py-1">
-                      <label className="flex items-center gap-1"><input type="checkbox" disabled={disabled} checked={cfg.allServices === true} onChange={(e) => save({ team: { members: { [m.id]: { allServices: e.target.checked } } } })}
+                      <label className="flex min-h-6 items-center gap-2"><input type="checkbox" disabled={disabled} checked={cfg.allServices === true} onChange={(e) => save({ team: { members: { [m.id]: { allServices: e.target.checked } } } })}
                         aria-label={t('pro:allocation_settings.all_for', 'Tous les services : {{who}}', { who })} />{t('pro:allocation_settings.all', 'Tous les services (confirmé)')}</label>
                       {cfg.allServices ? null : view.services.map((/** @type {any} */ s) => (
-                        <label key={s.id} className="flex items-center gap-1"><input type="checkbox" disabled={disabled} checked={cfg.serviceIds.includes(s.id)}
+                        <label key={s.id} className="flex min-h-6 items-center gap-2"><input type="checkbox" disabled={disabled} checked={cfg.serviceIds.includes(s.id)}
                           onChange={(e) => save({ team: { members: { [m.id]: { serviceIds: e.target.checked ? [...cfg.serviceIds, s.id] : cfg.serviceIds.filter((/** @type {any} */ x) => x !== s.id) } } } })} />
                           <span lang="fr" dir="auto">{s.name}</span></label>
                       ))}
                     </td>
                     <td className="py-1">
                       <label className="block">{t('pro:allocation_settings.minutes_week', 'Minutes par semaine')}
-                        <input type="number" min={0} className="w-24 rounded-md border border-slate-300 px-1" disabled={disabled} defaultValue={cfg.capacity?.minutesPerWeek || ''}
+                        <input type="number" min={0} className="w-24 min-h-6 rounded-md border border-ada-line-strong px-1" disabled={disabled} defaultValue={cfg.capacity?.minutesPerWeek || ''}
                           onBlur={(e) => { const n = Number(e.target.value); save({ team: { members: { [m.id]: { capacity: n > 0 ? { ...(cfg.capacity || {}), minutesPerWeek: n } : null } } } }); }} /></label>
                       <label className="block">{t('pro:allocation_settings.per_day', 'Rendez-vous par jour')}
-                        <input type="number" min={0} className="w-20 rounded-md border border-slate-300 px-1" disabled={disabled} defaultValue={cfg.capacity?.appointmentsPerDay || ''}
+                        <input type="number" min={0} className="w-20 min-h-6 rounded-md border border-ada-line-strong px-1" disabled={disabled} defaultValue={cfg.capacity?.appointmentsPerDay || ''}
                           onBlur={(e) => { const n = Number(e.target.value); const next = { ...(cfg.capacity || {}) }; if (n > 0) next.appointmentsPerDay = n; else delete next.appointmentsPerDay; save({ team: { members: { [m.id]: { capacity: Object.keys(next).length ? next : null } } } }); }} /></label>
                     </td>
                   </tr>
@@ -110,7 +110,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
               const need = view.serviceAllocation?.[s.id]?.resources?.[0]?.kind || '';
               return (
                 <label key={s.id} className="flex flex-wrap items-center gap-2"><span lang="fr" dir="auto" className="min-w-40">{s.name}</span>
-                  <select className="rounded-md border border-slate-300 px-2 py-1" disabled={disabled} value={need}
+                  <select className="rounded-md border border-ada-line-strong px-2 py-1" disabled={disabled} value={need}
                     onChange={(e) => save({ serviceAllocation: { [s.id]: { ...(view.serviceAllocation?.[s.id] || {}), resources: e.target.value ? [{ kind: e.target.value, units: 1 }] : [] } } })}>
                     <option value="">{t('pro:allocation_settings.no_resource', 'Aucune')}</option>
                     {RESOURCE_KINDS.map((/** @type {any} */ k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
@@ -122,16 +122,16 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
             <legend className="font-medium">{t('pro:allocation_settings.resources', 'Ressources partagées')}</legend>
             <ul className="list-disc ps-5">{resources.map((/** @type {any} */ r) => <li key={r.id}>{kindLabel(r.kind)} — <span lang="fr" dir="auto">{r.label}</span> ({t('pro:allocation_settings.capacity_n', 'capacité {{n}}', { n: r.capacity })}){r.isActive ? '' : ` · ${t('pro:allocation_settings.inactive', 'inactive')}`}</li>)}</ul>
             <div className="flex flex-wrap items-end gap-2">
-              <label className="block">{t('pro:allocation_settings.kind_label', 'Type')}<select className="block rounded-md border border-slate-300 px-2 py-1" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value })}>{RESOURCE_KINDS.map((/** @type {any} */ k) => <option key={k} value={k}>{kindLabel(k)}</option>)}</select></label>
-              <label className="block">{t('pro:allocation_settings.label', 'Nom (ex. Bureau 2)')}<input className="block rounded-md border border-slate-300 px-2 py-1" maxLength={120} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></label>
-              <label className="block">{t('pro:allocation_settings.capacity_label', 'Capacité')}<input type="number" min={1} max={1000} className="block w-20 rounded-md border border-slate-300 px-2 py-1" value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: Number(e.target.value) })} /></label>
+              <label className="block">{t('pro:allocation_settings.kind_label', 'Type')}<select className="block rounded-md border border-ada-line-strong px-2 py-1" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value })}>{RESOURCE_KINDS.map((/** @type {any} */ k) => <option key={k} value={k}>{kindLabel(k)}</option>)}</select></label>
+              <label className="block">{t('pro:allocation_settings.label', 'Nom (ex. Bureau 2)')}<input className="block rounded-md border border-ada-line-strong px-2 py-1" maxLength={120} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></label>
+              <label className="block">{t('pro:allocation_settings.capacity_label', 'Capacité')}<input type="number" min={1} max={1000} className="block w-20 rounded-md border border-ada-line-strong px-2 py-1" value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: Number(e.target.value) })} /></label>
               <Button size="sm" variant="outline" disabled={disabled || !draft.label.trim()} onClick={addResource}>{t('pro:allocation_settings.add', 'Ajouter')}</Button>
             </div>
           </fieldset>
         </>
       )}
       <div aria-live="polite">{message ? <p className="text-emerald-900">{message}</p> : null}</div>
-      {problem ? <p role="alert" className="text-red-800">{problem}</p> : null}
+      {problem ? <p role="alert" className="text-ada-danger">{problem}</p> : null}
     </section>
   );
 }
