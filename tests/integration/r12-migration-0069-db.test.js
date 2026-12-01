@@ -31,7 +31,8 @@ describe.skipIf(!hasDatabase)('migration 0069: up → refused → down → code 
   const cols = async () => (await q(`SELECT count(*)::int AS n FROM information_schema.columns WHERE table_name = 'GuardianRelationship' AND column_name = ANY($1)`, [COLS]))[0].n;
   const constraints = async () => (await q(`SELECT conname FROM pg_constraint WHERE conname LIKE 'GuardianRelationship_b12_%' ORDER BY conname`)).map((r) => r.conname);
   const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
-  const down = async () => pool.query(fs.readFileSync(DOWN, 'utf8'));
+  // R12 AUD-021: 0070 follows 0069 — its rollback runs first (drizzle would otherwise skip a forgotten 0069 behind the newer 0070)
+  const down = async () => { await pool.query(fs.readFileSync('drizzle/rollback/0070_down.sql', 'utf8')); return pool.query(fs.readFileSync(DOWN, 'utf8')); };
   const drift = async () => {
     const m = loadMigrations('drizzle');
     const whens = new Set((await q('SELECT created_at::text AS w FROM drizzle.__drizzle_migrations')).map((r) => r.w));

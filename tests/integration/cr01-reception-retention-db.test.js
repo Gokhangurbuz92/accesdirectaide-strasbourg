@@ -72,7 +72,7 @@ describe.skipIf(!hasDatabase)('CR-01 B5e-1: reception counters pruned by the dai
     expect(status).toBe(200);
     expect(step(body)).toMatchObject({ decision: 'executed' });
     expect(body.reception_counter_days_pruned).toBeGreaterThanOrEqual(2);
-    const { '2025-01-15': _a, '2025-10-26': _b, ...kept } = counts();
+    const kept = Object.fromEntries(Object.entries(counts()).filter(([day]) => day !== '2025-01-15' && day !== '2025-10-26'));
     expect(await countsOf(S.a)).toEqual(kept);
     expect(await countsOf(S.held)).toEqual(counts());   // legal hold on the structure
     expect(await countsOf(S.none)).toBeNull();

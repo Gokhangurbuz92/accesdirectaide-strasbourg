@@ -341,7 +341,7 @@ describe('B12 — migration 0069 (additive, rollback, raw SQL behind a presence 
     expect(down).toMatch(/0069_down refused: a guardian link is refused, contested, expired or ended/);
     expect(down).toMatch(/DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1795110000000/);
     const journal = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
-    expect(journal.at(-1)).toMatchObject({ idx: 69, when: 1795110000000, tag: '0069_r12_minor_guardian_verification' });
+    expect(journal[69]).toMatchObject({ idx: 69, when: 1795110000000, tag: '0069_r12_minor_guardian_verification' });
     const snap = JSON.parse(fs.readFileSync('drizzle/meta/0069_snapshot.json', 'utf8'));
     expect(snap.prevId).toBe(JSON.parse(fs.readFileSync('drizzle/meta/0068_snapshot.json', 'utf8')).id);
     // never declared in the Drizzle schema: a database without 0069 keeps working (nothing can be verified there)

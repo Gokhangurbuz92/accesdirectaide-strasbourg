@@ -8,7 +8,8 @@
  *   text columns  SharedDossierMessage.body, ProCaseNote.bodyEncrypted, Referral.messageEncrypted / responseMessageEncrypted / outcomeCitizenSummary (G10), ProCase.outcomeCitizenSummary (G10), ReferralMessage.bodyEncrypted (0048), CitizenDocument.filenameEncrypted,
  *                 RdvMessageAttachment.filenameEncrypted, SharedDiagnostic.results._files[].filenameEncrypted, DSRRequest.reviewOutcome.extractEncrypted
  *   blobs         CitizenDocument (Mon Coffre), RdvMessageAttachment (message attachments), SharedDiagnostic.results._files[] (dossier documents),
- *                 ProCaseDocumentVersion bodies in the ProtectedStore (R11-H AUD-021: drafts re-wrapped; finalised ones counted, frozen by 0066)
+ *                 ProCaseDocumentVersion bodies in the ProtectedStore (R11-H AUD-021: drafts re-wrapped; R12 0070: finalised ones re-keyed under
+ *                 ada.key_rotation — rekeyFinalisedDocumentBody; refused and counted `failed` on a database without 0070)
  * Text: compare-and-set UPDATE on the old value (a concurrent writer or a second run cannot clobber data).
  * Blob: download -> rewrapBuffer -> upload as a NEW object -> compare-and-set the row's storage key -> delete the old object AFTER the switch. An interruption leaves
  *   either the old pointer (the old object is intact and still readable with the previous key) or the new pointer (the new object is complete); at worst an
@@ -26,7 +27,8 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { SharedDiagnostic, SharedDossierMessage } from '../../src/db/schema.js';
 import { isSealedJson } from '../../src/db/sealed-json.js';
 import { SITUATION_SEAL } from '../lib/situation-codec.js';
-import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, openText, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
+import crypto from 'node:crypto';
+import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, openBuffer, openText, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
 import { bufferKeyIndex, isV1Text, reencryptBuffer, reencryptV1, v1KeyIndex } from '../lib/crypto.js';
 import { storage as defaultStorage } from '../lib/storage.js';
 import { protectedStore as defaultProtectedStore } from '../lib/protected-store/index.js';
@@ -142,6 +144,21 @@ export async function rewrapAppendOnlySealed(db, c, id, oldValue, nextValue, con
   return db.transaction(async (/** @type {any} */ tx) => {
     await tx.execute(sql`SELECT set_config(${APPEND_ONLY_REWRAP_GUC}, 'on', true)`);
     const done = (await tx.execute(sql`UPDATE ${q(c.table)} SET ${q(c.col)} = ${nextValue} WHERE ${q(c.idCol)} = ${id} AND ${q(c.col)} = ${oldValue} RETURNING ${q(c.idCol)}`)).rows;
+    return done.length === 1;
+  });
+}
+/**
+ * R12 (0070, AUD-021 residual) — the body key of ONE finalised LAB case-document version, switched in one transaction that sets ada.key_rotation = 'on':
+ * the only UPDATE the trigger ada_document_version_freeze_rekey lets through on a finalised version (the body key alone, LAB key to LAB key; every other
+ * column identical). The caller has already checked that the new object holds the same clear bytes (SHA-256 = contentSha256). Compare-and-set on the old
+ * key: true when switched, false when a concurrent writer changed it first. On a database without 0070 the 0066 trigger refuses it (throws).
+ * @param {any} db @param {string} id @param {string} oldKey @param {string} newKey
+ */
+export async function rekeyFinalisedDocumentBody(db, id, oldKey, newKey) {
+  if (typeof db?.transaction !== 'function') throw Object.assign(new Error('REWRAP_NEEDS_TRANSACTION'), { code: 'REWRAP_NEEDS_TRANSACTION' });
+  return db.transaction(async (/** @type {any} */ tx) => {
+    await tx.execute(sql`SELECT set_config(${APPEND_ONLY_REWRAP_GUC}, 'on', true)`);
+    const done = (await tx.execute(sql`UPDATE "ProCaseDocumentVersion" SET "bodyStorageKey" = ${newKey} WHERE id = ${id} AND "bodyStorageKey" = ${oldKey} AND "finalisedAt" IS NOT NULL RETURNING id`)).rows;
     return done.length === 1;
   });
 }
@@ -265,14 +282,15 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
   }
   // R11-H (AUD-021): the LAB case-document bodies (ProtectedStore; sealed « case-note », context casedoc:<case>:<version> — api/_services/case-document-body.js).
   // A body at the HDS service (key hdsdoc/…) is the service's own. A DRAFT body is re-wrapped like a blob (new object, compare-and-set of the key, old
-  // object deleted after the switch). A FINALISED version is frozen by the 0066 trigger (its key can never change): it is counted in
-  // frozenDocumentBodies and stays « needing », so the status never says « safe to retire » while one is on an old key (a re-key path for frozen versions
-  // needs a migration — R12).
+  // object deleted after the switch). A FINALISED version is frozen (0066): it is counted in frozenDocumentBodies and, since R12 0070, re-keyed the same
+  // way but only after the new object is proven to hold the same clear bytes (SHA-256 = contentSha256) and through rekeyFinalisedDocumentBody (the
+  // narrowly-scoped re-wrap of the 0070 trigger). On a database without 0070 the switch is refused: the new object is deleted, the row counts `failed`,
+  // and the status never says « safe to retire » (fail closed).
   if (casework) {
     const kind = 'ProCaseDocumentVersion.body'; let last = '';
     for (;;) {
       if (interrupted()) return { ...s, interrupted: true };
-      const rows = (await db.execute(sql`SELECT v.id, v."bodyStorageKey" AS k, v."finalisedAt" AS f, d."caseId" FROM "ProCaseDocumentVersion" v JOIN "ProCaseDocument" d ON d.id = v."documentId"
+      const rows = (await db.execute(sql`SELECT v.id, v."bodyStorageKey" AS k, v."finalisedAt" AS f, v."contentSha256" AS h, d."caseId" FROM "ProCaseDocumentVersion" v JOIN "ProCaseDocument" d ON d.id = v."documentId"
         WHERE v.id > ${last} AND v."bodyStorageKey" IS NOT NULL AND v."bodyStorageKey" NOT LIKE 'hdsdoc/%' ORDER BY v.id LIMIT ${batch}`)).rows;
       if (!rows.length) break;
       for (const r of rows) {
@@ -285,16 +303,24 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
         if (keyIdOf(blob) === 'legacy') { s.unreadableLegacy += 1; continue; }   // a body is always sealed v2 (sealBuffer); anything else was never readable here
         if (isPrimaryKeyId(keyIdOf(blob))) continue;
         s.needing += 1; bump(s, kind, 'needing');
-        if (r.f) { s.frozenDocumentBodies += 1; continue; }
+        if (r.f) s.frozenDocumentBodies += 1;
         if (!apply) continue;
         if (interrupted()) return { ...s, interrupted: true };
         /** @type {string | null} */ let newKey = null;
         try {
-          newKey = await protectedStore.upload(rewrapBuffer(blob, { purpose: 'case-note', context: `casedoc:${r.caseId}:${r.id}` }), 'application/octet-stream');
-          const done = (await db.execute(sql`UPDATE "ProCaseDocumentVersion" SET "bodyStorageKey" = ${newKey} WHERE id = ${r.id} AND "bodyStorageKey" = ${r.k} AND "finalisedAt" IS NULL RETURNING id`)).rows;
+          const ctx = { purpose: /** @type {const} */ ('case-note'), context: `casedoc:${r.caseId}:${r.id}` };
+          const next = rewrapBuffer(blob, ctx);
+          if (r.f && crypto.createHash('sha256').update(openBuffer(next, ctx)).digest('hex') !== r.h) throw Object.assign(new Error('REWRAP_CONTENT_MISMATCH'), { code: 'REWRAP_CONTENT_MISMATCH' });
+          newKey = await protectedStore.upload(next, 'application/octet-stream');
+          const done = r.f ? (await rekeyFinalisedDocumentBody(db, r.id, r.k, String(newKey)) ? [r.id] : [])
+            : (await db.execute(sql`UPDATE "ProCaseDocumentVersion" SET "bodyStorageKey" = ${newKey} WHERE id = ${r.id} AND "bodyStorageKey" = ${r.k} AND "finalisedAt" IS NULL RETURNING id`)).rows;
           if (done.length) { await protectedStore.delete(r.k).catch(() => { s.orphans.push(r.k); }); s.updated += 1; bump(s, kind, 'updated'); writes += 1; }
           else { await protectedStore.delete(newKey).catch(() => { s.orphans.push(String(newKey)); }); s.skippedConcurrent += 1; }
-        } catch { if (newKey) s.orphans.push(newKey); s.failed += 1; bump(s, kind, 'failed'); }
+        } catch {
+          // the switch was refused (a database without 0070, a store error): the new object is not referenced — removed, else reported as an orphan
+          if (newKey) { const k = String(newKey); await protectedStore.delete(k).catch(() => { s.orphans.push(k); }); }
+          s.failed += 1; bump(s, kind, 'failed');
+        }
       }
     }
   }

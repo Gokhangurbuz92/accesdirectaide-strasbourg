@@ -1,7 +1,8 @@
 /**
  * R11-H (wtHFIX) — AUD-021 remainder on a REAL PostgreSQL (synthetic data and synthetic keys only; skipped without DATABASE_URL):
  *   - key rotation covers the LAB case-document bodies (ProtectedStore): a DRAFT body is re-wrapped to the primary key (new object, old one deleted);
- *     a FINALISED body (frozen by the 0066 trigger) is counted in frozenDocumentBodies and keeps the status « not safe to retire »;
+ *     a FINALISED body (frozen by the 0066 trigger) is counted in frozenDocumentBodies and — R12 0070 — re-keyed the same way through the narrowly-scoped
+ *     re-wrap (ada.key_rotation), so it opens with the new key alone; a normal UPDATE of its body key is still refused;
  *   - organisation closure erases the LAB INTERNAL drafts (rows, then their bodies after the commit); a finalised document and a draft meant for the
  *     person stay.
  * Run: ADA_TEST_DB=ada_hfix_db_test node …/runint2.mjs tests/integration/r11h-hfix-db.test.js
@@ -47,7 +48,7 @@ describe.skipIf(!hasDatabase)('R11-H AUD-021 remainder (real DB)', () => {
   }, 60000);
   afterAll(() => { process.env.ADA_ENCRYPTION_KEY = ORIG; if (ORIG_PREV === undefined) delete process.env.ADA_ENCRYPTION_KEY_PREVIOUS; else process.env.ADA_ENCRYPTION_KEY_PREVIOUS = ORIG_PREV; });
 
-  it('key rotation: a draft body is re-wrapped to the primary key; a finalised one is counted (frozen) and blocks « safe to retire »', async () => {
+  it('key rotation: a draft body is re-wrapped to the primary key; a finalised one is counted (frozen) and re-keyed under 0070', async () => {
     const draftKey = await version(ID('v-draft'), ID('docA'), { audience: 'INTERNAL' });
     const finalKey = await version(ID('v-final'), ID('docB'), { audience: 'INTERNAL', finalised: true });
     ring(B, [A]);
@@ -55,16 +56,25 @@ describe.skipIf(!hasDatabase)('R11-H AUD-021 remainder (real DB)', () => {
     expect(dry.byKind['ProCaseDocumentVersion.body']).toMatchObject({ needing: 2 });
     expect(dry.frozenDocumentBodies).toBe(1);
     const run = await rot.rewrapAll({ apply: true, protectedStore: store });
-    expect(run.byKind['ProCaseDocumentVersion.body']).toMatchObject({ updated: 1 });
+    expect(run.byKind['ProCaseDocumentVersion.body']).toMatchObject({ updated: 2, failed: 0 });
     const now = (await one(sql`SELECT "bodyStorageKey" k FROM "ProCaseDocumentVersion" WHERE id = ${ID('v-draft')}`)).k;
     expect(now).not.toBe(draftKey); expect(store.m.has(draftKey)).toBe(false);
     ring(B);   // the old key is gone: the re-wrapped draft still opens
     expect(JSON.parse(Buffer.from(await body.getBody(ID('case'), ID('v-draft'), now, { store })).toString('utf8'))).toEqual({ answers: { x: 'synthetic' } });
     ring(B, [A]);
     const status = await rot.rotationStatus({ protectedStore: store });
-    expect(status.frozenDocumentBodies).toBe(1);
-    expect(status.safeToRetireOldKeys).toBe(false);
-    expect((await one(sql`SELECT "bodyStorageKey" k FROM "ProCaseDocumentVersion" WHERE id = ${ID('v-final')}`)).k).toBe(finalKey);   // the frozen row is untouched
+    expect(status.frozenDocumentBodies).toBe(0);
+    expect(status.byKind['ProCaseDocumentVersion.body']).toBeUndefined();
+    // R12 0070: the finalised body moved to a new object (old one deleted) and opens with the new key alone; hash and the rest of the row unchanged
+    const fin = await one(sql`SELECT "bodyStorageKey" k, "contentSha256" h FROM "ProCaseDocumentVersion" WHERE id = ${ID('v-final')}`);
+    expect(fin.k).not.toBe(finalKey); expect(store.m.has(finalKey)).toBe(false);
+    ring(B);
+    const clear = Buffer.from(await body.getBody(ID('case'), ID('v-final'), fin.k, { store }));
+    expect(body.sha256Hex(clear)).toBe(fin.h);
+    ring(B, [A]);
+    // still frozen otherwise: a normal UPDATE of the body key is refused (no ada.key_rotation)
+    const refused = await db.execute(sql`UPDATE "ProCaseDocumentVersion" SET "bodyStorageKey" = ${finalKey} WHERE id = ${ID('v-final')}`).then(() => '', (e) => e?.cause?.code || e?.code || String(e));
+    expect(refused).toBe('23000');
   });
 
   it('closure: LAB INTERNAL drafts are erased (rows and bodies); a finalised document and a draft for the person stay', async () => {
