@@ -25,6 +25,9 @@
  *   entraideBlocks          EntraideBlock           (blockerId -> …) X03: the blocks the person set (id, time — not whom)
  *   telegramLinks           TelegramLink            (userId) TG: whether a Telegram chat is linked, when, delivery counters — with 0065; the chat id is
  *                                                  given in clear to the person (it is theirs), never the code hash or the HMAC index
+ *   serviceWaitlistEntries  ServiceWaitlistEntry    (citizenUserId) R11: service, organisation, state, opt-in and offer times — with 0066
+ *   acknowledgementRequests AcknowledgementRequest  (signerCitizenUserId) R11: what the person was asked to acknowledge (organisation, intent, exact
+ *                                                  document hash, state, times, assurance) — with 0066; never the one-time token hash nor the staff identity
  *
  * EXPORT_SECTION_TABLES is the contract read by tests/unit/a14-export-covers-account-tables.test.js: a new table with a foreign key to CitizenUser must be
  * exported (here or in privacy.js) or the test fails.
@@ -48,15 +51,18 @@ export const EXPORT_SECTION_TABLES = Object.freeze({
   legalProtectionMandates: 'LegalProtectionMandate',
   // TG (0065): the optional Telegram link (the person's own chat id, link time, delivery counters)
   telegramLinks: 'TelegramLink',
+  // R11 (0066): the person's waiting-list entries and the acknowledgements asked of them (the case records themselves follow the case: caseFollowUps)
+  serviceWaitlistEntries: 'ServiceWaitlistEntry',
+  acknowledgementRequests: 'AcknowledgementRequest',
 });
 
 /** columns that must never appear in these sections */
-export const EXPORT_FORBIDDEN_FIELDS = Object.freeze(['endpoint', 'endpointHash', 'subscriptionEncrypted', 'tokenHash', 'newEmailEncrypted', 'evidenceNote', 'decisionNote', 'proposedBy', 'decidedBy', 'linkCodeHash', 'chatIdHmac', 'chatIdEncrypted']);
+export const EXPORT_FORBIDDEN_FIELDS = Object.freeze(['endpoint', 'endpointHash', 'subscriptionEncrypted', 'tokenHash', 'newEmailEncrypted', 'evidenceNote', 'decisionNote', 'proposedBy', 'decidedBy', 'linkCodeHash', 'chatIdHmac', 'chatIdEncrypted', 'nonceHash', 'createdByProUserId', 'signerProUserId']);
 
 /**
  * @param {string} userId
  * @param {(query: import('drizzle-orm').SQL) => Promise<any[]>} rows reads rows and counts a failed read (privacy.js safeRows)
- * @param {{ open?: (id: string, sealed: string) => string, hasEventTables?: () => Promise<boolean>, hasTestimonialTables?: () => Promise<boolean>, hasCommunityTables?: () => Promise<boolean>, hasEntraideTables?: () => Promise<boolean>, hasModerationTables?: () => Promise<boolean>, hasSocialReferralTables?: () => Promise<boolean>, hasLegalProtectionTable?: () => Promise<boolean>, hasTelegramTable?: () => Promise<boolean>, openChat?: (userId: string, sealed: string) => string }} [deps]
+ * @param {{ open?: (id: string, sealed: string) => string, hasEventTables?: () => Promise<boolean>, hasTestimonialTables?: () => Promise<boolean>, hasCommunityTables?: () => Promise<boolean>, hasEntraideTables?: () => Promise<boolean>, hasModerationTables?: () => Promise<boolean>, hasSocialReferralTables?: () => Promise<boolean>, hasLegalProtectionTable?: () => Promise<boolean>, hasTelegramTable?: () => Promise<boolean>, hasCaseworkTables?: () => Promise<boolean>, openChat?: (userId: string, sealed: string) => string }} [deps]
  *   hasEventTables: migration 0053 present (X04); hasTestimonialTables: migration 0054 present (X02); hasCommunityTables: migration 0055 present (X01); hasEntraideTables: migration 0057 present (X03)
  */
 export async function accountLinkedSections(userId, rows, deps = {}) {
@@ -122,8 +128,19 @@ export async function accountLinkedSections(userId, rows, deps = {}) {
   const telegramLinks = withTelegram ? (await rows(sql`SELECT "chatIdEncrypted" AS enc, "linkedAt", "linkCodeExpiresAt", "failureCount", "lastSuccessAt", "lastFailureAt", "createdAt" FROM "TelegramLink" WHERE "userId" = ${userId}`))
     .map((r) => ({ telegramChatId: (() => { try { return r.enc ? openChat(userId, r.enc) || null : null; } catch { return null; } })(), linkedAt: r.linkedAt, pendingLinkExpiresAt: r.linkCodeExpiresAt,
       failureCount: r.failureCount, lastSuccessAt: r.lastSuccessAt, lastFailureAt: r.lastFailureAt, createdAt: r.createdAt })) : [];
+  // R11: same rule for a database without 0066
+  const withCasework = await (deps.hasCaseworkTables || (async () => { const [{ caseworkSchemaInstalled }, { db }] = await Promise.all([import('../_utils/schema-features.js'), import('../../src/db/index.js')]); return caseworkSchemaInstalled(db); }))();
+  const serviceWaitlistEntries = withCasework ? await rows(sql`SELECT w.id, s.nom AS organization, sv.name AS service, w.status, w."createdVia", w."optInAt", w."expiresAt",
+      w."offeredAt", w."offerExpiresAt", w."offerCount", w."respondedAt", w."closedAt", w."closeReasonCode", w."createdAt"
+    FROM "ServiceWaitlistEntry" w JOIN "Structure" s ON s.id = w."structureId" JOIN "ProRdvService" sv ON sv.id = w."serviceId"
+    WHERE w."citizenUserId" = ${userId} ORDER BY w."createdAt"`) : [];
+  const acknowledgementRequests = withCasework ? await rows(sql`SELECT a.id, s.nom AS organization, a.intent, a."evidenceLevel", a."signerKind", a."contentSha256", a.status,
+      a."requiredAssurance", a."achievedAssurance", a."textVersion", a.language, a."expiresAt", a."decidedAt", a."declineReasonCode", a."createdAt"
+    FROM "AcknowledgementRequest" a JOIN "Structure" s ON s.id = a."structureId"
+    WHERE a."signerCitizenUserId" = ${userId} ORDER BY a."createdAt"`) : [];
   return { pushSubscriptions, emailChangeRequests, ownershipRecoveryCases, parcoursReminders, appointmentNotices, eventRegistrations, testimonials, testimonialReports,
     communityMember, communityStories, communityStoryReports,
     entraideMember, entraideOffers, entraideRequests, entraideRequestsReceived, entraideContactShares, entraideReports, entraideBlocks,
-    moderationDecisions, moderationAppeals, moderationSanctions, socialReferrals, legalProtectionMandates, telegramLinks };
+    moderationDecisions, moderationAppeals, moderationSanctions, socialReferrals, legalProtectionMandates, telegramLinks,
+    serviceWaitlistEntries, acknowledgementRequests };
 }

@@ -301,3 +301,25 @@ export function bookingReachSchema(database) {
 }
 /** for the tests: forget what was read (a migration applied or rolled back inside one process) */
 export function forgetBookingReachSchema(database) { bookingReachCache.delete(database); }
+
+/**
+ * R11 — migration 0066 (casework children of ProCase, allocation record, request actions, waiting list, resources, organisation units, functions,
+ * workspace preferences; one transaction, so one table answers for all). The code is released before the owner runs 0066 on Production: there no route
+ * reads or writes them and the person's export has no waiting-list / acknowledgement section rows (an absent table is not a failed read). Read at most
+ * once per GUEST_SCHEMA_TTL_MS per database object; a failed read is not remembered and answers « absent »; a double without execute() is « absent ».
+ */
+const caseworkCache = new WeakMap();
+/** @param {any} database @returns {Promise<boolean>} */
+export function caseworkSchemaInstalled(database) {
+  if (!database || typeof database.execute !== 'function') return Promise.resolve(false);
+  const hit = caseworkCache.get(database);
+  if (hit && Date.now() - hit.at < GUEST_SCHEMA_TTL_MS) return hit.value;
+  const read = Promise.resolve().then(() => database.execute(sql`SELECT to_regclass('"ProCaseEpisode"') IS NOT NULL AS ok`))
+    .then((res) => ((res?.rows || res || [])[0] || {}).ok === true);
+  const value = read.catch(() => false);
+  caseworkCache.set(database, { at: Date.now(), value });
+  read.catch(() => { if (caseworkCache.get(database)?.value === value) caseworkCache.delete(database); });
+  return value;
+}
+/** for the tests: forget what was read (a migration applied or rolled back inside one process) */
+export function forgetCaseworkSchema(database) { caseworkCache.delete(database); }

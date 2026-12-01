@@ -695,7 +695,9 @@ export const ProUser = pgTable('ProUser', {
 		.onDelete('cascade')
 		.onUpdate('cascade'),
 	'ProUser_structureId_email_unique_idx': uniqueIndex('ProUser_structureId_email_key')
-		.on(ProUser.structureId, ProUser.email)
+		.on(ProUser.structureId, ProUser.email),
+	// R11 (drizzle/0066): target of tenant-bound composite foreign keys (org units, functions, workspace preferences)
+	'ProUser_id_structure_key': uniqueIndex('ProUser_id_structure_key').on(ProUser.id, ProUser.structureId)
 }));
 
 // [LEGACY] Service table removed — replaced by ProRdvService
@@ -721,7 +723,9 @@ export const ProRdvService = pgTable('ProRdvService', {
 		foreignColumns: [Structure.id]
 	})
 		.onDelete('cascade')
-		.onUpdate('cascade')
+		.onUpdate('cascade'),
+	// R11 (drizzle/0066): target of the tenant-bound composite foreign key of the waiting list
+	'ProRdvService_id_structure_key': uniqueIndex('ProRdvService_id_structure_key').on(ProRdvService.id, ProRdvService.structureId)
 }));
 
 // G14-R3 (drizzle/0063) — the needs a bookable service answers: subdomains of the 20 × 86 taxonomy (data/reference/social-domains.v1.json), with their
@@ -877,7 +881,9 @@ export const ProAppointment = pgTable('ProAppointment', {
 		.where(sql`"citizenUserId" IS NULL AND "guestEmailHash" IS NOT NULL`),
 	'ProAppointment_guestManageTokenHash_unique_idx': uniqueIndex('ProAppointment_guestManageTokenHash_key').on(ProAppointment.guestManageTokenHash),
 	'ProAppointment_guest_xor_citizen_check': check('ProAppointment_guest_xor_citizen_check', sql`"guestEmailHash" IS NULL OR "citizenUserId" IS NULL`),
-	'ProAppointment_guestCodeAttempts_check': check('ProAppointment_guestCodeAttempts_check', sql`"guestCodeAttempts" BETWEEN 0 AND 5`)
+	'ProAppointment_guestCodeAttempts_check': check('ProAppointment_guestCodeAttempts_check', sql`"guestCodeAttempts" BETWEEN 0 AND 5`),
+	// R11 (drizzle/0066): target of the tenant-bound composite foreign keys (allocation record, request actions, resources, case links)
+	'ProAppointment_id_structure_key': uniqueIndex('ProAppointment_id_structure_key').on(ProAppointment.id, ProAppointment.structureId)
 }));
 
 export const RdvConversation = pgTable('RdvConversation', {
@@ -2989,7 +2995,9 @@ export const ProCase = pgTable('ProCase', {
 	'ProCase_assignee_fkey': foreignKey({ name: 'ProCase_assignee_fkey', columns: [ProCase.assigneeProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
 	'ProCase_dossier_structure_key': uniqueIndex('ProCase_dossier_structure_key').on(ProCase.sharedDiagnosticId, ProCase.structureId),
 	'ProCase_structure_status_idx': index('ProCase_structure_status_idx').on(ProCase.structureId, ProCase.status),
-	'ProCase_assignee_idx': index('ProCase_assignee_idx').on(ProCase.assigneeProUserId)
+	'ProCase_assignee_idx': index('ProCase_assignee_idx').on(ProCase.assigneeProUserId),
+	// R11 (drizzle/0066): target of the tenant-bound composite foreign keys of the case children (a child row can only reference a case of ITS structure)
+	'ProCase_id_structure_key': uniqueIndex('ProCase_id_structure_key').on(ProCase.id, ProCase.structureId)
 }));
 
 /** PKG-4: append-only history of a case (who did what, when). Values are codes, never note text. */
@@ -3840,4 +3848,657 @@ export const LegalProtectionMandate = pgTable('LegalProtectionMandate', {
 	'LegalProtectionMandate_ended_by_check': check('LegalProtectionMandate_ended_by_check', sql`"endedBy" IS NULL OR "endedBy" IN ('REPRESENTATIVE', 'ADMIN')`),
 	'LegalProtectionMandate_end_reason_check': check('LegalProtectionMandate_end_reason_check', sql`"endReason" IS NULL OR "endReason" IN ('RENOUNCED', 'NOT_VERIFIED', 'MAINLEVEE', 'MEASURE_CHANGED', 'CONTEST_UPHELD', 'DECEASED', 'OTHER')`),
 	'LegalProtectionMandate_hmac_check': check('LegalProtectionMandate_hmac_check', sql`"decisionRefHmac" IS NULL OR "decisionRefHmac" ~ '^[0-9a-f]{64}$'`)
+}));
+
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+// R11 (drizzle/0066_r11_casework_allocation) — data foundation of the 01/12/2026 programme (phases B–D). ADR: docs/adr/R11-0066-casework-allocation-schema.md.
+// Every table is a CHILD of an existing object (Structure, ProUser, ProRdvService, ProAppointment, ProCase): no second case, allocation, referral, task,
+// notification or event engine. Rules common to every table below:
+//   - tenant key "structureId" (FK Structure, cascade); parents are referenced through COMPOSITE keys (id, structureId) so a row can never point at an
+//     object of another structure (the database refuses it, not only the code);
+//   - no narrative in clear: free text is either SEALED in the row (envelope encryption of api/lib/data-keys.js, « v2: » values only — CHECK) through
+//     api/_services/pro-protected-records.js, or lives in the ProtectedStore (api/lib/protected-store/) and only its key + SHA-256 are kept here;
+//   - codes, not sentences: reason / purpose / outcome codes are format-checked ('^[A-Z][A-Z0-9_]{1,63}$'), their lists and wording live in the code;
+//   - append-only ledgers (allocation record, request actions, goal versions, contacts, acknowledgement events, outcome observations) have the
+//     "ada_append_only" trigger (0022) and therefore no updatedAt and no ON DELETE SET NULL foreign key (a SET NULL is an UPDATE): staff ids are kept
+//     as plain identifiers there, like ProCaseEvent.actorProUserId;
+//   - nothing grants access: functions, unit roles, templates and preferences are never permissions (server-side authorisation stays authoritative).
+// The code works WITHOUT this migration: nothing reads these tables yet except the A-14 export (behind caseworkSchemaInstalled, api/_utils/schema-features.js).
+// ════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+/** R11 / D3-§10-01: establishment / site / service / team hierarchy UNDER a Structure (the tenant stays Structure; no cross-structure parent). */
+export const OrgUnit = pgTable('OrgUnit', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	parentId: text('parentId'),
+	kind: text('kind').notNull(),
+	name: text('name').notNull(),
+	/** SIRET of an establishment (public identifier), FINESS ET of a medico-social establishment — both optional */
+	siret: text('siret'),
+	finessEt: text('finessEt'),
+	isActive: boolean('isActive').notNull().default(true),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'OrgUnit_structure_fkey': foreignKey({ name: 'OrgUnit_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'OrgUnit_parent_fkey': foreignKey({ name: 'OrgUnit_parent_fkey', columns: [t.parentId, t.structureId], foreignColumns: [t.id, t.structureId] }).onDelete('no action').onUpdate('cascade'),
+	'OrgUnit_id_structure_key': uniqueIndex('OrgUnit_id_structure_key').on(t.id, t.structureId),
+	'OrgUnit_structure_parent_idx': index('OrgUnit_structure_parent_idx').on(t.structureId, t.parentId),
+	'OrgUnit_kind_check': check('OrgUnit_kind_check', sql`"kind" IN ('ESTABLISHMENT', 'SITE', 'SERVICE', 'TEAM')`),
+	'OrgUnit_name_check': check('OrgUnit_name_check', sql`char_length("name") BETWEEN 1 AND 160`),
+	'OrgUnit_not_self_check': check('OrgUnit_not_self_check', sql`"parentId" IS NULL OR "parentId" <> "id"`),
+	'OrgUnit_siret_check': check('OrgUnit_siret_check', sql`"siret" IS NULL OR "siret" ~ '^[0-9]{14}$'`),
+	'OrgUnit_finess_check': check('OrgUnit_finess_check', sql`"finessEt" IS NULL OR "finessEt" ~ '^[0-9][0-9AB][0-9]{7}$'`)
+}));
+
+/** R11 / D3-§10-01, D2-§5-04: a member's place in a unit, incl. temporary and replacement assignments (validity window). Grants no dossier access. */
+export const OrgUnitMember = pgTable('OrgUnitMember', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	orgUnitId: text('orgUnitId').notNull(),
+	proUserId: text('proUserId').notNull(),
+	roleInUnit: text('roleInUnit').notNull().default('MEMBER'),
+	assignmentKind: text('assignmentKind').notNull().default('PERMANENT'),
+	/** the member this assignment stands in for (REPLACEMENT): availability / allocation only — confidential case files are NEVER transferred by it */
+	replacesProUserId: text('replacesProUserId'),
+	validFrom: timestamp('validFrom', { precision: 3 }).notNull().defaultNow(),
+	validTo: timestamp('validTo', { precision: 3 }),
+	createdByProUserId: text('createdByProUserId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'OrgUnitMember_structure_fkey': foreignKey({ name: 'OrgUnitMember_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'OrgUnitMember_unit_fkey': foreignKey({ name: 'OrgUnitMember_unit_fkey', columns: [t.orgUnitId, t.structureId], foreignColumns: [OrgUnit.id, OrgUnit.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'OrgUnitMember_member_fkey': foreignKey({ name: 'OrgUnitMember_member_fkey', columns: [t.proUserId, t.structureId], foreignColumns: [ProUser.id, ProUser.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'OrgUnitMember_replaces_fkey': foreignKey({ name: 'OrgUnitMember_replaces_fkey', columns: [t.replacesProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'OrgUnitMember_creator_fkey': foreignKey({ name: 'OrgUnitMember_creator_fkey', columns: [t.createdByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'OrgUnitMember_unit_idx': index('OrgUnitMember_unit_idx').on(t.orgUnitId, t.validTo),
+	'OrgUnitMember_member_idx': index('OrgUnitMember_member_idx').on(t.proUserId),
+	'OrgUnitMember_open_permanent_key': uniqueIndex('OrgUnitMember_open_permanent_key').on(t.orgUnitId, t.proUserId).where(sql`"assignmentKind" = 'PERMANENT' AND "validTo" IS NULL`),
+	'OrgUnitMember_role_check': check('OrgUnitMember_role_check', sql`"roleInUnit" IN ('MEMBER', 'COORDINATOR', 'MANAGER')`),
+	'OrgUnitMember_kind_check': check('OrgUnitMember_kind_check', sql`"assignmentKind" IN ('PERMANENT', 'TEMPORARY', 'REPLACEMENT')`),
+	'OrgUnitMember_window_check': check('OrgUnitMember_window_check', sql`("validTo" IS NULL OR "validTo" > "validFrom") AND ("assignmentKind" = 'PERMANENT' OR "validTo" IS NOT NULL)`),
+	'OrgUnitMember_not_self_check': check('OrgUnitMember_not_self_check', sql`"replacesProUserId" IS NULL OR "replacesProUserId" <> "proUserId"`)
+}));
+
+/**
+ * R11 / D2-§1-05, D2-§1-11, D2-§1-12: the occupational functions a member really exercises — codes of the code-versioned library
+ * (data/reference/occupational-functions.vN.json, not a table), several per member. NEVER a permission, never a qualification inferred from a title.
+ */
+export const ProUserFunction = pgTable('ProUserFunction', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	proUserId: text('proUserId').notNull(),
+	functionCode: text('functionCode').notNull(),
+	libraryVersion: text('libraryVersion').notNull(),
+	isPrimary: boolean('isPrimary').notNull().default(false),
+	/** explicit confirmation (by the member or an administrator) — an unconfirmed function composes nothing and allocates nothing */
+	confirmedByProUserId: text('confirmedByProUserId'),
+	confirmedAt: timestamp('confirmedAt', { precision: 3 }),
+	validFrom: timestamp('validFrom', { precision: 3 }).notNull().defaultNow(),
+	validTo: timestamp('validTo', { precision: 3 }),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProUserFunction_structure_fkey': foreignKey({ name: 'ProUserFunction_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProUserFunction_member_fkey': foreignKey({ name: 'ProUserFunction_member_fkey', columns: [t.proUserId, t.structureId], foreignColumns: [ProUser.id, ProUser.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProUserFunction_confirmer_fkey': foreignKey({ name: 'ProUserFunction_confirmer_fkey', columns: [t.confirmedByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProUserFunction_open_key': uniqueIndex('ProUserFunction_open_key').on(t.proUserId, t.functionCode).where(sql`"validTo" IS NULL`),
+	'ProUserFunction_primary_key': uniqueIndex('ProUserFunction_primary_key').on(t.proUserId).where(sql`"isPrimary" AND "validTo" IS NULL`),
+	'ProUserFunction_structure_code_idx': index('ProUserFunction_structure_code_idx').on(t.structureId, t.functionCode),
+	'ProUserFunction_code_check': check('ProUserFunction_code_check', sql`"functionCode" ~ '^[a-z][a-z0-9_.-]{1,63}$'`),
+	'ProUserFunction_library_check': check('ProUserFunction_library_check', sql`"libraryVersion" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$'`),
+	'ProUserFunction_window_check': check('ProUserFunction_window_check', sql`"validTo" IS NULL OR "validTo" > "validFrom"`)
+}));
+
+/** R11 / D2-§1-07, D1-§6-05: a member's saved views and widget layout (codes and filters only — no dossier content, no names, no free-text search). */
+export const ProWorkspacePreference = pgTable('ProWorkspacePreference', {
+	proUserId: text('proUserId').notNull().primaryKey(),
+	structureId: text('structureId').notNull(),
+	/** the code-versioned workspace template the member started from (data/reference/, not a table) */
+	templateKey: text('templateKey'),
+	templateVersion: text('templateVersion'),
+	layout: jsonb('layout').notNull().default({}),
+	savedViews: jsonb('savedViews').notNull().default([]),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProWorkspacePreference_structure_fkey': foreignKey({ name: 'ProWorkspacePreference_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProWorkspacePreference_member_fkey': foreignKey({ name: 'ProWorkspacePreference_member_fkey', columns: [t.proUserId, t.structureId], foreignColumns: [ProUser.id, ProUser.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProWorkspacePreference_template_check': check('ProWorkspacePreference_template_check', sql`("templateKey" IS NULL) = ("templateVersion" IS NULL) AND ("templateKey" IS NULL OR "templateKey" ~ '^[a-z][a-z0-9_.-]{1,63}$')`),
+	'ProWorkspacePreference_shape_check': check('ProWorkspacePreference_shape_check', sql`jsonb_typeof("layout") = 'object' AND jsonb_typeof("savedViews") = 'array' AND octet_length("layout"::text) <= 16384 AND octet_length("savedViews"::text) <= 32768`)
+}));
+
+/** R11 / D3-§12-01, D3-M08: shared resources of a structure (rooms, interpreters, equipment) with a capacity. Deactivated, not deleted, once used. */
+export const StructureResource = pgTable('StructureResource', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	orgUnitId: text('orgUnitId'),
+	kind: text('kind').notNull(),
+	/** an operational label (« Salle 2 », « Interprète arabe ») — never a person's data */
+	label: text('label').notNull(),
+	capacity: integer('capacity').notNull().default(1),
+	languageCodes: text('languageCodes').array().notNull().default(sql`ARRAY[]::text[]`),
+	stepFreeAccess: boolean('stepFreeAccess').notNull().default(false),
+	isActive: boolean('isActive').notNull().default(true),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'StructureResource_structure_fkey': foreignKey({ name: 'StructureResource_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'StructureResource_unit_fkey': foreignKey({ name: 'StructureResource_unit_fkey', columns: [t.orgUnitId, t.structureId], foreignColumns: [OrgUnit.id, OrgUnit.structureId] }).onDelete('no action').onUpdate('cascade'),
+	'StructureResource_id_structure_key': uniqueIndex('StructureResource_id_structure_key').on(t.id, t.structureId),
+	'StructureResource_label_key': uniqueIndex('StructureResource_label_key').on(t.structureId, t.kind, t.label),
+	'StructureResource_kind_check': check('StructureResource_kind_check', sql`"kind" IN ('ROOM', 'INTERPRETER', 'EQUIPMENT', 'VEHICLE', 'OTHER')`),
+	'StructureResource_label_check': check('StructureResource_label_check', sql`char_length("label") BETWEEN 1 AND 120`),
+	'StructureResource_capacity_check': check('StructureResource_capacity_check', sql`"capacity" BETWEEN 1 AND 1000`),
+	'StructureResource_languages_check': check('StructureResource_languages_check', sql`array_to_string("languageCodes", ',') ~ '^([a-z]{2,3}(,[a-z]{2,3})*)?$'`)
+}));
+
+/** R11 / D3-M08: a resource reserved for an appointment (checked under the booking advisory lock of api/_handlers/rdv.js; no second slot engine). */
+export const AppointmentResource = pgTable('AppointmentResource', {
+	appointmentId: text('appointmentId').notNull(),
+	resourceId: text('resourceId').notNull(),
+	structureId: text('structureId').notNull(),
+	unitsReserved: integer('unitsReserved').notNull().default(1),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	pk: primaryKey({ name: 'AppointmentResource_pkey', columns: [t.appointmentId, t.resourceId] }),
+	'AppointmentResource_structure_fkey': foreignKey({ name: 'AppointmentResource_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentResource_appointment_fkey': foreignKey({ name: 'AppointmentResource_appointment_fkey', columns: [t.appointmentId, t.structureId], foreignColumns: [ProAppointment.id, ProAppointment.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentResource_resource_fkey': foreignKey({ name: 'AppointmentResource_resource_fkey', columns: [t.resourceId, t.structureId], foreignColumns: [StructureResource.id, StructureResource.structureId] }).onDelete('no action').onUpdate('cascade'),
+	'AppointmentResource_resource_idx': index('AppointmentResource_resource_idx').on(t.resourceId),
+	'AppointmentResource_units_check': check('AppointmentResource_units_check', sql`"unitsReserved" BETWEEN 1 AND 1000`)
+}));
+
+/**
+ * R11 / D2-§3-06: the explainable INTERNAL record of one allocation decision of rdv-team.js (candidates considered, rule version, reason codes, chosen
+ * member, continuity, capacity basis). Never exposed publicly or to the person. Append-only; a reassignment appends a new record (supersedes).
+ */
+export const AppointmentAllocation = pgTable('AppointmentAllocation', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	appointmentId: text('appointmentId').notNull(),
+	mode: text('mode').notNull(),
+	ruleVersion: text('ruleVersion').notNull(),
+	/** [{ proUserId, eligible, reasonCodes[], loadRatio? }] — internal identifiers and codes only */
+	candidates: jsonb('candidates').notNull().default([]),
+	candidateCount: integer('candidateCount').notNull(),
+	eligibleCount: integer('eligibleCount').notNull(),
+	chosenProUserId: text('chosenProUserId'),
+	reasonCodes: text('reasonCodes').array().notNull().default(sql`ARRAY[]::text[]`),
+	continuity: boolean('continuity').notNull().default(false),
+	capacityBasis: text('capacityBasis').notNull(),
+	capacityWindowDays: integer('capacityWindowDays'),
+	decidedByProUserId: text('decidedByProUserId'),
+	supersedesAllocationId: text('supersedesAllocationId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'AppointmentAllocation_structure_fkey': foreignKey({ name: 'AppointmentAllocation_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentAllocation_appointment_fkey': foreignKey({ name: 'AppointmentAllocation_appointment_fkey', columns: [t.appointmentId, t.structureId], foreignColumns: [ProAppointment.id, ProAppointment.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentAllocation_supersedes_fkey': foreignKey({ name: 'AppointmentAllocation_supersedes_fkey', columns: [t.supersedesAllocationId], foreignColumns: [t.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentAllocation_appointment_idx': index('AppointmentAllocation_appointment_idx').on(t.appointmentId, t.createdAt),
+	'AppointmentAllocation_structure_idx': index('AppointmentAllocation_structure_idx').on(t.structureId, t.createdAt),
+	'AppointmentAllocation_chosen_idx': index('AppointmentAllocation_chosen_idx').on(t.chosenProUserId, t.createdAt),
+	'AppointmentAllocation_mode_check': check('AppointmentAllocation_mode_check', sql`"mode" IN ('AUTO', 'CHOSEN', 'PREVIOUS', 'MANUAL', 'REASSIGNED', 'EXCEPTION')`),
+	'AppointmentAllocation_rule_check': check('AppointmentAllocation_rule_check', sql`"ruleVersion" ~ '^[a-z][a-z0-9_.-]{0,31}/[0-9]{1,4}$'`),
+	'AppointmentAllocation_counts_check': check('AppointmentAllocation_counts_check', sql`"candidateCount" >= 0 AND "eligibleCount" BETWEEN 0 AND "candidateCount" AND jsonb_typeof("candidates") = 'array'`),
+	'AppointmentAllocation_chosen_check': check('AppointmentAllocation_chosen_check', sql`("mode" = 'EXCEPTION') = ("chosenProUserId" IS NULL)`),
+	'AppointmentAllocation_reasons_check': check('AppointmentAllocation_reasons_check', sql`array_to_string("reasonCodes", ',') ~ '^([A-Z][A-Z0-9_]{1,47}(,[A-Z][A-Z0-9_]{1,47})*)?$'`),
+	'AppointmentAllocation_basis_check': check('AppointmentAllocation_basis_check', sql`"capacityBasis" IN ('DECLARED_CAPACITY', 'MEMBER_HOURS', 'DAILY_COUNT', 'NONE')`),
+	'AppointmentAllocation_window_check': check('AppointmentAllocation_window_check', sql`"capacityWindowDays" IS NULL OR "capacityWindowDays" BETWEEN 1 AND 366`)
+}));
+
+/**
+ * R11 / D2-§4-01…06: one action on an appointment REQUEST (ACCEPT, REASSIGN_INTERNAL, PROPOSE_TRANSFER, REQUEST_CLARIFICATION, PROPOSE_SLOT, REFUSE).
+ * Structured reason code + the reference of the standard citizen sentence; any additional citizen explanation and the internal note are SEALED and kept
+ * apart. A transfer points at a Referral / SocialReferral (consent-controlled, never a third referral family). Append-only; idempotent per appointment.
+ */
+export const AppointmentRequestAction = pgTable('AppointmentRequestAction', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	appointmentId: text('appointmentId').notNull(),
+	kind: text('kind').notNull(),
+	actorProUserId: text('actorProUserId'),
+	reasonCode: text('reasonCode'),
+	citizenExplanationCode: text('citizenExplanationCode'),
+	citizenExtraSealed: text('citizenExtraSealed'),
+	internalNoteSealed: text('internalNoteSealed'),
+	targetProUserId: text('targetProUserId'),
+	proposedStartAt: timestamp('proposedStartAt', { precision: 3 }),
+	proposedEndAt: timestamp('proposedEndAt', { precision: 3 }),
+	referralKind: text('referralKind'),
+	referralId: text('referralId'),
+	requiresCitizenConfirmation: boolean('requiresCitizenConfirmation').notNull().default(false),
+	fromStatus: text('fromStatus'),
+	toStatus: text('toStatus'),
+	idempotencyKey: text('idempotencyKey').notNull(),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'AppointmentRequestAction_structure_fkey': foreignKey({ name: 'AppointmentRequestAction_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentRequestAction_appointment_fkey': foreignKey({ name: 'AppointmentRequestAction_appointment_fkey', columns: [t.appointmentId, t.structureId], foreignColumns: [ProAppointment.id, ProAppointment.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'AppointmentRequestAction_idempotency_key': uniqueIndex('AppointmentRequestAction_idempotency_key').on(t.appointmentId, t.idempotencyKey),
+	'AppointmentRequestAction_appointment_idx': index('AppointmentRequestAction_appointment_idx').on(t.appointmentId, t.createdAt),
+	'AppointmentRequestAction_structure_kind_idx': index('AppointmentRequestAction_structure_kind_idx').on(t.structureId, t.kind, t.createdAt),
+	'AppointmentRequestAction_kind_check': check('AppointmentRequestAction_kind_check', sql`"kind" IN ('ACCEPT', 'REASSIGN_INTERNAL', 'PROPOSE_TRANSFER', 'REQUEST_CLARIFICATION', 'PROPOSE_SLOT', 'REFUSE')`),
+	'AppointmentRequestAction_reason_format_check': check('AppointmentRequestAction_reason_format_check', sql`("reasonCode" IS NULL OR "reasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$') AND ("citizenExplanationCode" IS NULL OR "citizenExplanationCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`),
+	// a refusal is never silent: a structured reason AND a citizen-facing explanation; OTHER needs the additional (sealed) explanation
+	'AppointmentRequestAction_refusal_check': check('AppointmentRequestAction_refusal_check', sql`"kind" <> 'REFUSE' OR ("reasonCode" IS NOT NULL AND "citizenExplanationCode" IS NOT NULL AND ("reasonCode" <> 'OTHER' OR "citizenExtraSealed" IS NOT NULL))`),
+	'AppointmentRequestAction_sealed_check': check('AppointmentRequestAction_sealed_check', sql`("citizenExtraSealed" IS NULL OR "citizenExtraSealed" LIKE 'v2:%') AND ("internalNoteSealed" IS NULL OR "internalNoteSealed" LIKE 'v2:%')`),
+	'AppointmentRequestAction_reassign_check': check('AppointmentRequestAction_reassign_check', sql`("kind" = 'REASSIGN_INTERNAL') = ("targetProUserId" IS NOT NULL)`),
+	'AppointmentRequestAction_slot_check': check('AppointmentRequestAction_slot_check', sql`("kind" = 'PROPOSE_SLOT') = ("proposedStartAt" IS NOT NULL) AND ("proposedEndAt" IS NULL OR ("proposedStartAt" IS NOT NULL AND "proposedEndAt" > "proposedStartAt"))`),
+	'AppointmentRequestAction_transfer_check': check('AppointmentRequestAction_transfer_check', sql`("kind" = 'PROPOSE_TRANSFER') = ("referralKind" IS NOT NULL) AND ("referralKind" IS NULL) = ("referralId" IS NULL) AND ("referralKind" IS NULL OR "referralKind" IN ('REFERRAL', 'SOCIAL_REFERRAL'))`),
+	'AppointmentRequestAction_idempotency_check': check('AppointmentRequestAction_idempotency_check', sql`char_length("idempotencyKey") BETWEEN 8 AND 128`)
+}));
+
+/**
+ * R11 / D3-M04, D1-§6-14: an explicit, opt-in waiting-list entry for a service. Offers are safe: one slot is offered to one entry at a time (partial
+ * unique), one live entry per person and service, every end state dated. Never a hidden ranking: order is the creation time.
+ */
+export const ServiceWaitlistEntry = pgTable('ServiceWaitlistEntry', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	serviceId: text('serviceId').notNull(),
+	citizenUserId: text('citizenUserId').notNull(),
+	status: text('status').notNull().default('OPEN'),
+	createdVia: text('createdVia').notNull(),
+	optInAt: timestamp('optInAt', { precision: 3 }).notNull(),
+	noticeVersion: text('noticeVersion').notNull(),
+	expiresAt: timestamp('expiresAt', { precision: 3 }).notNull(),
+	offeredAppointmentId: text('offeredAppointmentId'),
+	offeredAt: timestamp('offeredAt', { precision: 3 }),
+	offerExpiresAt: timestamp('offerExpiresAt', { precision: 3 }),
+	offerCount: integer('offerCount').notNull().default(0),
+	respondedAt: timestamp('respondedAt', { precision: 3 }),
+	closedAt: timestamp('closedAt', { precision: 3 }),
+	closeReasonCode: text('closeReasonCode'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ServiceWaitlistEntry_structure_fkey': foreignKey({ name: 'ServiceWaitlistEntry_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ServiceWaitlistEntry_service_fkey': foreignKey({ name: 'ServiceWaitlistEntry_service_fkey', columns: [t.serviceId, t.structureId], foreignColumns: [ProRdvService.id, ProRdvService.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ServiceWaitlistEntry_citizen_fkey': foreignKey({ name: 'ServiceWaitlistEntry_citizen_fkey', columns: [t.citizenUserId], foreignColumns: [CitizenUser.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ServiceWaitlistEntry_offer_fkey': foreignKey({ name: 'ServiceWaitlistEntry_offer_fkey', columns: [t.offeredAppointmentId], foreignColumns: [ProAppointment.id] }).onDelete('set null').onUpdate('cascade'),
+	'ServiceWaitlistEntry_live_key': uniqueIndex('ServiceWaitlistEntry_live_key').on(t.serviceId, t.citizenUserId).where(sql`"status" IN ('OPEN', 'OFFERED')`),
+	'ServiceWaitlistEntry_offer_key': uniqueIndex('ServiceWaitlistEntry_offer_key').on(t.offeredAppointmentId).where(sql`"status" IN ('OFFERED', 'ACCEPTED')`),
+	'ServiceWaitlistEntry_queue_idx': index('ServiceWaitlistEntry_queue_idx').on(t.structureId, t.serviceId, t.status, t.createdAt),
+	'ServiceWaitlistEntry_citizen_idx': index('ServiceWaitlistEntry_citizen_idx').on(t.citizenUserId),
+	'ServiceWaitlistEntry_status_check': check('ServiceWaitlistEntry_status_check', sql`"status" IN ('OPEN', 'OFFERED', 'ACCEPTED', 'DECLINED', 'EXPIRED', 'CANCELLED')`),
+	'ServiceWaitlistEntry_via_check': check('ServiceWaitlistEntry_via_check', sql`"createdVia" IN ('CITIZEN_ONLINE', 'ASSISTED_BY_PROFESSIONAL')`),
+	'ServiceWaitlistEntry_offer_check': check('ServiceWaitlistEntry_offer_check', sql`"status" <> 'OFFERED' OR ("offeredAppointmentId" IS NOT NULL AND "offeredAt" IS NOT NULL AND "offerExpiresAt" IS NOT NULL AND "offerExpiresAt" > "offeredAt")`),
+	'ServiceWaitlistEntry_closed_check': check('ServiceWaitlistEntry_closed_check', sql`("status" IN ('OPEN', 'OFFERED')) = ("closedAt" IS NULL) AND ("status" NOT IN ('ACCEPTED', 'DECLINED') OR "respondedAt" IS NOT NULL)`),
+	'ServiceWaitlistEntry_dates_check': check('ServiceWaitlistEntry_dates_check', sql`"expiresAt" > "optInAt" AND "offerCount" >= 0 AND ("closeReasonCode" IS NULL OR "closeReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`)
+}));
+
+/**
+ * R11 / D1-§3-01…13: an accompaniment EPISODE of a ProCase (triage, one-off, follow-up, ongoing). The case stays the one per dossier × structure
+ * (ProCase_dossier_structure_key unchanged); a reopening is a NEW episode pointing at the previous one, so closure history is never erased. The
+ * person's decision on a proposal is its own field (a refusal is not an eligibility decision). Outcomes per dimension: OutcomeObservation.episodeId.
+ */
+export const ProCaseEpisode = pgTable('ProCaseEpisode', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	sequence: integer('sequence').notNull(),
+	kind: text('kind').notNull(),
+	status: text('status').notNull().default('PROPOSED'),
+	previousEpisodeId: text('previousEpisodeId'),
+	sourceAppointmentId: text('sourceAppointmentId'),
+	nextStepCode: text('nextStepCode'),
+	citizenDecision: text('citizenDecision').notNull().default('NOT_ASKED'),
+	citizenDecisionAt: timestamp('citizenDecisionAt', { precision: 3 }),
+	openedByProUserId: text('openedByProUserId'),
+	openedAt: timestamp('openedAt', { precision: 3 }).notNull().defaultNow(),
+	closedAt: timestamp('closedAt', { precision: 3 }),
+	closureReasonCode: text('closureReasonCode'),
+	idempotencyKey: text('idempotencyKey'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProCaseEpisode_structure_fkey': foreignKey({ name: 'ProCaseEpisode_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseEpisode_case_fkey': foreignKey({ name: 'ProCaseEpisode_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseEpisode_previous_fkey': foreignKey({ name: 'ProCaseEpisode_previous_fkey', columns: [t.previousEpisodeId, t.caseId], foreignColumns: [t.id, t.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'ProCaseEpisode_appointment_fkey': foreignKey({ name: 'ProCaseEpisode_appointment_fkey', columns: [t.sourceAppointmentId], foreignColumns: [ProAppointment.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseEpisode_opener_fkey': foreignKey({ name: 'ProCaseEpisode_opener_fkey', columns: [t.openedByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseEpisode_id_structure_key': uniqueIndex('ProCaseEpisode_id_structure_key').on(t.id, t.structureId),
+	'ProCaseEpisode_id_case_key': uniqueIndex('ProCaseEpisode_id_case_key').on(t.id, t.caseId),
+	'ProCaseEpisode_sequence_key': uniqueIndex('ProCaseEpisode_sequence_key').on(t.caseId, t.sequence),
+	'ProCaseEpisode_idempotency_key': uniqueIndex('ProCaseEpisode_idempotency_key').on(t.caseId, t.idempotencyKey),
+	'ProCaseEpisode_live_kind_key': uniqueIndex('ProCaseEpisode_live_kind_key').on(t.caseId, t.kind).where(sql`"status" IN ('PROPOSED', 'ACTIVE', 'PAUSED')`),
+	'ProCaseEpisode_structure_status_idx': index('ProCaseEpisode_structure_status_idx').on(t.structureId, t.status),
+	'ProCaseEpisode_kind_check': check('ProCaseEpisode_kind_check', sql`"kind" IN ('TRIAGE', 'ONE_OFF', 'FOLLOW_UP', 'ONGOING')`),
+	'ProCaseEpisode_status_check': check('ProCaseEpisode_status_check', sql`"status" IN ('PROPOSED', 'ACTIVE', 'PAUSED', 'CLOSED')`),
+	'ProCaseEpisode_decision_check': check('ProCaseEpisode_decision_check', sql`"citizenDecision" IN ('NOT_ASKED', 'ACCEPTED', 'DECLINED', 'UNKNOWN') AND (("citizenDecision" IN ('ACCEPTED', 'DECLINED')) = ("citizenDecisionAt" IS NOT NULL))`),
+	'ProCaseEpisode_closed_check': check('ProCaseEpisode_closed_check', sql`("status" = 'CLOSED') = ("closedAt" IS NOT NULL) AND ("status" <> 'CLOSED' OR "closureReasonCode" IS NOT NULL)`),
+	'ProCaseEpisode_codes_check': check('ProCaseEpisode_codes_check', sql`("nextStepCode" IS NULL OR "nextStepCode" ~ '^[A-Z][A-Z0-9_]{1,63}$') AND ("closureReasonCode" IS NULL OR "closureReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`),
+	'ProCaseEpisode_sequence_check': check('ProCaseEpisode_sequence_check', sql`"sequence" >= 1 AND ("previousEpisodeId" IS NULL OR "previousEpisodeId" <> "id")`)
+}));
+
+/** R11 / D1-§4-15, D1-§4-16: link of an agenda appointment to a case (and optionally an episode) — the agenda is linked, never re-entered. */
+export const ProCaseAppointmentLink = pgTable('ProCaseAppointmentLink', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	appointmentId: text('appointmentId').notNull(),
+	episodeId: text('episodeId'),
+	linkKind: text('linkKind').notNull().default('FOLLOW_UP'),
+	linkedByProUserId: text('linkedByProUserId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProCaseAppointmentLink_structure_fkey': foreignKey({ name: 'ProCaseAppointmentLink_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseAppointmentLink_case_fkey': foreignKey({ name: 'ProCaseAppointmentLink_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseAppointmentLink_appointment_fkey': foreignKey({ name: 'ProCaseAppointmentLink_appointment_fkey', columns: [t.appointmentId, t.structureId], foreignColumns: [ProAppointment.id, ProAppointment.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseAppointmentLink_episode_fkey': foreignKey({ name: 'ProCaseAppointmentLink_episode_fkey', columns: [t.episodeId, t.caseId], foreignColumns: [ProCaseEpisode.id, ProCaseEpisode.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'ProCaseAppointmentLink_linker_fkey': foreignKey({ name: 'ProCaseAppointmentLink_linker_fkey', columns: [t.linkedByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseAppointmentLink_key': uniqueIndex('ProCaseAppointmentLink_key').on(t.caseId, t.appointmentId),
+	'ProCaseAppointmentLink_appointment_idx': index('ProCaseAppointmentLink_appointment_idx').on(t.appointmentId),
+	'ProCaseAppointmentLink_kind_check': check('ProCaseAppointmentLink_kind_check', sql`"linkKind" IN ('INTAKE', 'FOLLOW_UP', 'REVIEW', 'OTHER')`)
+}));
+
+/**
+ * R11 / D1-§4-12…14, D3-M06: versioned plan goals. Each revision is a NEW row (goalKey, version): prior versions, the person's agreement and comment are
+ * preserved; states include UNKNOWN and ABANDONED; no score. The goal wording is sealed (it describes the person's situation). Append-only.
+ */
+export const ProCaseGoal = pgTable('ProCaseGoal', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	episodeId: text('episodeId'),
+	goalKey: text('goalKey').notNull(),
+	version: integer('version').notNull(),
+	domainCode: text('domainCode'),
+	labelSealed: text('labelSealed').notNull(),
+	status: text('status').notNull(),
+	statusReasonCode: text('statusReasonCode'),
+	citizenAgreement: text('citizenAgreement').notNull().default('NOT_ASKED'),
+	citizenCommentSealed: text('citizenCommentSealed'),
+	dueAt: timestamp('dueAt', { precision: 3 }),
+	authorProUserId: text('authorProUserId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'ProCaseGoal_structure_fkey': foreignKey({ name: 'ProCaseGoal_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseGoal_case_fkey': foreignKey({ name: 'ProCaseGoal_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseGoal_episode_fkey': foreignKey({ name: 'ProCaseGoal_episode_fkey', columns: [t.episodeId, t.caseId], foreignColumns: [ProCaseEpisode.id, ProCaseEpisode.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'ProCaseGoal_version_key': uniqueIndex('ProCaseGoal_version_key').on(t.caseId, t.goalKey, t.version),
+	'ProCaseGoal_episode_idx': index('ProCaseGoal_episode_idx').on(t.episodeId),
+	'ProCaseGoal_key_check': check('ProCaseGoal_key_check', sql`"goalKey" ~ '^[A-Za-z0-9-]{8,64}$' AND "version" >= 1`),
+	'ProCaseGoal_status_check': check('ProCaseGoal_status_check', sql`"status" IN ('PROPOSED', 'ACTIVE', 'PAUSED', 'MET', 'PARTIALLY_MET', 'NOT_MET', 'ABANDONED', 'UNKNOWN')`),
+	'ProCaseGoal_agreement_check': check('ProCaseGoal_agreement_check', sql`"citizenAgreement" IN ('NOT_ASKED', 'AGREED', 'DISAGREED', 'UNKNOWN')`),
+	'ProCaseGoal_codes_check': check('ProCaseGoal_codes_check', sql`("statusReasonCode" IS NULL OR "statusReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$') AND ("domainCode" IS NULL OR "domainCode" ~ '^[a-z0-9][a-z0-9_.-]{0,63}$')`),
+	'ProCaseGoal_sealed_check': check('ProCaseGoal_sealed_check', sql`"labelSealed" LIKE 'v2:%' AND ("citizenCommentSealed" IS NULL OR "citizenCommentSealed" LIKE 'v2:%')`)
+}));
+
+/**
+ * R11 / D1-§6-07, D3-M06, D3-M10: the ONE task table of the professional workspace (case, goal, referral and request follow-ups). Assignee: a member,
+ * a team (OrgUnit), the person of the case (mirrored to their own ParcoursItem, never copied) or a partner (tracking only: grants nothing).
+ */
+export const ProTask = pgTable('ProTask', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId'),
+	episodeId: text('episodeId'),
+	goalKey: text('goalKey'),
+	appointmentId: text('appointmentId'),
+	referralId: text('referralId'),
+	socialReferralId: text('socialReferralId'),
+	taskTypeCode: text('taskTypeCode').notNull(),
+	detailSealed: text('detailSealed'),
+	assigneeKind: text('assigneeKind').notNull(),
+	assigneeProUserId: text('assigneeProUserId'),
+	assigneeOrgUnitId: text('assigneeOrgUnitId'),
+	assigneeStructureId: text('assigneeStructureId'),
+	parcoursItemId: text('parcoursItemId'),
+	status: text('status').notNull().default('OPEN'),
+	priority: text('priority').notNull().default('NORMAL'),
+	dueAt: timestamp('dueAt', { precision: 3 }),
+	snoozedUntil: timestamp('snoozedUntil', { precision: 3 }),
+	recurrence: text('recurrence'),
+	dependsOnTaskId: text('dependsOnTaskId'),
+	completedAt: timestamp('completedAt', { precision: 3 }),
+	completedByProUserId: text('completedByProUserId'),
+	completionEvidenceRef: text('completionEvidenceRef'),
+	createdByProUserId: text('createdByProUserId'),
+	idempotencyKey: text('idempotencyKey'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProTask_structure_fkey': foreignKey({ name: 'ProTask_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProTask_case_fkey': foreignKey({ name: 'ProTask_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProTask_episode_fkey': foreignKey({ name: 'ProTask_episode_fkey', columns: [t.episodeId, t.caseId], foreignColumns: [ProCaseEpisode.id, ProCaseEpisode.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'ProTask_appointment_fkey': foreignKey({ name: 'ProTask_appointment_fkey', columns: [t.appointmentId], foreignColumns: [ProAppointment.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_referral_fkey': foreignKey({ name: 'ProTask_referral_fkey', columns: [t.referralId], foreignColumns: [Referral.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_social_referral_fkey': foreignKey({ name: 'ProTask_social_referral_fkey', columns: [t.socialReferralId], foreignColumns: [SocialReferral.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_assignee_fkey': foreignKey({ name: 'ProTask_assignee_fkey', columns: [t.assigneeProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_team_fkey': foreignKey({ name: 'ProTask_team_fkey', columns: [t.assigneeOrgUnitId, t.structureId], foreignColumns: [OrgUnit.id, OrgUnit.structureId] }).onDelete('no action').onUpdate('cascade'),
+	'ProTask_partner_fkey': foreignKey({ name: 'ProTask_partner_fkey', columns: [t.assigneeStructureId], foreignColumns: [Structure.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_parcours_fkey': foreignKey({ name: 'ProTask_parcours_fkey', columns: [t.parcoursItemId], foreignColumns: [ParcoursItem.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_depends_fkey': foreignKey({ name: 'ProTask_depends_fkey', columns: [t.dependsOnTaskId], foreignColumns: [t.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_completer_fkey': foreignKey({ name: 'ProTask_completer_fkey', columns: [t.completedByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_creator_fkey': foreignKey({ name: 'ProTask_creator_fkey', columns: [t.createdByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProTask_idempotency_key': uniqueIndex('ProTask_idempotency_key').on(t.structureId, t.idempotencyKey),
+	'ProTask_structure_status_due_idx': index('ProTask_structure_status_due_idx').on(t.structureId, t.status, t.dueAt),
+	'ProTask_assignee_status_idx': index('ProTask_assignee_status_idx').on(t.assigneeProUserId, t.status),
+	'ProTask_team_status_idx': index('ProTask_team_status_idx').on(t.assigneeOrgUnitId, t.status),
+	'ProTask_case_idx': index('ProTask_case_idx').on(t.caseId),
+	'ProTask_type_check': check('ProTask_type_check', sql`"taskTypeCode" ~ '^[A-Z][A-Z0-9_]{1,63}$'`),
+	'ProTask_sealed_check': check('ProTask_sealed_check', sql`"detailSealed" IS NULL OR "detailSealed" LIKE 'v2:%'`),
+	'ProTask_assignee_check': check('ProTask_assignee_check', sql`"assigneeKind" IN ('PROFESSIONAL', 'TEAM', 'CITIZEN', 'PARTNER') AND ("assigneeKind" <> 'TEAM' OR "assigneeOrgUnitId" IS NOT NULL) AND ("assigneeKind" <> 'CITIZEN' OR "caseId" IS NOT NULL) AND ("parcoursItemId" IS NULL OR "assigneeKind" = 'CITIZEN')`),
+	'ProTask_status_check': check('ProTask_status_check', sql`"status" IN ('OPEN', 'IN_PROGRESS', 'WAITING', 'DONE', 'CANCELLED') AND ("status" = 'DONE') = ("completedAt" IS NOT NULL)`),
+	'ProTask_priority_check': check('ProTask_priority_check', sql`"priority" IN ('LOW', 'NORMAL', 'HIGH')`),
+	'ProTask_recurrence_check': check('ProTask_recurrence_check', sql`"recurrence" IS NULL OR "recurrence" ~ '^P[1-9][0-9]{0,2}[DWM]$'`),
+	'ProTask_depends_check': check('ProTask_depends_check', sql`"dependsOnTaskId" IS NULL OR "dependsOnTaskId" <> "id"`),
+	'ProTask_evidence_check': check('ProTask_evidence_check', sql`"completionEvidenceRef" IS NULL OR "completionEvidenceRef" ~ '^[a-z_]{2,32}:[A-Za-z0-9-]{1,64}$'`),
+	'ProTask_episode_check': check('ProTask_episode_check', sql`("episodeId" IS NULL OR "caseId" IS NOT NULL) AND ("goalKey" IS NULL OR "caseId" IS NOT NULL)`)
+}));
+
+/**
+ * R11 / D1-§4-15, D1-§4-16, D3-M12: the intervention log of a case (channel, purpose code, factual summary SEALED, optional duration — never covert
+ * time tracking). A booking is not a contact. Corrections are ADDENDA (correctionOfContactId), never edits. Append-only.
+ */
+export const ProCaseContact = pgTable('ProCaseContact', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	episodeId: text('episodeId'),
+	/** the agenda appointment it took place in, if any (an identifier: the contact log outlives a deleted appointment) */
+	appointmentId: text('appointmentId'),
+	channel: text('channel').notNull(),
+	purposeCode: text('purposeCode').notNull(),
+	attendance: text('attendance').notNull().default('HELD'),
+	occurredAt: timestamp('occurredAt', { precision: 3 }).notNull(),
+	durationMinutes: integer('durationMinutes'),
+	visibility: text('visibility').notNull().default('INTERNAL'),
+	summarySealed: text('summarySealed'),
+	correctionOfContactId: text('correctionOfContactId'),
+	correctionReasonCode: text('correctionReasonCode'),
+	authorProUserId: text('authorProUserId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'ProCaseContact_structure_fkey': foreignKey({ name: 'ProCaseContact_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseContact_case_fkey': foreignKey({ name: 'ProCaseContact_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseContact_episode_fkey': foreignKey({ name: 'ProCaseContact_episode_fkey', columns: [t.episodeId, t.caseId], foreignColumns: [ProCaseEpisode.id, ProCaseEpisode.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'ProCaseContact_correction_fkey': foreignKey({ name: 'ProCaseContact_correction_fkey', columns: [t.correctionOfContactId], foreignColumns: [t.id] }).onDelete('no action').onUpdate('cascade'),
+	'ProCaseContact_case_idx': index('ProCaseContact_case_idx').on(t.caseId, t.occurredAt),
+	'ProCaseContact_structure_idx': index('ProCaseContact_structure_idx').on(t.structureId, t.occurredAt),
+	'ProCaseContact_channel_check': check('ProCaseContact_channel_check', sql`"channel" IN ('IN_PERSON', 'PHONE', 'VIDEO', 'EMAIL', 'MESSAGE', 'HOME_VISIT', 'LETTER', 'OTHER')`),
+	'ProCaseContact_attendance_check': check('ProCaseContact_attendance_check', sql`"attendance" IN ('HELD', 'NO_SHOW', 'CANCELLED_BY_PERSON', 'CANCELLED_BY_STRUCTURE')`),
+	'ProCaseContact_visibility_check': check('ProCaseContact_visibility_check', sql`"visibility" IN ('INTERNAL', 'CITIZEN')`),
+	'ProCaseContact_codes_check': check('ProCaseContact_codes_check', sql`"purposeCode" ~ '^[A-Z][A-Z0-9_]{1,63}$' AND ("correctionOfContactId" IS NULL) = ("correctionReasonCode" IS NULL) AND ("correctionReasonCode" IS NULL OR "correctionReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`),
+	'ProCaseContact_duration_check': check('ProCaseContact_duration_check', sql`"durationMinutes" IS NULL OR "durationMinutes" BETWEEN 0 AND 1440`),
+	'ProCaseContact_sealed_check': check('ProCaseContact_sealed_check', sql`"summarySealed" IS NULL OR "summarySealed" LIKE 'v2:%'`)
+}));
+
+/** R11 / D1-§7-01…05, D1-§7-15: an individual accompaniment document (report, plan, letter) of a case — the header; content lives in its versions. */
+export const ProCaseDocument = pgTable('ProCaseDocument', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	episodeId: text('episodeId'),
+	documentTypeCode: text('documentTypeCode').notNull(),
+	status: text('status').notNull().default('ACTIVE'),
+	withdrawnAt: timestamp('withdrawnAt', { precision: 3 }),
+	withdrawnReasonCode: text('withdrawnReasonCode'),
+	createdByProUserId: text('createdByProUserId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProCaseDocument_structure_fkey': foreignKey({ name: 'ProCaseDocument_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseDocument_case_fkey': foreignKey({ name: 'ProCaseDocument_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseDocument_episode_fkey': foreignKey({ name: 'ProCaseDocument_episode_fkey', columns: [t.episodeId, t.caseId], foreignColumns: [ProCaseEpisode.id, ProCaseEpisode.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'ProCaseDocument_creator_fkey': foreignKey({ name: 'ProCaseDocument_creator_fkey', columns: [t.createdByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseDocument_id_structure_key': uniqueIndex('ProCaseDocument_id_structure_key').on(t.id, t.structureId),
+	'ProCaseDocument_case_idx': index('ProCaseDocument_case_idx').on(t.caseId),
+	'ProCaseDocument_type_check': check('ProCaseDocument_type_check', sql`"documentTypeCode" ~ '^[A-Z][A-Z0-9_]{1,63}$'`),
+	'ProCaseDocument_status_check': check('ProCaseDocument_status_check', sql`"status" IN ('ACTIVE', 'WITHDRAWN', 'ARCHIVED') AND ("status" = 'WITHDRAWN') = ("withdrawnAt" IS NOT NULL) AND ("withdrawnAt" IS NULL) = ("withdrawnReasonCode" IS NULL) AND ("withdrawnReasonCode" IS NULL OR "withdrawnReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`)
+}));
+
+/**
+ * R11 / D1-§7-04…16, D1-§5-08: one version of a document. The BODY is never stored here: bodyStorageKey points into the protected boundary
+ * (ProtectedStore key, sealed bytes) with its SHA-256; the template key + version are code-versioned; prefillProvenance lists field → source references
+ * (never values). Once finalised, the identity of the content is frozen (trigger); an amendment is a new version; the old one becomes SUPERSEDED.
+ */
+export const ProCaseDocumentVersion = pgTable('ProCaseDocumentVersion', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	documentId: text('documentId').notNull(),
+	versionNumber: integer('versionNumber').notNull(),
+	status: text('status').notNull().default('DRAFT'),
+	templateKey: text('templateKey').notNull(),
+	templateVersion: text('templateVersion').notNull(),
+	prefillProvenance: jsonb('prefillProvenance').notNull().default([]),
+	bodyStorageKey: text('bodyStorageKey'),
+	contentSha256: text('contentSha256'),
+	byteLength: integer('byteLength'),
+	mimeType: text('mimeType'),
+	amendmentReasonCode: text('amendmentReasonCode'),
+	authorProUserId: text('authorProUserId'),
+	reviewedByProUserId: text('reviewedByProUserId'),
+	finalisedByProUserId: text('finalisedByProUserId'),
+	finalisedAt: timestamp('finalisedAt', { precision: 3 }),
+	sharedAt: timestamp('sharedAt', { precision: 3 }),
+	supersededAt: timestamp('supersededAt', { precision: 3 }),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'ProCaseDocumentVersion_structure_fkey': foreignKey({ name: 'ProCaseDocumentVersion_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseDocumentVersion_document_fkey': foreignKey({ name: 'ProCaseDocumentVersion_document_fkey', columns: [t.documentId, t.structureId], foreignColumns: [ProCaseDocument.id, ProCaseDocument.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'ProCaseDocumentVersion_author_fkey': foreignKey({ name: 'ProCaseDocumentVersion_author_fkey', columns: [t.authorProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseDocumentVersion_reviewer_fkey': foreignKey({ name: 'ProCaseDocumentVersion_reviewer_fkey', columns: [t.reviewedByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseDocumentVersion_finaliser_fkey': foreignKey({ name: 'ProCaseDocumentVersion_finaliser_fkey', columns: [t.finalisedByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProCaseDocumentVersion_id_structure_key': uniqueIndex('ProCaseDocumentVersion_id_structure_key').on(t.id, t.structureId),
+	'ProCaseDocumentVersion_number_key': uniqueIndex('ProCaseDocumentVersion_number_key').on(t.documentId, t.versionNumber),
+	'ProCaseDocumentVersion_one_current_key': uniqueIndex('ProCaseDocumentVersion_one_current_key').on(t.documentId).where(sql`"status" IN ('FINALISED', 'SHARED')`),
+	'ProCaseDocumentVersion_one_draft_key': uniqueIndex('ProCaseDocumentVersion_one_draft_key').on(t.documentId).where(sql`"status" IN ('DRAFT', 'IN_REVIEW')`),
+	'ProCaseDocumentVersion_status_check': check('ProCaseDocumentVersion_status_check', sql`"status" IN ('DRAFT', 'IN_REVIEW', 'FINALISED', 'SHARED', 'SUPERSEDED') AND "versionNumber" >= 1`),
+	'ProCaseDocumentVersion_final_check': check('ProCaseDocumentVersion_final_check', sql`("status" IN ('FINALISED', 'SHARED', 'SUPERSEDED')) = ("finalisedAt" IS NOT NULL) AND ("finalisedAt" IS NULL OR ("bodyStorageKey" IS NOT NULL AND "contentSha256" IS NOT NULL)) AND ("status" <> 'SHARED' OR "sharedAt" IS NOT NULL) AND (("status" = 'SUPERSEDED') = ("supersededAt" IS NOT NULL))`),
+	'ProCaseDocumentVersion_content_check': check('ProCaseDocumentVersion_content_check', sql`("contentSha256" IS NULL OR "contentSha256" ~ '^[0-9a-f]{64}$') AND ("byteLength" IS NULL OR "byteLength" >= 0) AND ("bodyStorageKey" IS NULL OR char_length("bodyStorageKey") BETWEEN 8 AND 512) AND ("mimeType" IS NULL OR "mimeType" ~ '^[a-z]+/[a-z0-9.+-]+$')`),
+	'ProCaseDocumentVersion_template_check': check('ProCaseDocumentVersion_template_check', sql`"templateKey" ~ '^[a-z][a-z0-9_.-]{1,63}$' AND "templateVersion" ~ '^[A-Za-z0-9_.-]{1,32}$' AND jsonb_typeof("prefillProvenance") = 'array' AND ("amendmentReasonCode" IS NULL OR "amendmentReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`)
+}));
+
+/**
+ * R11 / D1-§8-01…14: a request for a person's ACKNOWLEDGEMENT of one exact document version (its SHA-256 copied here). Native evidence only — NOT a
+ * qualified (or advanced) electronic signature, which needs a provider adapter and a separate decision. One row per signer; one-time token stored as a
+ * hash (replay: single use, expiry); decline / expire / cancel are dated states.
+ */
+export const AcknowledgementRequest = pgTable('AcknowledgementRequest', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	documentVersionId: text('documentVersionId').notNull(),
+	contentSha256: text('contentSha256').notNull(),
+	intent: text('intent').notNull(),
+	evidenceLevel: text('evidenceLevel').notNull().default('NATIVE_ACKNOWLEDGEMENT'),
+	signerKind: text('signerKind').notNull(),
+	signerCitizenUserId: text('signerCitizenUserId'),
+	signerProUserId: text('signerProUserId'),
+	signerOrder: integer('signerOrder').notNull().default(1),
+	status: text('status').notNull().default('PENDING'),
+	requiredAssurance: text('requiredAssurance').notNull(),
+	achievedAssurance: text('achievedAssurance'),
+	textVersion: text('textVersion').notNull(),
+	language: text('language').notNull(),
+	nonceHash: text('nonceHash').notNull(),
+	nonceUsedAt: timestamp('nonceUsedAt', { precision: 3 }),
+	expiresAt: timestamp('expiresAt', { precision: 3 }).notNull(),
+	decidedAt: timestamp('decidedAt', { precision: 3 }),
+	declineReasonCode: text('declineReasonCode'),
+	createdByProUserId: text('createdByProUserId'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+}, (t) => ({
+	'AcknowledgementRequest_structure_fkey': foreignKey({ name: 'AcknowledgementRequest_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AcknowledgementRequest_case_fkey': foreignKey({ name: 'AcknowledgementRequest_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'AcknowledgementRequest_version_fkey': foreignKey({ name: 'AcknowledgementRequest_version_fkey', columns: [t.documentVersionId, t.structureId], foreignColumns: [ProCaseDocumentVersion.id, ProCaseDocumentVersion.structureId] }).onDelete('no action').onUpdate('cascade'),
+	'AcknowledgementRequest_citizen_fkey': foreignKey({ name: 'AcknowledgementRequest_citizen_fkey', columns: [t.signerCitizenUserId], foreignColumns: [CitizenUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'AcknowledgementRequest_pro_fkey': foreignKey({ name: 'AcknowledgementRequest_pro_fkey', columns: [t.signerProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'AcknowledgementRequest_creator_fkey': foreignKey({ name: 'AcknowledgementRequest_creator_fkey', columns: [t.createdByProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
+	'AcknowledgementRequest_nonce_key': uniqueIndex('AcknowledgementRequest_nonce_key').on(t.nonceHash),
+	'AcknowledgementRequest_live_signer_key': uniqueIndex('AcknowledgementRequest_live_signer_key').on(t.documentVersionId, t.signerOrder).where(sql`"status" IN ('PENDING', 'ACKNOWLEDGED')`),
+	'AcknowledgementRequest_case_idx': index('AcknowledgementRequest_case_idx').on(t.caseId),
+	'AcknowledgementRequest_citizen_idx': index('AcknowledgementRequest_citizen_idx').on(t.signerCitizenUserId),
+	'AcknowledgementRequest_intent_check': check('AcknowledgementRequest_intent_check', sql`"intent" IN ('ACKNOWLEDGE_RECEIPT', 'CONFIRM_READ', 'AGREE_CONTENT')`),
+	// never « qualified »: the only levels this schema can record are the native acknowledgement and a recorded paper signature
+	'AcknowledgementRequest_evidence_check': check('AcknowledgementRequest_evidence_check', sql`"evidenceLevel" IN ('NATIVE_ACKNOWLEDGEMENT', 'PAPER_RECORDED')`),
+	'AcknowledgementRequest_signer_check': check('AcknowledgementRequest_signer_check', sql`"signerKind" IN ('CITIZEN', 'REPRESENTATIVE', 'PROFESSIONAL', 'PARTNER') AND "signerOrder" BETWEEN 1 AND 20`),
+	'AcknowledgementRequest_status_check': check('AcknowledgementRequest_status_check', sql`"status" IN ('PENDING', 'ACKNOWLEDGED', 'DECLINED', 'EXPIRED', 'CANCELLED') AND ("status" = 'PENDING') = ("decidedAt" IS NULL)`),
+	'AcknowledgementRequest_ack_check': check('AcknowledgementRequest_ack_check', sql`"status" <> 'ACKNOWLEDGED' OR ("achievedAssurance" IS NOT NULL AND "nonceUsedAt" IS NOT NULL)`),
+	'AcknowledgementRequest_assurance_check': check('AcknowledgementRequest_assurance_check', sql`"requiredAssurance" IN ('SESSION', 'SESSION_MFA', 'ASSISTED_IN_PERSON') AND ("achievedAssurance" IS NULL OR "achievedAssurance" IN ('SESSION', 'SESSION_MFA', 'ASSISTED_IN_PERSON'))`),
+	'AcknowledgementRequest_hash_check': check('AcknowledgementRequest_hash_check', sql`"contentSha256" ~ '^[0-9a-f]{64}$' AND "nonceHash" ~ '^[0-9a-f]{64}$'`),
+	'AcknowledgementRequest_text_check': check('AcknowledgementRequest_text_check', sql`"textVersion" ~ '^[A-Za-z0-9_.-]{1,32}$' AND "language" ~ '^[a-z]{2}$' AND ("declineReasonCode" IS NULL OR "declineReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$')`),
+	'AcknowledgementRequest_expiry_check': check('AcknowledgementRequest_expiry_check', sql`"expiresAt" > "createdAt"`)
+}));
+
+/** R11 / D1-§8-08, D1-§8-12: append-only lifecycle evidence of an acknowledgement (server UTC time, actor kind, hash presented, assurance). No IP, no device fingerprint. */
+export const AcknowledgementEvent = pgTable('AcknowledgementEvent', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	requestId: text('requestId').notNull(),
+	kind: text('kind').notNull(),
+	actorKind: text('actorKind').notNull(),
+	actorId: text('actorId'),
+	contentSha256: text('contentSha256'),
+	assurance: text('assurance'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'AcknowledgementEvent_structure_fkey': foreignKey({ name: 'AcknowledgementEvent_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AcknowledgementEvent_request_fkey': foreignKey({ name: 'AcknowledgementEvent_request_fkey', columns: [t.requestId], foreignColumns: [AcknowledgementRequest.id] }).onDelete('cascade').onUpdate('cascade'),
+	'AcknowledgementEvent_request_idx': index('AcknowledgementEvent_request_idx').on(t.requestId, t.createdAt),
+	'AcknowledgementEvent_kind_check': check('AcknowledgementEvent_kind_check', sql`"kind" IN ('CREATED', 'VIEWED', 'DOWNLOADED', 'ACKNOWLEDGED', 'DECLINED', 'EXPIRED', 'CANCELLED', 'REMINDED')`),
+	'AcknowledgementEvent_actor_check': check('AcknowledgementEvent_actor_check', sql`"actorKind" IN ('CITIZEN', 'REPRESENTATIVE', 'PROFESSIONAL', 'SYSTEM')`),
+	'AcknowledgementEvent_values_check': check('AcknowledgementEvent_values_check', sql`("contentSha256" IS NULL OR "contentSha256" ~ '^[0-9a-f]{64}$') AND ("assurance" IS NULL OR "assurance" IN ('SESSION', 'SESSION_MFA', 'ASSISTED_IN_PERSON'))`)
+}));
+
+/**
+ * R11 / D1-§9-03…09, D2-§6-03: an append-only OBSERVATION of one outcome dimension of a case (value code incl. UNKNOWN / PREFER_NOT_TO_SAY, source,
+ * observation time, definition version). Conflicting sources stay distinct rows; a correction is a new row (correctionOfId). A closed case, an
+ * appointment or silence is never written here as a resolved need. Kept apart from the aggregate observatory stores.
+ */
+export const OutcomeObservation = pgTable('OutcomeObservation', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	caseId: text('caseId').notNull(),
+	episodeId: text('episodeId'),
+	goalKey: text('goalKey'),
+	dimension: text('dimension').notNull(),
+	valueCode: text('valueCode').notNull(),
+	source: text('source').notNull(),
+	sourceRef: text('sourceRef'),
+	definitionVersion: text('definitionVersion').notNull(),
+	observedAt: timestamp('observedAt', { precision: 3 }).notNull(),
+	recordedByProUserId: text('recordedByProUserId'),
+	correctionOfId: text('correctionOfId'),
+	correctionReasonCode: text('correctionReasonCode'),
+	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'OutcomeObservation_structure_fkey': foreignKey({ name: 'OutcomeObservation_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'OutcomeObservation_case_fkey': foreignKey({ name: 'OutcomeObservation_case_fkey', columns: [t.caseId, t.structureId], foreignColumns: [ProCase.id, ProCase.structureId] }).onDelete('cascade').onUpdate('cascade'),
+	'OutcomeObservation_episode_fkey': foreignKey({ name: 'OutcomeObservation_episode_fkey', columns: [t.episodeId, t.caseId], foreignColumns: [ProCaseEpisode.id, ProCaseEpisode.caseId] }).onDelete('no action').onUpdate('cascade'),
+	'OutcomeObservation_correction_fkey': foreignKey({ name: 'OutcomeObservation_correction_fkey', columns: [t.correctionOfId], foreignColumns: [t.id] }).onDelete('no action').onUpdate('cascade'),
+	'OutcomeObservation_case_idx': index('OutcomeObservation_case_idx').on(t.caseId, t.dimension, t.observedAt),
+	'OutcomeObservation_structure_idx': index('OutcomeObservation_structure_idx').on(t.structureId, t.dimension, t.observedAt),
+	'OutcomeObservation_dimension_check': check('OutcomeObservation_dimension_check', sql`"dimension" IN ('NEED_GOAL', 'REFERRAL', 'SERVICE_DELIVERED', 'APPLICATION', 'OFFICIAL_RESPONSE', 'CITIZEN_REPORTED_RECEIPT', 'GOAL_ACHIEVEMENT', 'CLOSURE_REASON', 'CITIZEN_FEEDBACK')`),
+	'OutcomeObservation_source_check': check('OutcomeObservation_source_check', sql`"source" IN ('CITIZEN', 'PROFESSIONAL', 'OFFICIAL', 'PARTNER', 'SYSTEM')`),
+	'OutcomeObservation_codes_check': check('OutcomeObservation_codes_check', sql`"valueCode" ~ '^[A-Z][A-Z0-9_]{1,47}$' AND "definitionVersion" ~ '^[A-Za-z0-9_.-]{1,32}$' AND ("sourceRef" IS NULL OR "sourceRef" ~ '^[a-z_]{2,32}:[A-Za-z0-9-]{1,64}$')`),
+	'OutcomeObservation_correction_check': check('OutcomeObservation_correction_check', sql`("correctionOfId" IS NULL) = ("correctionReasonCode" IS NULL) AND ("correctionReasonCode" IS NULL OR "correctionReasonCode" ~ '^[A-Z][A-Z0-9_]{1,63}$') AND ("correctionOfId" IS NULL OR "correctionOfId" <> "id") AND ("goalKey" IS NULL OR "goalKey" ~ '^[A-Za-z0-9-]{8,64}$')`)
 }));

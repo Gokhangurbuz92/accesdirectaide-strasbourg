@@ -106,7 +106,10 @@ export const USER_PERSONAL_DATA_LINEAGE = Object.freeze({
             'EntraideMember', 'EntraideOffer', 'EntraideRequest', 'EntraideContactShare', 'EntraideReport', 'EntraideBlock',
             // G14 (0059): the person's appeals and the misuse measures on their account cascade; a moderation decision about their content stays without the link
             // to the account (ModerationDecision.subjectUserId ON DELETE SET NULL: the statement and its facts remain as the moderation record)
-            'ModerationAppeal', 'ModerationSanction']
+            'ModerationAppeal', 'ModerationSanction',
+            // R11 (0066): the person's waiting-list entries cascade with the account (in the export). An acknowledgement they gave stays with the case of
+            // the organisation without the link to the account (AcknowledgementRequest.signerCitizenUserId ON DELETE SET NULL: the document evidence remains)
+            'ServiceWaitlistEntry']
     },
     CitizenSession: {
         action: 'DELETE',

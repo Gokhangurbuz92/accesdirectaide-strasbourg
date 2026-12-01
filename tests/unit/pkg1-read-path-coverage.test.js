@@ -33,6 +33,7 @@ const GUARDED = [
 ];
 /** reviewed: not a citizen-facing content read path (reason in the comment) */
 const REVIEWED_NOT_PUBLIC = {
+  'api/_services/export-account-sections.js': 'R11 (0066): the person\'s own art. 15 export — reads the name (nom) of the Structure of their own waiting-list entries and acknowledgement requests (rows keyed on the person), never a public listing',
   'api/_services/legal-protection.js': 'G14-R3G: the verified representative of a protected adult (and that person) — reads the name of the Structure of the person\'s own appointments and of a declared MJPM service by SIRET; never a public read path',
   'api/_handlers/pro/hds-ticket.js': 'G14-R4: the professional HDS ticket — reads the caller\'s own membership and the statut of ITS Structure (active member of an active organisation) and the structure of one conversation; never a public read path',
   'api/_services/messaging-policy.js': 'R3: decides whether an appointment conversation is served (structure classification + service review of the appointment); reads Structure classification columns only, returns a yes / no, never a public read path',
