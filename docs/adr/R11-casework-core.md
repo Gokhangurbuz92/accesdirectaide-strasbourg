@@ -71,7 +71,7 @@ The person accepts / refuses (refusal closes that proposal only, reason CITIZEN_
   types: CASE_HANDOVER, CASE_REVIEW_ESCALATION, CHANGE_OF_PROFESSIONAL_REQUESTED (M14: never visible to the professional concerned).
 - Stalled situations: unanswered proposal (> 14 days), active accompaniment with no contact and no dated next step (> 30 days), overdue task (> 7 days),
   waiting task (> 21 days); each says what / why / who is next / how long; escalation = one review task per case and week for the administrators.
-  Nothing is closed by time. Due-task reminders (`sendDueTaskReminders`) are deduplicated by unread coalescing; **not wired to a cron yet** (open item).
+  Nothing is closed by time. Due-task reminders (`sendDueTaskReminders`) are deduplicated by unread coalescing; run daily inside the existing `referral-timeouts` cron (`runCaseworkSweeps`, R11-H / AUD-022; no new cron entry), only while pro.case_management is open.
 - Desk « Mon bureau du jour» (`desk`): counters of real lists, each a link; a closed source is `null` (« non évaluable »), never 0.
 - **AUD-006**: a departure / suspension no longer transfers cases. The account loses access at once; each open case it held gets one CASE_HANDOVER task
   for the manager doing the departure; the case stays visible to administrators in « À attribuer » (holder inactive); the member's open tasks go back

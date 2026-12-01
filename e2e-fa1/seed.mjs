@@ -69,8 +69,16 @@ export async function seed(url) {
         [i.id, i.email, i.passwordHash, `Institution synthétique ${terr}`, terr, out.admins.a]);
       out.institutions[k] = i;
     }
+    // AUD-012: each LAB administrator holds a synthetic TOTP secret (sealed with this run's ADA_VAULT_KEY, as the real enrolment does), so the persona suite
+    // can give the fresh, unused MFA code every recovery decision needs since B11-A. The secret lives only in the run's 0600 credentials file.
+    const { generateSecret } = await import('otplib');
+    const { encryptToken } = await import('../api/_utils/vault.ts');
+    out.adminTotp = {};
     for (const [k, email] of Object.entries(out.admins)) {
-      await c.query(`INSERT INTO "AdminUser" (id, email, password, role, "createdAt", "updatedAt", "failedLoginAttempts", "mfaEnabled") VALUES ($1, $2, 'x', 'superadmin', NOW(), NOW(), 0, true)`, [`fa1-adm-${k}`, email]);
+      const secret = generateSecret(); const enc = encryptToken(secret);
+      await c.query(`INSERT INTO "AdminUser" (id, email, password, role, "createdAt", "updatedAt", "failedLoginAttempts", "mfaEnabled", "mfaSecret", "mfaIv") VALUES ($1, $2, 'x', 'superadmin', NOW(), NOW(), 0, true, $3, $4)`,
+        [`fa1-adm-${k}`, email, enc.content, enc.iv]);
+      out.adminTotp[k] = secret;
     }
     return out;
   } finally { await c.end(); }

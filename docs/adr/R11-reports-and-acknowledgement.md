@@ -144,7 +144,7 @@ No new table: **`AcknowledgementRequest`** serves both.
 ## 7. Open items
 
 - `hds` mode: answer validation and budget totals in the browser only (the server never sees the body); paper scan upload not yet through the HDS service.
-- Reminder sweep / expiry are lazy (on read); no cron. Notifications in-app only (no e-mail / push template added).
+- Expiry runs on every read and, since R11-H (AUD-021), daily inside the existing `referral-timeouts` cron (`runCaseworkSweeps`). Reminders stay professional-initiated (« Relancer », at most one per 72 h). Notifications in-app only (no e-mail / push template added).
 - Key rotation of document bodies in the ProtectedStore (LAB) is not covered by `key-rotation.js` (sealed blobs, as the vault).
 - Organisation closure (`org-closure.js closeCasework`) cancels the pending acknowledgement requests (`ACCESS_ENDED`, with their event) and, deployed,
   the HDS erase removes the INTERNAL-audience bodies; documents already shared stay readable by the person while the case exists. Not covered by a

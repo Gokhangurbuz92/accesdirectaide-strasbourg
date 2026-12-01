@@ -59,7 +59,7 @@ export default function JobListings() {
       <SEO title={title} path="/pro/offres-emploi" noindex />
       <div>
         <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-slate-700">{t('employment:pro.intro', 'Publiez des offres d’emploi inclusives. Chaque offre est relue par l’équipe ADA avant sa publication et reste visible jusqu’à sa date de fin. Les candidats postulent directement auprès de vous : ADA ne reçoit ni ne garde aucune candidature.')}</p>
+        <p className="mt-1 max-w-3xl text-sm text-slate-700">{t('employment:pro.intro', 'Publiez des offres d’emploi inclusives. Chaque offre est relue par AccesDirectAide avant sa publication et reste visible jusqu’à sa date de fin. Les candidats postulent directement auprès de vous : ADA ne reçoit ni ne garde aucune candidature.')}</p>
       </div>
       {state.loading && <p role="status">{t('employment:loading', 'Chargement…')}</p>}
       {state.closed && <p role="status" data-testid="jobs-closed" className="max-w-3xl rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">{t('employment:closed', 'Cette fonction n’est pas encore ouverte. Elle le sera après la validation de son analyse d’impact sur la protection des données.')}</p>}

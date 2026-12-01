@@ -78,7 +78,7 @@ export default function ProRdvLayout() {
             <div className="space-y-1">
               {missingTables.length > 0 ? (
                 <>
-                  <p className="font-medium">{t('pro:rdv_layout.not_installed', 'Les rendez-vous ne sont pas encore disponibles sur ce serveur : son installation n’est pas terminée. Prévenez l’équipe d’ADA.')}</p>
+                  <p className="font-medium">{t('pro:rdv_layout.not_installed', 'Les rendez-vous ne sont pas encore disponibles sur ce serveur : son installation n’est pas terminée. Prévenez AccesDirectAide.')}</p>
                   <p className="text-xs">{t('pro:rdv_layout.missing_tables', 'Détail technique pour ADA : tables manquantes ({{tables}}).', { tables: missingTables.join(', ') })}</p>
                 </>
               ) : (

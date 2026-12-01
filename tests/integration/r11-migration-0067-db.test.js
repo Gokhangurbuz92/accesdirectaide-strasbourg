@@ -235,7 +235,7 @@ describe.skipIf(!hasDatabase)('migration 0067 on a fresh database', () => {
 describe.skipIf(!hasDatabase)('migration 0067 on an existing database: 0066 → 0067 → rollback → 0067', () => {
   const NAME = `ada_s67_upgrade_${stamp}`;
   const p = 's67u';
-  let admin; let pool; let cut; let before;
+  let admin; let pool; let cut; let before; let noticeDef0066;
   const journal = () => JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
   const down = () => pool.query(fs.readFileSync(DOWN, 'utf8'));
   const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
@@ -257,6 +257,7 @@ describe.skipIf(!hasDatabase)('migration 0067 on an existing database: 0066 → 
     await migrate(drizzle(pool), { migrationsFolder: cut });
     await seedLegacy(pool, p);
     before = await existingRows(pool);
+    noticeDef0066 = await checkDef(pool, 'AppointmentNotice_kind_check');
   }, 240000);
   afterAll(async () => {
     await pool?.end().catch(() => {});
@@ -300,6 +301,8 @@ describe.skipIf(!hasDatabase)('migration 0067 on an existing database: 0066 → 
     for (let i = 0; i < 2; i += 1) {
       await down();
       expect(await state()).toEqual(BEFORE);
+      // AUD-020: the notice CHECK is back with 0045's exact text (order included), not a sorted equivalent
+      expect(await checkDef(pool, 'AppointmentNotice_kind_check')).toBe(noticeDef0066);
       expect((await pool.query(`SELECT count(*)::int AS n FROM "AppointmentNotice" WHERE id = 'un1'`)).rows[0].n).toBe(0);
       expect(await recorded(pool)).toEqual(journal().slice(0, -1).map((e) => String(e.when)));
       expect((await drift(pool)).findings).toEqual([]);
