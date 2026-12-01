@@ -62,6 +62,21 @@ describe.skipIf(!hasDatabase)('R11-H audit regressions (real DB)', () => {
     const fresh = await call(H.casework, P1, { method: 'POST', body: { action: 'intake', appointmentId: `r11hr-a2-${T}`, idempotencyKey: key(), nextStep: 'ONE_OFF_INTERVENTION', purposeCode: 'ADMIN_HELP' } });
     expect(fresh.statusCode, JSON.stringify(fresh.body)).toBe(201);
     expect((await one(sql`SELECT status FROM "ProCase" WHERE id = ${fresh.body.caseId}`)).status).toBe('CLOSED');
+    // AUD-215 (wtHFIX): a one-off help is never « Accompagnement réalisé » on the case; the episode keeps ONE_OFF_DONE
+    expect((await one(sql`SELECT outcome FROM "ProCase" WHERE id = ${fresh.body.caseId}`)).outcome).toBe('OTHER');
+    expect(fresh.body.episode).toMatchObject({ closureReasonCode: 'ONE_OFF_DONE' });
+  });
+
+  it('AUD-210 (wtHFIX): an orientation indicated at intake writes no SERVICE_DELIVERED (no Referral row) and never « Accompagnement réalisé »', async () => {
+    const CIT3 = { id: `r11hr-c3-${T}`, email: `r11hr-c3-${T}@example.test` };
+    await db.execute(sql`INSERT INTO "CitizenUser" (id, email, "passwordHash", "emailVerifiedAt", "updatedAt") VALUES (${CIT3.id}, ${CIT3.email}, 'x', NOW(), NOW())`);
+    await appt(`r11hr-a3-${T}`, CIT3.id, -1);
+    const out = await call(H.casework, P1, { method: 'POST', body: { action: 'intake', appointmentId: `r11hr-a3-${T}`, idempotencyKey: key(), nextStep: 'REFERRAL', purposeCode: 'HOUSING' } });
+    expect(out.statusCode, JSON.stringify(out.body)).toBe(201);
+    const ep = out.body.episode.id;
+    expect((await one(sql`SELECT count(*)::int n FROM "OutcomeObservation" WHERE "episodeId" = ${ep} AND dimension = 'SERVICE_DELIVERED'`)).n).toBe(0);
+    expect((await one(sql`SELECT count(*)::int n FROM "Referral" r JOIN "ProCase" c ON c."sharedDiagnosticId" = r."sharedDiagnosticId" WHERE c.id = ${out.body.caseId}`)).n).toBe(0);
+    expect((await one(sql`SELECT outcome FROM "ProCase" WHERE id = ${out.body.caseId}`)).outcome).not.toBe('SUPPORT_COMPLETED');
   });
 
   it('AUD-205: « Accompagnement réalisé » through the legacy close ends the live episodes with OTHER — never GOALS_MET', async () => {

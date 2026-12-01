@@ -28,7 +28,8 @@ export const NEXT_STEPS = Object.freeze({
   ONE_OFF_INTERVENTION: { kind: 'ONE_OFF', closeWith: 'ONE_OFF_DONE', service: 'ONE_OFF_HELP_GIVEN' },
   FOLLOW_UP_PROPOSED: { kind: 'FOLLOW_UP' },
   ONGOING_ACCEPTED: { kind: 'ONGOING' },
-  REFERRAL: { kind: 'ONE_OFF', closeWith: 'REFERRED_ELSEWHERE', service: 'REFERRAL_PREPARED' },
+  // R11-H (AUD-210): an orientation INDICATED at intake is not a service delivered — no SERVICE_DELIVERED row until a real Referral exists (Coordination)
+  REFERRAL: { kind: 'ONE_OFF', closeWith: 'REFERRED_ELSEWHERE', service: 'UNKNOWN' },
   NO_FOLLOW_UP: { kind: 'ONE_OFF', closeWith: 'NO_FOLLOW_UP_NEEDED', service: 'UNKNOWN' },
   CITIZEN_DECLINES: { kind: 'ONE_OFF', closeWith: 'CITIZEN_DECLINED', service: 'UNKNOWN' },
   PENDING_EVALUATION: { kind: 'TRIAGE' },
@@ -39,7 +40,8 @@ export const CLOSURE_REASONS = Object.freeze(['GOALS_MET', 'GOALS_PARTLY_MET', '
 export const GOAL_ACHIEVEMENT = Object.freeze(['ACHIEVED', 'PARTLY_ACHIEVED', 'NOT_ACHIEVED', 'UNKNOWN']);
 export const OUTCOME_DEFINITION_VERSION = 'r11b.1';
 /** the legacy 7-value ProCase.outcome that mirrors an episode closure (ProCase_outcome_check is unchanged by 0066) */
-export const LEGACY_OUTCOME_OF = Object.freeze({ GOALS_MET: 'SUPPORT_COMPLETED', GOALS_PARTLY_MET: 'SUPPORT_COMPLETED', ONE_OFF_DONE: 'SUPPORT_COMPLETED', INFORMATION_PROVIDED: 'INFORMATION_PROVIDED',
+// R11-H (AUD-215): a one-off help keeps its own closure code (ONE_OFF_DONE on the episode) and is never « Accompagnement réalisé » on the case (7-value CHECK → OTHER)
+export const LEGACY_OUTCOME_OF = Object.freeze({ GOALS_MET: 'SUPPORT_COMPLETED', GOALS_PARTLY_MET: 'SUPPORT_COMPLETED', ONE_OFF_DONE: 'OTHER', INFORMATION_PROVIDED: 'INFORMATION_PROVIDED',
   REFERRED_ELSEWHERE: 'REFERRED_ELSEWHERE', CITIZEN_DECLINED: 'CITIZEN_WITHDREW', CITIZEN_WITHDREW: 'CITIZEN_WITHDREW', NO_RESPONSE: 'NO_RESPONSE' });
 /** and the reverse, for a closure made through the legacy « Clôturer » form */
 // R11-H (AUD-205): « Accompagnement réalisé » is a completed action, not a resolved need — it never records GOALS_MET (the professional codes goals per episode)
