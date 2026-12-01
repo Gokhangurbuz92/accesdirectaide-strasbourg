@@ -28,6 +28,28 @@ describe('C05 guardian card', () => {
     await waitFor(() => expect(api.guardianAction).toHaveBeenCalledWith({ action: 'confirm', id: 'g1' }));
     expect(screen.queryByRole('button', { name: 'Demander la vérification' })).toBeNull();
   });
+  it('R12 B12: the minor can contest a verified link; a held link says so; the guardian sees the reference for the off-platform check and a truthful closed view', async () => {
+    api.listGuardians.mockResolvedValue({ guardianships: [{ id: 'g1', role: 'minor', status: 'VERIFIED_STRONG', lifecycle: 'VERIFIED', effective: false, held: true, holds: ['AUTHORITY_CONFLICT'], other: 'Parent Un', scopes: [] }],
+      policy: { strongVerification: 'CONFIGURED' } });
+    api.guardianAction.mockResolvedValue({ guardianship: { id: 'g1', status: 'CONTESTED' } });
+    render(createElement(GuardianLinks, { ageBand: 'moins-de-18' }));
+    expect(await screen.findByTestId('guardian-held')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ce n’est pas (ou plus) mon représentant légal' }));
+    await waitFor(() => expect(api.guardianAction).toHaveBeenCalledWith({ action: 'contest', id: 'g1' }));
+    cleanup();
+    api.listGuardians.mockResolvedValue({ guardianships: [
+      { id: 'g2', reference: 'G2ABCDEF', role: 'guardian', status: 'STRONGER_VERIFICATION_REQUIRED', lifecycle: 'UNDER_REVIEW', other: 'Camille', scopes: [], held: false },
+      { id: 'g3', role: 'guardian', status: 'VERIFIED_STRONG', lifecycle: 'VERIFIED', effective: true, other: 'Alex', scopes: ['RDV_READ'], held: false }], policy: { strongVerification: 'CONFIGURED' } });
+    render(createElement(GuardianLinks, { ageBand: '25-59' }));
+    expect((await screen.findByTestId('guardian-reference')).textContent).toMatch(/G2ABCDEF.*Aucun document n’est envoyé ni conservé/);
+    expect(screen.getByTestId('guardian-view-closed').textContent).toMatch(/pas encore ouverte/);
+    expect(screen.getByTestId('guardian-links').textContent).toMatch(/En cours de vérification/);
+  });
+  it('R12 B12: after the 18th birthday the person is told the link ended and that she alone manages her account', async () => {
+    api.listGuardians.mockResolvedValue({ guardianships: [], ended: [{ id: 'g1', role: 'minor', lifecycle: 'ENDED_MAJORITY' }], policy: { strongVerification: 'CONFIGURED' } });
+    render(createElement(GuardianLinks, { ageBand: '18-24' }));
+    expect((await screen.findByTestId('guardian-majority')).textContent).toMatch(/Vous gérez seul·e votre compte/);
+  });
   it('an adult without any request sees nothing', async () => {
     api.listGuardians.mockResolvedValue({ guardianships: [], policy: { strongVerification: 'POLICY_PENDING' } });
     const { container } = render(createElement(GuardianLinks, { ageBand: '25-59' }));

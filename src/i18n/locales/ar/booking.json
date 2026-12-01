@@ -420,5 +420,10 @@
  "alternatives.join": "سجّلني",
  "alternatives.contact_phone": "يمكنك أيضًا الاتصال بالجهة ({{phone}}) أو التوجه إلى الاستقبال: يمكنها تسجيلك أو استقبالك دون أي إجراء عبر الإنترنت.",
  "alternatives.contact": "يمكنك أيضًا التواصل مع الجهة أو التوجه إلى الاستقبال: يمكنها استقبالك دون أي إجراء عبر الإنترنت.",
- "alternatives.external": "خدمات موثقة توصي بها الجهة:"
+ "alternatives.external": "خدمات موثقة توصي بها الجهة:",
+ "auth.minors_public_heading": "متاح دون حساب، في كل الأعمار:",
+ "auth.minors_public_aides": "المساعدات والإجراءات",
+ "auth.minors_public_besoins": "ابحث عن المساعدة حسب حاجتك",
+ "auth.minors_public_tools": "الأدوات والمحاكيات الرسمية",
+ "auth.minors_public_structures": "دليل أماكن الاستقبال"
 }

@@ -1,23 +1,26 @@
 // @ts-nocheck
-import { eq } from 'drizzle-orm';
 import logger from '../../_utils/logger.js';
 import { checkRateLimit, getClientIp, getRateLimitStatus } from '../../_utils/rateLimit.js';
 import { adminGate } from '../../_utils/admin-gate.js';
 import { requireCapability } from '../../_utils/capabilities.js';
 import { db } from '../../../src/db/index.js';
-import { AuditLog, CitizenProfile, CitizenUser, GuardianRelationship } from '../../../src/db/schema.js';
+import { CitizenProfile, CitizenUser, GuardianRelationship } from '../../../src/db/schema.js';
 import { appendConsent } from '../../_services/citizen-account.js';
-import { drizzleGuardianStore, loadGuardianPolicy, recordStrongVerification } from '../../_services/guardianship.js';
+import { adminContest, adminEnd, adminQueue, adminRefuse, adminReinstate, adminVerify, drizzleGuardianStore } from '../../_services/guardianship.js';
 
 /**
- * R46 / C05 — the verifier's side of the guardian state machine (api/_services/guardianship.js): the strong check of a minor ↔ guardian link is recorded by
- * an administrator, never by the two people themselves.
- *   POST /api/admin/guardianships { action: 'list' }                         links waiting for the strong check (id, since) + the policy's allowed methods
- *   POST /api/admin/guardianships { action: 'record', id, method, reason }    STRONGER_VERIFICATION_REQUIRED → VERIFIED_STRONG with a method the policy allows
- * Named administrator session with MFA (adminGate write). No e-mail, name or account identifier of either person is returned. The reason (10–500 characters)
- * goes to the AuditLog row (« guardian.strong_verification_recorded »), the consent ledger gets the transition (guardianship.js). While the DPO has not
- * configured ADA_AGE_POLICY_JSON.guardianVerification, no method is allowed and every record answers POLICY_PENDING (fail-closed).
- * Capability citizen.guardians (closed outside the LAB until the AIPD extension).
+ * R46 / C05, R12 / B12 — the administrator's side of the guardian lifecycle (api/_services/guardianship.js). The evidence of parental authority or
+ * guardianship is examined OUTSIDE the platform (original shown, certified copy, confirmation by the court) — no file is received or stored here, none
+ * passes through any AI; the administrator records the facts it confirms.
+ *   POST { action: 'list' }                                                  under review, contested and held links (id, reference, date, codes) + policy
+ *   POST { action: 'verify' | 'record', id, authorityKind, exercise, evidenceKind, method, majorityOn, validUntil?, note }   UNDER_REVIEW → VERIFIED
+ *   POST { action: 'refuse', id, note }        → REFUSED          POST { action: 'contest', id, note }    → CONTESTED (information received outside)
+ *   POST { action: 'reinstate', id, note }     CONTESTED → VERIFIED (still within its dates) or back to the review queue
+ *   POST { action: 'end', id, reason, note }   → ENDED (EMANCIPATION, AUTHORITY_WITHDRAWN, DECISION_CHANGED, DECEASED, CONTEST_UPHELD, OTHER)
+ * Named administrator session with MFA (adminGate write). No e-mail, name or account identifier of either person is returned. The note (10–500 characters)
+ * goes to the AuditLog (entity = the minor's account), the consent ledger gets the transition. While the DPO has not configured
+ * ADA_AGE_POLICY_JSON.guardianVerification, no method is allowed and every verification answers POLICY_PENDING (fail-closed); without migration 0069
+ * every write answers VERIFICATION_NOT_INSTALLED. Capability citizen.guardians (closed outside the LAB until the AIPD extension).
  */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -28,23 +31,19 @@ export default async function handler(req, res) {
   const auth = await adminGate(req, res, { write: true }); if (!auth) return undefined;
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   try {
-    const policy = loadGuardianPolicy();
-    if (body.action === 'list') {
-      const rows = await db.select({ id: GuardianRelationship.id, createdAt: GuardianRelationship.createdAt }).from(GuardianRelationship)
-        .where(eq(GuardianRelationship.status, 'STRONGER_VERIFICATION_REQUIRED')).limit(200);
-      return res.status(200).json({ pending: rows, policy: { strongVerification: policy.strongMethods.length ? 'CONFIGURED' : 'POLICY_PENDING', methods: policy.strongMethods } });
-    }
-    if (body.action !== 'record') return res.status(400).json({ error: 'invalid_action', message: 'action : « list » ou « record ».' });
-    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
-    if (reason.length < 10 || reason.length > 500 || /[<>]/.test(reason)) {
-      return res.status(400).json({ error: 'reason_required', message: 'Indiquez comment la vérification a été faite (10 à 500 caractères, texte simple).' });
-    }
     const store = drizzleGuardianStore(db, { GuardianRelationship, CitizenUser, CitizenProfile }, appendConsent);
-    const out = await recordStrongVerification({ verifierId: String(auth.email), isVerifier: true }, body.id, { method: String(body.method || '') }, store);
-    if (!out.ok) return res.status(out.status).json({ error: out.code, message: out.message });
-    await db.insert(AuditLog).values({ action: 'guardian.strong_verification_recorded', actor: String(auth.email), actor_id: String(auth.email), entity: 'GuardianRelationship',
-      entity_id: out.guardianship.id, details: { method: String(body.method), reason } });
-    return res.status(200).json({ guardianship: out.guardianship });
+    const who = String(auth.email);
+    const out = body.action === 'list' ? await adminQueue(store)
+      : body.action === 'verify' || body.action === 'record' ? await adminVerify(who, body, store)
+        : body.action === 'refuse' ? await adminRefuse(who, body, store)
+          : body.action === 'contest' ? await adminContest(who, body, store)
+            : body.action === 'reinstate' ? await adminReinstate(who, body, store)
+              : body.action === 'end' ? await adminEnd(who, body, store)
+                : { ok: false, status: 400, code: 'invalid_action', message: 'action : « list », « verify », « refuse », « contest », « reinstate » ou « end ».' };
+    if (out.ok === false) return res.status(out.status || 400).json({ error: out.code, message: out.message });
+    const { status, ...rest } = out;
+    delete rest.ok;
+    return res.status(status || 200).json(rest);
   } catch (error) {
     logger.error({ err: { name: error?.name, code: error?.code || error?.cause?.code } }, '[admin/guardianships] failed');
     return res.status(500).json({ error: 'GUARDIANSHIPS_FAILED' });

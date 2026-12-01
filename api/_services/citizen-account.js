@@ -13,6 +13,7 @@ import { capabilityEnforced, capabilityOpen } from '../_utils/capabilities.js';
 import { AGE_BAND_KEYS } from '../lib/ageBands.js';
 import { LANGUAGE_CODES } from '../../src/i18n/languages.js';
 import { evaluateAge } from '../lib/agePolicy.js';
+import { drizzleGuardianStore, hasEffectiveGuardian } from './guardianship.js';
 import { isAdultAccount } from '../_utils/age-policy.js';
 import { holdsOwnerSecret, isExpired } from '../_utils/share-access.js';
 import { pushConfig, removeSubscriptions } from './web-push.js';
@@ -109,8 +110,9 @@ export async function ageGate(userId, db = defaultDb) {
   const [p] = await db.select({ ageBand: CitizenProfile.ageBand }).from(CitizenProfile).where(eq(CitizenProfile.userId, userId)).limit(1);
   let guardianVerified = false;
   if (p?.ageBand) {
-    const [g] = await db.select({ id: GuardianRelationship.id }).from(GuardianRelationship).where(and(eq(GuardianRelationship.minorId, userId), eq(GuardianRelationship.status, 'VERIFIED_STRONG'))).limit(1);
-    guardianVerified = Boolean(g);
+    // R12 / B12: only an EFFECTIVE link counts — verified with its facts (0069), before its end and the majority date, not contested, not held by a conflict
+    const store = drizzleGuardianStore(db, { GuardianRelationship, CitizenUser, CitizenProfile }, appendConsent);
+    guardianVerified = hasEffectiveGuardian((await store.relationshipsOf(userId)).filter((l) => l.minorId === userId));
   }
   return evaluateAge(p?.ageBand ?? null, { guardianVerified });
 }

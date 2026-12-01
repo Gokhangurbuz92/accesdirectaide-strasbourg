@@ -347,6 +347,14 @@ export default function AuthRdvAccess({ mode = 'login' }) {
                 <section aria-labelledby="auth-minors-title" data-testid="auth-minors-info" className="space-y-2 rounded-md border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800">
                   <h2 id="auth-minors-title" className="font-semibold text-slate-900">{t('booking:auth.minors_title', "Vous avez moins de 18 ans ?")}</h2>
                   <p>{t('booking:auth.minors_text', "Vous ne pouvez pas encore créer un compte personnel ni prendre rendez-vous seul·e en ligne. Les informations publiques (aides, démarches, annuaire) restent accessibles sans compte. Un parent, votre représentant légal ou un professionnel peut vous accompagner.")}</p>
+                  {/* R12 / B12: the temporary closure of minors' accounts is never a ban on public information — the public pages are linked here, reachable without an account at any age */}
+                  <p className="font-medium">{t('booking:auth.minors_public_heading', "Accessible sans compte, à tout âge :")}</p>
+                  <ul className="list-disc space-y-1 ps-5" data-testid="auth-minors-public">
+                    <li><Link className="text-blue-900 underline" to="/aides">{t('booking:auth.minors_public_aides', "Aides et démarches")}</Link></li>
+                    <li><Link className="text-blue-900 underline" to="/besoins">{t('booking:auth.minors_public_besoins', "Trouver de l’aide selon votre besoin")}</Link></li>
+                    <li><Link className="text-blue-900 underline" to="/outils">{t('booking:auth.minors_public_tools', "Outils et simulateurs officiels")}</Link></li>
+                    <li><Link className="text-blue-900 underline" to="/structures">{t('booking:auth.minors_public_structures', "Annuaire des lieux d’accueil")}</Link></li>
+                  </ul>
                   <p>{t('booking:auth.minors_help', "Si vous êtes en danger, ou si un enfant est en danger, appelez :")}</p>
                   <ul className="space-y-1">
                     {MINOR_HELP.map(({ n, label }) => (

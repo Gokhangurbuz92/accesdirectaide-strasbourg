@@ -38,7 +38,8 @@ const T64 = '0064_r3g_legal_protection';   // G14 release 3 (R3G): additive: rep
 const T65 = '0065_tg_telegram_link';   // TG: additive: optional Telegram link, ParcoursReminder channel CHECK widened
 const T66 = '0066_r11_casework_allocation';   // R11: additive casework / allocation / waitlist / org tables, ProCaseEvent kind CHECK widened
 const T67 = '0067_r11_recovery_support_rekey';   // R11: MFA recovery codes, support tickets, append-only re-wrap, notice kinds
-const T68 = '0068_r12_events_waitlist_academy';   // R12: the newest migration (event waiting list, academy audience / sources, event attendance counts)
+const T68 = '0068_r12_events_waitlist_academy';   // R12: event waiting list, academy audience / sources, event attendance counts
+const T69 = '0069_r12_minor_guardian_verification';   // R12 B12: the newest migration (facts of a verified minor ↔ guardian link, contest, end)
 /** the history rows a database holds after these tags (drizzle's shape: id, sha256 of the file, created_at = « when ») */
 const rowsFor = (tags) => tags.map((t, i) => ({ id: i + 1, hash: real.files[t].hash, created_at: String(byTag(t).when) }));
 const upTo = (idx) => E.filter((e) => e.idx <= idx).map((e) => e.tag);
@@ -60,37 +61,38 @@ async function drizzleWouldApply(lastCreatedAt) {
 
 describe('drizzle-orm migrator semantics (the guard depends on them)', () => {
   it('compares « when » with the NEWEST created_at only — on Production 0042 it would apply 0043, 0044 and 0045 (and the later 0046, 0047, 0048, 0049, 0050, 0051)', async () => {
-    expect(await drizzleWouldApply(byTag(T42).when)).toEqual([T43, T44, T45, T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
+    expect(await drizzleWouldApply(byTag(T42).when)).toEqual([T43, T44, T45, T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
   });
   it('after 0045 applied out of order, 0043 / 0044 are skipped for good: only the later 0046, 0047, 0048, 0049, 0050, 0051 are pending, and nothing after them', async () => {
     const pending = await drizzleWouldApply(byTag(T45).when);
-    expect(pending).toEqual([T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
+    expect(pending).toEqual([T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
     expect(pending).not.toContain(T43);
     expect(pending).not.toContain(T44);
-    expect(await drizzleWouldApply(byTag(T46).when)).toEqual([T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T47).when)).toEqual([T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T48).when)).toEqual([T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T49).when)).toEqual([T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T50).when)).toEqual([T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T51).when)).toEqual([T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T52).when)).toEqual([T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T53).when)).toEqual([T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T54).when)).toEqual([T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T55).when)).toEqual([T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T56).when)).toEqual([T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T57).when)).toEqual([T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T58).when)).toEqual([T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T59).when)).toEqual([T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T60).when)).toEqual([T61, T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T61).when)).toEqual([T62, T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T62).when)).toEqual([T63, T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T63).when)).toEqual([T64, T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T64).when)).toEqual([T65, T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T65).when)).toEqual([T66, T67, T68]);
-    expect(await drizzleWouldApply(byTag(T66).when)).toEqual([T67, T68]);
-    expect(await drizzleWouldApply(byTag(T67).when)).toEqual([T68]);
-    expect(await drizzleWouldApply(byTag(T68).when)).toEqual([]);
-    expect(E[E.length - 1].tag).toBe(T68);
+    expect(await drizzleWouldApply(byTag(T46).when)).toEqual([T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T47).when)).toEqual([T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T48).when)).toEqual([T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T49).when)).toEqual([T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T50).when)).toEqual([T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T51).when)).toEqual([T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T52).when)).toEqual([T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T53).when)).toEqual([T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T54).when)).toEqual([T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T55).when)).toEqual([T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T56).when)).toEqual([T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T57).when)).toEqual([T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T58).when)).toEqual([T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T59).when)).toEqual([T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T60).when)).toEqual([T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T61).when)).toEqual([T62, T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T62).when)).toEqual([T63, T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T63).when)).toEqual([T64, T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T64).when)).toEqual([T65, T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T65).when)).toEqual([T66, T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T66).when)).toEqual([T67, T68, T69]);
+    expect(await drizzleWouldApply(byTag(T67).when)).toEqual([T68, T69]);
+    expect(await drizzleWouldApply(byTag(T68).when)).toEqual([T69]);
+    expect(await drizzleWouldApply(byTag(T69).when)).toEqual([]);
+    expect(E[E.length - 1].tag).toBe(T69);
   });
   it('planDeploy() computes the same pending set as drizzle for every level, and refuses while an obsolete one is pending', async () => {
     for (const lvl of [null, ...E.map((e) => e.when)]) {
@@ -102,12 +104,12 @@ describe('drizzle-orm migrator semantics (the guard depends on them)', () => {
   });
   it('0046 … 0059 are the only pending migrations on Production 0042 + 0045; a future 0060 after them is the only one pending once they are applied', () => {
     const now = planDeploy(E, byTag(T45).when);
-    expect(now.ok && now.apply.map((e) => e.tag)).toEqual([T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68]);
-    const e60 = { idx: 69, when: byTag(T68).when + 1000, tag: '0069_future' };
+    expect(now.ok && now.apply.map((e) => e.tag)).toEqual([T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69]);
+    const e60 = { idx: 70, when: byTag(T69).when + 1000, tag: '0070_future' };
     const all = planDeploy([...E, e60], byTag(T45).when);
-    expect(all.ok && all.apply.map((e) => e.tag)).toEqual([T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, '0069_future']);
-    const p = planDeploy([...E, e60], byTag(T68).when);
-    expect(p.ok && p.apply.map((e) => e.tag)).toEqual(['0069_future']);
+    expect(all.ok && all.apply.map((e) => e.tag)).toEqual([T46, T47, T48, T49, T50, T51, T52, T53, T54, T55, T56, T57, T58, T59, T60, T61, T62, T63, T64, T65, T66, T67, T68, T69, '0070_future']);
+    const p = planDeploy([...E, e60], byTag(T69).when);
+    expect(p.ok && p.apply.map((e) => e.tag)).toEqual(['0070_future']);
     // 0057 needs 0053, 0054, 0055 and 0056 first
     expect(planDeploy(E, byTag(T52).when, T57)).toEqual({ ok: false, reason: 'EARLIER_MIGRATION_PENDING', pending: [T53, T54, T55, T56] });
     // 0056 needs 0053, 0054 and 0055 first

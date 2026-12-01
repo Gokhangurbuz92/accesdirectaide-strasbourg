@@ -106,7 +106,7 @@ describe('R12 B13 — discovery filters, attendance counts, the ADA console scop
     expect(CHECK_MARKERS.filter((m) => m.tag === '0068_r12_events_waitlist_academy').map((m) => m.constraint)).toEqual(['EventRegistration_status_check', 'EventRegistration_need_state_check']);
     expect(down).toMatch(/0068_down refused: a registration is on the waiting list/);
     expect(down).toMatch(/DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1795100000000/);
-    expect(JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries.at(-1)).toMatchObject({ idx: 68, when: 1795100000000, tag: '0068_r12_events_waitlist_academy' });
+    expect(JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries[68]).toMatchObject({ idx: 68, when: 1795100000000, tag: '0068_r12_events_waitlist_academy' });   // R12 B12: 0069 follows it
     // the 0068 columns are reached by raw SQL behind a presence check, never declared in the Drizzle schema (a database without 0068 keeps working)
     const schema = fs.readFileSync('src/db/schema.ts', 'utf8');
     const block = schema.slice(schema.indexOf("export const AcademyItem = pgTable("), schema.indexOf('export const Testimonial = pgTable('));

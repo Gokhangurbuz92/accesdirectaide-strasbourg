@@ -50,7 +50,9 @@ Rules:
   (`AUTHORITY_CLAIM_UNVERIFIED`): read-only scopes only.
 - **Conflicts held with a human step, never resolved by the platform** (`detectHolds`): `CONFLICTING_AUTHORITY` (two live representations of different
   people over a common area / scope, one verified → administrator review), `CONTESTED`, `EXPIRED` (measure or delegation), `AWAITING_VERIFICATION`,
-  `SEPARATED_PARENTS_PENDING` (two guardians while minors' accounts are closed — each verified outside the platform).
+  `SEPARATED_PARENTS_PENDING` (two guardians while minors' accounts are closed — each verified outside the platform). R12 / B12
+  (`docs/adr/R12-minors-b12.md` §4): the guardian holds now come from `guardianship.js minorHolds` (each holder verified independently; a sole
+  authority next to another link, or a contest, is `AUTHORITY_CONFLICT` / `CONTESTED`), and a guardian link is « vérifié » only when effective.
 - **Independent revocation and expiry** stay with each mechanism (delegation end, mandate renounce / contest / admin end, assisted session end, guardian
   revoke); the view links to them; a disclosure withdrawal touches nothing else (integration-tested).
 - **Protected communications.** The person's own choice, consent-ledger purpose `RELATIONS_PROTECTED_COMMS` (append-only). Effect: a structure that

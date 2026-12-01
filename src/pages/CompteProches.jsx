@@ -59,6 +59,7 @@ export default function CompteProches() {
     EXPIRED: t('relations:hold.expired', 'La date de fin est passée : plus aucun accès. Une nouvelle décision ou une nouvelle invitation est nécessaire.'),
     AWAITING_VERIFICATION: t('relations:hold.awaiting', 'En attente de vérification par un administrateur : aucun accès avant.'),
     SEPARATED_PARENTS_PENDING: t('relations:hold.parents', 'Deux représentants légaux sont déclarés : les comptes des mineurs restent fermés, et chaque lien est vérifié séparément, hors de la plateforme.'),
+    AUTHORITY_CONFLICT: t('relations:hold.authority_conflict', 'Les liens avec vos représentants légaux ne concordent pas (par exemple une autorité exercée seule et un autre lien) : aucun n’a d’effet tant qu’un administrateur n’a pas examiné la situation.'),
   };
   const STEP = {
     ADMIN_REVIEW: t('relations:step.admin_review', 'Examen par un administrateur'),

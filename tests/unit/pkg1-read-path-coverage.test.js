@@ -110,6 +110,7 @@ const REVIEWED_NOT_PUBLIC = {
   'scripts/lib/finess-activities.mjs': 'R36: the library of that owner command (same scope); never imported by a served handler',
   'scripts/lib/datainclusion-import.mjs': 'R6: owner command library (data·inclusion open-data import, dry-run by default): reads the Structure records to match the places; writes only services_externes of records NOT shown to the public, new DRAFT records (brouillon, UNVERIFIED) and review-queue entries; never publishes, never served',
   'scripts/transfer-rehearsal.mjs': 'R8: operator rehearsal of the content transfer on a NEW local database it creates (refuses a non-local server); counts and hashes only, never served',
+  'api/_services/guardianship.js': 'R12 B12: reads only Structure.nom of the minor\'s OWN appointments for her verified legal guardian (purpose RDV_READ; capability citizen.guardian_access, not openable); no content record is served',
   // maintenance scripts run by an operator, never served
   'scripts/cleanup-test-accounts.js': 'operator script', 'scripts/fix-source-urls.js': 'operator script', 'scripts/measure-phase10-baseline.js': 'operator script', 'scripts/recalculate-quality-scores.js': 'operator script',
   'scripts/seed-test-accounts.js': 'operator script', 'scripts/seed-test-pro-profiles.ts': 'operator script', 'scripts/test-db-development.cjs': 'operator script', 'scripts/test-db-production.cjs': 'operator script',

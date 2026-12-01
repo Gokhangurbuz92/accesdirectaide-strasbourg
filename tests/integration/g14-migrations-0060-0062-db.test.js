@@ -23,7 +23,7 @@ const TAGS = ['0060_g14_ai_bge_m3_index', '0061_g14_ps_social_referrals', '0062_
 const withDb = (url, name) => { const u = new URL(url); u.pathname = `/${name}`; return u.toString(); };
 const DOWNS = ['drizzle/rollback/0062_down.sql', 'drizzle/rollback/0061_down.sql', 'drizzle/rollback/0060_down.sql'];
 // migrations journaled after 0062, rolled back first (newest first)
-const LATER_DOWNS = ['drizzle/rollback/0068_down.sql', 'drizzle/rollback/0067_down.sql', 'drizzle/rollback/0066_down.sql', 'drizzle/rollback/0065_down.sql', 'drizzle/rollback/0064_down.sql', 'drizzle/rollback/0063_down.sql'];
+const LATER_DOWNS = ['drizzle/rollback/0069_down.sql', 'drizzle/rollback/0068_down.sql', 'drizzle/rollback/0067_down.sql', 'drizzle/rollback/0066_down.sql', 'drizzle/rollback/0065_down.sql', 'drizzle/rollback/0064_down.sql', 'drizzle/rollback/0063_down.sql'];
 
 describe.skipIf(!hasDatabase)('migrations 0060–0062: up → down → up', () => {
   let admin; let pool; let journal;
@@ -60,7 +60,7 @@ describe.skipIf(!hasDatabase)('migrations 0060–0062: up → down → up', () =
   it('the journal: 0060, 0061, 0062 contiguous (idx 60, 61, 62), increasing « when », 0062 the newest; each rollback forgets its own row', () => {
     const at = journal.findIndex((e) => e.tag === TAGS[0]);
     expect(journal.slice(at, at + 3).map((e) => [e.idx, e.tag])).toEqual([[60, TAGS[0]], [61, TAGS[1]], [62, TAGS[2]]]);
-    expect(journal.slice(at + 3).map((e) => e.tag)).toEqual(['0063_g14_r3_booking_needs_external', '0064_r3g_legal_protection', '0065_tg_telegram_link', '0066_r11_casework_allocation', '0067_r11_recovery_support_rekey', '0068_r12_events_waitlist_academy']);
+    expect(journal.slice(at + 3).map((e) => e.tag)).toEqual(['0063_g14_r3_booking_needs_external', '0064_r3g_legal_protection', '0065_tg_telegram_link', '0066_r11_casework_allocation', '0067_r11_recovery_support_rekey', '0068_r12_events_waitlist_academy', '0069_r12_minor_guardian_verification']);
     expect(journal[at - 1].tag).toBe('0059_g14_moderation_dsa');
     for (let i = at; i < journal.length; i += 1) expect(journal[i].when).toBeGreaterThan(journal[i - 1].when);
     [...LATER_DOWNS, ...DOWNS].forEach((f, i) => expect(fs.readFileSync(f, 'utf8')).toContain(`DELETE FROM drizzle.__drizzle_migrations WHERE created_at = ${journal[journal.length - 1 - i].when};`));

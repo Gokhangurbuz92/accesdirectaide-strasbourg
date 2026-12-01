@@ -75,5 +75,6 @@
   "pro.hold": "A representation is being verified: act only with the person themself.",
   "pro.none": "No representation shared by the person. A family tie is not legal representation.",
   "pro.until": "until {{date}}",
-  "tile_body": "Who can help you or represent you, and what each person can see."
+  "tile_body": "Who can help you or represent you, and what each person can see.",
+  "hold.authority_conflict": "The links with your legal representatives do not match (for example an authority exercised alone and another link): none has any effect until an administrator has examined the situation."
 }

@@ -420,5 +420,10 @@
  "alternatives.join": "Beni kaydet",
  "alternatives.contact_phone": "Kurumu ({{phone}}) arayabilir veya resepsiyonuna gidebilirsiniz: sizi çevrimiçi işlem yapmadan kaydedebilir veya kabul edebilir.",
  "alternatives.contact": "Kurumla iletişime geçebilir veya resepsiyonuna gidebilirsiniz: sizi çevrimiçi işlem yapmadan kabul edebilir.",
- "alternatives.external": "Kurumun önerdiği doğrulanmış hizmetler:"
+ "alternatives.external": "Kurumun önerdiği doğrulanmış hizmetler:",
+ "auth.minors_public_heading": "Hesap olmadan, her yaşta erişilebilir:",
+ "auth.minors_public_aides": "Yardımlar ve işlemler",
+ "auth.minors_public_besoins": "İhtiyacınıza göre yardım bulun",
+ "auth.minors_public_tools": "Resmî araçlar ve hesaplayıcılar",
+ "auth.minors_public_structures": "Karşılama yerleri rehberi"
 }

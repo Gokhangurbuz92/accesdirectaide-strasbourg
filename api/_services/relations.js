@@ -37,7 +37,7 @@ export const DISCLOSURE_PREFIX = 'RELATION_DISCLOSURE:';
 export const VIEW_AUDIT = 'RELATIONS_VIEWED_BY_STRUCTURE';
 /** a trusted person's role that claims a legal title (delegation.js DELEGATION_ROLES minus AIDANT) */
 export const LEGAL_TITLE_ROLES = Object.freeze(['TUTEUR', 'CURATEUR', 'REPRESENTANT']);
-export const HOLD_CODES = Object.freeze(['AUTHORITY_CLAIM_UNVERIFIED', 'CONFLICTING_AUTHORITY', 'CONTESTED', 'EXPIRED', 'SEPARATED_PARENTS_PENDING', 'AWAITING_VERIFICATION']);
+export const HOLD_CODES = Object.freeze(['AUTHORITY_CLAIM_UNVERIFIED', 'CONFLICTING_AUTHORITY', 'CONTESTED', 'EXPIRED', 'SEPARATED_PARENTS_PENDING', 'AWAITING_VERIFICATION', 'AUTHORITY_CONFLICT']);
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
@@ -87,7 +87,13 @@ export function detectHolds(r, now = Date.now()) {
     }
   }
   const guardiansOfMe = (r.guardians || []).filter((g) => g.role === 'minor');
-  if (guardiansOfMe.length > 1) holds.push({ code: 'SEPARATED_PARENTS_PENDING', refs: guardiansOfMe.map((g) => `gd:${g.id}`), humanStep: 'BOTH_GUARDIANS_VERIFIED_OUTSIDE' });
+  if (guardiansOfMe.some((g) => Array.isArray(g.holds))) {
+    // R12 / B12: the guardian service computes the holds over all the minor's links (guardianship.js minorHolds); each holder is verified independently,
+    // so two VERIFIED holders of a joint authority are no conflict — a sole authority next to another link, a contest or a pending holder is
+    const byCode = {};
+    for (const g of guardiansOfMe) for (const c of g.holds || []) (byCode[c] ||= []).push(`gd:${g.id}`);
+    for (const [code, refs] of Object.entries(byCode)) holds.push({ code, refs, humanStep: code === 'SEPARATED_PARENTS_PENDING' ? 'BOTH_GUARDIANS_VERIFIED_OUTSIDE' : 'ADMIN_REVIEW' });
+  } else if (guardiansOfMe.length > 1) holds.push({ code: 'SEPARATED_PARENTS_PENDING', refs: guardiansOfMe.map((g) => `gd:${g.id}`), humanStep: 'BOTH_GUARDIANS_VERIFIED_OUTSIDE' });
   return holds;
 }
 
@@ -140,7 +146,9 @@ export async function relationsOverview(citizen, deps = {}) {
     ...household.map((h) => ({ ref: `hh:${h.id}`, source: 'household', id: h.id, direction: 'mine', identity: 'NO_ACCOUNT', label: h.label || null, relation: h.relation, ageBand: h.ageBand,
       authority: 'NONE', purposes: [], expiresAt: null, state: 'RECORDED', manage: '/compte/profil' })),
     ...g.guardianships.map((x) => ({ ref: `gd:${x.id}`, source: 'guardians', id: x.id, direction: x.role === 'minor' ? 'received' : 'granted', identity: 'ACCOUNT', label: x.other || null,
-      authority: x.status === 'VERIFIED_STRONG' ? 'VERIFIED' : 'DECLARED', purposes: x.scopes || [], expiresAt: null, state: x.status, manage: '/compte/profil' })),
+      // R12 / B12: « vérifié » only for an EFFECTIVE link (verified facts, within its dates, not contested, not held)
+      authority: x.effective ? 'VERIFIED' : x.lifecycle === 'CONTESTED' ? 'SUSPENDED' : x.lifecycle === 'EXPIRED' ? 'EXPIRED' : 'DECLARED', purposes: x.scopes || [],
+      expiresAt: x.validUntil || null, state: x.lifecycle || x.status, manage: '/compte/profil' })),
     ...trusted.map((x) => ({ ref: `dg:${x.id}`, source: 'trusted', id: x.id, direction: 'granted', identity: 'ACCOUNT', label: x.inviteEmail || null, role: x.role,
       authority: LEGAL_TITLE_ROLES.includes(x.role) ? 'CLAIMED' : 'NONE', purposes: x.scopes || [], expiresAt: x.expiresAt, state: x.status, manage: '/compte/delegations' })),
     ...d.received.map((x) => ({ ref: `dr:${x.id}`, source: 'trusted', id: x.id, direction: 'received', identity: 'ACCOUNT', label: x.principalEmail || null, role: x.role,

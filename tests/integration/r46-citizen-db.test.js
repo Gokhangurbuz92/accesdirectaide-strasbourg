@@ -198,13 +198,22 @@ describe.skipIf(!hasDatabase)('R46 citizen journeys (real DB, real API entry)', 
       expect([rec.statusCode, rec.body.error]).toEqual([409, 'POLICY_PENDING']);
       const prev = process.env.ADA_AGE_POLICY_JSON;
       process.env.ADA_AGE_POLICY_JSON = JSON.stringify({ status: 'CONFIGURED', version: 'test-dpo', bands: { 'moins-de-18': { account: 'GUARDIAN_CONSENT_REQUIRED' }, '18-24': { account: 'ALLOWED' }, '25-59': { account: 'ALLOWED' }, '60-et-plus': { account: 'ALLOWED' } },
-        guardianVerification: { strongMethods: ['PROFESSIONAL_ATTESTATION'], scopes: ['household'] } });
+        guardianVerification: { strongMethods: ['PROFESSIONAL_ATTESTATION'], scopes: ['household', 'RDV_READ'] } });
       try {
-        const ok = await call('POST', '/api/admin/guardianships', { bearer: mfa, body: { action: 'record', id: rel.id, method: 'PROFESSIONAL_ATTESTATION', reason: 'Attestation synthétique vérifiée en LAB' } });
+        const MAJ = new Date(Date.now() + 5 * 365 * 864e5).toISOString().slice(0, 10);
+        const EVE = new Date(Date.parse(`${MAJ}T00:00:00Z`) - 864e5).toISOString().slice(0, 10);
+        // R12 B12: a method alone no longer verifies; the facts of the evidence examined outside the platform are required
+        const bare = await call('POST', '/api/admin/guardianships', { bearer: mfa, body: { action: 'record', id: rel.id, method: 'PROFESSIONAL_ATTESTATION', reason: 'Attestation synthétique vérifiée en LAB' } });
+        expect([bare.statusCode, bare.body.error]).toEqual([400, 'INVALID_AUTHORITY']);
+        const ok = await call('POST', '/api/admin/guardianships', { bearer: mfa, body: { action: 'record', id: rel.id, method: 'PROFESSIONAL_ATTESTATION', reason: 'Attestation synthétique vérifiée en LAB',
+          authorityKind: 'AUTORITE_PARENTALE', exercise: 'JOINT', evidenceKind: 'ACTE_NAISSANCE', majorityOn: MAJ } });
         expect([ok.statusCode, ok.body.guardianship.status]).toEqual([200, 'VERIFIED_STRONG']);
-        const a = (await db.execute(sql`SELECT details FROM "AuditLog" WHERE action = 'guardian.strong_verification_recorded' AND entity_id = ${rel.id}`)).rows;
+        const [row] = (await db.execute(sql`SELECT scopes, "validUntil"::text AS v FROM "GuardianRelationship" WHERE id = ${rel.id}`)).rows;
+        expect(row).toEqual({ scopes: ['RDV_READ'], v: EVE });
+        const a = (await db.execute(sql`SELECT details FROM "AuditLog" WHERE action = 'guardian.verification_recorded' AND entity_id = ${M.id} AND details ->> 'linkId' = ${rel.id}`)).rows;
         expect(a).toHaveLength(1);
-        await db.execute(sql`DELETE FROM "AuditLog" WHERE entity_id = ${rel.id}`);
+        expect(a[0].details).not.toHaveProperty('majorityOn');
+        await db.execute(sql`DELETE FROM "AuditLog" WHERE entity_id IN (${rel.id}, ${M.id})`);
       } finally { if (prev === undefined) delete process.env.ADA_AGE_POLICY_JSON; else process.env.ADA_AGE_POLICY_JSON = prev; }
     });
   });

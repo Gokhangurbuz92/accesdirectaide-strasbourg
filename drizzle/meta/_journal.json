@@ -484,6 +484,13 @@
       "when": 1795100000000,
       "tag": "0068_r12_events_waitlist_academy",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795110000000,
+      "tag": "0069_r12_minor_guardian_verification",
+      "breakpoints": true
     }
   ]
 }
