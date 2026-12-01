@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { LEGAL_DOCS_VERSION, LEGAL_DOCS_LABEL, LEGAL_PLACEHOLDERS } from '@/config/legal-documents';
 import brand from '@/lib/brand-config';
 import { errorTrackingActive, frontendEnv } from "@/config/env";
-import { accountsOpened } from '@/lib/publicBeta';
+import { accountsOpened, documentsOpened } from '@/lib/publicBeta';
 import { currentPublisherConfig, HOST } from '@/config/legal-publisher';
 import { LEGAL_NOTICE_VARIANT_DOCUMENT as LATEST_VARIANT, currentDraftContext, draftFor, draftVisibility } from '@/config/legal-drafts';
 import LegalDraftBanner from '@/components/legal/LegalDraftBanner';
@@ -35,6 +35,12 @@ export default function MentionsLegales() {
   const errorsLabel = t('legal:mentions.host.errorsLabel', 'Journal des erreurs techniques :');
   const toComplete = t('legal:mentions.host.toComplete', '[À COMPLÉTER : prestataire retenu, adresse et téléphone]');
   const planned = t('legal:mentions.host.planned', 'prévu.');
+  // R11-W7 (live audit 01/12/2026): the file line said « non utilisé » while Mon Coffre was open. With the documents surface open, a deployed server serves
+  // the vault, the shared dossiers and the conversation attachments only through the certified HDS service (api/_utils/capabilities.js, hds-gateway.js):
+  // the line then names that host, in the words of the approved notice (legal-drafts.js LEGAL_DRAFTS_R4_SCALINGO). The notice gives no address for it: in
+  // the beta block it is named like Mailjet and Microsoft (no address); the pre-launch block keeps its « [À COMPLÉTER] » placeholder after the name.
+  const filesOpen = documentsOpened(frontendEnv.flags.publicBeta);
+  const filesHds = <span data-testid="host-files-hds">{t('legal:mentions.host.filesHds', "Scalingo SAS (France) — hébergement de Mon Coffre, des dossiers partagés et des pièces jointes des conversations, lorsque ces fonctions sont ouvertes, dans un service séparé, en France (région osc-fr1), sous son certificat d'hébergeur de données de santé n° 38436 ; il ne conserve que des données chiffrées qu'il ne peut pas lire.")}</span>;
   // R45 (ENG-LR-4): A-I / A-II variant of the publisher block. UNSET (Production today) = the block below, unchanged. The variant text is a draft:
   // it renders only when approved (VITE_LEGAL_DOCS_APPROVED_VERSION) or in LAB preview, otherwise the page keeps the current block (fail-closed).
   const publisher = currentPublisherConfig();
@@ -135,7 +141,8 @@ export default function MentionsLegales() {
                   {frontendEnv.flags.publicBeta ? (
                     <>
                       <li data-testid="beta-host-db"><strong>{dbLabel}</strong> {t('legal:mentions.host.dbBeta', "Neon, LLC (groupe Databricks ; Databricks, Inc., 160 Spear Street, Suite 1300, San Francisco, CA 94105, États-Unis) — base hébergée à Francfort (Union européenne), souscrite par l'intermédiaire de Vercel.")}</li>
-                      <li><strong>{filesLabel}</strong> {t('legal:mentions.host.filesBeta', 'non utilisé pendant la bêta publique (aucun document ne peut être envoyé).')}</li>
+                      <li data-testid={filesOpen ? 'host-files-open' : 'host-files-closed'}><strong>{filesLabel}</strong> {filesOpen ? filesHds : t('legal:mentions.host.filesBeta', 'non utilisé pendant la bêta publique (aucun document ne peut être envoyé).')}</li>
+                      <li data-testid="host-backups"><strong>{t('legal:mentions.host.backupsLabel', 'Copies de sauvegarde de la base de données :')}</strong> {t('legal:mentions.host.backups', "Scaleway SAS (France) et Cloudflare, Inc. La tâche de sauvegarde s'exécute chez Scaleway, à Paris, et chiffre la copie avant tout envoi ; Cloudflare la stocke dans l'Union européenne sans pouvoir la lire.")}</li>
                       <li><strong>{rateLabel}</strong> {t('legal:mentions.host.rateBeta', "Upstash, Inc. — données hébergées à Francfort (Union européenne), souscrit par l'intermédiaire de Vercel ; coordonnées : https://upstash.com.")}</li>
                       <li data-testid={errorTrackingActive() ? 'host-errors-active' : 'host-errors-off'}><strong>{errorsLabel}</strong> {errorTrackingActive() ? errorsActive : t('legal:mentions.host.errorsBeta', "Sentry n'est pas activé pendant la bêta publique.")}</li>
                       <li><strong>{t('legal:mentions.host.mailLabel', 'Messagerie de contact :')}</strong> {accountsOpened() ? t('legal:mentions.host.mailAccounts', "Mailjet (groupe Sinch), pour les e-mails des comptes personnels (confirmation de l'adresse, mot de passe), données hébergées dans l'Union européenne ; Microsoft (Outlook), pour l'adresse de contact publiée ci-dessus : les messages reçus servent seulement à répondre.") : t('legal:mentions.host.mailBeta', "Microsoft (Outlook), pour l'adresse de contact publiée ci-dessus : les messages reçus servent seulement à répondre.")}</li>
@@ -143,7 +150,7 @@ export default function MentionsLegales() {
                   ) : (
                     <>
                       <li><strong>{dbLabel}</strong> <em>{toComplete}</em> — {planned}</li>
-                      <li><strong>{filesLabel}</strong> <em>{toComplete}</em> — {planned}</li>
+                      <li data-testid={filesOpen ? 'host-files-open' : 'host-files-closed'}><strong>{filesLabel}</strong> {filesOpen ? <>{filesHds} — <em>{t('legal:mentions.host.addressToComplete', '[À COMPLÉTER : adresse et téléphone]')}</em></> : <><em>{toComplete}</em> — {planned}</>}</li>
                       <li><strong>{rateLabel}</strong> <em>{toComplete}</em> — {planned}</li>
                       {errorTrackingActive()
                         ? <li data-testid="host-errors-active"><strong>{errorsLabel}</strong> {errorsActive}</li>

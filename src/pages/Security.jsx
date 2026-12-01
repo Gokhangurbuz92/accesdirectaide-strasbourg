@@ -168,7 +168,7 @@ export default function Security() {
                                     <li><Trans i18n={i18n} i18nKey="legal:security.technical.inTransit" defaults="<strong>Chiffrement en transit</strong> : HTTPS (TLS) pour tous les échanges." /></li>
                                 </ul>
                                 <p className="text-sm mt-8 text-slate-500 border-t border-slate-100 pt-4">
-                                    {t('legal:security.updated', 'Dernière mise à jour : {{date}}', { date: formatDate('2026-10-23') })}
+                                    {t('legal:security.updated', 'Dernière mise à jour : {{date}}', { date: formatDate('2026-12-01') })}
                                 </p>
                             </div>
                         </section>

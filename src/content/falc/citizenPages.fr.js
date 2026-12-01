@@ -97,7 +97,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
     ],
   },
   accountData: {
-    id: 'accountData', page: '/compte/parametres', status: FALC_DRAFT_STATUS, revisedOn: '2026-11-18',
+    id: 'accountData', page: '/compte/parametres', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-01',
     title: 'Vos informations dans votre compte',
     blocks: [
       { heading: 'Voir vos informations', lines: [
@@ -113,7 +113,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
       { heading: 'Supprimer votre compte', lines: [
         'Appuyez sur « Supprimer mon compte ».',
         'Votre demande est enregistrée.',
-        'Notre équipe s’en occupe ensuite.',
+        'Nous nous en occupons ensuite.',
         'Vos informations, vos rendez-vous et vos messages sont supprimés.',
         'La loi oblige parfois à garder quelques informations.',
         'Dans ce cas, nous vous le disons.',

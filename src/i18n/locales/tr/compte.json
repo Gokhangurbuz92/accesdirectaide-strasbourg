@@ -541,7 +541,7 @@
   "settings.verifiez_votre_boite_mail": "Onay bağlantısı için e-posta kutunuzu kontrol edin.",
   "settings.vos_choix_notification_mail": "Bildirim tercihleriniz (e-posta, SMS, hatırlatmalar) gerektiğinde onayınızla birlikte hesabınıza kaydedilir. Bunları profil sayfanızdan ayarlayabilirsiniz.",
   "settings.vos_donnees_sont_alors": "Verileriniz bu durumda yalnızca saklanır: hiçbir kuruluş dosyalarınızı açamaz, hiçbir şey paylaşılmaz, artık bildirim almazsınız ve hiçbir şey otomatik olarak silinmez. Haklarınızı korursunuz (görüntüleme, dışa aktarma, silinmesini isteme).",
-  "settings.votre_demande_est_enregistree": "Talebiniz kaydedilir ve ardından ekibimiz tarafından işlenir: kişisel verileriniz, randevularınız ve mesajlarınız, yasanın saklanmasını zorunlu kıldıkları dışında silinir.",
+  "settings.votre_demande_est_enregistree": "Talebiniz kaydedilir, ardından onu işleriz: kişisel verileriniz, randevularınız ve mesajlarınız, yasanın saklanmasını zorunlu kıldıkları dışında silinir.",
   "settings.votre_demande_sera_examinee": "Talebiniz incelenip ardından gerçekleştirilecek: kişisel verileriniz, randevularınız ve yazışmalarınız, yasal saklama yükümlülüğü olmadıkça kalıcı olarak silinecek. Gerçekleştirildikten sonra silme işlemi geri alınamaz.",
   "settings.vous_pouvez_nous_ecrire": "Bize yazabilir veya yeniden talepte bulunabilirsiniz.",
   "share.dossier_ete_supprime_certaines": "Dosya silindi. Yasaya uymak için bazı teknik izler saklanabilir.",

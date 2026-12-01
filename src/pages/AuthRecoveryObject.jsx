@@ -54,7 +54,7 @@ export default function AuthRecoveryObject() {
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle as="h1">{t('account:recovery_object.title', 'Ce n’est pas moi')}</CardTitle>
-          <CardDescription>{t('account:recovery_object.intro', 'Une demande de récupération de votre compte a été enregistrée par notre équipe. Si vous ne l’avez pas faite, confirmez ci-dessous : elle sera annulée et votre compte gardera son adresse.')}</CardDescription>
+          <CardDescription>{t('account:recovery_object.intro', 'Une demande de récupération de votre compte a été enregistrée par AccesDirectAide. Si vous ne l’avez pas faite, confirmez ci-dessous : elle sera annulée et votre compte gardera son adresse.')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {message ? (
