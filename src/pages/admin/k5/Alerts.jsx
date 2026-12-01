@@ -16,7 +16,8 @@ import { alertKind, jobRows, STATE_KEY } from './alertsModel.js';
 export default function AdminAlerts() {
   const { t } = useT('admin');
   const STATUS = { success: t('admin:k5.alerts.s_success', 'réussie'), partial: t('admin:k5.alerts.s_partial', 'partielle'), failed: t('admin:k5.alerts.s_failed', 'en échec'),
-    running: t('admin:k5.alerts.s_running', 'en cours ou interrompue'), skipped: t('admin:k5.alerts.s_skipped', 'non exécutée'), never: t('admin:k5.alerts.s_never', 'jamais exécutée') };
+    running: t('admin:k5.alerts.s_running', 'en cours ou interrompue'), skipped: t('admin:k5.alerts.s_skipped', 'non exécutée'), never: t('admin:k5.alerts.s_never', 'jamais exécutée'),
+    interrupted: t('admin:k5.alerts.s_interrupted', 'interrompue (limite de durée dépassée)') };
   const STATE = { open: t('admin:k5.alerts.st_open', 'ouverte'), closed: t('admin:k5.alerts.st_closed', 'fermée (bêta)'), awaiting: t('admin:k5.alerts.st_awaiting', 'en attente d’approbation'),
     legacy: t('admin:k5.alerts.st_legacy', 'ancienne tâche, fermée'), not_scheduled: t('admin:k5.alerts.st_not_scheduled', 'hors liste des tâches planifiées') };
   const KIND = (a) => {

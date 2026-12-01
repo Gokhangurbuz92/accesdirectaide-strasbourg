@@ -3,7 +3,7 @@ import logger from '../../_utils/logger.js';
 import { sendMail, getMailerStatus } from '../../_utils/mailer.js';
 import { getCronAuth, scheduledByVercel } from '../../_utils/cronAuth.js';
 import { startCronRun, finishCronRun } from '../../_utils/cron-run.js';
-import { WATCHED_JOBS, jobRunFacts, evaluateJob, jobAlert, firstExpectedKey, hoursSince } from '../../_services/job-watch.js';
+import { WATCHED_JOBS, jobRunFacts, evaluateJob, jobAlert, firstExpectedKey, hoursSince, closeInterruptedRuns, interruptedAlert } from '../../_services/job-watch.js';
 import '../../_utils/env.js';
 import { kv } from '../../_utils/kv.js';
 import { db } from '../../../src/db/index.js';
@@ -303,6 +303,18 @@ export default async function handler(req, res) {
         checks.tombstoneCopy = { ok: false, error: err?.name || 'Error', status: err?.$metadata?.httpStatusCode ?? null };
         checkFailed('tombstoneCopy', err);
         if (await fireAlert('tombstone_copy.unreachable', 'Seconde copie des traces d’effacement : le compartiment K3 ne répond pas (ou refuse le jeton). Les effacements continuent avec Upstash seul.', { error: err?.name || 'Error', status: err?.$metadata?.httpStatusCode ?? null })) alertCount++;
+    }
+
+    // Check 2d (R11-F, D4 § 11 / § 13): run records left « running » after the function time limit are closed as « interrupted » (bounded, idempotent,
+    // the scheduler's own rows only — no job is re-run) and ONE grouped alert names the jobs; the per-job checks below then read them as a failed run.
+    try {
+        const c = await closeInterruptedRuns(db);
+        checks.interruptedRuns = { ok: true, closed: c.closed, jobs: c.jobs };
+        const a = interruptedAlert(c);
+        if (a && await fireAlert(a.name, a.message, a.details)) alertCount++;
+    } catch (err) {
+        checks.interruptedRuns = { ok: false, error: err?.name || 'Error' };
+        checkFailed('interruptedRuns', err);
     }
 
     // Check 3: the ingestion jobs, EACH ON ITS OWN (RA-03): a failed last run, a late run or a missing run of one job is no longer hidden by another job

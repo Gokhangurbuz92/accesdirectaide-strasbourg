@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
  * PKG-10 / P24 — public status: what a person can rely on right now, in plain French, WITHOUT internals (no host, version, count, threshold, error text).
- *   GET /api/status → { checkedAt, features: { sharedDossiers, diagnosticShare, hdsGateway }, components: [{ id, label, state, text }] }   state ∈ operational | degraded | unavailable | info
+ *   GET /api/status → { checkedAt, features: { sharedDossiers, diagnosticShare, hdsGateway }, monitoring: fresh | stale | unknown, components: [{ id, label, state, text }] }   state ∈ operational | degraded | unavailable | info
  *   features (G14-R4): two booleans the browser uses to offer sharing only when the server serves it (api/_utils/capabilities.js sharingAvailability)
  * Components are real dependencies, each checked here with a short time limit:
  *   - comptes : the database answers (SELECT 1)                      → accounts, appointments, dossier sharing
@@ -28,12 +28,26 @@ const TTL_MS = 30000;
 let cache = null;
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('TIMEOUT')), ms).unref?.())]);
 
+/** newest health-alert run seen by the last database check (undefined: not read) */
+let monitoringAt;
 async function database(sharing = true) {
   // G14-R4: dossier sharing is named only when citizen.shared_dossier is really open (the server answered 503 while the page said it worked)
   const what = sharing ? 'Les comptes, les rendez-vous et le partage de dossier' : 'Les comptes et les rendez-vous';
   const rest = sharing ? '' : ' Le partage de dossier n\'est pas encore ouvert.';
-  try { await withTimeout(db.execute(sql`SELECT 1`), 2000); return { state: 'operational', text: `${what} fonctionnent.${rest}` }; }
-  catch { return { state: 'unavailable', text: `${what} sont indisponibles pour le moment.${rest}` }; }
+  // R11-F (D4 § 9): the same single query also reads the time of the newest hourly health check, so the external watchdog can tell a platform whose
+  // own monitoring stopped (« monitoring: stale ») — one word, no time, no count, no host
+  try { const r = await withTimeout(db.execute(sql`SELECT 1 AS ok, (SELECT MAX("startedAt") FROM "CronRun" WHERE job = 'health-alert') AS hb`), 2000);
+    monitoringAt = r?.rows?.[0]?.hb ?? null; return { state: 'operational', text: `${what} fonctionnent.${rest}` }; }
+  catch { monitoringAt = undefined; return { state: 'unavailable', text: `${what} sont indisponibles pour le moment.${rest}` }; }
+}
+
+/** the in-platform hourly check runs at :07; older than 135 min = two missed runs → « stale »; nothing recorded or unreadable → « unknown » */
+export const MONITORING_STALE_MINUTES = 135;
+/** @param {unknown} at @param {number} [nowMs] @returns {'fresh' | 'stale' | 'unknown'} */
+export function monitoringFreshness(at, nowMs = Date.now()) {
+  const t = at instanceof Date ? at.getTime() : Date.parse(String(at ?? ''));
+  if (!at || !Number.isFinite(t)) return 'unknown';
+  return nowMs - t > MONITORING_STALE_MINUTES * 60_000 ? 'stale' : 'fresh';
 }
 function emails() {
   const m = getMailerStatus();
@@ -86,6 +100,7 @@ async function betaStatus() {
   return {
     checkedAt: new Date().toISOString(),
     features: statusFeatures(),
+    monitoring: monitoringFreshness(monitoringAt),
     components: [
       { id: 'site', label: 'Site', ...(c.state === 'operational' ? { state: 'operational', text: 'Le site répond et les fiches publiées peuvent être consultées.' } : { state: 'unavailable', text: 'Les fiches ne peuvent pas être consultées pour le moment.' }) },
       { id: 'comptes', label: 'Comptes et rendez-vous', ...comptes },
@@ -105,6 +120,7 @@ export async function computeStatus() {
   return {
     checkedAt: new Date().toISOString(),
     features,
+    monitoring: monitoringFreshness(monitoringAt),
     components: [
       { id: 'site', label: 'Site', state: 'operational', text: 'Le site répond.' },
       { id: 'comptes', label: 'Comptes et rendez-vous', ...c },

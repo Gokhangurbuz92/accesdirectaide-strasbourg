@@ -62,6 +62,17 @@ jobs:
           # public status: no unavailable component (the local assistant is ignored: there is no model in Production); ids and states only
           body=$(curl -s --max-time 15 -A "$UA" "$SITE/api/status" || true)
           if ! printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{let j;try{j=JSON.parse(s)}catch{console.log("FAIL status: not JSON");process.exit(1)}const c=Array.isArray(j.components)?j.components:[];if(!c.length){console.log("FAIL status: no components");process.exit(1)}const bad=c.filter(x=>x.state==="unavailable"&&x.id!=="assistant").map(x=>x.id);console.log((bad.length?"FAIL":"OK  ")+" components: "+c.map(x=>String(x.id)+"="+String(x.state)).join(" "));process.exit(bad.length?1:0)})'; then fail=1; fi
+          # R11-F (D4 § 9): the platform's OWN hourly health check must still be running — /api/status says « monitoring »: fresh | stale | unknown (one word,
+          # no time). « stale » = no in-platform check for over 2 h 15 min (scheduler stopped, job closed by mistake, function failing): a missing heartbeat.
+          mon=$(printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(String(JSON.parse(s).monitoring||"absent"))}catch{console.log("absent")}})')
+          if [ "$mon" = stale ]; then echo "FAIL in-platform monitoring heartbeat is stale"; fail=1; else echo "OK   in-platform monitoring: $mon"; fi
+          # R11-F (D4 § 9): DNS of both names and the TLS certificate (expiry in days; fails under 14 days) — public facts only
+          for host in www.accesdirectaide.fr accesdirectaide.fr; do
+            if getent hosts "$host" >/dev/null; then echo "OK   DNS $host"; else echo "FAIL DNS $host does not resolve"; fail=1; fi
+          done
+          end=$(echo | timeout 20 openssl s_client -servername www.accesdirectaide.fr -connect www.accesdirectaide.fr:443 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2 || true)
+          if [ -z "$end" ]; then echo "FAIL TLS certificate unreadable"; fail=1
+          else days=$(( ( $(date -d "$end" +%s) - $(date +%s) ) / 86400 )); if [ "$days" -lt 14 ]; then echo "FAIL TLS certificate expires in $days days"; fail=1; else echo "OK   TLS certificate valid $days more days"; fi; fi
           # release header (x-release-sha): present; compared only on a manual run that names the expected SHA
           got=$(curl -s -D - -o /dev/null --max-time 15 -A "$UA" "$SITE/api/health" | awk -F': ' 'tolower($1)=="x-release-sha"{print $2}' | tr -d '\r' || true)
           if [ -z "$got" ]; then echo "FAIL no x-release-sha header"; fail=1; else echo "OK   served release ${got:0:7}"; fi

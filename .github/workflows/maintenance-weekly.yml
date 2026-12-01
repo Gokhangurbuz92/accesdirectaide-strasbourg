@@ -1,0 +1,43 @@
+# R11-F (directive D4 § 20) — weekly dependency and runtime maintenance check, on GitHub's runners (free for a public repository; no new service, no
+# stored secret, no write). CI audits dependencies only when something is pushed: a vulnerability published during a quiet week was invisible until the
+# next push. This job fails — GitHub's standard e-mail to the repository owner — when:
+#   - a production dependency has a HIGH or CRITICAL advisory (npm audit, same threshold as CI);
+#   - the Node.js major of .nvmrc is past its end of life or within 90 days of it (official schedule, read at run time);
+# and it REPORTS (never fails on) outdated packages. It never updates, never opens a pull request, never deploys: a correction goes through the normal
+# reviewed release procedure (docs/ops/SECURITY_AND_CONTINUITY.md § 3). Logs are public: package names and versions only.
+name: Weekly maintenance check
+on:
+  schedule:
+    - cron: '30 5 * * 1'   # Mondays 05:30 UTC
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: maintenance-weekly
+  cancel-in-progress: false
+jobs:
+  maintenance:
+    name: Dependencies and runtime
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Production dependency audit (high and critical)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Node.js runtime support window (.nvmrc against the official release schedule)
+        run: |
+          set -euo pipefail
+          major=$(tr -dc '0-9' < .nvmrc)
+          eol=$(curl -fsS --max-time 20 https://raw.githubusercontent.com/nodejs/Release/main/schedule.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);const e=j["v"+process.argv[1]];console.log(e&&e.end?e.end:"")})' "$major")
+          if [ -z "$eol" ]; then echo "FAIL Node.js $major not found in the official schedule"; exit 1; fi
+          left=$(( ( $(date -d "$eol" +%s) - $(date +%s) ) / 86400 ))
+          if [ "$left" -lt 90 ]; then echo "FAIL Node.js $major reaches end of life on $eol ($left days)"; exit 1; fi
+          echo "OK   Node.js $major supported until $eol ($left days)"
+      - name: Outdated packages (report only)
+        continue-on-error: true
+        run: npm outdated --omit=dev || true

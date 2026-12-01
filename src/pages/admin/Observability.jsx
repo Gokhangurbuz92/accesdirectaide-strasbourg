@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Loader2, RefreshCw, Database, Mail } from 'lucide-react';
 import { useT, formatDate, formatDateTime as formatInLanguage, formatTime, DATE_TIME } from '@/i18n';
+import OpsOverview from './OpsOverview.jsx';
 
 /** @param {unknown} value @param {any} t */
 function formatOk(value, t) {
@@ -131,6 +132,9 @@ export default function AdminObservability() {
           {t('admin:observability.refresh', 'Actualiser')}
         </Button>
       </div>
+
+      {/* R11-F (D4 § 8, § 45): the unified read-only overview first; the detailed technical cards below are unchanged */}
+      <OpsOverview />
 
       {error && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">

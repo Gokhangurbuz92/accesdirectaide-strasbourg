@@ -231,6 +231,7 @@ const routeTable = [
     { path: 'admin/audit-log', match: 'exact', handler: () => import('./_handlers/admin/audit-log.js') },
     { path: 'admin/platform', match: 'exact', handler: () => import('./_handlers/admin/platform.js') },
     { path: 'admin/provider-status', match: 'exact', handler: () => import('./_handlers/admin/provider-status.js') },   // R46 / N10: env presence only
+    { path: 'admin/ops-overview', match: 'exact', handler: () => import('./_handlers/admin/ops-overview.js') },   // R11-F / D4 § 8: read-only overview (MFA)
     { path: 'admin/security-signals', match: 'exact', handler: () => import('./_handlers/admin/security-signals.js') },   // R46 / Q07
     { path: 'admin/privacy', match: 'exact', handler: () => import('./_handlers/admin/privacy.js') },
     { path: 'admin/support', match: 'exact', handler: () => import('./_handlers/admin/support.js') },

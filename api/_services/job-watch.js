@@ -52,9 +52,9 @@ export async function jobRunFacts(db, jobs) {
     const names = [job, ...w.aliases];
     const inNames = sql.join(names.map((n) => sql`${n}`), sql`, `); const inGood = sql.join(w.good.map((n) => sql`${n}`), sql`, `);
     const [r] = (await db.execute(sql`SELECT count(*)::int AS runs,
-        MAX("startedAt") FILTER (WHERE status IN (${inGood})) AS good_at, MAX("startedAt") FILTER (WHERE status = 'failed') AS failed_at,
+        MAX("startedAt") FILTER (WHERE status IN (${inGood})) AS good_at, MAX("startedAt") FILTER (WHERE status IN ('failed', 'interrupted')) AS failed_at,
         EXTRACT(EPOCH FROM ((NOW() AT TIME ZONE 'UTC') - MAX("startedAt") FILTER (WHERE status IN (${inGood})))) AS good_age,
-        EXTRACT(EPOCH FROM ((NOW() AT TIME ZONE 'UTC') - MAX("startedAt") FILTER (WHERE status = 'failed'))) AS failed_age
+        EXTRACT(EPOCH FROM ((NOW() AT TIME ZONE 'UTC') - MAX("startedAt") FILTER (WHERE status IN ('failed', 'interrupted')))) AS failed_age
       FROM "CronRun" WHERE job IN (${inNames})`)).rows || [];
     const h = (/** @type {unknown} */ v) => (v === null || v === undefined ? null : Number(v) / 3600);
     const iso = (/** @type {unknown} */ v) => (v ? (v instanceof Date ? v.toISOString() : String(v)) : null);
@@ -93,3 +93,55 @@ export function jobAlert(job, s) {
 
 /** hours since `iso` (null when unreadable) @param {unknown} v @param {number} [nowMs] */
 export const hoursSince = (v, nowMs = Date.now()) => { const t = typeof v === 'number' ? v : Date.parse(String(v ?? '')); return Number.isFinite(t) ? Math.max(0, (nowMs - t) / HOUR) : null; };
+
+/**
+ * R11-F (D4 § 11, § 13) — runs that never finished. A Vercel function is stopped at 300 s (vercel.json maxDuration); a CronRun row still « running » long
+ * after that was killed (time limit, crash, redeploy) and would stay « running » for ever: nobody saw it, and the job's history read as « in progress ».
+ * The veille manages its own rows (heartbeat + api/_services/verification/control.js) and is left out, as is its pause marker.
+ * Self-healing boundary (§ 11): the only write is on the scheduler's OWN run records — status running → interrupted, bounded per pass, idempotent (the
+ * WHERE repeats the state), audited by the alert; no job is re-run, no business row is touched.
+ */
+export const INTERRUPTED_AFTER_MINUTES = 30;
+export const INTERRUPTED_CLOSE_LIMIT = 100;
+export const SELF_MANAGED_JOBS = Object.freeze(['veille', 'veille-pause']);
+/** a successful run longer than this share of the 300 s function limit is « near the time limit » (reported, not alerted) */
+export const FUNCTION_LIMIT_MS = 300_000;
+export const NEAR_LIMIT_RATIO = 0.8;
+
+/**
+ * Close the run records left « running » for longer than INTERRUPTED_AFTER_MINUTES (both since start and since their last update).
+ * @param {any} db @param {{ minutes?: number, limit?: number }} [o]
+ * @returns {Promise<{ closed: number, jobs: Record<string, number> }>} counts per job name only
+ */
+export async function closeInterruptedRuns(db, { minutes = INTERRUPTED_AFTER_MINUTES, limit = INTERRUPTED_CLOSE_LIMIT } = {}) {
+  const skip = sql.join(SELF_MANAGED_JOBS.map((n) => sql`${n}`), sql`, `);
+  const r = await db.execute(sql`UPDATE "CronRun" SET status = 'interrupted', "finishedAt" = COALESCE("updatedAt", "startedAt"),
+      "errorSample" = COALESCE("errorSample", 'INTERRUPTED: no end recorded (function time limit, crash or redeploy)'), "updatedAt" = NOW()
+    WHERE id IN (SELECT id FROM "CronRun" WHERE status = 'running' AND job NOT IN (${skip})
+      AND "startedAt" < (NOW() AT TIME ZONE 'UTC') - make_interval(mins => ${minutes})
+      AND COALESCE("updatedAt", "startedAt") < (NOW() AT TIME ZONE 'UTC') - make_interval(mins => ${minutes})
+      ORDER BY "startedAt" LIMIT ${limit})
+    AND status = 'running' RETURNING job`);
+  /** @type {Record<string, number>} */ const jobs = {};
+  for (const row of r?.rows || []) jobs[row.job] = (jobs[row.job] || 0) + 1;
+  return { closed: (r?.rows || []).length, jobs };
+}
+
+/** the alert for closed runs (one grouped alert, not one per run) @param {{ closed: number, jobs: Record<string, number> }} c */
+export function interruptedAlert(c) {
+  if (!c || c.closed <= 0) return null;
+  const names = Object.keys(c.jobs).sort();
+  return { name: 'job.interrupted', message: `Tâches planifiées interrompues : ${c.closed} exécution(s) restée(s) « en cours » plus de ${INTERRUPTED_AFTER_MINUTES} min (${names.join(', ')}) ont été marquées « interrupted ». Aucune tâche n’a été relancée : la prochaine exécution planifiée reprend normalement ; si cela se répète, voir docs/ops/RUNBOOK_INDEX.md (tâche planifiée en échec).`,
+    details: { closed: c.closed, jobs: c.jobs } };
+}
+
+/**
+ * Pure: classification of one job's latest run for the operations overview (D4 § 8 six states). `running` rows younger than the limit count as in progress;
+ * two or more in progress at once = overlap.
+ * @param {{ lastRun: any, runningNow?: number, jobState?: string }} o
+ * @returns {{ overlap: boolean, nearTimeLimit: boolean }}
+ */
+export function runShape({ lastRun, runningNow = 0 }) {
+  const d = lastRun && Number.isFinite(lastRun.durationMs) ? lastRun.durationMs : null;
+  return { overlap: runningNow > 1, nearTimeLimit: d !== null && d >= FUNCTION_LIMIT_MS * NEAR_LIMIT_RATIO };
+}
