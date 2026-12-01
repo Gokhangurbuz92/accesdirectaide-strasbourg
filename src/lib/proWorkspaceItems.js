@@ -67,7 +67,8 @@ export const WIDGET_ITEMS = Object.freeze(/** @type {Record<string, { to?: strin
   waitlist: { to: '/pro/rdv/agenda', requires: R(['allocation'], 'coordinator') },
   replacements: { to: '/pro/organisation?tab=absences', requires: R(['organisation'], 'manager') },
   setup_readiness: { to: '/pro/organisation?tab=readiness', requires: R(['organisation'], 'admin') },
-  resource_centre: { to: '/ressources', requires: R() },
+  // R11-H (AUD-226): ONE resource centre and ONE directory per audience — a professional's are /pro/ressources and /pro/annuaire (the navigation's)
+  resource_centre: { to: '/pro/ressources', requires: R(['resources']) },
   alerts: { requires: R() },
 }));
 
@@ -90,7 +91,7 @@ export const SHORTCUT_ITEMS = Object.freeze(/** @type {Record<string, { to: stri
 /** tools — none is a clinical tool (health functions are coordination only: addendum 02 §1, directive 03 §11) */
 export const TOOL_ITEMS = Object.freeze(/** @type {Record<string, { to: string, requires: Requirement }>} */ ({
   orientation_selections: { to: '/pro/selections', requires: R(['selections']) },
-  directory: { to: '/annuaire', requires: R() },
+  directory: { to: '/pro/annuaire', requires: R(['resources']) },   // R11-H (AUD-226): same entry as the navigation
   rights_tools: { to: '/aides', requires: R() },
   document_templates: { to: '/pro/dossiers', requires: R(['cases']) },
   secure_messaging: { to: '/pro/messages', requires: R(['messages']) },

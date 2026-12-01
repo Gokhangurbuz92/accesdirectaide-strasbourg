@@ -126,3 +126,17 @@ describe('AUD-125 — the AUD-112 conditional approval in news, stories and empl
     for (const p of ['src/pages/admin/NewsEditorial.jsx', 'src/pages/admin/JobBoardAdmin.jsx', 'src/pages/admin/StoriesAdmin.jsx']) expect(read(p), p).toMatch(/action: 'approve', id: (current|item)\.id, expectedUpdatedAt: (current|item)\.updatedAt/);
   });
 });
+
+describe('AUD-226 — one resource centre / directory entry per audience', async () => {
+  const { TOOL_ITEMS, WIDGET_ITEMS, authorised } = await import('../../src/lib/proWorkspaceItems.js');
+  it('the workspace links the professional entries (as the navigation), gated by the same module; trames come through trames.js', () => {
+    expect(TOOL_ITEMS.directory.to).toBe('/pro/annuaire');
+    expect(WIDGET_ITEMS.resource_centre.to).toBe('/pro/ressources');
+    const perms = { admin: false, manager: false, coordinator: false };
+    expect(authorised(TOOL_ITEMS.directory.requires, perms, { resources: false })).toBe(false);
+    expect(authorised(TOOL_ITEMS.directory.requires, perms, { resources: true })).toBe(true);
+    const src = read('api/_services/pro-resources.js');
+    expect(src).toMatch(/import \{ registry \} from '\.\/trames\.js'/);
+    expect(src).not.toMatch(/templateItems\(read\('data\/reference\/trames\/index\.v1\.json'\)/);
+  });
+});

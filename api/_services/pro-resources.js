@@ -28,6 +28,7 @@ import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { visibleSql } from '../lib/publicVisibility.js';
 import logger from '../_utils/logger.js';
+import { registry } from './trames.js';
 
 export const RESOURCE_KINDS = Object.freeze(['LEGISLATION', 'GUIDANCE', 'TEMPLATE']);
 export const PAGE_SIZE = 25;
@@ -129,13 +130,22 @@ export function templateItems(index, readTrame, lang = 'fr') {
   });
 }
 
+/** the trame index and files as the trames module validated them */
+function registryTrames() {
+  const r = registry();
+  const byFile = new Map((r.index?.trames || []).map((/** @type {any} */ e) => [e.file, r.trames.get(`${e.key}@${e.version}`) || null]));
+  return { index: r.index, file: (/** @type {string} */ f) => byFile.get(f) || null };
+}
+
 /** every resource item, labelled (generated ones dropped) @param {{ lang?: string, read?: (rel: string) => any }} [o] */
 export function allResources(o = {}) {
   const read = o.read || readJson;
+  // R11-H (AUD-226): the trames come through their one module (api/_services/trames.js registry: validated, cached); a test may inject the files
+  const trameSource = o.read ? { index: read('data/reference/trames/index.v1.json'), file: (/** @type {string} */ f) => read(`data/reference/trames/${f}`) } : registryTrames();
   const items = [
     ...legislationItems(read('data/rules/legal-articles.index.v1.json')),
     ...guidanceItems(read('data/reference/rights-public-view.v1.json')),
-    ...templateItems(read('data/reference/trames/index.v1.json'), (f) => read(`data/reference/trames/${f}`), o.lang),
+    ...templateItems(trameSource.index, trameSource.file, o.lang),
   ];
   return items.filter((it) => !isGenerated(it)).map((it) => ({ ...it, verified: isVerifiedItem(it) }));
 }
