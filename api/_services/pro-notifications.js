@@ -21,7 +21,7 @@ export const CATEGORIES = Object.freeze({
 const ev = (category, label, email = true) => Object.freeze({ category, label, email });
 export const CATALOGUE = Object.freeze({
   case_assigned: ev('cases', 'Un dossier vous est attribué'),
-  case_handover: ev('cases', 'Des dossiers vous sont transmis'),
+  case_handover: ev('cases', 'Des dossiers attendent une reprise'),   // AUD-006: a departure creates hand-over tasks, it transfers nothing
   case_mention: ev('cases', 'Vous êtes mentionné·e sur un dossier'),
   dossier_restricted: ev('cases', 'Accès à un dossier suspendu (limitation demandée par la personne)'),
   dossier_restriction_lifted: ev('cases', 'Accès à un dossier rétabli'),
@@ -38,7 +38,15 @@ export const CATALOGUE = Object.freeze({
   referral_follow_up: ev('referrals', 'Orientation à relancer', false),
   // G14-PS: the social referral (non-HDS) — in-app only, never a reason, a name or a contact in the notice (the page shows them to members)
   social_referral_update: ev('referrals', 'Orientation sociale : nouvelle étape', false),   // M2 / G4: in-app only (no new e-mail type)
-  referent_update: ev('cases', 'Personne de contact du parcours', false),   // M2 / G5: the person's decision on a proposed contact person — in-app only
+  referent_update: ev('cases', 'Personne de contact du parcours', false),
+  // R11 phase B — case work notices: in-app only, never a name, a goal or a note (the page shows them to members who may open the case)
+  case_task_assigned: ev('cases', 'Une tâche vous est confiée', false),
+  case_task_due: ev('cases', 'Une tâche arrive à échéance', false),
+  case_review_requested: ev('cases', 'Un dossier demande une revue', false),
+  case_change_requested: ev('cases', 'Une demande de changement de professionnel·le', false),
+  case_proposal_accepted: ev('cases', 'Proposition d’accompagnement acceptée', false),
+  case_proposal_declined: ev('cases', 'Proposition d’accompagnement non acceptée', false),
+  case_citizen_withdrew: ev('cases', 'Fin d’accompagnement demandée par la personne', false),   // M2 / G5: the person's decision on a proposed contact person — in-app only
   rdv_new: ev('appointments', 'Rendez-vous demain'),
   rdv_booked_by_structure: ev('appointments', 'Rendez-vous créé'),
   rdv_booked_by_citizen: ev('appointments', 'Rendez-vous pris en ligne (compte)'),   // R42: Mode A
@@ -74,7 +82,7 @@ export function notificationPath(type, metadata) {
   if (id(m.proposalId) || type === 'structure_proposal_decided') return '/pro/structure';
   if (type === 'team_role_change') return '/pro/team';
   if (type === 'social_referral_update') return '/pro/orientations-sociales';   // G14-PS
-  if (type === 'case_handover') return '/pro/dossiers';
+  if (type === 'case_handover' || type === 'case_change_requested') return '/pro/taches?list=manager';
   return '/pro/dashboard';
 }
 /** members read per query by notify(): every active member is reached, page after page (A11: a single query used to stop at 25, in no defined order) */

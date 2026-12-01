@@ -111,7 +111,8 @@ export function activeMemberSql(ctx) {
 export function caseAccessSql(dossierId, ctx) {
   const admin = ['structure_admin', 'STRUCTURE_ADMIN'].includes(String(ctx.role || ''));
   if (admin) return sql`TRUE`;
-  return sql`NOT EXISTS (SELECT 1 FROM "ProCase" c WHERE c."sharedDiagnosticId" = ${dossierId} AND c."structureId" = ${ctx.structureId} AND c."assigneeProUserId" IS NOT NULL AND c."assigneeProUserId" <> ${ctx.userId})`;
+  // R11 phase B: a private alias (an outer query aliased « c » passing c."sharedDiagnosticId" would otherwise be shadowed and compare the inner row to itself)
+  return sql`NOT EXISTS (SELECT 1 FROM "ProCase" ca_c WHERE ca_c."sharedDiagnosticId" = ${dossierId} AND ca_c."structureId" = ${ctx.structureId} AND ca_c."assigneeProUserId" IS NOT NULL AND ca_c."assigneeProUserId" <> ${ctx.userId})`;
 }
 
 /**
@@ -139,6 +140,25 @@ export function referralGrantLapsedSql(alias = 'g', now = new Date()) {
 export function activeGrantExists(dossierId, ctx) {
   // PKG-11 / C21: a dossier whose owner restricted processing (RGPD art. 18) is closed to every organization, like a revoked access
   return sql`(EXISTS (SELECT 1 FROM "SharedDossierGrant" g WHERE g."sharedDiagnosticId" = ${dossierId} AND g."structureId" = ${ctx.structureId} AND NOT ${referralGrantLapsedSql('g')} AND g."revokedAt" IS NULL) AND NOT ${restrictedDossierSql(dossierId)} AND ${activeMemberSql(ctx)} AND ${caseAccessSql(dossierId, ctx)})`;
+}
+
+/**
+ * R11 phase B — the case ANCHOR: a content-free dossier row (subjectType CASE_ANCHOR, empty situation / results, owned by the person's account) created
+ * when a professional records a real meeting with an authenticated person who booked with the organisation (api/_services/casework-intake.js). It carries
+ * the organisation's own case record (ProCase + 0066 children) and nothing of the person's dossiers: it is never a grant, never readable as a dossier
+ * (pro/dossier, downloads, consent and uploads keep activeGrantExists and refuse it), and it follows the person's erasure, export and restriction like
+ * any dossier they own. One anchor per person × organisation; another organisation never sees it.
+ */
+export const CASE_ANCHOR_SUBJECT = 'CASE_ANCHOR';
+
+/**
+ * SQL predicate for the CASE RECORD (case routes only: queue, case, episodes, goals, contacts, tasks): an active grant on the dossier (as before) OR a case
+ * anchor of the caller's organisation — then the same restriction, membership and assignment rules as activeGrantExists. @param {string | import('drizzle-orm').SQL} dossierId @param {ProCtx} ctx
+ */
+export function caseRecordAccessSql(dossierId, ctx) {
+  return sql`((EXISTS (SELECT 1 FROM "SharedDossierGrant" g WHERE g."sharedDiagnosticId" = ${dossierId} AND g."structureId" = ${ctx.structureId} AND NOT ${referralGrantLapsedSql('g')} AND g."revokedAt" IS NULL)
+      OR EXISTS (SELECT 1 FROM "SharedDiagnostic" ad JOIN "ProCase" ac ON ac."sharedDiagnosticId" = ad.id AND ac."structureId" = ${ctx.structureId} WHERE ad.id = ${dossierId} AND ad."subjectType" = ${CASE_ANCHOR_SUBJECT}))
+    AND NOT ${restrictedDossierSql(dossierId)} AND ${activeMemberSql(ctx)} AND ${caseAccessSql(dossierId, ctx)})`;
 }
 
 /** @param {ProCtx} ctx */

@@ -45,6 +45,15 @@ export async function dossierRef(q, o) {
   return { exists: b.exists === true, active: b.active === true, ownerId: typeof b.ownerId === 'string' ? b.ownerId : null, toStatus: typeof b.toStatus === 'string' ? b.toStatus : null };
 }
 
+/**
+ * R11 phase B — erase case-work texts at the HDS service: the INTERNAL ones of an organisation (closure) or every text of one case (scope ALL).
+ * @param {{ structureId: string, caseId?: string, scope?: 'INTERNAL' | 'ALL' }} q @param {Parameters<typeof systemCall>[3]} [o]
+ */
+export async function eraseCasework(q, o) {
+  const b = await systemCall('/v1/internal/casework-erase', 'hds.erase', { structureId: q.structureId, ...(q.caseId ? { caseId: q.caseId } : {}), scope: q.scope === 'ALL' ? 'ALL' : 'INTERNAL' }, o);
+  return { narratives: Number(b.narratives) || 0 };
+}
+
 /** @param {string} binding @param {Parameters<typeof systemCall>[3]} [o] */
 export async function eraseBinding(binding, o) {
   const b = await systemCall('/v1/internal/erase-binding', 'hds.erase', { binding }, o);

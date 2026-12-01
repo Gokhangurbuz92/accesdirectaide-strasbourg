@@ -38,7 +38,7 @@ export const INBOX_LIMIT = 50;
 export const APPOINTMENT_KINDS = ['BOOKED_BY_STRUCTURE', 'CANCELLED_BY_STRUCTURE', 'RESCHEDULED', 'REMINDER_J1', 'VISIO_APPROVED', 'VISIO_REVOKED', 'REQUEST_ACCEPTED', 'REQUEST_REFUSED', 'BOOKED_BY_CITIZEN', 'REQUEST_RECEIVED'];
 export const INBOX_KINDS = [...APPOINTMENT_KINDS.map((k) => `APPOINTMENT_${k}`), 'MESSAGE_FROM_STRUCTURE', 'DOSSIER_MESSAGE', 'PARCOURS_DEADLINE_SOON', 'PARCOURS_CLOSED_STEP_EXPIRING', 'DOCUMENT_EXPIRING', 'GUARDIAN_REQUEST',
   'REFERRAL_DECISION_NEEDED', 'REFERRAL_ANSWER', 'REFERRAL_ENDED', 'EVENT_REMINDER', 'EVENT_CANCELLED', 'DELEGATION_ACTION_REQUEST',
-  'LEGAL_PROTECTION_DECLARED', 'LEGAL_PROTECTION_ACTION_REQUEST'];
+  'LEGAL_PROTECTION_DECLARED', 'LEGAL_PROTECTION_ACTION_REQUEST', 'ACCOMPANIMENT_PROPOSAL', 'ACCOMPANIMENT_TASK'];
 /** E7: the referral transitions the person is told about in the centre (ReferralEvent, append-only), by who made them */
 export const REFERRAL_ANSWER_STATUSES = Object.freeze(['ACKNOWLEDGED', 'NEEDS_INFO', 'ACCEPTED', 'DECLINED', 'IN_PROGRESS', 'COMPLETED']);
 export const REFERRAL_ENDED_STATUSES = Object.freeze(['CANCELLED', 'EXPIRED']);
@@ -114,6 +114,17 @@ export async function listInbox(userId, db = defaultDb, opts = {}) {
           OR (e."actorType" IN ('SENDER', 'SYSTEM') AND e."toStatus" IN (${sql.join(REFERRAL_ENDED_STATUSES.map((x) => sql`${x}`), sql`, `)})))
         ORDER BY e."createdAt" DESC LIMIT ${INBOX_LIMIT}`)) {
       items.push({ ref: `re:${r.id}`, kind: r.actor === 'RECEIVER' ? 'REFERRAL_ANSWER' : 'REFERRAL_ENDED', at: r.at, link: REFERRALS_LINK });
+    }
+  }
+  if (isOpen('pro.case_management')) {
+    // R11 phase B: a proposal of accompaniment waits for the person; a task an organisation assigned to the person is open (kind, time, link only)
+    for (const r of await rows(db, sql`SELECT e.id, e."openedAt" AS at FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+        WHERE d."ownerCitizenId" = ${userId} AND e.status = 'PROPOSED' AND e.kind IN ('FOLLOW_UP', 'ONGOING') ORDER BY e."openedAt" DESC LIMIT ${INBOX_LIMIT}`).catch(() => [])) {
+      items.push({ ref: `ap:${r.id}`, kind: 'ACCOMPANIMENT_PROPOSAL', at: r.at, link: '/compte/accompagnements' });
+    }
+    for (const r of await rows(db, sql`SELECT t.id, t."createdAt" AS at FROM "ProTask" t JOIN "ProCase" c ON c.id = t."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+        WHERE d."ownerCitizenId" = ${userId} AND t."assigneeKind" = 'CITIZEN' AND t.status IN ('OPEN', 'IN_PROGRESS') ORDER BY t."createdAt" DESC LIMIT ${INBOX_LIMIT}`).catch(() => [])) {
+      items.push({ ref: `at:${r.id}`, kind: 'ACCOMPANIMENT_TASK', at: r.at, link: '/compte/accompagnements' });
     }
   }
   if (isOpen('citizen.delegations') && isOpen('citizen.assisted_mode')) {

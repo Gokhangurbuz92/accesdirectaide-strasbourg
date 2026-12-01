@@ -26,7 +26,7 @@ export const HDS_SERVICE_CAPABILITIES = Object.freeze(['citizen.vault', 'citizen
  * (the dossier access of a referral, its free-text note, the dossier a partner tool opens) lives only in the HDS service. Deployed, they open only through
  * the same ready gateway; their Vercel routes keep running for the workflow and refuse any free text or document (api/_services/referrals.js).
  */
-export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner.referral_adapter', 'citizen.orientation_records']);
+export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner.referral_adapter', 'citizen.orientation_records', 'pro.case_management']);
 
 /**
  * Port status per capability — changed only by a reviewed code change. « ported »: every route the browser needs exists in services/hds and the
@@ -36,7 +36,11 @@ export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner
  * session, the public passport link) have NO HDS equivalent: an HDS dossier needs a signed-in account (stated in CONTROL/master/completion/R4_OZET_TR.md).
  * @type {Readonly<Record<string, 'ported' | 'partial'>>}
  */
-export const HDS_MODULES = Object.freeze({ 'citizen.vault': 'ported', 'citizen.shared_dossier': 'ported', 'messaging.attachments': 'ported', 'pro.referrals': 'ported', 'partner.referral_adapter': 'ported', 'citizen.orientation_records': 'ported' });
+// R11 phase B: pro.case_management — the case work's WORKFLOW (episodes, codes, dates, tasks, links) stays here; its NARRATIVE (meeting and contact
+// summaries, goal wordings, citizen comments, task details, notes) lives only at the HDS service (services/hds/src/casework.js, ticket bound to one case:
+// /api/pro/hds-ticket?cap=pro.case_management&case=… and /api/citizen/hds-ticket?cap=pro.case_management&case=…; api/_services/casework-narrative.js).
+export const HDS_MODULES = Object.freeze({ 'citizen.vault': 'ported', 'citizen.shared_dossier': 'ported', 'messaging.attachments': 'ported', 'pro.referrals': 'ported', 'partner.referral_adapter': 'ported', 'citizen.orientation_records': 'ported',
+  'pro.case_management': 'ported' });
 
 /** the HDS-served capabilities a payload capability depends on (all must be ported) */
 export const HDS_PAYLOAD_DEPENDS = Object.freeze({ 'pro.referrals': ['citizen.shared_dossier'], 'partner.referral_adapter': ['citizen.shared_dossier', 'pro.referrals'], 'citizen.orientation_records': ['citizen.shared_dossier'] });

@@ -28,7 +28,7 @@ import { SITUATION_SEAL } from '../lib/situation-codec.js';
 import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
 import { bufferKeyIndex, isV1Text, reencryptBuffer, reencryptV1, v1KeyIndex } from '../lib/crypto.js';
 import { storage as defaultStorage } from '../lib/storage.js';
-import { appointmentGuestSchema, readReferralChainSchema } from '../_utils/schema-features.js';
+import { appointmentGuestSchema, readReferralChainSchema, caseworkSchemaInstalled } from '../_utils/schema-features.js';
 
 /** @param {{ apply?: boolean, batch?: number }} [options] */
 export async function rewrapMessages({ apply = false, batch = 200 } = {}) {
@@ -88,6 +88,20 @@ const TEXT_COLUMNS = [
  * @type {TextColumn}
  */
 const REFERRAL_MESSAGE_COLUMN = { table: 'ReferralMessage', idCol: 'id', col: 'bodyEncrypted', purpose: 'referral-message', ctx: (r) => `referral:${r.referralId}`, select: '"referralId"' };
+/**
+ * R11 phase B — the sealed columns of the case work (drizzle/0066; seal purpose « case-note », context « case:<caseId> »), added ONLY when the database has
+ * the 0066 tables. ProTask is mutable and is re-wrapped like the others. ProCaseContact and ProCaseGoal are APPEND-ONLY ledgers (trigger ada_append_only
+ * refuses every UPDATE): their rows under a previous key are counted and their re-wrap FAILS on purpose, so the status never says « safe to retire » while
+ * such a row exists. Re-keying an append-only ledger needs a reviewed procedure (owner decision recorded in docs/adr/R11-casework-core.md); in a deployed
+ * environment these columns hold no narrative (the HDS service does) — only the sealed sentinel of ProCaseGoal.labelSealed.
+ * @type {TextColumn[]}
+ */
+const CASEWORK_COLUMNS = [
+  { table: 'ProTask', idCol: 'id', col: 'detailSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
+  { table: 'ProCaseContact', idCol: 'id', col: 'summarySealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
+  { table: 'ProCaseGoal', idCol: 'id', col: 'labelSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
+  { table: 'ProCaseGoal', idCol: 'id', col: 'citizenCommentSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
+];
 /** v1-only text columns (api/lib/crypto.ts encrypt): no envelope, re-encrypted with the primary key when a previous key wrote them */
 const V1_TEXT_COLUMNS = [
   { table: 'RdvConversationMessage', idCol: 'id', col: 'body' },
@@ -125,7 +139,8 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
   const interrupted = () => writes >= stopAfter;
   // fail closed: when the schema cannot be read, the run counts a failure (status never says « safe to retire » on an unknown schema)
   const history = await readReferralChainSchema(db).catch(() => { s.failed += 1; bump(s, 'ReferralMessage.bodyEncrypted', 'failed'); return { messages: false }; });
-  for (const c of history.messages ? [...TEXT_COLUMNS, REFERRAL_MESSAGE_COLUMN] : TEXT_COLUMNS) {
+  const casework = await caseworkSchemaInstalled(db);
+  for (const c of [...TEXT_COLUMNS, ...(history.messages ? [REFERRAL_MESSAGE_COLUMN] : []), ...(casework ? CASEWORK_COLUMNS : [])]) {
     const kind = `${c.table}.${c.col}`; let last = '';
     for (;;) {
       if (interrupted()) return { ...s, interrupted: true };

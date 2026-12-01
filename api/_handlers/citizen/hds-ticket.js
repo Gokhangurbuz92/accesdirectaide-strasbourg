@@ -16,7 +16,7 @@ import { parseTicketPrivateKey, signHdsTicket } from '../../lib/hds-ticket.js';
 
 export const HDS_GATEWAY_NOT_CONFIGURED = 'HDS_GATEWAY_NOT_CONFIGURED';
 /** the capabilities a citizen ticket may carry */
-export const CITIZEN_TICKET_CAPS = Object.freeze(['citizen.vault', 'citizen.shared_dossier', 'messaging.attachments']);
+export const CITIZEN_TICKET_CAPS = Object.freeze(['citizen.vault', 'citizen.shared_dossier', 'messaging.attachments', 'pro.case_management']);
 
 /** the conversation of THIS citizen, or null @param {string} conversationId @param {string} citizenId */
 async function citizenConversation(conversationId, citizenId) {
@@ -26,7 +26,15 @@ async function citizenConversation(conversationId, citizenId) {
   return c ? { id: String(c.id), structureId: String(c.structureId) } : null;
 }
 
-/** @param {{ ageGate?: (id: string) => Promise<{ allowed: boolean }>, conversationOf?: (conversationId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, env?: Record<string, string | undefined> }} [deps] */
+/** R11 phase B: a case of an organisation on a dossier THIS person owns (their own accompaniment), or null @param {string} caseId @param {string} citizenId */
+async function citizenCase(caseId, citizenId) {
+  const { db } = await import('../../../src/db/index.js');
+  const { sql } = await import('drizzle-orm');
+  const [c] = (await db.execute(sql`SELECT c.id, c."structureId" FROM "ProCase" c JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE c.id = ${caseId} AND d."ownerCitizenId" = ${citizenId}`)).rows;
+  return c ? { id: String(c.id), structureId: String(c.structureId) } : null;
+}
+
+/** @param {{ ageGate?: (id: string) => Promise<{ allowed: boolean }>, conversationOf?: (conversationId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, caseOf?: (caseId: string, citizenId: string) => Promise<{ id: string, structureId: string } | null>, env?: Record<string, string | undefined> }} [deps] */
 export function createHdsTicketHandler(deps = {}) {
   return citizenHandler('hds-ticket', ['GET'], async (/** @type {any} */ citizen, /** @type {any} */ req) => {
     const env = deps.env || process.env;
@@ -50,6 +58,14 @@ export function createHdsTicketHandler(deps = {}) {
       const conv = await (deps.conversationOf || citizenConversation)(conversationId, String(citizen.id));
       if (!conv) return { ok: false, status: 404, code: 'not_found', message: 'Conversation introuvable.' };
       obj = `rdvconv:${conv.id}:${citizen.id}:${conv.structureId}`;
+    }
+    // R11 phase B: the narrative of the person's OWN accompaniment (what was written for them; the service returns CITIZEN-visible records only)
+    if (cap === 'pro.case_management') {
+      const caseId = String(req.query?.case || '');
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(caseId)) return { ok: false, status: 400, code: 'INVALID_CASE', message: 'Accompagnement inconnu.' };
+      const c = await (deps.caseOf || citizenCase)(caseId, String(citizen.id));
+      if (!c) return { ok: false, status: 404, code: 'not_found', message: 'Accompagnement introuvable.' };
+      obj = `procasecit:${c.id}:${c.structureId}:${citizen.id}`;
     }
     const t = signHdsTicket({ sub: citizen.id, typ: 'citizen', caps, ...(obj ? { obj } : {}) }, { privateKey: key, kid: String(env.HDS_TICKET_KID).trim() });
     return { ok: true, status: 200, ticket: t.ticket, expiresAt: t.expiresAt, origin: gw.origin };

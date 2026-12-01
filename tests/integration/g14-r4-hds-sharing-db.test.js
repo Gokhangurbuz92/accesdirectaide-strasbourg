@@ -61,7 +61,7 @@ describe.skipIf(!reachable)('G14-R4 HDS sharing on the LAB test cluster', () => 
     execFileSync('psql', [url('postgres'), '-qc', `CREATE DATABASE ${DB}`], { stdio: 'pipe' });
     const cfg = loadConfig({ DATABASE_URL: url(DB), ALLOWED_ORIGIN: ORIGIN, HDS_DATA_KEYS: `k1:${'4e'.repeat(32)}`, HDS_TICKET_PUBLIC_KEYS: `k1:${pair.publicKeyB64}`, PORT: '4521', HDS_SHARE_CONSENT_VERSION: CONSENT });
     const pool = createPool(cfg.databaseUrl);
-    expect(await migrate(pool)).toEqual(['0001_hds_init.sql', '0002_hds_r4_sharing.sql']);
+    expect(await migrate(pool)).toEqual(['0001_hds_init.sql', '0002_hds_r4_sharing.sql', '0003_hds_r11_casework.sql']);   // R11 phase B: the case-work narrative migration joins the list (obsolete expectation updated)
     setLogSink((l) => logLines.push(l));
     const server = http.createServer(createApp({ pool, cfg }));
     await new Promise((r) => { server.listen(0, HOST, () => r(undefined)); });

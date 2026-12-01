@@ -273,8 +273,10 @@ export async function eraseSubject(pool, subjectId) {
     // the same id as a professional (a ProUser erased by the main API): their key pair and their wraps of organisation keys
     const memberKeys = (await c.query('DELETE FROM hds.member_key WHERE member_id = $1', [subjectId])).rowCount;
     await c.query('DELETE FROM hds.org_key_member WHERE member_id = $1', [subjectId]);
+    // R11 phase B: the case-work texts about the person (the organisation's case goes with the person's dossier on the main side)
+    const caseworkNarratives = (await c.query('DELETE FROM hds.case_narrative WHERE owner_id = $1', [subjectId])).rowCount;
     await c.query('INSERT INTO hds.erasure_tombstone (subject_hash) VALUES ($1) ON CONFLICT DO NOTHING', [subjectHash(subjectId)]);
-    return { vaultDocuments: vault, dossiers, attachments, memberKeys, blobs: blobs.length };
+    return { vaultDocuments: vault, dossiers, attachments, memberKeys, caseworkNarratives, blobs: blobs.length };
   });
 }
 
@@ -287,7 +289,7 @@ export async function exportTombstones(pool) {
 export async function reapplyTombstones(pool, hashes) {
   const list = hashes.filter((h) => /^[0-9a-f]{64}$/.test(h));
   const owners = (await pool.query(`SELECT DISTINCT owner_id FROM (SELECT owner_id FROM hds.vault_document UNION SELECT owner_id FROM hds.vault_keyring UNION SELECT owner_id FROM hds.dossier UNION SELECT owner_id FROM hds.consent_record
-    UNION SELECT owner_id FROM hds.access_event UNION SELECT owner_id FROM hds.citizen_box_key UNION SELECT owner_id FROM hds.message_attachment UNION SELECT member_id FROM hds.member_key) o WHERE encode(sha256(convert_to(owner_id, 'UTF8')), 'hex') = ANY($1::text[])`, [list])).rows.map((r) => r.owner_id);
+    UNION SELECT owner_id FROM hds.access_event UNION SELECT owner_id FROM hds.citizen_box_key UNION SELECT owner_id FROM hds.message_attachment UNION SELECT member_id FROM hds.member_key UNION SELECT owner_id FROM hds.case_narrative) o WHERE encode(sha256(convert_to(owner_id, 'UTF8')), 'hex') = ANY($1::text[])`, [list])).rows.map((r) => r.owner_id);
   let erased = 0;
   for (const o of owners) { await eraseSubject(pool, o); erased += 1; }
   for (const h of list) await pool.query('INSERT INTO hds.erasure_tombstone (subject_hash) VALUES ($1) ON CONFLICT DO NOTHING', [h]);

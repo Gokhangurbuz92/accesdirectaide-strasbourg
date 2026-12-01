@@ -189,8 +189,9 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
                 return res.status(403).json({ error: 'Ce compte ne peut pas être modifié depuis l’équipe de la structure.' });
             }
 
-            // PKG-4 / R12 E03: departure (or suspension) never orphans a case — open cases go to the named successor (an active member of the same structure) or back to the
-            // team queue; the account loses access at once (requireProAuth re-reads the status on every request).
+            // PKG-4 / R12 E03 → AUD-006 (R11 phase B): departure (or suspension) never orphans a case and never TRANSFERS one — the account loses access at once
+            // (requireProAuth re-reads the status on every request) and each open case it held gets a hand-over task for the manager doing the departure, who
+            // reassigns explicitly (api/_services/casework-tasks.js handoverTasksForDeparture). The successor still takes the appointments and pending proposals.
             const successorUserId = String(url.searchParams.get('successorUserId') || req.query?.successorUserId || '') || null;
             const badSuccessor = () => res.status(400).json({ error: 'Le successeur doit être un autre membre actif de la structure.' });
             if (successorUserId === targetUserId) return badSuccessor();
@@ -231,14 +232,14 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
                 return cases;
             });
             if (movedCases === null) return badSuccessor();
-            await handoverNotice(successorUserId, structureId, movedCases);
+            await handoverNotice(userId, structureId, movedCases);   // AUD-006: the manager is reminded of the hand-over tasks (in-app)
             await tellPersonReferentEnded(endedReferents).catch(() => { });
 
             await logProAudit('USER_DISABLED', userId, structureId, {
                 targetUserId, successorUserId, movedCases, movedProposals, appointmentsToSuccessor: movedAppointments.toSuccessor, appointmentsToStructure: movedAppointments.toStructure, outlookLinksErased,
             }, clientIp(req));
 
-            return res.status(200).json({ ok: true, movedCases, movedProposals, movedAppointments, successorUserId });
+            return res.status(200).json({ ok: true, movedCases: 0, handoverTasks: movedCases, movedProposals, movedAppointments, successorUserId });
         }
 
         return res.status(405).json({ error: 'Méthode non autorisée' });

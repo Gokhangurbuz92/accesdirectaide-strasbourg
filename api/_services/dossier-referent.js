@@ -19,7 +19,7 @@
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
-import { activeGrantExists, activeMemberSql, referralGrantLapsedSql } from '../_utils/share-access.js';
+import { activeMemberSql, caseRecordAccessSql, referralGrantLapsedSql } from '../_utils/share-access.js';
 import { referralChainSchema } from '../_utils/schema-features.js';
 import { mailLedgerStatus, sendMail as defaultSendMail } from '../_utils/mailer.js';
 import { canNotify } from './citizen-account.js';
@@ -37,7 +37,9 @@ const ready = async (db) => (await referralChainSchema(db)).referent;
 const isAdmin = (ctx) => ['structure_admin', 'STRUCTURE_ADMIN'].includes(String(ctx.role || ''));
 
 /** SQL (built per call: the lapse limit follows the clock): the référent aliased f is still backed by reality — its organization holds an active grant on the dossier and the professional is an active member */
-const backed = () => sql`(EXISTS (SELECT 1 FROM "SharedDossierGrant" g WHERE g."sharedDiagnosticId" = f."sharedDiagnosticId" AND g."structureId" = f."structureId" AND g."revokedAt" IS NULL AND NOT ${referralGrantLapsedSql('g')})
+// R11 phase B: … or the dossier is the organisation's case anchor of that person (share-access CASE_ANCHOR_SUBJECT: its own case record, no grant)
+const backed = () => sql`((EXISTS (SELECT 1 FROM "SharedDossierGrant" g WHERE g."sharedDiagnosticId" = f."sharedDiagnosticId" AND g."structureId" = f."structureId" AND g."revokedAt" IS NULL AND NOT ${referralGrantLapsedSql('g')})
+    OR EXISTS (SELECT 1 FROM "SharedDiagnostic" ad JOIN "ProCase" ac ON ac."sharedDiagnosticId" = ad.id AND ac."structureId" = f."structureId" WHERE ad.id = f."sharedDiagnosticId" AND ad."subjectType" = 'CASE_ANCHOR'))
   AND EXISTS (SELECT 1 FROM "ProUser" u JOIN "Structure" s ON s.id = u."structureId" WHERE u.id = f."proUserId" AND u."structureId" = f."structureId" AND u.status = 'active' AND upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN') AND s.statut = 'actif'))`;
 
 async function event(db, referentId, actorType, actorId, fromStatus, toStatus, reason = null) {
@@ -83,7 +85,8 @@ async function tellPerson(db, dossierId, referentId, sendMail, subject, text, ki
 export async function volunteer(ctx, caseId, input = {}, deps = {}) {
   const db = deps.db || defaultDb;
   const [c] = (await db.execute(sql`SELECT c.id, c."sharedDiagnosticId" AS d, c.status FROM "ProCase" c WHERE c.id = ${String(caseId || '')} AND c."structureId" = ${ctx.structureId}`)).rows;
-  if (!c || !(await db.execute(sql`SELECT 1 AS ok WHERE ${activeGrantExists(c.d, ctx)}`)).rows.length) return notFound();
+  // R11 phase B: the case RECORD rule (a shared dossier or the organisation's case anchor of a person met at an appointment)
+  if (!c || !(await db.execute(sql`SELECT 1 AS ok WHERE ${caseRecordAccessSql(c.d, ctx)}`)).rows.length) return notFound();
   if (!(await ready(db))) return unavailable();
   if (c.status === 'CLOSED') return bad('CASE_CLOSED', 'Ce dossier est clôturé.', 409);
   if (input.displayNameConsent !== true) return bad('NAME_CONSENT_REQUIRED', 'Confirmez que vous acceptez que ce nom soit montré à la personne et aux structures qui ont accès à son dossier.', 400);

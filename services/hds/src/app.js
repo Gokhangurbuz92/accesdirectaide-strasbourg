@@ -46,12 +46,17 @@
  *   GET    /v1/attachments/:id                       idem                          { content, meta, key } (the caller's own wrapped key)
  *   POST   /v1/internal/dossier-ref                  system, cap hds.dossier-ref   { dossierId, structureId, toStructureId? } identifiers only
  *   POST   /v1/internal/erase-binding                system, cap hds.erase         { binding } (a conversation's attachments)
+ * R11 phase B — the narrative of the case work (src/casework.js); the ticket's obj binds ONE case (procase: professional, procasecit: the person).
+ *   GET    /v1/casework/narratives                   pro | citizen, cap pro.case_management, obj   the texts of that case (the person: CITIZEN ones)
+ *   POST   /v1/casework/narratives                   pro | citizen, cap pro.case_management, obj   { ref, visibility, body } append-only
+ *   POST   /v1/internal/casework-erase               system, cap hds.erase         { structureId, caseId?, scope } (organisation closure, deleted case)
  */
 import crypto from 'node:crypto';
 import { log } from './log.js';
 import { verifyTicket } from './ticket.js';
 import * as svc from './service.js';
 import * as sh from './sharing.js';
+import * as cw from './casework.js';
 
 const MAX_BODY = 5 * 1024 * 1024;
 const RATE_PER_MIN = 120;
@@ -99,6 +104,9 @@ const ROUTES = [
   { m: 'GET', re: /^\/v1\/attachments\/([^/]+)$/, tpl: '/v1/attachments/:id', typ: ['citizen', 'pro'], cap: A, run: (ctx, p, a) => sh.attachmentDownload(ctx, p, a[0]) },
   { m: 'POST', re: /^\/v1\/internal\/erase-subject$/, tpl: '/v1/internal/erase-subject', typ: ['system'], cap: ['hds.erase'], run: async (ctx, p) => ({ status: 200, body: await svc.eraseSubject(ctx.pool, p.sub) }) },
   { m: 'POST', re: /^\/v1\/internal\/erase-binding$/, tpl: '/v1/internal/erase-binding', typ: ['system'], cap: ['hds.erase'], run: (ctx, _p, _a, b) => sh.internalEraseBinding(ctx, b) },
+  { m: 'GET', re: /^\/v1\/casework\/narratives$/, tpl: '/v1/casework/narratives', typ: ['pro', 'citizen'], cap: ['pro.case_management'], run: (ctx, p) => cw.narrativeList(ctx, p) },
+  { m: 'POST', re: /^\/v1\/casework\/narratives$/, tpl: '/v1/casework/narratives', typ: ['pro', 'citizen'], cap: ['pro.case_management'], run: (ctx, p, _a, b) => cw.narrativePut(ctx, p, b) },
+  { m: 'POST', re: /^\/v1\/internal\/casework-erase$/, tpl: '/v1/internal/casework-erase', typ: ['system'], cap: ['hds.erase'], run: (ctx, _p, _a, b) => cw.internalCaseworkErase(ctx, b) },
   { m: 'POST', re: /^\/v1\/internal\/dossier-ref$/, tpl: '/v1/internal/dossier-ref', typ: ['system'], cap: ['hds.dossier-ref'], run: (ctx, _p, _a, b) => sh.internalDossierRef(ctx, b) },
 ];
 

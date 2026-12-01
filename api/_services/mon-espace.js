@@ -705,7 +705,7 @@ export async function espaceSummary(userId, db = defaultDb, opts = {}) {
     summary.favorites = f;
   }
   if (isOpen('citizen.shared_dossier')) {
-    const [{ s }] = (await db.execute(sql`SELECT count(*)::int AS s FROM "SharedDiagnostic" WHERE "ownerCitizenId" = ${userId}`)).rows;
+    const [{ s }] = (await db.execute(sql`SELECT count(*)::int AS s FROM "SharedDiagnostic" WHERE "ownerCitizenId" = ${userId} AND "subjectType" IS DISTINCT FROM 'CASE_ANCHOR'`)).rows;   // R11 phase B
     summary.dossiers = s;
   }
   // B4: the « Mes orientations » tile only where citizen.orientation_records is open; the count of proposals waiting for the person's answer

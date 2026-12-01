@@ -29,6 +29,9 @@ const kindLabels = (t) => ({
   GUARDIAN_REQUEST: t('compte:notifications.kind.guardian_request', 'Une demande de lien de représentant légal attend votre réponse.'),
   // E7: the referrals of the person's dossiers (api/_services/citizen-inbox.js) — kind, time and link only
   REFERRAL_DECISION_NEEDED: t('compte:notifications.kind.referral_decision_needed', 'Une structure propose de transmettre votre dossier : votre accord est demandé.'),
+  // R11 phase B — « Mes accompagnements »: never the organisation's name, a goal or a task wording in the notice
+  ACCOMPANIMENT_PROPOSAL: t('casework:citizen.notice_proposal', 'Une structure vous propose un accompagnement : vous pouvez l’accepter ou le refuser.'),
+  ACCOMPANIMENT_TASK: t('casework:citizen.notice_task', 'Une action vous est proposée dans le cadre de votre accompagnement.'),
   REFERRAL_ANSWER: t('compte:notifications.kind.referral_answer', 'Une structure a répondu à une de vos orientations ou l’a fait avancer.'),
   REFERRAL_ENDED: t('compte:notifications.kind.referral_ended', 'Une orientation a été annulée ou n’est plus valable.'),
   // X04 (expansion): the person's event registrations — kind, time and link only (no title, no place, no accessibility need)

@@ -38,6 +38,8 @@ import { ACCESS_ENDED_BY, recordAccessEnded } from '../lib/consent-ledger.js';
 import { logger } from '../lib/logger.js';
 import { canNotify } from './citizen-account.js';
 import { buildAppUrl } from '../_utils/user-auth.js';
+import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
+import { narrativeState } from './casework-narrative.js';
 
 export const REQUEST_TYPE = 'ORGANIZATION_CLOSURE';
 const OPEN = ['IN_REVIEW', 'BLOCKED'];
@@ -145,6 +147,8 @@ async function execute(tx, sid, requestId, reviewer) {
   for (const c of open) await tx.execute(sql`INSERT INTO "ProCaseEvent" (id, "caseId", "structureId", "actorProUserId", kind, "fromValue", "toValue", "createdAt")
     VALUES (${crypto.randomUUID()}, ${c.id}, ${c.structureId}, NULL, 'CLOSED', 'ORGANIZATION_CLOSED', 'CLOSED', NOW())`);
   summary.casesClosed = open.length;
+  // R11 phase B (ADR R11-0066 « Organisation closure »): the case-work children of the organisation's cases — skipped while 0066 is not installed
+  if (await caseworkSchemaInstalled(tx)) Object.assign(summary, await closeCasework(tx, sid));
   // referrals: one SENT by the closing organization and already ACCEPTED by the other one stays (that organization keeps supporting the person); one not yet accepted
   // is cancelled and the access it created is revoked; one RECEIVED by the closing organization ends (the sender sees it)
   const refs = (await tx.execute(sql`SELECT id, status, "fromStructureId" AS f, "toStructureId" AS t, "sharedDiagnosticId" AS d, "grantId" AS g, "fromCaseId" AS c FROM "Referral" WHERE ("fromStructureId" = ${sid} OR "toStructureId" = ${sid})
@@ -191,6 +195,34 @@ async function execute(tx, sid, requestId, reviewer) {
     WHERE "structureId" = ${sid} AND email NOT LIKE 'closed-%@closed.invalid'`);
   await tx.execute(sql`UPDATE "Structure" SET is_pro_enabled = false, "updatedAt" = NOW(), "updatedBy" = ${reviewer} WHERE id = ${sid}`);
   return { summary, appointments: appts, referrals: endedReferrals, dossiers: grants.map((g) => g.d) };
+}
+
+/**
+ * R11 phase B — the organisation's case work at closure, in the closure transaction:
+ *   - INTERNAL interventions (ProCaseContact, append-only → the row is DELETED, never updated) are erased, except a row a person-visible correction points at
+ *     (kept, counted: it is the original the person was shown a correction of);
+ *   - the detail of the organisation's tasks (sealed) is erased, except tasks assigned to the person; open tasks are cancelled;
+ *   - live episodes are closed (ORGANISATION_CLOSED, with the CLOSURE_REASON observation — the per-goal outcomes stay UNKNOWN, never a success);
+ *   - the members' saved views are erased. Goals (the plan shared with the person) and the person's own comments stay with the person's case.
+ */
+async function closeCasework(tx, sid) {
+  const n = async (q) => (await tx.execute(q)).rowCount ?? 0;
+  const out = {};
+  out.internalContactsErased = await n(sql`DELETE FROM "ProCaseContact" x WHERE x."structureId" = ${sid} AND x.visibility = 'INTERNAL'
+    AND NOT EXISTS (SELECT 1 FROM "ProCaseContact" y WHERE y."correctionOfContactId" = x.id AND y.visibility = 'CITIZEN')`);
+  out.internalContactsKeptReferenced = Number((await tx.execute(sql`SELECT count(*)::int AS n FROM "ProCaseContact" WHERE "structureId" = ${sid} AND visibility = 'INTERNAL'`)).rows[0]?.n || 0);
+  out.taskDetailsErased = await n(sql`UPDATE "ProTask" SET "detailSealed" = NULL, "updatedAt" = NOW() WHERE "structureId" = ${sid} AND "detailSealed" IS NOT NULL AND "assigneeKind" <> 'CITIZEN'`);
+  out.tasksCancelled = await n(sql`UPDATE "ProTask" SET status = 'CANCELLED', "updatedAt" = NOW() WHERE "structureId" = ${sid} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING')`);
+  const eps = (await tx.execute(sql`UPDATE "ProCaseEpisode" SET status = 'CLOSED', "closedAt" = NOW(), "closureReasonCode" = 'ORGANISATION_CLOSED', "updatedAt" = NOW()
+    WHERE "structureId" = ${sid} AND status IN ('PROPOSED', 'ACTIVE', 'PAUSED') RETURNING id, "caseId"`)).rows;
+  for (const e of eps) {
+    await tx.execute(sql`INSERT INTO "OutcomeObservation" (id, "structureId", "caseId", "episodeId", dimension, "valueCode", source, "definitionVersion", "observedAt")
+      VALUES (${crypto.randomUUID()}, ${sid}, ${e.caseId}, ${e.id}, 'CLOSURE_REASON', 'ORGANISATION_CLOSED', 'SYSTEM', 'r11b.1', NOW())`);
+    await tx.execute(sql`INSERT INTO "ProCaseEvent" (id, "caseId", "structureId", "actorProUserId", kind, "fromValue", "toValue", "createdAt") VALUES (${crypto.randomUUID()}, ${e.caseId}, ${sid}, NULL, 'EPISODE_CLOSED', 'ORGANIZATION_CLOSED', 'ORGANISATION_CLOSED', NOW())`);
+  }
+  out.episodesClosed = eps.length;
+  out.savedViewsErased = await n(sql`DELETE FROM "ProWorkspacePreference" WHERE "structureId" = ${sid}`);
+  return out;
 }
 
 /**
@@ -286,6 +318,12 @@ export async function confirmClosure(id, input, reviewer, db = defaultDb, deps =
 
 async function runApproved(db, r, outcome, same, reviewer, deps) {
   const sid = String(r.sid);
+  // R11 phase B: deployed, the INTERNAL case-work texts of the organisation live at the HDS service — erased there FIRST (identifiers in, a count out);
+  // if the service does not answer nothing is executed and the request stays as it is (fail closed: a closure never leaves internal texts behind)
+  if (narrativeState(deps.env || process.env).mode === 'hds') {
+    try { await (deps.eraseCasework || (await import('../lib/hds-internal.js')).eraseCasework)({ structureId: sid, scope: 'INTERNAL' }); }
+    catch { return bad('HDS_UNAVAILABLE', 'Le service certifié ne répond pas : la fermeture n’a pas été exécutée, réessayez plus tard.', 503); }
+  }
   const result = await db.transaction(async (tx) => {
     const holds = Number((await tx.execute(sql`SELECT count(*)::int AS n FROM "LegalHold" WHERE status = 'ACTIVE' AND "dataCategory" = 'Structure' AND "recordId" = ${sid}`)).rows[0]?.n || 0);
     if (holds) {
@@ -318,3 +356,4 @@ export async function retryBlockedClosure(id, reviewer, db = defaultDb, deps = {
   await audit(db, 'ORGANIZATION_CLOSURE_RETRIED', reviewer, r.id);
   return runApproved(db, r, r.o, sql`"reviewOutcome" = ${JSON.stringify(r.o)}::jsonb`, reviewer, deps);
 }
+export const closeCaseworkForTest = closeCasework;   // tests/integration/r11b-casework-db.test.js (the closure itself needs two reviewers)

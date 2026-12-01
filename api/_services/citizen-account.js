@@ -257,7 +257,7 @@ export async function listOwnedShares(userId, db = defaultDb) {
   const rows = (await db.execute(sql`
     SELECT s.id, s."createdAt", s."expiresAt",
            (SELECT count(*)::int FROM "SharedDossierGrant" g WHERE g."sharedDiagnosticId" = s.id AND g."revokedAt" IS NULL) AS "activeOrganizations"
-    FROM "SharedDiagnostic" s WHERE s."ownerCitizenId" = ${userId} ORDER BY s."createdAt" DESC LIMIT 50`)).rows;
+    FROM "SharedDiagnostic" s WHERE s."ownerCitizenId" = ${userId} AND s."subjectType" IS DISTINCT FROM 'CASE_ANCHOR' ORDER BY s."createdAt" DESC LIMIT 50`)).rows;   // R11 phase B: a case anchor is not a shared dossier (« Mes accompagnements »)
   return rows.map((r) => ({ id: r.id, createdAt: r.createdAt, expiresAt: r.expiresAt, expired: new Date(r.expiresAt).getTime() <= Date.now(), activeOrganizations: r.activeOrganizations }));
 }
 /** Attach an account-free dossier to the account. Requires BOTH the session and the owner secret; any mismatch is the same uniform "not found". */

@@ -24,7 +24,7 @@ export function notificationPath(notif) {
   if (id(m.proposalId) || type === 'structure_proposal_decided') return '/pro/structure';
   if (type === 'team_role_change') return '/pro/team';
   if (type === 'social_referral_update') return '/pro/orientations-sociales';   // G14-PS
-  if (type === 'case_handover') return '/pro/dossiers';
+  if (type === 'case_handover' || type === 'case_change_requested') return '/pro/taches?list=manager';   // R11 phase B (AUD-006, M14): manager tasks
   return '/pro/dashboard';
 }
 
@@ -32,8 +32,16 @@ export function notificationPath(notif) {
 export function notificationTitles(t) {
   return {
     case_assigned: t('pro:notifications.types.case_assigned', 'Un dossier vous est attribué'),
-    case_handover: t('pro:notifications.types.case_handover', 'Des dossiers vous sont transmis'),
+    case_handover: t('casework:notice.case_handover', 'Des dossiers attendent une reprise'),
     case_mention: t('pro:notifications.types.case_mention', 'Vous êtes mentionné·e sur un dossier'),
+    // R11 phase B — case work notices (in-app only)
+    case_task_assigned: t('casework:notice.case_task_assigned', 'Une tâche vous est confiée'),
+    case_task_due: t('casework:notice.case_task_due', 'Une tâche arrive à échéance'),
+    case_review_requested: t('casework:notice.case_review_requested', 'Un dossier demande une revue'),
+    case_change_requested: t('casework:notice.case_change_requested', 'Une demande de changement de professionnel·le'),
+    case_proposal_accepted: t('casework:notice.case_proposal_accepted', 'Proposition d’accompagnement acceptée'),
+    case_proposal_declined: t('casework:notice.case_proposal_declined', 'Proposition d’accompagnement non acceptée'),
+    case_citizen_withdrew: t('casework:notice.case_citizen_withdrew', 'Fin d’accompagnement demandée par la personne'),
     dossier_restricted: t('pro:notifications.types.dossier_restricted', 'Accès à un dossier suspendu (limitation demandée par la personne)'),
     dossier_restriction_lifted: t('pro:notifications.types.dossier_restriction_lifted', 'Accès à un dossier rétabli'),
     referral_received: t('pro:notifications.types.referral_received', 'Nouvelle orientation reçue'),

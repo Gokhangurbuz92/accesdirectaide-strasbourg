@@ -173,7 +173,8 @@ export default function ProTeam() {
             });
             if (res.ok) {
                 const out = await res.json().catch(() => ({}));
-                toast.success(out?.movedCases ? (successorId ? t('pro:team.disabled_moved_successor', 'Collaborateur désactivé. {{n}} dossier(s) confiés au successeur.', { n: out.movedCases }) : t('pro:team.disabled_moved_queue', 'Collaborateur désactivé. {{n}} dossier(s) remis dans la file de l’équipe.', { n: out.movedCases })) : t('pro:team.disabled', 'Collaborateur désactivé.'));
+                // AUD-006 (R11 phase B): cases are never transferred by a departure — one hand-over task per open case is created for the manager
+                toast.success(out?.handoverTasks ? t('casework:team.disabled_handover', 'Collaborateur désactivé. {{n}} dossier(s) à reprendre : une tâche de reprise par dossier vous attend dans « Tâches & suivi ».', { n: out.handoverTasks }) : t('pro:team.disabled', 'Collaborateur désactivé.'));
                 fetchTeam();
             } else {
                 toast.error((await res.json().catch(() => ({}))).error || t('pro:team.disable_error', 'Erreur lors de la désactivation.'));   // R8: the server's reason (successor rule, unknown member)
@@ -660,12 +661,13 @@ export default function ProTeam() {
                         <Trans i18n={i18n} i18nKey="pro:team.disable_confirm_text" defaults="Le compte de <0>{{email}}</0> sera désactivé. Il ne pourra plus accéder à l'Espace Pro et ses sessions ouvertes prennent fin." values={{ email: confirmDisable?.email }} components={[<strong key="0" />]} />
                     </p>
                     <label className="block space-y-1 text-sm text-slate-700">
-                        <span>{t('pro:team.successor_label', 'Ses dossiers ouverts vont à :')}</span>
+                        <span>{t('casework:team.successor_label', 'Ses rendez-vous à venir et ses propositions d’orientation en attente vont à :')}</span>
                         <select className="w-full rounded border border-slate-300 bg-white px-2 py-1.5" value={successorId} onChange={(e) => setSuccessorId(e.target.value)} data-testid="team-successor">
                             <option value="">{t('pro:team.successor_queue', 'la file de l’équipe (non attribués)')}</option>
                             {data.users.filter((m) => m.status === 'active' && m.id !== confirmDisable?.id).map((m) => <option key={m.id} value={m.id}>{m.email}</option>)}
                         </select>
                     </label>
+                    <p className="text-sm text-slate-700" data-testid="team-handover-note">{t('casework:team.handover_note', 'Ses dossiers ne sont pas transférés automatiquement : son accès prend fin, et une tâche de reprise est créée pour chaque dossier ouvert. Vous les réattribuez ensuite, et la personne accompagnée choisit à nouveau son contact.')}</p>
                     <DialogFooter className="gap-2">
                         <Button variant="outline" onClick={() => setConfirmDisable(null)}>
                             {t('pro:team.cancel', 'Annuler')}

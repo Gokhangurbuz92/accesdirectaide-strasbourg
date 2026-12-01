@@ -11,7 +11,7 @@ import { capabilityRefusal, capabilityState, withCapability } from '../../_utils
 import { hdsGatewayState, hdsModuleReady, isDeployed } from '../../_utils/hds-gateway.js';
 import { parseTicketPrivateKey, signHdsTicket } from '../../lib/hds-ticket.js';
 
-export const PRO_TICKET_CAPS = Object.freeze(['citizen.shared_dossier', 'pro.referrals', 'messaging.attachments']);
+export const PRO_TICKET_CAPS = Object.freeze(['citizen.shared_dossier', 'pro.referrals', 'messaging.attachments', 'pro.case_management']);
 
 /** @param {{ structureId: string, userId: string }} ctx */
 async function activeMembership(ctx) {
@@ -29,10 +29,23 @@ async function structureConversation(conversationId, structureId) {
   return c ? { id: String(c.id), citizenId: String(c.citizenUserId) } : null;
 }
 
+/**
+ * R11 phase B: a case the caller may open (the case RECORD rule of share-access: grant or the organisation's anchor, restriction, membership, assignment),
+ * with the person who owns it — or null. @param {string} caseId @param {{ structureId: string, userId: string, role?: string }} ctx
+ */
+async function openableCase(caseId, ctx) {
+  const { db } = await import('../../../src/db/index.js');
+  const { sql } = await import('drizzle-orm');
+  const { caseRecordAccessSql } = await import('../../_utils/share-access.js');
+  const [c] = (await db.execute(sql`SELECT c.id, d."ownerCitizenId" AS owner FROM "ProCase" c JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+    WHERE c.id = ${caseId} AND c."structureId" = ${ctx.structureId} AND ${caseRecordAccessSql(sql`c."sharedDiagnosticId"`, ctx)}`)).rows;
+  return c && c.owner ? { id: String(c.id), ownerId: String(c.owner) } : null;
+}
+
 const send = (/** @type {any} */ res, /** @type {number} */ status, /** @type {any} */ body) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Referrer-Policy', 'no-referrer'); return res.status(status).json(body); };
 
 /**
- * @param {{ env?: Record<string, string | undefined>, membership?: typeof activeMembership, conversationOf?: typeof structureConversation }} [deps]
+ * @param {{ env?: Record<string, string | undefined>, membership?: typeof activeMembership, conversationOf?: typeof structureConversation, caseOf?: typeof openableCase }} [deps]
  */
 export function createProHdsTicketHandler(deps = {}) {
   return async function proHdsTicket(/** @type {any} */ req, /** @type {any} */ res) {
@@ -60,6 +73,14 @@ export function createProHdsTicketHandler(deps = {}) {
       const conv = await (deps.conversationOf || structureConversation)(conversationId, structureId);
       if (!conv) return send(res, 404, { error: 'not_found', message: 'Conversation introuvable.' });
       obj = `rdvconv:${conv.id}:${conv.citizenId}:${structureId}`;
+    }
+    // R11 phase B: the narrative of ONE case (the ticket is bound to it; the service refuses any other case, structure or person)
+    if (cap === 'pro.case_management') {
+      const caseId = String(req.query?.case || '');
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(caseId)) return send(res, 400, { error: 'INVALID_CASE', message: 'Dossier inconnu.' });
+      const c = await (deps.caseOf || openableCase)(caseId, { structureId, userId, role: m.role });
+      if (!c) return send(res, 404, { error: 'not_found', message: 'Dossier introuvable.' });
+      obj = `procase:${c.id}:${structureId}:${c.ownerId}`;
     }
     const t = signHdsTicket({ sub: userId, typ: 'pro', caps, str: structureId, role: m.role === 'STRUCTURE_ADMIN' ? 'STRUCTURE_ADMIN' : 'PRO', ...(obj ? { obj } : {}) },
       { privateKey: key, kid: String(env.HDS_TICKET_KID).trim() });
