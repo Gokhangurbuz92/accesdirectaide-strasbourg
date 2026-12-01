@@ -1819,5 +1819,17 @@
  "allocation_settings.capacity_label": "Kapasite",
  "allocation_settings.add": "Ekle",
  "audit_log.action.rdv_resource_created": "Ortak kaynak eklendi",
- "audit_log.action.rdv_resource_updated": "Ortak kaynak değiştirildi"
+ "audit_log.action.rdv_resource_updated": "Ortak kaynak değiştirildi",
+ "audit_log.action.org_template_applied": "Organizasyon şablonu uygulandı",
+ "audit_log.action.org_unit_created": "İç birim oluşturuldu",
+ "audit_log.action.org_unit_updated": "İç birim değiştirildi",
+ "audit_log.action.org_membership_added": "Üye bir birime atandı",
+ "audit_log.action.org_unit_role_granted": "Bir birimde koordinatör ya da sorumlu rolü verildi",
+ "audit_log.action.org_membership_ended": "Birim görevlendirmesi sona erdi",
+ "audit_log.action.org_functions_set": "Bir ya da birden fazla üyenin görevleri değiştirildi",
+ "audit_log.action.org_function_exception": "Görev istisnası kaydedildi",
+ "audit_log.action.org_functions_confirmed": "Görevler onaylandı",
+ "audit_log.action.org_member_revoked": "Üye iç organizasyondan çıkarıldı",
+ "audit_log.action.org_service_pool_applied": "Üyeler bir hizmete eklendi",
+ "audit_log.action.pro_workspace_saved": "Çalışma alanı kişiselleştirildi"
 }

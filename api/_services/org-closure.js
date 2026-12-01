@@ -40,6 +40,7 @@ import { canNotify } from './citizen-account.js';
 import { buildAppUrl } from '../_utils/user-auth.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
 import { narrativeState } from './casework-narrative.js';
+import { endOrgLinksForStructure } from './pro-org.js';
 
 export const REQUEST_TYPE = 'ORGANIZATION_CLOSURE';
 const OPEN = ['IN_REVIEW', 'BLOCKED'];
@@ -184,6 +185,12 @@ async function execute(tx, sid, requestId, reviewer) {
       "closedAt" = NOW(), "closeReasonCode" = 'ORGANIZATION_CLOSED', "updatedAt" = NOW() WHERE "structureId" = ${sid} AND status IN ('OPEN', 'OFFERED')`);
     summary.requestInternalNotesErased = await n(sql`DELETE FROM "AppointmentRequestAction" WHERE "structureId" = ${sid} AND "internalNoteSealed" IS NOT NULL`);
   }
+  // R11-P (ADR R11-0066 « organisation closure »): the internal organisation ends — unit memberships and functions end, units are deactivated, the
+  // members' saved views are erased (no-op without migration 0066)
+  const orgLinks = await endOrgLinksForStructure(tx, sid);
+  summary.orgMembershipsEnded = orgLinks.memberships;
+  summary.orgFunctionsEnded = orgLinks.functions;
+  summary.workspacePreferencesErased = orgLinks.preferences;
   summary.servicesDeactivated = await n(sql`UPDATE "ProRdvService" SET "isActive" = false, "updatedAt" = NOW() WHERE "structureId" = ${sid} AND "isActive" = true`);
   await tx.execute(sql`UPDATE "StructureRdvSettings" SET "isPublished" = false, "contactEmail" = NULL, "contactPhone" = NULL, "updatedAt" = NOW() WHERE "structureId" = ${sid}`);
   summary.proposalsWithdrawn = await n(sql`UPDATE "StructureProposal" SET status = 'WITHDRAWN' WHERE "structureId" = ${sid} AND status = 'PENDING'`);

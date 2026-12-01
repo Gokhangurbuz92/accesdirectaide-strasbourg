@@ -4,7 +4,7 @@ import { SkeletonList } from '@/components/ui/skeleton';
 // @ts-nocheck
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link, Outlet } from 'react-router-dom';
-import { LayoutDashboard, Building2, Users, FileText, LogOut, CalendarDays, Clock3, MessageCircle, Shield, BarChart3, Settings, Menu, X, Globe, ListChecks, HeartHandshake, LifeBuoy } from 'lucide-react';
+import { LayoutDashboard, Building2, Users, FileText, LogOut, CalendarDays, Clock3, MessageCircle, Shield, BarChart3, Settings, Menu, X, Globe, ListChecks, HeartHandshake, LifeBuoy, LayoutGrid, Network } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import SEO from '@/components/SEO';
 import useMainHeadingText from '@/hooks/useMainHeadingText';
@@ -30,6 +30,7 @@ export default function ProLayout() {
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState(null);
     const [modules, setModules] = useState(null);   // G3: the console modules the server serves (/api/pro/me `modules`); null = unknown = all shown
+    const [workspace, setWorkspace] = useState(null);   // R11-P: the composed workspace (/api/pro/workspace); null = not served = the navigation as before
     const [showOnboarding, setShowOnboarding] = useState(false);
     const [unavailable, setUnavailable] = useState(false);   // Q10: the session could not be checked (outage)
     const [menuOpen, setMenuOpen] = useState(false);   // PKG-9 / M04: phone navigation (before: no navigation at all below md)
@@ -111,6 +112,21 @@ export default function ProLayout() {
         return () => { current = false; };
     }, [navigate, location.pathname, location.search, proLoginEntry]);
 
+    // R11-P: the workspace composed from the member's confirmed functions (only when the server serves it: pro.workspace_v2). It never adds an entry:
+    // it only says which authorised entries are the member's main ones; the others stay one click away under « Autres outils ».
+    const userId = user?.id || null;
+    const workspaceServed = modules?.workspace === true;
+    useEffect(() => {
+        if (!userId || !workspaceServed) { setWorkspace(null); return undefined; }
+        let live = true;
+        const token = localStorage.getItem('pro_token');
+        fetch('/api/pro/workspace', { headers: { Authorization: `Bearer ${token}` } })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => { if (live) setWorkspace(data && data.available && Array.isArray(data.navigation) ? data : null); })
+            .catch(() => { if (live) setWorkspace(null); });
+        return () => { live = false; };
+    }, [userId, workspaceServed]);
+
     // PKG-11 audit: the session is ended ON THE SERVER first (before: only the browser copy was removed and the token stayed valid for 8 h)
     const handleLogout = async () => {
         const token = localStorage.getItem('pro_token');
@@ -161,7 +177,7 @@ export default function ProLayout() {
                     {user && <NotificationCenter proId={user.id} />}
                 </div>
                 <nav className="flex-1 p-3 space-y-0.5" aria-label={t('pro:layout.navigation_espace_pro', 'Navigation de l\'espace pro')}>
-                    <ProNavItems role={user?.role} unreadMessages={unreadMessages} modules={modules} />
+                    <ProNavItems role={user?.role} unreadMessages={unreadMessages} modules={modules} composed={workspace?.navigation || null} />
                 </nav>
                 <div className="sticky bottom-0 border-t border-ada-line bg-ada-surface p-3">
                     <div className="flex items-center gap-2">
@@ -206,7 +222,7 @@ export default function ProLayout() {
                     <div className="lg:hidden fixed inset-0 z-40" data-testid="pro-mobile-drawer">
                         <button type="button" tabIndex={-1} aria-hidden="true" className="absolute inset-0 h-full w-full cursor-default bg-slate-950/40" onClick={() => setMenuOpen(false)} />
                         <nav id="pro-mobile-nav" aria-label={t('pro:layout.navigation_espace_pro', 'Navigation de l\'espace pro')} className="absolute inset-y-0 start-0 w-[min(20rem,86vw)] overflow-y-auto border-e border-ada-line bg-ada-surface p-3 pt-16 space-y-0.5 shadow-xl" data-testid="pro-mobile-nav">
-                            <ProNavItems role={user?.role} unreadMessages={unreadMessages} modules={modules} />
+                            <ProNavItems role={user?.role} unreadMessages={unreadMessages} modules={modules} composed={workspace?.navigation || null} />
                         </nav>
                     </div>
                 )}
@@ -226,60 +242,70 @@ export default function ProLayout() {
  * the entries of modules the server does not serve yet are gathered at the end under « Pas encore ouvert » (same order, still not links), so the
  * open work comes first and no label wraps over four lines next to its badge.
  */
-function ProNavItems({ role, unreadMessages = null, modules = null }) {
+function ProNavItems({ role, unreadMessages = null, modules = null, composed = null }) {
     const { t } = useT('pro');
+    const location = useLocation();
     // G3: an entry of a module the server does not serve is shown as text marked « pas encore ouvert » (no link); the agenda's sub-entries are left out
     const open = (/** @type {string} */ m) => moduleOpen(modules, m);
     const admin = role === 'STRUCTURE_ADMIN' || role === 'SUPERADMIN';
-    /** @typedef {{ to: string, icon: any, label: string, section?: string, module?: string, badge?: any, badgeLabel?: string }} Entry */
+    // R11-P: the composed navigation (ids → main entry or not); an entry the composition does not list keeps its usual place (it never hides one)
+    const composedById = new Map((Array.isArray(composed) ? composed : []).map((n) => [n.id, n]));
+    /** @typedef {{ id?: string, to: string, icon: any, label: string, section?: string, module?: string, badge?: any, badgeLabel?: string }} Entry */
     /** @type {{ id: string, title: string, items: (Entry | false | null)[] }[]} */
     const sections = [
         { id: 'home', title: t('pro:nav.section.home', 'Accueil'), items: [
-            { to: '/pro/dashboard', section: 'dashboard', icon: LayoutDashboard, label: t('pro:layout.tableau_bord', 'Tableau de bord') },
+            { id: 'dashboard', to: '/pro/dashboard', section: 'dashboard', icon: LayoutDashboard, label: t('pro:layout.tableau_bord', 'Tableau de bord') },
             // Guide ADA Pro (24/11/2026): how each screen works, for every member
-            { to: '/pro/guide', section: 'support', icon: LifeBuoy, label: t('pro:layout.guide', 'Guide ADA Pro') },
+            { id: 'guide', to: '/pro/guide', section: 'support', icon: LifeBuoy, label: t('pro:layout.guide', 'Guide ADA Pro') },
+            // R11-P: the member's own workspace (functions, dashboard order, saved views) — only where the server serves it
+            modules?.workspace === true && { id: 'workspace', to: '/pro/espace-de-travail', section: 'parametres', icon: LayoutGrid, label: t('proworkspace:nav.workspace', 'Mon espace de travail') },
         ] },
         { id: 'support', title: t('pro:nav.section.support', 'Accompagnement'), items: [
-            { module: 'cases', to: '/pro/dossiers', section: 'cases', icon: FileText, label: t('pro:layout.dossiers_suivis', 'Dossiers suivis') },
-            open('cases') && { to: '/pro/taches', section: 'cases', icon: ListChecks, label: t('casework:tasks.title', 'Tâches & suivi') },   // R11 phase B: a sub-entry of « Dossiers suivis » (absent while closed)
+            { id: 'cases', module: 'cases', to: '/pro/dossiers', section: 'cases', icon: FileText, label: t('pro:layout.dossiers_suivis', 'Dossiers suivis') },
+            open('cases') && { id: 'tasks', to: '/pro/taches', section: 'cases', icon: ListChecks, label: t('casework:tasks.title', 'Tâches & suivi') },   // R11 phase B: a sub-entry of « Dossiers suivis » (absent while closed)
             // R18 (R31): working baskets of verified aides, démarches and lieux
-            { module: 'selections', to: '/pro/selections', section: 'catalogue', icon: ListChecks, label: t('pro:layout.selections_orientation', 'Sélections d’orientation') },
-            { module: 'referrals', to: '/pro/orientations', section: 'referrals', icon: Users, label: t('pro:layout.orientations', 'Orientations') },
+            { id: 'selections', module: 'selections', to: '/pro/selections', section: 'catalogue', icon: ListChecks, label: t('pro:layout.selections_orientation', 'Sélections d’orientation') },
+            { id: 'referrals', module: 'referrals', to: '/pro/orientations', section: 'referrals', icon: Users, label: t('pro:layout.orientations', 'Orientations') },
             // G14-PS: the non-HDS social referral
-            { module: 'socialReferrals', to: '/pro/orientations-sociales', section: 'orientations', icon: Users, label: t('socialref:pro.title', 'Orientations sociales') },
+            { id: 'social_referrals', module: 'socialReferrals', to: '/pro/orientations-sociales', section: 'orientations', icon: Users, label: t('socialref:pro.title', 'Orientations sociales') },
         ] },
         { id: 'rdv', title: t('pro:nav.section.rdv_messages', 'Rendez-vous et échanges'), items: [
-            { module: 'agenda', to: '/pro/rdv/agenda', section: 'agenda', icon: CalendarDays, label: t('pro:layout.agenda_rdv', 'Agenda RDV') },
-            open('agenda') && { to: '/pro/rdv/new', section: 'rdv', icon: FileText, label: t('pro:layout.nouveau_rdv', 'Nouveau RDV') },
-            open('agenda') && { to: '/pro/rdv/services', section: 'services', icon: FileText, label: t('pro:layout.services_rdv', 'Services RDV') },
-            open('agenda') && { to: '/pro/rdv/disponibilites', section: 'disponibilites', icon: Clock3, label: t('pro:layout.disponibilites', 'Disponibilités') },
-            open('agenda') && { to: '/pro/rdv/absences', section: 'absences', icon: Clock3, label: t('pro:layout.absences', 'Absences') },
+            { id: 'agenda', module: 'agenda', to: '/pro/rdv/agenda', section: 'agenda', icon: CalendarDays, label: t('pro:layout.agenda_rdv', 'Agenda RDV') },
+            open('agenda') && { id: 'rdv_new', to: '/pro/rdv/new', section: 'rdv', icon: FileText, label: t('pro:layout.nouveau_rdv', 'Nouveau RDV') },
+            open('agenda') && { id: 'rdv_services', to: '/pro/rdv/services', section: 'services', icon: FileText, label: t('pro:layout.services_rdv', 'Services RDV') },
+            open('agenda') && { id: 'availability', to: '/pro/rdv/disponibilites', section: 'disponibilites', icon: Clock3, label: t('pro:layout.disponibilites', 'Disponibilités') },
+            open('agenda') && { id: 'absences', to: '/pro/rdv/absences', section: 'absences', icon: Clock3, label: t('pro:layout.absences', 'Absences') },
             // B02: the member's unread conversations (a number only when the database keeps read markers)
-            { module: 'messages', to: '/pro/messages', section: 'messages', icon: MessageCircle, label: t('pro:layout.messages', 'Messages'), badge: unreadMessages, badgeLabel: unreadMessages ? t('pro:layout.messages_unread', 'Messages, non lus : {{count}}', { count: unreadMessages }) : undefined },
+            { id: 'messages', module: 'messages', to: '/pro/messages', section: 'messages', icon: MessageCircle, label: t('pro:layout.messages', 'Messages'), badge: unreadMessages, badgeLabel: unreadMessages ? t('pro:layout.messages_unread', 'Messages, non lus : {{count}}', { count: unreadMessages }) : undefined },
             // G14-AID: the helper code of the « mode accompagnant » — shown only when the server serves it (out of the AIPD until extended)
-            modules?.assist === true && { to: '/pro/accompagnement', section: 'accompagnant', icon: HeartHandshake, label: t('pro:layout.accompagnement', 'Accompagner une personne') },
+            modules?.assist === true && { id: 'assist', to: '/pro/accompagnement', section: 'accompagnant', icon: HeartHandshake, label: t('pro:layout.accompagnement', 'Accompagner une personne') },
         ] },
         // owner usefulness pass (2026-10-25): the video room opens from each video appointment (its page); /pro/visio was a « bientôt disponible » page
-        { id: 'org', title: t('pro:nav.section.org', 'Structure et équipe'), items: admin ? [
-            { to: '/pro/structure', section: 'structure', icon: Building2, label: t('pro:layout.structure', 'Ma structure') },
-            { to: '/pro/team', section: 'team', icon: Users, label: t('pro:layout.mon_equipe', 'Mon équipe') },
+        { id: 'org', title: t('pro:nav.section.org', 'Structure et équipe'), items: [
+            admin && { id: 'structure', to: '/pro/structure', section: 'structure', icon: Building2, label: t('pro:layout.structure', 'Ma structure') },
+            admin && { id: 'team', to: '/pro/team', section: 'team', icon: Users, label: t('pro:layout.mon_equipe', 'Mon équipe') },
+            // R11-P: the internal organisation — the administrator, or a unit manager when the server's composition lists it (read only for them)
+            modules?.organisation === true && (admin || composedById.has('organisation')) && { id: 'organisation', to: '/pro/organisation', section: 'team', icon: Network, label: t('proworkspace:nav.organisation', 'Organisation interne') },
             // X05 (expansion): shown only when the server says the job board is served (never a « pas encore ouvert » entry for an expansion)
-            modules?.employment === true && { to: '/pro/offres-emploi', section: 'services', icon: FileText, label: t('pro:layout.job_listings', 'Offres d’emploi') },
-        ] : [] },
+            admin && modules?.employment === true && { id: 'employment', to: '/pro/offres-emploi', section: 'services', icon: FileText, label: t('pro:layout.job_listings', 'Offres d’emploi') },
+        ] },
         { id: 'steer', title: t('pro:nav.section.steer', 'Pilotage'), items: [
-            admin && { to: '/pro/reports', section: 'impact', icon: BarChart3, label: t('pro:layout.impact', 'Impact') },
-            admin && { to: '/pro/audit', section: 'audit', icon: Shield, label: t('pro:layout.journal_audit', 'Journal d\'audit') },
+            admin && { id: 'reports', to: '/pro/reports', section: 'impact', icon: BarChart3, label: t('pro:layout.impact', 'Impact') },
+            admin && { id: 'audit', to: '/pro/audit', section: 'audit', icon: Shield, label: t('pro:layout.journal_audit', 'Journal d\'audit') },
             // R20: the territorial observatory (k-anonymous aggregates over verified organizations, ANONYMITY_REVIEW) was reachable only by its address
-            { module: 'regional', to: '/pro/regional', section: 'regional', icon: Globe, label: t('pro:layout.observatoire_territorial', 'Observatoire territorial') },
+            { id: 'regional', module: 'regional', to: '/pro/regional', section: 'regional', icon: Globe, label: t('pro:layout.observatoire_territorial', 'Observatoire territorial') },
             // Paramètres (notifications, MFA) was only in the phone menu: unreachable on a computer
-            { to: '/pro/parametres', section: 'parametres', icon: Settings, label: t('pro:layout.parametres', 'Paramètres') },
+            { id: 'settings', to: '/pro/parametres', section: 'parametres', icon: Settings, label: t('pro:layout.parametres', 'Paramètres') },
         ] },
     ];
     /** @type {Entry[]} */
     const closed = [];
+    /** @type {Entry[]} */
+    const others = [];   // R11-P: authorised entries outside the member's functions (one click away, never removed)
     const rendered = sections.map((sec) => {
         const items = /** @type {Entry[]} */ (sec.items.filter(Boolean)).filter((it) => {
             if (it.module && !open(it.module)) { closed.push(it); return false; }
+            if (it.id && composedById.get(it.id)?.primary === false) { others.push(it); return false; }
             return true;
         });
         if (!items.length) return null;
@@ -290,9 +316,16 @@ function ProNavItems({ role, unreadMessages = null, modules = null }) {
             </div>
         );
     });
+    const otherActive = others.some((it) => location.pathname.startsWith(it.to));
     return (
         <>
             {rendered}
+            {others.length ? (
+                <details className="mt-3 border-t border-ada-line pt-3" open={otherActive || undefined} data-testid="pro-nav-others">
+                    <summary className="flex min-h-11 cursor-pointer items-center px-3 text-xs font-semibold uppercase tracking-wide text-ada-ink-3">{t('proworkspace:nav.others', 'Autres outils ({{count}})', { count: others.length })}</summary>
+                    {others.map((it) => <NavLink key={it.to} to={it.to} icon={it.icon} section={it.section} badge={it.badge} badgeLabel={it.badgeLabel}>{it.label}</NavLink>)}
+                </details>
+            ) : null}
             {closed.length ? (
                 <div className="mt-3 border-t border-ada-line pt-3" role="group" aria-labelledby="pro-nav-closed-title">
                     <p id="pro-nav-closed-title" className="px-3 pb-1 text-xs font-semibold uppercase tracking-wide text-ada-ink-3">{t('pro:nav.section.closed', 'Pas encore ouvert')}</p>

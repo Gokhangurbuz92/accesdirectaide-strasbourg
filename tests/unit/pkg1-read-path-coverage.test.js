@@ -41,6 +41,8 @@ const REVIEWED_NOT_PUBLIC = {
   'api/_handlers/pro/hds-ticket.js': 'G14-R4: the professional HDS ticket — reads the caller\'s own membership and the statut of ITS Structure (active member of an active organisation) and the structure of one conversation; never a public read path',
   'api/_services/messaging-policy.js': 'R3: decides whether an appointment conversation is served (structure classification + service review of the appointment); reads Structure classification columns only, returns a yes / no, never a public read path',
   'api/_services/social-referrals.js': 'G14-PS: social referral (MFA professional members of verified organisations, and the person about their own referrals): reads Structure identity / classification of the parties only; never a public read path',
+  'api/_services/pro-org.js': 'R11-P: internal organisation of the caller\'s OWN structure (administrator / unit manager): reads its settings_json keys (template choice, taxonomy of its services) and its verification / FINESS category for the MJPM authority; never a public read path',
+  'api/_services/pro-workspace.js': 'R11-P: the composed workspace of the signed-in member: reads the template key of the member\'s OWN Structure; never a public read path',
   // administration / operations (authenticated staff; reviewers must see hidden records)
   'api/_handlers/admin/dashboard.js': 'admin', 'api/_handlers/admin/national-stats.js': 'admin', 'api/_handlers/admin/rag-health.js': 'admin', 'api/_handlers/admin/stats.js': 'admin',
   'api/_handlers/cron/health-alert.js': 'cron', 'api/_handlers/cron/ingest-annuaire.js': 'cron ingestion (writes)', 'api/_handlers/cron/ingest-structures.js': 'cron ingestion (writes)', 'api/_handlers/cron/link-check.js': 'cron',

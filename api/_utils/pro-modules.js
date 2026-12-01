@@ -31,6 +31,11 @@ export const PRO_MODULE_ROUTES = Object.freeze({
   assist: 'pro/assist-code',
   // G14-PS: the social referral (non-HDS) — closed unless « social_referrals » AND « pro.referrals_social » are open
   socialReferrals: 'pro/social-referrals',
+  // R11-P: the adaptive workspace (« Mon espace de travail ») and the organisation screen (units, functions, templates, readiness) — closed unless
+  // « pro.workspace_v2 » is open; the v2 allocation tools of the workspace follow « rdv.allocation_v2 »
+  workspace: 'pro/workspace',
+  organisation: 'pro/org',
+  allocation: 'pro/rdv/allocation',
 });
 
 /** is this route served here (both gates, as api/index.js and api/routes.js apply them to a GET) @param {string} path @param {Record<string, string | undefined>} [envVars] */

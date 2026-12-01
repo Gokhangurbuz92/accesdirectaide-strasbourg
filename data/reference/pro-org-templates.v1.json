@@ -1,0 +1,1284 @@
+{
+ "schema": "ada-pro-org-templates/1",
+ "version": "2026-12-01.1",
+ "status": "Engineering templates — suggestions only. Applying a template creates missing units and INACTIVE service drafts after an explicit confirmation; it never overwrites a setting, never grants an access and never assigns a function.",
+ "unitLabels": {
+  "direction": "Direction",
+  "site_principal": "Site principal",
+  "accueil": "Accueil",
+  "service_social": "Service social",
+  "action_sociale": "Action sociale",
+  "admissions": "Admissions",
+  "equipe_educative": "Équipe éducative",
+  "hebergement": "Hébergement",
+  "insertion": "Insertion",
+  "administratif": "Pôle administratif",
+  "coordination_sante": "Coordination santé",
+  "animation": "Animation et vie sociale",
+  "ateliers": "Ateliers",
+  "soutien_pro": "Soutien professionnel",
+  "accompagnement_domicile": "Accompagnement à domicile",
+  "emploi": "Emploi et formation",
+  "jeunes": "Accompagnement des jeunes",
+  "mediation_numerique": "Médiation numérique",
+  "protection_majeurs": "Protection des majeurs",
+  "benevoles": "Bénévoles",
+  "pole_familles": "Pôle familles",
+  "pole_logement": "Pôle logement",
+  "equipe_pluridisciplinaire": "Équipe pluridisciplinaire",
+  "psychologie": "Psychologie",
+  "appui_mdph": "Appui aux démarches MDPH"
+ },
+ "serviceLabels": {
+  "premier_accueil": "Premier accueil et orientation",
+  "acces_droits": "Aide à l’accès aux droits",
+  "aide_facultative": "Demande d’aide locale (aide facultative)",
+  "domiciliation": "Domiciliation administrative",
+  "rsa_accompagnement": "Accompagnement RSA",
+  "budget": "Conseil budgétaire",
+  "logement": "Accompagnement logement",
+  "admission_hebergement": "Demande d’admission en hébergement",
+  "sortie_logement": "Préparation de l’accès au logement",
+  "projet_personnalise": "Rendez-vous projet personnalisé",
+  "rencontre_famille": "Rencontre avec la famille",
+  "admission_ehpad": "Accompagnement social à l’admission",
+  "information_aidants": "Information des familles et des aidants",
+  "soutien_professionnel": "Entretien de soutien professionnel",
+  "vie_quotidienne": "Accompagnement à la vie quotidienne",
+  "coordination_parcours_soins": "Coordination du parcours (avec les soignants)",
+  "scolarite_inclusive": "Accompagnement de la scolarité",
+  "emploi_jeunes": "Entretien emploi et formation (jeunes)",
+  "logement_jeunes": "Logement des jeunes",
+  "dossier_mdph": "Aide à la constitution d’un dossier MDPH",
+  "demarches_en_ligne": "Aide aux démarches en ligne",
+  "info_administrative": "Information administrative",
+  "ecoute_orientation": "Écoute et orientation",
+  "atelier_collectif": "Atelier collectif",
+  "rdv_mandataire": "Rendez-vous avec le mandataire",
+  "info_tuteurs_familiaux": "Information des tuteurs familiaux",
+  "recherche_emploi": "Accompagnement à la recherche d’emploi",
+  "iae": "Parcours d’insertion par l’activité économique",
+  "freins_emploi": "Lever les freins à l’emploi",
+  "evaluation_pluridisciplinaire": "Évaluation pluridisciplinaire",
+  "soutien_psychologique": "Entretien avec un(e) psychologue",
+  "parentalite": "Soutien à la parentalité"
+ },
+ "templates": [
+  {
+   "key": "ccas",
+   "fr": "CCAS / service social municipal",
+   "description": "Évaluation sociale, accès aux droits, démarches et aides locales.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "acc",
+     "kind": "SERVICE",
+     "label": "accueil",
+     "parent": "dir"
+    },
+    {
+     "ref": "soc",
+     "kind": "SERVICE",
+     "label": "action_sociale",
+     "parent": "dir"
+    },
+    {
+     "ref": "adm",
+     "kind": "TEAM",
+     "label": "administratif",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "premier_accueil",
+     "domains": [
+      "precarite/acces-aux-droits"
+     ],
+     "functions": [
+      "accueil.charge_accueil"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "acces_droits",
+     "domains": [
+      "precarite/acces-aux-droits",
+      "precarite/minima-sociaux"
+     ],
+     "functions": [
+      "social.assistant_service_social",
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "aide_facultative",
+     "domains": [
+      "precarite/aide-alimentaire",
+      "precarite/energie"
+     ],
+     "functions": [
+      "social.assistant_service_social",
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "domiciliation",
+     "domains": [
+      "precarite/urgence-sociale"
+     ],
+     "functions": [
+      "accueil.agent_administratif"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "budget",
+     "domains": [
+      "budget/conseil-budget",
+      "budget/surendettement"
+     ],
+     "functions": [
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "accueil.charge_accueil",
+    "accueil.agent_administratif",
+    "social.assistant_service_social",
+    "social.cesf",
+    "social.referent_rsa",
+    "encadrement.chef_service",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "active_cases",
+    "deadlines",
+    "alerts"
+   ]
+  },
+  {
+   "key": "mecs",
+   "fr": "MECS / protection de l’enfance",
+   "description": "Projets personnalisés, suivi éducatif, coordination autorisée avec les familles.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "edu",
+     "kind": "SERVICE",
+     "label": "equipe_educative",
+     "parent": "dir"
+    },
+    {
+     "ref": "fam",
+     "kind": "TEAM",
+     "label": "pole_familles",
+     "parent": "dir"
+    },
+    {
+     "ref": "psy",
+     "kind": "TEAM",
+     "label": "psychologie",
+     "parent": "dir"
+    },
+    {
+     "ref": "adm",
+     "kind": "TEAM",
+     "label": "administratif",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "projet_personnalise",
+     "domains": [
+      "protection-enfance/ase"
+     ],
+     "functions": [
+      "educ.educateur_specialise"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "rencontre_famille",
+     "domains": [
+      "protection-enfance/ase",
+      "famille/parentalite"
+     ],
+     "functions": [
+      "educ.educateur_specialise",
+      "social.assistant_service_social"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "soutien_psychologique",
+     "domains": [
+      "sante-mentale/psy"
+     ],
+     "functions": [
+      "psy.psychologue"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "educ.educateur_specialise",
+    "educ.moniteur_educateur",
+    "social.assistant_service_social",
+    "psy.psychologue",
+    "accueil.agent_administratif",
+    "encadrement.chef_service",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "pending_actions",
+    "deadlines",
+    "team_responsibilities",
+    "alerts"
+   ]
+  },
+  {
+   "key": "chrs",
+   "fr": "CHRS / hébergement et insertion",
+   "description": "Accueil en hébergement, suivi, préparation de l’accès au logement.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "adm_h",
+     "kind": "SERVICE",
+     "label": "admissions",
+     "parent": "dir"
+    },
+    {
+     "ref": "heb",
+     "kind": "SERVICE",
+     "label": "hebergement",
+     "parent": "dir"
+    },
+    {
+     "ref": "ins",
+     "kind": "TEAM",
+     "label": "insertion",
+     "parent": "dir"
+    },
+    {
+     "ref": "log",
+     "kind": "TEAM",
+     "label": "pole_logement",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "admission_hebergement",
+     "domains": [
+      "logement/chrs-insertion",
+      "logement/hebergement-urgence"
+     ],
+     "functions": [
+      "social.assistant_service_social",
+      "educ.educateur_specialise"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "sortie_logement",
+     "domains": [
+      "logement/logement-accompagne",
+      "logement/logement-social"
+     ],
+     "functions": [
+      "insertion.accompagnement_logement",
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "recherche_emploi",
+     "domains": [
+      "emploi/recherche-emploi"
+     ],
+     "functions": [
+      "insertion.cip"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "social.assistant_service_social",
+    "educ.educateur_specialise",
+    "educ.moniteur_educateur",
+    "social.cesf",
+    "insertion.accompagnement_logement",
+    "insertion.cip",
+    "encadrement.chef_service",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "active_cases",
+    "deadlines",
+    "waitlist"
+   ]
+  },
+  {
+   "key": "ehpad",
+   "fr": "EHPAD (accompagnement social)",
+   "description": "Soutien social, communication avec les familles, démarches sociales d’admission.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "adm_e",
+     "kind": "SERVICE",
+     "label": "admissions",
+     "parent": "dir"
+    },
+    {
+     "ref": "anim",
+     "kind": "TEAM",
+     "label": "animation",
+     "parent": "dir"
+    },
+    {
+     "ref": "coord",
+     "kind": "TEAM",
+     "label": "coordination_sante",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "admission_ehpad",
+     "domains": [
+      "autonomie/ehpad-residences"
+     ],
+     "functions": [
+      "social.assistant_service_social",
+      "accueil.secretaire_medico_social"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "information_aidants",
+     "domains": [
+      "lien-social/aidants",
+      "autonomie/information-seniors"
+     ],
+     "functions": [
+      "social.assistant_service_social"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "atelier_collectif",
+     "domains": [
+      "lien-social/culture-loisirs",
+      "lien-social/isolement"
+     ],
+     "functions": [
+      "educ.animateur"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "social.assistant_service_social",
+    "accueil.secretaire_medico_social",
+    "educ.animateur",
+    "sante.infirmier_coordination",
+    "sante.coordination_sante",
+    "psy.psychologue",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "messages",
+    "alerts"
+   ]
+  },
+  {
+   "key": "esat",
+   "fr": "ESAT",
+   "description": "Soutien professionnel, compétences et projets des travailleurs.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "at",
+     "kind": "SERVICE",
+     "label": "ateliers",
+     "parent": "dir"
+    },
+    {
+     "ref": "sp",
+     "kind": "SERVICE",
+     "label": "soutien_pro",
+     "parent": "dir"
+    },
+    {
+     "ref": "adm",
+     "kind": "TEAM",
+     "label": "administratif",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "soutien_professionnel",
+     "domains": [
+      "handicap/travail-handicap"
+     ],
+     "functions": [
+      "educ.moniteur_atelier",
+      "insertion.cip"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "projet_personnalise",
+     "domains": [
+      "handicap/travail-handicap",
+      "handicap/vie-sociale"
+     ],
+     "functions": [
+      "educ.educateur_specialise",
+      "insertion.cip"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "educ.moniteur_atelier",
+    "insertion.cip",
+    "educ.educateur_specialise",
+    "social.assistant_service_social",
+    "psy.psychologue",
+    "accueil.agent_administratif",
+    "encadrement.chef_service",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "pending_actions",
+    "deadlines",
+    "team_responsibilities"
+   ]
+  },
+  {
+   "key": "savs",
+   "fr": "SAVS",
+   "description": "Autonomie, vie quotidienne et coordination des accompagnements.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "dom",
+     "kind": "SERVICE",
+     "label": "accompagnement_domicile",
+     "parent": "dir"
+    },
+    {
+     "ref": "coord",
+     "kind": "TEAM",
+     "label": "equipe_pluridisciplinaire",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "vie_quotidienne",
+     "domains": [
+      "handicap/vie-sociale",
+      "handicap/accessibilite-mobilite"
+     ],
+     "functions": [
+      "educ.educateur_specialise",
+      "educ.accompagnant_educatif_social",
+      "social.cesf"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "acces_droits",
+     "domains": [
+      "handicap/mdph-droits",
+      "precarite/acces-aux-droits"
+     ],
+     "functions": [
+      "social.assistant_service_social",
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "educ.educateur_specialise",
+    "educ.accompagnant_educatif_social",
+    "social.cesf",
+    "social.assistant_service_social",
+    "coordination.coordinateur_parcours",
+    "encadrement.chef_service"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "pending_actions",
+    "deadlines",
+    "replacements"
+   ]
+  },
+  {
+   "key": "samsah",
+   "fr": "SAMSAH",
+   "description": "Autonomie, vie quotidienne et coordination avec les soignants (sans outil de soin).",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "dom",
+     "kind": "SERVICE",
+     "label": "accompagnement_domicile",
+     "parent": "dir"
+    },
+    {
+     "ref": "coord",
+     "kind": "TEAM",
+     "label": "coordination_sante",
+     "parent": "dir"
+    },
+    {
+     "ref": "pluri",
+     "kind": "TEAM",
+     "label": "equipe_pluridisciplinaire",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "vie_quotidienne",
+     "domains": [
+      "handicap/vie-sociale"
+     ],
+     "functions": [
+      "educ.educateur_specialise",
+      "educ.accompagnant_educatif_social"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "coordination_parcours_soins",
+     "domains": [
+      "sante/centres-sante",
+      "handicap/adultes-hebergement"
+     ],
+     "functions": [
+      "sante.infirmier_coordination",
+      "coordination.coordinateur_parcours"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "educ.educateur_specialise",
+    "educ.accompagnant_educatif_social",
+    "sante.infirmier_coordination",
+    "sante.coordination_sante",
+    "psy.psychologue",
+    "coordination.coordinateur_parcours",
+    "encadrement.chef_service"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "pending_actions",
+    "deadlines",
+    "replacements"
+   ]
+  },
+  {
+   "key": "sessad",
+   "fr": "SESSAD",
+   "description": "Accompagnement des enfants et jeunes en situation de handicap, scolarité et familles.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "edu",
+     "kind": "SERVICE",
+     "label": "equipe_pluridisciplinaire",
+     "parent": "dir"
+    },
+    {
+     "ref": "fam",
+     "kind": "TEAM",
+     "label": "pole_familles",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "scolarite_inclusive",
+     "domains": [
+      "enfance-jeunesse/scolarite-inclusive",
+      "handicap/enfants-handicap"
+     ],
+     "functions": [
+      "educ.educateur_specialise"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "rencontre_famille",
+     "domains": [
+      "handicap/enfants-handicap",
+      "famille/parentalite"
+     ],
+     "functions": [
+      "educ.educateur_specialise",
+      "psy.psychologue"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "educ.educateur_specialise",
+    "educ.educateur_jeunes_enfants",
+    "psy.psychologue",
+    "sante.coordination_sante",
+    "accueil.secretaire_medico_social",
+    "encadrement.chef_service"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "pending_actions",
+    "deadlines",
+    "messages"
+   ]
+  },
+  {
+   "key": "mission_locale",
+   "fr": "Mission Locale",
+   "description": "Formation, emploi et besoins des jeunes (logement, santé, mobilité).",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "acc",
+     "kind": "SERVICE",
+     "label": "accueil",
+     "parent": "dir"
+    },
+    {
+     "ref": "jeu",
+     "kind": "SERVICE",
+     "label": "jeunes",
+     "parent": "dir"
+    },
+    {
+     "ref": "emp",
+     "kind": "TEAM",
+     "label": "emploi",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "premier_accueil",
+     "domains": [
+      "enfance-jeunesse/jeunes-insertion"
+     ],
+     "functions": [
+      "accueil.charge_accueil"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "emploi_jeunes",
+     "domains": [
+      "enfance-jeunesse/jeunes-insertion",
+      "emploi/formation"
+     ],
+     "functions": [
+      "insertion.conseiller_mission_locale"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "logement_jeunes",
+     "domains": [
+      "logement/logement-jeunes"
+     ],
+     "functions": [
+      "insertion.conseiller_mission_locale",
+      "insertion.accompagnement_logement"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "accueil.charge_accueil",
+    "insertion.conseiller_mission_locale",
+    "insertion.cip",
+    "insertion.accompagnement_logement",
+    "encadrement.chef_service",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "active_cases",
+    "deadlines"
+   ]
+  },
+  {
+   "key": "mdph_support",
+   "fr": "Appui aux démarches MDPH (hors MDPH)",
+   "description": "Aide aux personnes et familles pour leurs démarches auprès de la MDPH. Ce modèle ne représente pas la MDPH et ne décide de rien.",
+   "units": [
+    {
+     "ref": "site",
+     "kind": "ESTABLISHMENT",
+     "label": "site_principal"
+    },
+    {
+     "ref": "appui",
+     "kind": "SERVICE",
+     "label": "appui_mdph",
+     "parent": "site"
+    }
+   ],
+   "services": [
+    {
+     "label": "dossier_mdph",
+     "domains": [
+      "handicap/mdph-droits"
+     ],
+     "functions": [
+      "social.assistant_service_social",
+      "coordination.coordinateur_parcours"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "information_aidants",
+     "domains": [
+      "lien-social/aidants",
+      "handicap/mdph-droits"
+     ],
+     "functions": [
+      "social.assistant_service_social"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "social.assistant_service_social",
+    "coordination.coordinateur_parcours",
+    "accueil.charge_accueil",
+    "benevolat.benevole"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "deadlines",
+    "resource_centre"
+   ]
+  },
+  {
+   "key": "france_services",
+   "fr": "France Services",
+   "description": "Aide administrative courte : information, démarches en ligne, orientation.",
+   "units": [
+    {
+     "ref": "site",
+     "kind": "ESTABLISHMENT",
+     "label": "site_principal"
+    },
+    {
+     "ref": "acc",
+     "kind": "SERVICE",
+     "label": "accueil",
+     "parent": "site"
+    },
+    {
+     "ref": "num",
+     "kind": "TEAM",
+     "label": "mediation_numerique",
+     "parent": "site"
+    }
+   ],
+   "services": [
+    {
+     "label": "info_administrative",
+     "domains": [
+      "transversal/institutions-locales"
+     ],
+     "functions": [
+      "social.conseiller_france_services"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "demarches_en_ligne",
+     "domains": [
+      "numerique/demarches-en-ligne"
+     ],
+     "functions": [
+      "social.conseiller_france_services",
+      "social.conseiller_numerique"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "social.conseiller_france_services",
+    "social.conseiller_numerique",
+    "accueil.charge_accueil",
+    "encadrement.coordinateur_planification"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "resource_centre",
+    "alerts"
+   ]
+  },
+  {
+   "key": "association",
+   "fr": "Association (accueil, bénévoles, activités collectives)",
+   "description": "Accueil, bénévoles et activités collectives.",
+   "units": [
+    {
+     "ref": "site",
+     "kind": "ESTABLISHMENT",
+     "label": "site_principal"
+    },
+    {
+     "ref": "acc",
+     "kind": "SERVICE",
+     "label": "accueil",
+     "parent": "site"
+    },
+    {
+     "ref": "ben",
+     "kind": "TEAM",
+     "label": "benevoles",
+     "parent": "site"
+    },
+    {
+     "ref": "anim",
+     "kind": "TEAM",
+     "label": "animation",
+     "parent": "site"
+    }
+   ],
+   "services": [
+    {
+     "label": "ecoute_orientation",
+     "domains": [
+      "lien-social/isolement"
+     ],
+     "functions": [
+      "benevolat.benevole",
+      "social.mediateur"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "atelier_collectif",
+     "domains": [
+      "lien-social/culture-loisirs"
+     ],
+     "functions": [
+      "educ.animateur",
+      "benevolat.benevole"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "benevolat.benevole",
+    "benevolat.coordinateur_benevoles",
+    "social.mediateur",
+    "educ.animateur",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "team_responsibilities",
+    "resource_centre"
+   ]
+  },
+  {
+   "key": "mjpm_service",
+   "fr": "Service mandataire judiciaire (MJPM)",
+   "description": "Exercice des mesures de protection — seulement pour une autorité vérifiée (FINESS 340 vérifié ou mandat vérifié).",
+   "authorityRequired": "MJPM_VERIFIED",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "pm",
+     "kind": "SERVICE",
+     "label": "protection_majeurs",
+     "parent": "dir"
+    },
+    {
+     "ref": "adm",
+     "kind": "TEAM",
+     "label": "administratif",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "rdv_mandataire",
+     "domains": [
+      "protection-majeurs/mjpm"
+     ],
+     "functions": [
+      "juridique.mjpm"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "info_tuteurs_familiaux",
+     "domains": [
+      "protection-majeurs/mesures"
+     ],
+     "functions": [
+      "juridique.mjpm",
+      "juridique.assistant_tutelaire"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "juridique.mjpm",
+    "juridique.assistant_tutelaire",
+    "accueil.agent_administratif",
+    "encadrement.chef_service",
+    "encadrement.directeur"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "deadlines",
+    "missing_documents",
+    "alerts"
+   ]
+  },
+  {
+   "key": "insertion_emploi",
+   "fr": "Insertion et emploi (SIAE, PLIE, accompagnement)",
+   "description": "Recherche d’emploi, parcours d’insertion, freins à l’emploi.",
+   "units": [
+    {
+     "ref": "site",
+     "kind": "ESTABLISHMENT",
+     "label": "site_principal"
+    },
+    {
+     "ref": "emp",
+     "kind": "SERVICE",
+     "label": "emploi",
+     "parent": "site"
+    },
+    {
+     "ref": "ins",
+     "kind": "TEAM",
+     "label": "insertion",
+     "parent": "site"
+    }
+   ],
+   "services": [
+    {
+     "label": "recherche_emploi",
+     "domains": [
+      "emploi/recherche-emploi"
+     ],
+     "functions": [
+      "insertion.conseiller_emploi",
+      "insertion.cip"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "iae",
+     "domains": [
+      "emploi/iae"
+     ],
+     "functions": [
+      "insertion.cip"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "freins_emploi",
+     "domains": [
+      "emploi/freins-emploi",
+      "mobilite/mobilite-emploi"
+     ],
+     "functions": [
+      "insertion.conseiller_emploi",
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "insertion.conseiller_emploi",
+    "insertion.cip",
+    "social.referent_rsa",
+    "social.cesf",
+    "accueil.charge_accueil",
+    "encadrement.chef_service"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "active_cases",
+    "deadlines"
+   ]
+  },
+  {
+   "key": "multidisciplinaire",
+   "fr": "Service pluridisciplinaire",
+   "description": "Équipe mêlant social, éducatif, insertion et coordination ; rôles hybrides fréquents.",
+   "units": [
+    {
+     "ref": "dir",
+     "kind": "ESTABLISHMENT",
+     "label": "direction"
+    },
+    {
+     "ref": "acc",
+     "kind": "SERVICE",
+     "label": "accueil",
+     "parent": "dir"
+    },
+    {
+     "ref": "pluri",
+     "kind": "SERVICE",
+     "label": "equipe_pluridisciplinaire",
+     "parent": "dir"
+    },
+    {
+     "ref": "adm",
+     "kind": "TEAM",
+     "label": "administratif",
+     "parent": "dir"
+    }
+   ],
+   "services": [
+    {
+     "label": "premier_accueil",
+     "domains": [
+      "precarite/acces-aux-droits"
+     ],
+     "functions": [
+      "accueil.charge_accueil"
+     ],
+     "durationMinutes": 30,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "evaluation_pluridisciplinaire",
+     "domains": [
+      "transversal/coordination-pro"
+     ],
+     "functions": [
+      "coordination.coordinateur_parcours",
+      "social.assistant_service_social"
+     ],
+     "durationMinutes": 60,
+     "modes": [
+      "IN_PERSON"
+     ]
+    },
+    {
+     "label": "parentalite",
+     "domains": [
+      "famille/parentalite"
+     ],
+     "functions": [
+      "educ.educateur_specialise",
+      "social.cesf"
+     ],
+     "durationMinutes": 45,
+     "modes": [
+      "IN_PERSON"
+     ]
+    }
+   ],
+   "functions": [
+    "accueil.charge_accueil",
+    "social.assistant_service_social",
+    "social.cesf",
+    "educ.educateur_specialise",
+    "insertion.conseiller_emploi",
+    "coordination.coordinateur_parcours",
+    "psy.psychologue",
+    "encadrement.chef_service"
+   ],
+   "dashboard": [
+    "today_appointments",
+    "new_requests",
+    "active_cases",
+    "team_responsibilities",
+    "deadlines"
+   ]
+  }
+ ]
+}

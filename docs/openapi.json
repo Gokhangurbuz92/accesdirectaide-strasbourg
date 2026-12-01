@@ -2859,6 +2859,152 @@
         ]
       }
     },
+    "/pro/workspace": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Espace de travail composé du membre",
+        "description": "Navigation, widgets du tableau de bord, raccourcis, outils et modèles composés à partir des fonctions confirmées, des droits déjà détenus et des modules servis ; préférences enregistrées. Ne donne jamais de droit (capacité pro.workspace_v2).",
+        "responses": {
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé (rôle, structure ou second facteur)"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (capacité pro.workspace_v2)"
+          },
+          "200": {
+            "description": "Espace composé"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Enregistrer l’ordre des widgets et les vues enregistrées",
+        "description": "Body { layout?: { widgets, hidden }, savedViews? } ; seuls les éléments autorisés sont acceptés (400 WIDGET_NOT_AUTHORISED / SAVED_VIEWS_INVALID).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé (rôle, structure ou second facteur)"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (capacité pro.workspace_v2)"
+          },
+          "200": {
+            "description": "Préférences enregistrées"
+          },
+          "400": {
+            "description": "Élément non autorisé ou vue invalide"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/pro/org": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Organisation interne : unités, affectations, fonctions, modèles, vérifications, absences",
+        "description": "Query view=overview|library|readiness|absences|preview (+ key, units, services, days). Administrateur ; lecture seule pour un responsable d’unité (capacité pro.workspace_v2).",
+        "responses": {
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé (rôle, structure ou second facteur)"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (capacité pro.workspace_v2)"
+          },
+          "200": {
+            "description": "Vue demandée"
+          },
+          "404": {
+            "description": "Modèle inconnu"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Appliquer un modèle, gérer unités, affectations, fonctions, départ interne, équipes de service",
+        "description": "Body { op: 'template.apply' | 'unit' | 'membership' | 'membership.end' | 'functions' | 'functions.confirm' | 'member.revoke' | 'pool', … }. Administrateur de la structure ; un objet d’une autre structure répond 404. Non destructif ; aucun droit d’accès n’est donné par une fonction ou un modèle.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé (rôle, structure ou second facteur)"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (capacité pro.workspace_v2)"
+          },
+          "200": {
+            "description": "Opération enregistrée"
+          },
+          "201": {
+            "description": "Créé"
+          },
+          "400": {
+            "description": "Données invalides"
+          },
+          "404": {
+            "description": "Objet inconnu ou d’une autre structure"
+          },
+          "409": {
+            "description": "Aperçu périmé, exception requise, autorité non vérifiée, déjà membre"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/pro/rdv/allocation": {
       "get": {
         "tags": [

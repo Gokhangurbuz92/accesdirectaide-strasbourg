@@ -1847,5 +1847,17 @@
  "allocation_settings.capacity_label": "القدرة",
  "allocation_settings.add": "إضافة",
  "audit_log.action.rdv_resource_created": "تمت إضافة مورد مشترك",
- "audit_log.action.rdv_resource_updated": "تم تعديل مورد مشترك"
+ "audit_log.action.rdv_resource_updated": "تم تعديل مورد مشترك",
+ "audit_log.action.org_template_applied": "تم تطبيق نموذج التنظيم",
+ "audit_log.action.org_unit_created": "أُنشئت وحدة داخلية",
+ "audit_log.action.org_unit_updated": "عُدّلت وحدة داخلية",
+ "audit_log.action.org_membership_added": "أُسند عضو إلى وحدة",
+ "audit_log.action.org_unit_role_granted": "مُنح دور منسّق أو مسؤول في وحدة",
+ "audit_log.action.org_membership_ended": "انتهى تكليف في وحدة",
+ "audit_log.action.org_functions_set": "عُدّلت وظائف عضو أو أكثر",
+ "audit_log.action.org_function_exception": "سُجّل استثناء في الوظائف",
+ "audit_log.action.org_functions_confirmed": "تم تأكيد الوظائف",
+ "audit_log.action.org_member_revoked": "أُخرج عضو من التنظيم الداخلي",
+ "audit_log.action.org_service_pool_applied": "أُضيف أعضاء إلى خدمة",
+ "audit_log.action.pro_workspace_saved": "تم تخصيص مساحة العمل"
 }

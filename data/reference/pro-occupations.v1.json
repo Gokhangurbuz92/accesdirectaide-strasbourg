@@ -1,0 +1,1533 @@
+{
+ "schema": "ada-pro-occupations/1",
+ "version": "2026-12-01.1",
+ "status": "Engineering reference drafted from public occupational descriptions (diplômes d’État du travail social, CASF, ROME) — to be reviewed by a sector professional. A function is what a member actually does: it is NEVER a permission, never inferred from a job title, and grants no access to any dossier.",
+ "rules": {
+  "separation": [
+   "function",
+   "responsibility",
+   "permission",
+   "serviceEligibility",
+   "availability"
+  ],
+  "noPermissions": true,
+  "clinicalTools": false
+ },
+ "families": [
+  {
+   "code": "social",
+   "fr": "Travail social"
+  },
+  {
+   "code": "educ",
+   "fr": "Éducatif"
+  },
+  {
+   "code": "insertion",
+   "fr": "Insertion et emploi"
+  },
+  {
+   "code": "coordination",
+   "fr": "Coordination de parcours"
+  },
+  {
+   "code": "accueil",
+   "fr": "Accueil et administration"
+  },
+  {
+   "code": "psy",
+   "fr": "Psychologie"
+  },
+  {
+   "code": "sante",
+   "fr": "Santé (coordination uniquement)"
+  },
+  {
+   "code": "juridique",
+   "fr": "Protection juridique des majeurs"
+  },
+  {
+   "code": "encadrement",
+   "fr": "Encadrement et direction"
+  },
+  {
+   "code": "benevolat",
+   "fr": "Bénévolat et médiation"
+  }
+ ],
+ "responsibilities": [
+  {
+   "code": "resp.accueil_orientation",
+   "fr": "Accueil et orientation"
+  },
+  {
+   "code": "resp.acces_droits",
+   "fr": "Accès aux droits et démarches"
+  },
+  {
+   "code": "resp.suivi_accompagnement",
+   "fr": "Suivi d’accompagnement individuel"
+  },
+  {
+   "code": "resp.evaluation_sociale",
+   "fr": "Évaluation sociale"
+  },
+  {
+   "code": "resp.budget",
+   "fr": "Accompagnement budgétaire"
+  },
+  {
+   "code": "resp.logement",
+   "fr": "Accompagnement logement"
+  },
+  {
+   "code": "resp.emploi_formation",
+   "fr": "Emploi et formation"
+  },
+  {
+   "code": "resp.projet_personnalise",
+   "fr": "Projet personnalisé"
+  },
+  {
+   "code": "resp.protection_enfance",
+   "fr": "Suivi en protection de l’enfance"
+  },
+  {
+   "code": "resp.coordination_parcours",
+   "fr": "Coordination de parcours"
+  },
+  {
+   "code": "resp.planification_rdv",
+   "fr": "Planification des rendez-vous"
+  },
+  {
+   "code": "resp.gestion_equipe",
+   "fr": "Encadrement d’équipe"
+  },
+  {
+   "code": "resp.direction",
+   "fr": "Direction et pilotage"
+  },
+  {
+   "code": "resp.qualite",
+   "fr": "Qualité et amélioration"
+  },
+  {
+   "code": "resp.activites_collectives",
+   "fr": "Activités collectives"
+  },
+  {
+   "code": "resp.soutien_psychologique",
+   "fr": "Soutien psychologique"
+  },
+  {
+   "code": "resp.coordination_sante",
+   "fr": "Coordination santé (sans soins)"
+  },
+  {
+   "code": "resp.mesure_protection",
+   "fr": "Exercice de mesures de protection juridique"
+  },
+  {
+   "code": "resp.mediation_linguistique",
+   "fr": "Médiation linguistique"
+  },
+  {
+   "code": "resp.inclusion_numerique",
+   "fr": "Inclusion numérique"
+  },
+  {
+   "code": "resp.administratif",
+   "fr": "Gestion administrative"
+  },
+  {
+   "code": "resp.benevoles",
+   "fr": "Coordination des bénévoles"
+  },
+  {
+   "code": "resp.vie_quotidienne",
+   "fr": "Accompagnement à la vie quotidienne"
+  },
+  {
+   "code": "resp.insertion_professionnelle_protegee",
+   "fr": "Soutien professionnel en milieu protégé"
+  }
+ ],
+ "functions": [
+  {
+   "code": "social.assistant_service_social",
+   "family": "social",
+   "fr": "Assistant(e) de service social",
+   "responsibilities": [
+    "resp.evaluation_sociale",
+    "resp.acces_droits",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "precarite",
+    "logement",
+    "famille",
+    "protection-enfance",
+    "budget"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "write_report",
+     "refer_person",
+     "schedule_appointment",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "social_report",
+     "document_request",
+     "referral_letter",
+     "follow_up_plan"
+    ]
+   }
+  },
+  {
+   "code": "social.cesf",
+   "family": "social",
+   "fr": "Conseiller(ère) en économie sociale et familiale (CESF)",
+   "responsibilities": [
+    "resp.budget",
+    "resp.logement",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "budget",
+    "logement",
+    "precarite"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "schedule_appointment",
+     "add_deadline",
+     "refer_person"
+    ],
+    "templates": [
+     "interview_note",
+     "budget_situation",
+     "document_request",
+     "follow_up_plan"
+    ]
+   }
+  },
+  {
+   "code": "social.referent_rsa",
+   "family": "social",
+   "fr": "Référent(e) RSA",
+   "responsibilities": [
+    "resp.suivi_accompagnement",
+    "resp.emploi_formation",
+    "resp.acces_droits"
+   ],
+   "domains": [
+    "precarite",
+    "emploi"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "add_deadline",
+     "schedule_appointment",
+     "refer_person"
+    ],
+    "templates": [
+     "interview_note",
+     "follow_up_plan",
+     "insertion_review",
+     "document_request"
+    ]
+   }
+  },
+  {
+   "code": "social.conseiller_france_services",
+   "family": "social",
+   "fr": "Conseiller(ère) France Services",
+   "responsibilities": [
+    "resp.accueil_orientation",
+    "resp.acces_droits",
+    "resp.inclusion_numerique"
+   ],
+   "domains": [
+    "numerique",
+    "transversal",
+    "precarite"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages",
+     "selections",
+     "social_referrals"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "messages",
+     "resource_centre"
+    ],
+    "tools": [
+     "directory",
+     "rights_tools",
+     "assisted_mode",
+     "orientation_selections"
+    ],
+    "shortcuts": [
+     "schedule_appointment",
+     "refer_person",
+     "assist_person"
+    ],
+    "templates": [
+     "document_request",
+     "referral_letter"
+    ]
+   }
+  },
+  {
+   "code": "social.mediateur",
+   "family": "social",
+   "fr": "Médiateur(trice) social(e)",
+   "responsibilities": [
+    "resp.accueil_orientation",
+    "resp.acces_droits"
+   ],
+   "domains": [
+    "lien-social",
+    "precarite",
+    "discrimination"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "messages",
+     "referral_updates",
+     "resource_centre"
+    ],
+    "tools": [
+     "directory",
+     "rights_tools",
+     "orientation_selections"
+    ],
+    "shortcuts": [
+     "schedule_appointment",
+     "refer_person"
+    ],
+    "templates": [
+     "referral_letter"
+    ]
+   }
+  },
+  {
+   "code": "social.conseiller_numerique",
+   "family": "social",
+   "fr": "Conseiller(ère) numérique",
+   "responsibilities": [
+    "resp.inclusion_numerique",
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "numerique"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "resource_centre"
+    ],
+    "tools": [
+     "directory",
+     "assisted_mode"
+    ],
+    "shortcuts": [
+     "schedule_appointment",
+     "assist_person"
+    ],
+    "templates": []
+   }
+  },
+  {
+   "code": "social.ecrivain_public",
+   "family": "social",
+   "fr": "Écrivain(e) public(que)",
+   "responsibilities": [
+    "resp.acces_droits",
+    "resp.administratif"
+   ],
+   "domains": [
+    "numerique",
+    "transversal"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "resource_centre"
+    ],
+    "tools": [
+     "directory",
+     "rights_tools"
+    ],
+    "shortcuts": [
+     "schedule_appointment"
+    ],
+    "templates": [
+     "document_request"
+    ]
+   }
+  },
+  {
+   "code": "educ.educateur_specialise",
+   "family": "educ",
+   "fr": "Éducateur(trice) spécialisé(e)",
+   "responsibilities": [
+    "resp.projet_personnalise",
+    "resp.suivi_accompagnement",
+    "resp.protection_enfance"
+   ],
+   "domains": [
+    "protection-enfance",
+    "handicap",
+    "enfance-jeunesse"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "write_report",
+     "prepare_meeting",
+     "add_deadline",
+     "schedule_appointment"
+    ],
+    "templates": [
+     "interview_note",
+     "personalised_project",
+     "social_report",
+     "meeting_summary",
+     "family_information"
+    ]
+   }
+  },
+  {
+   "code": "educ.moniteur_educateur",
+   "family": "educ",
+   "fr": "Moniteur(trice)-éducateur(trice)",
+   "responsibilities": [
+    "resp.vie_quotidienne",
+    "resp.projet_personnalise",
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "protection-enfance",
+    "handicap"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "deadlines",
+     "messages"
+    ],
+    "tools": [
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "personalised_project"
+    ]
+   }
+  },
+  {
+   "code": "educ.educateur_jeunes_enfants",
+   "family": "educ",
+   "fr": "Éducateur(trice) de jeunes enfants",
+   "responsibilities": [
+    "resp.projet_personnalise",
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "enfance-jeunesse",
+    "famille"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "messages"
+    ],
+    "tools": [
+     "document_templates"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action"
+    ],
+    "templates": [
+     "interview_note",
+     "family_information"
+    ]
+   }
+  },
+  {
+   "code": "educ.accompagnant_educatif_social",
+   "family": "educ",
+   "fr": "Accompagnant(e) éducatif(ve) et social(e) (AES)",
+   "responsibilities": [
+    "resp.vie_quotidienne"
+   ],
+   "domains": [
+    "handicap",
+    "autonomie"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages",
+     "cases"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "messages"
+    ],
+    "tools": [
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "add_action"
+    ],
+    "templates": [
+     "interview_note"
+    ]
+   }
+  },
+  {
+   "code": "educ.moniteur_atelier",
+   "family": "educ",
+   "fr": "Moniteur(trice) d’atelier",
+   "responsibilities": [
+    "resp.insertion_professionnelle_protegee",
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "handicap",
+    "emploi"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "cases",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "deadlines"
+    ],
+    "tools": [
+     "document_templates"
+    ],
+    "shortcuts": [
+     "add_action",
+     "add_deadline"
+    ],
+    "templates": [
+     "insertion_review"
+    ]
+   }
+  },
+  {
+   "code": "educ.animateur",
+   "family": "educ",
+   "fr": "Animateur(trice) socioculturel(le)",
+   "responsibilities": [
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "lien-social"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "messages",
+     "resource_centre"
+    ],
+    "tools": [
+     "directory"
+    ],
+    "shortcuts": [
+     "schedule_appointment"
+    ],
+    "templates": []
+   }
+  },
+  {
+   "code": "insertion.conseiller_emploi",
+   "family": "insertion",
+   "fr": "Conseiller(ère) emploi / insertion",
+   "responsibilities": [
+    "resp.emploi_formation",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "emploi",
+    "mobilite"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "refer_person",
+     "schedule_appointment",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "insertion_review",
+     "follow_up_plan",
+     "referral_letter"
+    ]
+   }
+  },
+  {
+   "code": "insertion.cip",
+   "family": "insertion",
+   "fr": "Conseiller(ère) en insertion professionnelle (CIP)",
+   "responsibilities": [
+    "resp.emploi_formation",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "emploi"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "refer_person",
+     "schedule_appointment",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "insertion_review",
+     "follow_up_plan"
+    ]
+   }
+  },
+  {
+   "code": "insertion.conseiller_mission_locale",
+   "family": "insertion",
+   "fr": "Conseiller(ère) Mission Locale",
+   "responsibilities": [
+    "resp.emploi_formation",
+    "resp.logement",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "enfance-jeunesse",
+    "emploi",
+    "logement"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "refer_person",
+     "schedule_appointment",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "insertion_review",
+     "follow_up_plan",
+     "referral_letter"
+    ]
+   }
+  },
+  {
+   "code": "insertion.accompagnement_logement",
+   "family": "insertion",
+   "fr": "Chargé(e) d’accompagnement vers et dans le logement",
+   "responsibilities": [
+    "resp.logement",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "logement"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "refer_person",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "follow_up_plan",
+     "document_request"
+    ]
+   }
+  },
+  {
+   "code": "coordination.coordinateur_parcours",
+   "family": "coordination",
+   "fr": "Coordinateur(trice) de parcours",
+   "responsibilities": [
+    "resp.coordination_parcours",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "transversal",
+    "handicap",
+    "autonomie"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages",
+     "referrals",
+     "social_referrals",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "active_cases",
+     "pending_actions",
+     "deadlines",
+     "missing_documents",
+     "referral_updates",
+     "messages",
+     "team_responsibilities"
+    ],
+    "tools": [
+     "orientation_selections",
+     "directory",
+     "rights_tools",
+     "document_templates",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "prepare_meeting",
+     "refer_person",
+     "add_deadline",
+     "schedule_appointment"
+    ],
+    "templates": [
+     "meeting_summary",
+     "follow_up_plan",
+     "referral_letter",
+     "interview_note"
+    ]
+   }
+  },
+  {
+   "code": "accueil.charge_accueil",
+   "family": "accueil",
+   "fr": "Chargé(e) d’accueil",
+   "responsibilities": [
+    "resp.accueil_orientation",
+    "resp.planification_rdv"
+   ],
+   "domains": [
+    "transversal"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "rdv_new",
+     "messages",
+     "selections"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "messages",
+     "alerts"
+    ],
+    "tools": [
+     "directory",
+     "orientation_selections"
+    ],
+    "shortcuts": [
+     "schedule_appointment",
+     "manage_absences",
+     "refer_person"
+    ],
+    "templates": []
+   }
+  },
+  {
+   "code": "accueil.agent_administratif",
+   "family": "accueil",
+   "fr": "Agent administratif",
+   "responsibilities": [
+    "resp.administratif",
+    "resp.planification_rdv"
+   ],
+   "domains": [
+    "transversal"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "rdv_new",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "alerts"
+    ],
+    "tools": [
+     "directory"
+    ],
+    "shortcuts": [
+     "schedule_appointment"
+    ],
+    "templates": [
+     "document_request"
+    ]
+   }
+  },
+  {
+   "code": "accueil.secretaire_medico_social",
+   "family": "accueil",
+   "fr": "Secrétaire médico-social(e)",
+   "responsibilities": [
+    "resp.administratif",
+    "resp.planification_rdv"
+   ],
+   "domains": [
+    "handicap",
+    "autonomie"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "rdv_new",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "new_requests",
+     "messages",
+     "alerts"
+    ],
+    "tools": [
+     "directory"
+    ],
+    "shortcuts": [
+     "schedule_appointment",
+     "manage_absences"
+    ],
+    "templates": [
+     "document_request"
+    ]
+   }
+  },
+  {
+   "code": "psy.psychologue",
+   "family": "psy",
+   "fr": "Psychologue",
+   "responsibilities": [
+    "resp.soutien_psychologique"
+   ],
+   "domains": [
+    "sante-mentale"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "cases",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "messages"
+    ],
+    "tools": [
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "schedule_appointment"
+    ],
+    "templates": [
+     "interview_note",
+     "meeting_summary"
+    ]
+   },
+   "coordinationOnly": true
+  },
+  {
+   "code": "sante.infirmier_coordination",
+   "family": "sante",
+   "fr": "Infirmier(ère) — coordination",
+   "responsibilities": [
+    "resp.coordination_sante"
+   ],
+   "domains": [
+    "sante",
+    "autonomie",
+    "handicap"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "cases",
+     "messages",
+     "referrals"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "deadlines",
+     "messages"
+    ],
+    "tools": [
+     "directory",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "add_action",
+     "schedule_appointment",
+     "prepare_meeting"
+    ],
+    "templates": [
+     "meeting_summary"
+    ]
+   },
+   "coordinationOnly": true
+  },
+  {
+   "code": "sante.coordination_sante",
+   "family": "sante",
+   "fr": "Autre métier de la santé — coordination",
+   "responsibilities": [
+    "resp.coordination_sante"
+   ],
+   "domains": [
+    "sante",
+    "autonomie",
+    "handicap"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "cases",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "messages"
+    ],
+    "tools": [
+     "directory",
+     "secure_messaging"
+    ],
+    "shortcuts": [
+     "prepare_meeting",
+     "schedule_appointment"
+    ],
+    "templates": [
+     "meeting_summary"
+    ]
+   },
+   "coordinationOnly": true
+  },
+  {
+   "code": "juridique.mjpm",
+   "family": "juridique",
+   "fr": "Mandataire judiciaire à la protection des majeurs (MJPM)",
+   "responsibilities": [
+    "resp.mesure_protection",
+    "resp.suivi_accompagnement"
+   ],
+   "domains": [
+    "protection-majeurs"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "active_cases",
+     "deadlines",
+     "missing_documents",
+     "messages"
+    ],
+    "tools": [
+     "document_templates",
+     "secure_messaging",
+     "directory"
+    ],
+    "shortcuts": [
+     "new_interview",
+     "add_action",
+     "request_document",
+     "add_deadline"
+    ],
+    "templates": [
+     "interview_note",
+     "document_request",
+     "follow_up_plan"
+    ]
+   },
+   "authorityRequired": "MJPM_VERIFIED"
+  },
+  {
+   "code": "juridique.assistant_tutelaire",
+   "family": "juridique",
+   "fr": "Assistant(e) tutélaire",
+   "responsibilities": [
+    "resp.mesure_protection",
+    "resp.administratif"
+   ],
+   "domains": [
+    "protection-majeurs"
+   ],
+   "workspace": {
+    "navigation": [
+     "cases",
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "pending_actions",
+     "deadlines",
+     "missing_documents"
+    ],
+    "tools": [
+     "document_templates"
+    ],
+    "shortcuts": [
+     "add_action",
+     "request_document",
+     "add_deadline"
+    ],
+    "templates": [
+     "document_request"
+    ]
+   },
+   "authorityRequired": "MJPM_VERIFIED"
+  },
+  {
+   "code": "encadrement.chef_service",
+   "family": "encadrement",
+   "fr": "Chef(fe) de service",
+   "responsibilities": [
+    "resp.gestion_equipe",
+    "resp.qualite",
+    "resp.planification_rdv"
+   ],
+   "domains": [
+    "transversal"
+   ],
+   "workspace": {
+    "navigation": [
+     "dashboard",
+     "agenda",
+     "cases",
+     "team",
+     "organisation",
+     "reports",
+     "messages"
+    ],
+    "widgets": [
+     "team_responsibilities",
+     "allocation_exceptions",
+     "capacity_fairness",
+     "replacements",
+     "new_requests",
+     "waitlist",
+     "alerts"
+    ],
+    "tools": [
+     "allocation_why",
+     "waitlist",
+     "shared_resources"
+    ],
+    "shortcuts": [
+     "manage_absences",
+     "prepare_meeting",
+     "check_readiness"
+    ],
+    "templates": [
+     "meeting_summary"
+    ]
+   }
+  },
+  {
+   "code": "encadrement.directeur",
+   "family": "encadrement",
+   "fr": "Directeur(trice)",
+   "responsibilities": [
+    "resp.direction",
+    "resp.qualite"
+   ],
+   "domains": [
+    "transversal"
+   ],
+   "workspace": {
+    "navigation": [
+     "dashboard",
+     "structure",
+     "team",
+     "organisation",
+     "reports",
+     "audit",
+     "regional"
+    ],
+    "widgets": [
+     "setup_readiness",
+     "capacity_fairness",
+     "team_responsibilities",
+     "replacements",
+     "alerts"
+    ],
+    "tools": [
+     "observatory",
+     "shared_resources"
+    ],
+    "shortcuts": [
+     "check_readiness",
+     "prepare_meeting"
+    ],
+    "templates": []
+   }
+  },
+  {
+   "code": "encadrement.coordinateur_planification",
+   "family": "encadrement",
+   "fr": "Coordinateur(trice) d’équipe et de planification",
+   "responsibilities": [
+    "resp.planification_rdv",
+    "resp.gestion_equipe"
+   ],
+   "domains": [
+    "transversal"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "rdv_new",
+     "availability",
+     "absences",
+     "rdv_services",
+     "messages"
+    ],
+    "widgets": [
+     "new_requests",
+     "allocation_exceptions",
+     "waitlist",
+     "replacements",
+     "today_appointments"
+    ],
+    "tools": [
+     "waitlist",
+     "allocation_why",
+     "shared_resources"
+    ],
+    "shortcuts": [
+     "schedule_appointment",
+     "manage_absences"
+    ],
+    "templates": []
+   }
+  },
+  {
+   "code": "benevolat.benevole",
+   "family": "benevolat",
+   "fr": "Bénévole",
+   "responsibilities": [
+    "resp.accueil_orientation",
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "lien-social"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "resource_centre"
+    ],
+    "tools": [
+     "directory"
+    ],
+    "shortcuts": [],
+    "templates": []
+   },
+   "volunteer": true
+  },
+  {
+   "code": "benevolat.coordinateur_benevoles",
+   "family": "benevolat",
+   "fr": "Coordinateur(trice) des bénévoles",
+   "responsibilities": [
+    "resp.benevoles",
+    "resp.activites_collectives"
+   ],
+   "domains": [
+    "lien-social"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages",
+     "team"
+    ],
+    "widgets": [
+     "today_appointments",
+     "team_responsibilities",
+     "replacements"
+    ],
+    "tools": [
+     "directory"
+    ],
+    "shortcuts": [
+     "manage_absences"
+    ],
+    "templates": []
+   }
+  },
+  {
+   "code": "benevolat.interprete",
+   "family": "benevolat",
+   "fr": "Interprète / médiateur(trice) linguistique",
+   "responsibilities": [
+    "resp.mediation_linguistique"
+   ],
+   "domains": [
+    "migration"
+   ],
+   "workspace": {
+    "navigation": [
+     "agenda",
+     "messages"
+    ],
+    "widgets": [
+     "today_appointments",
+     "messages"
+    ],
+    "tools": [
+     "video"
+    ],
+    "shortcuts": [],
+    "templates": []
+   }
+  }
+ ],
+ "hybrids": [
+  {
+   "key": "accueil_administratif",
+   "fr": "Accueil et secrétariat",
+   "functions": [
+    "accueil.charge_accueil",
+    "accueil.agent_administratif"
+   ]
+  },
+  {
+   "key": "cesf_referent_rsa",
+   "fr": "CESF et référent(e) RSA",
+   "functions": [
+    "social.cesf",
+    "social.referent_rsa"
+   ]
+  },
+  {
+   "key": "chef_service_intervenant",
+   "fr": "Chef(fe) de service qui accompagne aussi",
+   "functions": [
+    "encadrement.chef_service",
+    "social.assistant_service_social"
+   ]
+  },
+  {
+   "key": "educateur_coordinateur",
+   "fr": "Éducateur(trice) et coordinateur(trice) de parcours",
+   "functions": [
+    "educ.educateur_specialise",
+    "coordination.coordinateur_parcours"
+   ]
+  },
+  {
+   "key": "conseiller_france_services_numerique",
+   "fr": "France Services et numérique",
+   "functions": [
+    "social.conseiller_france_services",
+    "social.conseiller_numerique"
+   ]
+  },
+  {
+   "key": "directeur_intervenant",
+   "fr": "Direction d’une petite structure",
+   "functions": [
+    "encadrement.directeur",
+    "encadrement.coordinateur_planification"
+   ]
+  }
+ ]
+}
