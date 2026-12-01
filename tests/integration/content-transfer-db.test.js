@@ -81,6 +81,7 @@ describe.skipIf(!hasDatabase)('content transfer to another database (real Postgr
     for (const e of ['unaccent', 'pg_trgm', 'vector']) await tgt.query(`CREATE EXTENSION IF NOT EXISTS ${e}`);
     await tgt.query(`ALTER DATABASE "${TARGET}" SET timezone TO 'UTC'`);
     const pool = new pg.Pool({ connectionString: tgtUrl() });
+    pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     try { await migrate(drizzle(pool), { migrationsFolder: path.resolve('drizzle') }); } finally { await pool.end(); }
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ada-ct-test-')); dir = path.join(tmp, 'bundle');
   }, 180000);
@@ -171,6 +172,7 @@ describe.skipIf(!hasDatabase)('content transfer to another database (real Postgr
     const { applySourceUpdate } = await import('../../api/_services/source-updates.js');
     const schema = await import('../../src/db/schema.js'); const { getTableColumns } = await import('drizzle-orm');
     const pool = new pg.Pool({ connectionString: tgtUrl(), max: 2 });
+    pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     try {
       const counts = await ct.updateExisting(tgt, { bundle, db: drizzle(pool), applySourceUpdate, tables: schema, getTableColumns });
       expect(counts.Aide).toEqual({ updated: 1, held: 1, unchanged: 0, newerInTarget: 0, absent: 0, failed: 0 });
@@ -193,6 +195,7 @@ describe.skipIf(!hasDatabase)('content transfer to another database (real Postgr
     const { runVeille } = await import('../../api/_services/verification/chain.js');
     const schema = await import('../../src/db/schema.js');
     const pool = new pg.Pool({ connectionString: tgtUrl(), max: 3 });
+    pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     const verified = async () => (await tgt.query(`SELECT count(*)::int n FROM "ContentVerification" WHERE "entityId" = $1 AND outcome = 'VERIFIED'`, [`${P}asso`])).rows[0].n;
     try {
       const db = drizzle(pool, { schema });

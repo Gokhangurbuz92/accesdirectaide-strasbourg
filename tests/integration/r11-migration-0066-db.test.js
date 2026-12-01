@@ -38,6 +38,7 @@ async function makeDb(admin, name) {
   await admin.query(`CREATE DATABASE ${name}`);
   await admin.query(`ALTER DATABASE ${name} SET timezone TO 'UTC'`);
   const pool = new pg.Pool({ connectionString: withDb(process.env.DATABASE_URL, name), max: 3 });
+  pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
   await pool.query('CREATE EXTENSION IF NOT EXISTS unaccent; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS vector;');
   return pool;
 }
