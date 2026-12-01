@@ -68,6 +68,7 @@ run('V2 erasure tombstones and restoration (LAB, synthetic)', () => {
   beforeAll(async () => {
     work = fs.mkdtempSync(path.join(os.tmpdir(), 'ada-tomb-')); fs.chmodSync(work, 0o700);
     pool = new pg.Pool({ connectionString: dbUrl(SOURCE_DB), max: 3 }); db = drizzle(pool, { schema });
+    pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     for (const n of ['erasedAfter', 'failedErasure', 'unconfirmed', 'kvDiesAfterCommit', 'kvDown']) await addPerson(n);
     await addPerson('neverConfirmed', { verified: false, ageDays: 8 });
     // A7: one person with three Mon Parcours steps in the backup
@@ -191,6 +192,7 @@ run('V2 erasure tombstones and restoration (LAB, synthetic)', () => {
     const n = await restore(B);
     expect(await count(n, people.neverConfirmed)).toBe(1);             // back with the restore
     const rpool = new pg.Pool({ connectionString: dbUrl(n), max: 2 });
+    rpool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     try { await runGdprPurge({ database: drizzle(rpool, { schema }), policy, env: penv }); } finally { await rpool.end(); }
     expect(await count(n, people.neverConfirmed)).toBe(0);             // the criterion is in the data: the re-run erases it again
     // and a confirmed account of the same age is never touched by 6c

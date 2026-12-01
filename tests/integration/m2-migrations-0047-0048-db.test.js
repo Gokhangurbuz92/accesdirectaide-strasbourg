@@ -46,6 +46,7 @@ describe.skipIf(!hasDatabase)('migrations 0047 and 0048: up → down → up on a
     await admin.query(`CREATE DATABASE ${NAME}`);
     await admin.query(`ALTER DATABASE ${NAME} SET timezone TO 'UTC'`);
     pool = new pg.Pool({ connectionString: withDb(process.env.DATABASE_URL, NAME), max: 2 });
+    pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     await pool.query('CREATE EXTENSION IF NOT EXISTS unaccent; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS vector;');
     await up();
     for (const id of ['mig-X', 'mig-Y', 'mig-Z']) await org(id);

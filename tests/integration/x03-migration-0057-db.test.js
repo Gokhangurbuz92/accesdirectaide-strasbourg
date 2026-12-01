@@ -42,6 +42,7 @@ describe.skipIf(!hasDatabase)('migration 0057: up → down → code without it �
     await admin.query(`CREATE DATABASE ${NAME}`);
     await admin.query(`ALTER DATABASE ${NAME} SET timezone TO 'UTC'`);
     pool = new pg.Pool({ connectionString: withDb(process.env.DATABASE_URL, NAME), max: 3 });
+    pool.on('error', (e) => { if (/** @type {any} */ (e)?.code !== '57P01') throw e; });   // AUD-411: FORCE drop terminates pooled connections
     await pool.query('CREATE EXTENSION IF NOT EXISTS unaccent; CREATE EXTENSION IF NOT EXISTS pg_trgm; CREATE EXTENSION IF NOT EXISTS vector;');
     db = drizzle(pool, { schema });
     await up();
