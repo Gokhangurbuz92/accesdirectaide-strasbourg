@@ -65,8 +65,8 @@ describe('notice-confidentialite v16-2026-11-25 — v15 + the Telegram reminders
 
   it('the newest notice draft; v15 stays in force under the Production value, v16 once named; other documents unchanged', () => {
     // B21 (30/11/2026): v17 (proposed) is now the newest notice draft; v16 is the version before it
-    expect(L.latestDraftVersionOf('notice-confidentialite')).toBe('v17-2026-12-01');
-    expect([...L.LEGAL_DRAFT_VERSIONS].slice(-2)).toEqual(['v16-2026-11-25', 'v17-2026-12-01']);
+    expect(L.latestDraftVersionOf('notice-confidentialite')).toBe('v18-2026-12-01');
+    expect([...L.LEGAL_DRAFT_VERSIONS].slice(-5, -3)).toEqual(['v16-2026-11-25', 'v17-2026-12-01', 'v18-2026-12-01', 'v13-2026-12-01', 'v10-2026-12-01'].slice(0, 2));   // CR-01: v18 / v13 / v10 follow
     expect(L.knownApprovalToken('notice-confidentialite@v16-2026-11-25')).toBe(true);
     expect(L.knownApprovalToken('cgu-citoyen@v16-2026-11-25')).toBe(false);
     expect(L.approvedVersionOf('notice-confidentialite', PRODUCTION_R5)).toBe('v15-2026-11-24');
@@ -94,7 +94,8 @@ describe('notice-confidentialite v16-2026-11-25 — v15 + the Telegram reminders
         expect(t, `${lang} ${k}`).toMatch(COND[lang]);
         expect(t, `${lang} ${k}`).not.toMatch(/to be validated|to be approved|zu validieren|onaylanacak|بانتظار الموافقة|підлягає затвердженню/i);
       }
-      expect(Object.keys(loc).slice(-4), lang).toEqual(ADDED.map((k) => `privacyNotice.${k}`));   // appended at the end
+      const order = Object.keys(loc); const at = order.indexOf(`privacyNotice.${ADDED[0]}`);
+      expect(order.slice(at, at + 4), lang).toEqual(ADDED.map((k) => `privacyNotice.${k}`));   // appended together (CR-01 keys follow them)
     }
   });
 });

@@ -177,7 +177,7 @@ describe('G14-R3G durations and purge steps — decided by the owner 24/11/2026,
     expect(D.LEGAL_PROTECTION_REJECTED_DAYS).toMatchObject({ days: 90, ecode: 'C23', decidedOn: '2026-11-24', basis: R3_DECISION });
     expect(D.LEGAL_PROTECTION_ENDED_DAYS).toMatchObject({ days: 365, ecode: 'C23', decidedOn: '2026-11-24', basis: R3_DECISION });
     for (const k of ['LEGAL_PROTECTION_DECLARED_STALE_DAYS', 'LEGAL_PROTECTION_REJECTED_DAYS', 'LEGAL_PROTECTION_ENDED_DAYS']) expect(D[k].pendingApproval, k).toBeUndefined();
-    expect(RETENTION_POLICY.version).toBe('g14-r3-2026-11-24-a7-365d');
+    expect(RETENTION_POLICY.version).toBe('cr01-2026-12-01-a7-365d');   // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
     expect(LP.SPECIAL_REVIEW_DAYS).toBe(365);
   });
   it('the steps are refused without an approval record, accepted with a complete one; their SQL keeps held rows and protected persons', () => {

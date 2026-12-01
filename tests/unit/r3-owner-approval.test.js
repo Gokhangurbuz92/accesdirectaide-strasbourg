@@ -98,8 +98,9 @@ describe('R3 owner approval — retention', () => {
     for (const k of KEYS) { expect(D[k], k).toMatchObject({ decidedOn: '2026-11-24', basis: R3_DECISION }); expect(D[k].pendingApproval, k).toBeUndefined(); }
     // B11-A (30/11/2026): the only duration still « à approuver » is the proposed 12 months of the decided recovery cases (its step never executes meanwhile)
     // R11 (0066 / 0067, 01/12/2026): three lines without any figure (days null) wait for the owner too — waiting list, allocation records, support threads
-    expect(Object.entries(D).filter(([, d]) => /** @type {any} */ (d).pendingApproval).map(([k]) => k)).toEqual(['OWNERSHIP_RECOVERY_DECIDED_DAYS', 'WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS']);
-    for (const k of ['WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS']) expect(D[k].days, k).toBeNull();
+    // CR-01 (owner 01/12/2026, 08 § 3): those four lines are decided — no duration of the policy is « à approuver » any more
+    expect(Object.entries(D).filter(([, d]) => /** @type {any} */ (d).pendingApproval).map(([k]) => k)).toEqual([]);
+    expect(['OWNERSHIP_RECOVERY_DECIDED_DAYS', 'WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS'].map((k) => [D[k].days, D[k].decidedOn])).toEqual([[365, '2026-12-01'], [90, '2026-12-01'], [365, '2026-12-01'], [365, '2026-12-01']]);
     expect(R3_DECISION).toMatch(/^décision du responsable 24\/11\/2026/);
   });
   it('their steps are decided, not approved: no execution without a dry run read and a verified backup recorded in approvedSteps', () => {
@@ -112,11 +113,11 @@ describe('R3 owner approval — retention', () => {
     expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS]);
   });
   it('a new policy version; Production must pin GDPR_PURGE_POLICY_VERSION to it, the previous pin is a dry run', () => {
-    expect(RETENTION_POLICY.version).toBe('g14-r3-2026-11-24-a7-365d');
+    expect(RETENTION_POLICY.version).toBe('cr01-2026-12-01-a7-365d');   // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
     expect(RETENTION_POLICY.approvedPolicyVersion).toBe(RETENTION_POLICY.version);
     const env = { GDPR_PURGE_ENABLED: 'true', GDPR_PURGE_APPROVED_STEPS: 'unverifiedAccountsDeleted' };
-    expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'g14-expansion-2-2026-11-23-a7-365d' }).reason).toBe('POLICY_VERSION_NOT_PINNED');
-    expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'g14-r3-2026-11-24-a7-365d' }).execute).toBe(true);
+    expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'g14-r3-2026-11-24-a7-365d' }).reason).toBe('POLICY_VERSION_NOT_PINNED');   // CR-01: the release-3 pin is now a dry run
+    expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'cr01-2026-12-01-a7-365d' }).execute).toBe(true);
   });
 });
 

@@ -35,6 +35,7 @@ const LOCALE_FILES = ['legal.json', 'legaldraft.json'];
 export const ALLOWED_PUBLIC_ADDRESSES = [
   /440 N(?:orth)?\.? Barranca Ave(?:nue)? #4133[^"\n]{0,40}?91723/gi,   // Vercel Inc. (vercel.com/legal/privacy-policy, read 05/11/2026)
   /160 Spear Street[^"\n]{0,60}?94105/gi,                            // Databricks, Inc. (Neon), as already published on /mentions-legales
+  /13 rue Jacques Peirotes[^"\n]{0,40}?67000 Strasbourg/gi,       // Scalingo SAS registered office (https://scalingo.com/legal-notice, read 01/12/2026; CR-01 R-09)
 ];
 
 export const ADDRESS_PATTERNS = [

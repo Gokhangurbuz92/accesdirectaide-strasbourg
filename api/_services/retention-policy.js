@@ -102,6 +102,17 @@ G14_DECIDED_STEPS_23[SOCIAL_REFERRAL_STEP_ID] = { decidedOn: '2026-11-23', decis
  * it executes only once the controller records it in `approvedSteps` and the operator lists it in GDPR_PURGE_APPROVED_STEPS.
  */
 const R3_DECIDED_STEPS = Object.fromEntries(R3_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: R3_DECIDED_ON, decision: R3_DECISION }]));
+/**
+ * CR-01 (01/12/2026): the controller approved the 57 CR-01 decisions with their conditions (OWNER_DECISIONS_2026-12-01.md, D-2026-12-01-09). CR-01 file 08 § 3
+ * gives a DEFINITE rule for four lines that were « à approuver » (B1 / D-2026-12-01-02 recovery 365 days; B5a waiting list 90 days; B5b allocation records follow the
+ * appointment, E1 365 / E3 90 days; B5c support ticket threads 365 days after the last effective closure, a reopened ticket is never purged). B5d (proof archive
+ * « up to 5 years if necessary and fixed in annex 2C ») and the other new categories are NOT definite figures: no duration is invented for them.
+ * Decided is not approved: each step still needs its approvedSteps record (dry run read, backup verified) and GDPR_PURGE_APPROVED_STEPS.
+ */
+export const CR01_DECISION = 'décision du responsable 01/12/2026, CR-01 (D-2026-12-01-09), fichier 08 § 3 (pas une obligation légale)';
+export const CR01_DECIDED_ON = '2026-12-01';
+export const CR01_DECIDED_STEP_IDS = Object.freeze(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted']);
+const CR01_DECIDED_STEPS = Object.fromEntries(CR01_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: CR01_DECIDED_ON, decision: CR01_DECISION }]));
 
 /** @type {RetentionPolicy} */
 export const RETENTION_POLICY = deepFreeze({
@@ -121,10 +132,13 @@ export const RETENTION_POLICY = deepFreeze({
   // links, protected adults, E9 appointment conversations, content reports, partnership requests, institution accounts, partner conventions) are decided
   // → a NEW version g14-r3-2026-11-24-a7-365d. The deployment must re-pin GDPR_PURGE_POLICY_VERSION to it BEFORE the release-3 code runs in Production,
   // otherwise every run (6c included) is a dry run (POLICY_VERSION_NOT_PINNED, fail-closed). Every other duration unchanged; A7 = 365.
-  version: 'g14-r3-2026-11-24-a7-365d',
-  supersedes: 'r45-proposal-2-2026-11-05-a7-365d',
+  // CR-01 (décision du responsable 01/12/2026, D-2026-12-01-09): four « à approuver » lines decided (B1, B5a, B5b, B5c) → a NEW version
+  // cr01-2026-12-01-a7-365d. The deployment must re-pin GDPR_PURGE_POLICY_VERSION to it in the release that ships it (owner env step), otherwise every run is a
+  // dry run (POLICY_VERSION_NOT_PINNED, fail-closed; release-preflight retention.unverified_accounts_7d FAILs). Every other duration unchanged; A7 = 365.
+  version: 'cr01-2026-12-01-a7-365d',
+  supersedes: 'g14-r3-2026-11-24-a7-365d',
   status: POLICY_STATUS_APPROVED,
-  approvedPolicyVersion: 'g14-r3-2026-11-24-a7-365d',
+  approvedPolicyVersion: 'cr01-2026-12-01-a7-365d',
   approvedChoices: { A7: 365 },
   // approvedSteps: one entry per step the controller approved (D4: step by step) — { [stepId]: { approvedOn, dryRunReviewedOn, backupVerified,
   //   sharedControllerBasis? } }. C3 step 6c ONLY (V2 stage 6B): unverified accounts deleted after 7 days. Dry run opened in Production 14/11/2026
@@ -178,7 +192,7 @@ export const RETENTION_POLICY = deepFreeze({
   // per-step approval above: D4 still requires, for each step, a dry-run report READ and a VERIFIED backup before it executes, and neither exists yet for
   // these steps (engineering never invents them). `decidedSteps` records the decision per step; the controller adds the step to `approvedSteps` after
   // reading its dry run. X03 steps carry a condition: the dedicated X03 AIPD must be signed first (question 27).
-  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS },
+  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS },
   source: 'R43_DOSSIER_RGPD_ACTIVATION_FR.md § 3.1 — [PROPOSITION — À VALIDER RT]; R44_DECISIONS_RGPD_D1_D6_FR_v2.md annexe A (A7 au choix du responsable); G14_KARAR_FORMU_GENISLETME_TR.md (décision du responsable 22/11/2026, questions 14–28, 32)',
   ownerChoices: {
     A7: { durationKey: 'APPOINTMENT_CONFIRMED_DAYS', options: [365, 730], label: 'rendez-vous confirmés, tenus, absences : 1 an ou 2 ans après startAt (D4 v2, annexe A, ligne A7)' },
@@ -207,19 +221,18 @@ export const RETENTION_POLICY = deepFreeze({
     RDV_CONVERSATION_DAYS: { days: 730, anchor: 'COALESCE(lastMessageAt, createdAt), or the anonymisation of the appointment', basis: R3_DECISION, ecode: 'E9', decidedOn: R3_DECIDED_ON },
     LEGAL_HOLD_RELEASED_DAYS: { days: 365, anchor: 'releasedAt', basis: PROOF, ecode: 'E9b' },
     SUPPORT_REQUEST_DAYS: { days: 365, anchor: 'closedAt', basis: OPS, ecode: 'E9b' },
-    // B11-A (30/11/2026) — a decided assisted-recovery case (approved, rejected, or rejected by the account holder's objection), 12 months after the
-    // decision, as the privacy notice already says. PROPOSAL « à approuver »: the step never executes while pendingApproval is set (dry-run count only).
-    OWNERSHIP_RECOVERY_DECIDED_DAYS: { days: 365, anchor: 'OwnershipRecoveryCase.decidedAt of a case APPROVED or REJECTED', basis: PROOF, ecode: 'B11',
-      pendingApproval: 'B11-A (30/11/2026): duration proposed to the owner (B11A_SAHIP_PAKETI_TR.md); the step then needs its approvedSteps record' },
-    // R11 (0066 / 0067, 01/12/2026) — NO duration is invented here (D1-§10-12: « no invented retention or purge without approved policy »). Each line is
-    // « à approuver »: `days` stays null, so policyDays() throws and no purge step can be built on it; the retention report (api/_services/retention.js)
-    // only COUNTS these records until the owner decides. Meanwhile they live as long as their parent (appointment, structure, support request).
-    WAITLIST_ENTRY_ENDED_DAYS: { days: null, anchor: 'ServiceWaitlistEntry.closedAt of an entry ACCEPTED, DECLINED, EXPIRED or CANCELLED (an OPEN / OFFERED entry is live)', basis: OPS, ecode: 'R11-D',
-      pendingApproval: 'R11 (01/12/2026): no duration proposed by engineering — owner decision; until then counted only (report), deleted with the service, the structure or the account' },
-    APPOINTMENT_ALLOCATION_RECORD_DAYS: { days: null, anchor: 'AppointmentAllocation.createdAt (internal explanation of an allocation decision; append-only)', basis: OPS, ecode: 'R11-D',
-      pendingApproval: 'R11 (01/12/2026): no duration proposed by engineering — owner decision (it may follow the appointment, E1 / E3); until then counted only, deleted with the appointment' },
-    SUPPORT_TICKET_THREAD_DAYS: { days: null, anchor: 'SupportMessage.createdAt / SupportRequest.closedAt of a complaint, correction, security or technical ticket (0067)', basis: OPS, ecode: 'E9b',
-      pendingApproval: 'R11 (01/12/2026, owner item OD-10): whether a complaint (independent routing) needs a proof duration other than E9b is the owner\'s decision; until then a ticket and its thread follow SUPPORT_REQUEST_DAYS (deleted with the request) and are counted apart' },
+    // B11-A — a decided assisted-recovery case (approved, rejected, or rejected by the account holder's objection or expired without a decision: CR-01 B1),
+    // 12 months after the decision, as the privacy notice says. DECIDED (D-2026-12-01-02, confirmed by CR-01 B1 / 08 § 3); the step still needs its approvedSteps record.
+    OWNERSHIP_RECOVERY_DECIDED_DAYS: { days: 365, anchor: 'OwnershipRecoveryCase.decidedAt of a case APPROVED or REJECTED', basis: CR01_DECISION, ecode: 'B11', decidedOn: CR01_DECIDED_ON },
+    // CR-01 B5a / B5b / B5c (08 § 3) — DECIDED 01/12/2026 (decided, not approved steps):
+    //   WAITLIST_ENTRY_ENDED          a closed entry, 90 days after closedAt (an OPEN entry expires 60 days after its creation: rdv-waitlist.js WAITLIST_ENTRY_DAYS)
+    //   APPOINTMENT_ALLOCATION_RECORD an allocation record and the request actions of an appointment FOLLOW the appointment (E1 365 / E3 90 days): they are deleted
+    //                                 when their appointment is anonymised (step appointmentAllocationRecordsDeleted); 365 = the longest case (E1, A7)
+    //   SUPPORT_TICKET_THREAD         365 days after the last effective closure (SupportRequest.closedAt, cleared on reopening): the thread goes with the request
+    //                                 (step supportRequestsDeleted, ON DELETE CASCADE) — the same rule as SUPPORT_REQUEST_DAYS
+    WAITLIST_ENTRY_ENDED_DAYS: { days: 90, anchor: 'ServiceWaitlistEntry.closedAt of an entry ACCEPTED, DECLINED, EXPIRED or CANCELLED (an OPEN / OFFERED entry is live)', basis: CR01_DECISION, ecode: 'R11-D', decidedOn: CR01_DECIDED_ON },
+    APPOINTMENT_ALLOCATION_RECORD_DAYS: { days: 365, anchor: 'the anonymisation of the parent appointment (E1: startAt + APPOINTMENT_CONFIRMED_DAYS; E3: startAt / cancelledAt + 90 days) — AppointmentAllocation and AppointmentRequestAction rows go with it', basis: CR01_DECISION, ecode: 'R11-D', decidedOn: CR01_DECIDED_ON },
+    SUPPORT_TICKET_THREAD_DAYS: { days: 365, anchor: 'SupportRequest.closedAt (last effective closure; a reopened ticket has no closedAt and is never purged) — SupportMessage rows go with the request', basis: CR01_DECISION, ecode: 'E9b', decidedOn: CR01_DECIDED_ON },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },
     UNVERIFIED_ACCOUNT_DAYS: { days: 7, anchor: 'CitizenUser.createdAt of an account whose address was never confirmed (emailVerifiedAt IS NULL)', basis: OPS, ecode: 'D4-V2' },

@@ -62,13 +62,15 @@ describe('B11-A — e-mail, route, page, purge', () => {
     const h = readFileSync('api/_handlers/auth/recovery-object.js', 'utf8');
     expect(h).toMatch(/checkRateLimit\('RECOVERY_OBJECT'/); expect(h).toMatch(/req\.method !== 'POST'/);
   });
-  it('the purge step deletes decided cases 12 months after the decision and never executes while its duration is a proposal', async () => {
+  it('the purge step deletes decided cases 12 months after the decision; the duration is decided (CR-01, 01/12/2026) but the step executes only once approved', async () => {
     const { PURGE_STEPS } = await import('../../api/_handlers/cron/gdpr-purge.js');
     const { RETENTION_POLICY, stepApprovalProblem } = await import('../../api/_services/retention-policy.js');
     const step = PURGE_STEPS.find((s) => s.id === 'ownershipRecoveryCasesDeleted');
     expect(step).toMatchObject({ kind: 'delete', table: 'OwnershipRecoveryCase', durationKey: 'OWNERSHIP_RECOVERY_DECIDED_DAYS' });
     expect(RETENTION_POLICY.durations.OWNERSHIP_RECOVERY_DECIDED_DAYS).toMatchObject({ days: 365 });
-    expect(stepApprovalProblem(RETENTION_POLICY, step)).toBe('DURATION_PENDING_APPROVAL');
+    expect(RETENTION_POLICY.durations.OWNERSHIP_RECOVERY_DECIDED_DAYS).toMatchObject({ decidedOn: '2026-12-01' });
+    expect(RETENTION_POLICY.durations.OWNERSHIP_RECOVERY_DECIDED_DAYS.pendingApproval).toBeUndefined();
+    expect(stepApprovalProblem(RETENTION_POLICY, step)).toBe('STEP_NOT_APPROVED_IN_POLICY');
     expect(RETENTION_POLICY.approvedSteps.ownershipRecoveryCasesDeleted).toBeUndefined();
   });
 });

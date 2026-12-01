@@ -12,7 +12,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checkLegalPublisher, findAddressPatterns, readLegalDefaults } from '../../scripts/check-legal-publisher.mjs';
 import { resolvePublisherConfig, HOST, A_I_APPROVAL_TOKEN } from '../../src/config/legal-publisher.js';
-import { LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_PRO_V12_DOCUMENT_IDS, LEGAL_DRAFTS_R3_NOTICE_DOCUMENT_IDS, LEGAL_DRAFTS_R3_CGU_DOCUMENT_IDS, LEGAL_DRAFT_DOCUMENTS, LEGAL_DRAFTS_VERSION, LEGAL_DRAFTS_V8, LEGAL_DRAFTS_V8_DOCUMENT_IDS, LEGAL_DRAFTS_V9, LEGAL_DRAFTS_V9_DOCUMENT_IDS, LEGAL_DRAFTS_V9_PRO, LEGAL_DRAFTS_V9_PRO_DOCUMENT_IDS, LEGAL_NOTICE_VARIANT_DOCUMENT, LEGAL_DRAFT_STATUS, draftTextKeys, draftVisibility, LEGAL_DRAFTS_V10, LEGAL_DRAFTS_V10_DOCUMENT_IDS, LEGAL_DRAFTS_V11, LEGAL_DRAFTS_V11_DOCUMENT_IDS, LEGAL_DRAFTS_V12, LEGAL_DRAFTS_V12_DOCUMENT_IDS, LEGAL_DRAFTS_V13, LEGAL_DRAFTS_V13_DOCUMENT_IDS, LEGAL_DRAFTS_STRUCTURES_V9, LEGAL_DRAFTS_STRUCTURES_V9_DOCUMENT_IDS } from '../../src/config/legal-drafts.js';
+import { LEGAL_DRAFT_DOCUMENTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_PRO_V12_DOCUMENT_IDS, LEGAL_DRAFTS_R3_NOTICE_DOCUMENT_IDS, LEGAL_DRAFTS_R3_CGU_DOCUMENT_IDS, LEGAL_DRAFT_DOCUMENTS, LEGAL_DRAFTS_VERSION, LEGAL_DRAFTS_V8, LEGAL_DRAFTS_V8_DOCUMENT_IDS, LEGAL_DRAFTS_V9, LEGAL_DRAFTS_V9_DOCUMENT_IDS, LEGAL_DRAFTS_V9_PRO, LEGAL_DRAFTS_V9_PRO_DOCUMENT_IDS, LEGAL_NOTICE_VARIANT_DOCUMENT, LEGAL_DRAFT_STATUS, draftTextKeys, draftVisibility, LEGAL_DRAFTS_V10, LEGAL_DRAFTS_V10_DOCUMENT_IDS, LEGAL_DRAFTS_V11, LEGAL_DRAFTS_V11_DOCUMENT_IDS, LEGAL_DRAFTS_V12, LEGAL_DRAFTS_V12_DOCUMENT_IDS, LEGAL_DRAFTS_V13, LEGAL_DRAFTS_V13_DOCUMENT_IDS, LEGAL_DRAFTS_STRUCTURES_V9_DOCUMENT_IDS } from '../../src/config/legal-drafts.js';
 import { ENTITLEMENT_CLAIMS } from '../../scripts/i18n-check.mjs';
 
 const FAKE_ADDRESS = "1 rue de l'Exemple 00000 Testville";
@@ -119,7 +119,7 @@ describe('R45 draft documents (src/config/legal-drafts.js)', () => {
     for (const d of [...LEGAL_DRAFT_DOCUMENTS, LEGAL_NOTICE_VARIANT_DOCUMENT]) {
       // G4 (19/11/2026): v8 covers the two professional documents and the notice; G8 (19/11/2026): v9 covers the notice only; the others keep the shared version
       expect(d.status).toBe(LEGAL_DRAFT_STATUS.DRAFT_PENDING_OWNER_APPROVAL);
-      expect(d.version).toBe(LEGAL_DRAFTS_R3_NOTICE_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V17_NOTICE /* B21 (proposed 30/11/2026): notice v17 */ : LEGAL_DRAFTS_R3_CGU_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_R4_CGU : LEGAL_DRAFTS_PRO_V12_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_PRO_V12 : LEGAL_DRAFTS_STRUCTURES_V9_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_STRUCTURES_V9 : LEGAL_DRAFTS_V13_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V13 : LEGAL_DRAFTS_V12_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V12 : LEGAL_DRAFTS_V11_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V11 : LEGAL_DRAFTS_V10_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V10 : LEGAL_DRAFTS_V9_PRO_DOCUMENT_IDS.includes(d.id) ? LEGAL_DRAFTS_V9_PRO : LEGAL_DRAFTS_V9_DOCUMENT_IDS.includes(d.id) ? LEGAL_DRAFTS_V9 : LEGAL_DRAFTS_V8_DOCUMENT_IDS.includes(d.id) ? LEGAL_DRAFTS_V8 : LEGAL_DRAFTS_VERSION);
+      expect(d.version).toBe(LEGAL_DRAFTS_R3_NOTICE_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V18_NOTICE /* CR-01 (approved 01/12/2026): notice v18 */ /* B21 (proposed 30/11/2026): notice v17 */ : LEGAL_DRAFTS_R3_CGU_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_R4_CGU : LEGAL_DRAFTS_PRO_V12_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_PRO_V13 : LEGAL_DRAFTS_STRUCTURES_V9_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_STRUCTURES_V10 : LEGAL_DRAFTS_V13_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V13 : LEGAL_DRAFTS_V12_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V12 : LEGAL_DRAFTS_V11_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V11 : LEGAL_DRAFTS_V10_DOCUMENT_IDS.includes(d.id) && d.sections ? LEGAL_DRAFTS_V10 : LEGAL_DRAFTS_V9_PRO_DOCUMENT_IDS.includes(d.id) ? LEGAL_DRAFTS_V9_PRO : LEGAL_DRAFTS_V9_DOCUMENT_IDS.includes(d.id) ? LEGAL_DRAFTS_V9 : LEGAL_DRAFTS_V8_DOCUMENT_IDS.includes(d.id) ? LEGAL_DRAFTS_V8 : LEGAL_DRAFTS_VERSION);
     }
   });
   it('visibility: hidden in Production unless approved; preview only outside Production; an approval names id@version or the version', () => {
@@ -133,7 +133,8 @@ describe('R45 draft documents (src/config/legal-drafts.js)', () => {
     expect(draftVisibility(d, { production: true, approved: `${d.id}@r44-old` })).toBe('HIDDEN');
     expect(draftVisibility(LEGAL_DRAFT_DOCUMENTS[1], { production: true, approved: `${d.id}@${d.version}` })).toBe('HIDDEN');
   });
-  const notice = LEGAL_DRAFT_DOCUMENTS.find((d) => d.id === 'notice-confidentialite');
+  // CR-01 (01/12/2026): this block pins the notice v17 text (P5s / P6 in « 3 bis », the proposed badge); v18 is pinned by tests/unit/cr01-legal-texts.test.js
+  const notice = LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((d) => d.id === 'notice-confidentialite');
   const text = (/** @type {any} */ d) => [d.title, d.intro, ...d.sections.flatMap((s) => [s.title, ...(s.items || []), ...(s.paras || [])])].join('\n');
   it('the privacy notice covers art. 13 / 14: controller as natural person without address, P1–P16 proposed, A7 pending, processors, transfers, rights, CNIL, booking, sensitive services, art. 14 sources', () => {
     const t = text(notice);
@@ -273,9 +274,10 @@ describe('R45 draft documents rendering', () => {
     const { container } = await renderPage('LegalDraftDocument.jsx', '/confidentialite/notice');
     expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('Projet — non approuvé');
     // G4 notice (19/11/2026): the privacy notice has a v8 draft, G8 (19/11/2026) a v9 draft (professional accounts); LAB preview shows the newest draft
-    expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent(`notice-confidentialite@${LEGAL_DRAFTS_V17_NOTICE}`);   // B21: notice v17 (proposed)   // TG: notice v16 (approved 25/11/2026)   // G14-R4   // G14-R3: notice v14 proposed   // G14 expansion: the newest notice draft is v13 (v11 + expansion + video)
-    expect(screen.getAllByTestId('legal-proposed-badge').length).toBe(LEGAL_DRAFT_DOCUMENTS.find((d) => d.id === 'notice-confidentialite').sections.filter((s) => s.proposed).reduce((n, s) => n + (s.items || []).length, 0));
-    expect(screen.getAllByTestId('legal-proposed-badge')[0]).toHaveTextContent('proposé — en attente de validation du responsable');
+    expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent(`notice-confidentialite@${LEGAL_DRAFTS_V18_NOTICE}`);   // CR-01: notice v18   // B21: notice v17   // TG: notice v16 (approved 25/11/2026)   // G14-R4   // G14-R3: notice v14 proposed   // G14 expansion: the newest notice draft is v13 (v11 + expansion + video)
+    // CR-01 (approved 01/12/2026): notice v18 has no « proposed » section any more (§ 3 bis bases decided) — no badge
+    expect(screen.queryAllByTestId('legal-proposed-badge').length).toBe(LEGAL_DRAFT_DOCUMENTS.find((d) => d.id === 'notice-confidentialite').sections.filter((s) => s.proposed).reduce((n, s) => n + (s.items || []).length, 0));
+    expect(screen.queryAllByTestId('legal-proposed-badge')).toHaveLength(0);
     expect(container.textContent).toContain('un rendez-vous confirmé, tenu ou manqué est anonymisé 1 an après sa date');   // G14 notice v13: appointments open
     expect(container.textContent).toContain('Le responsable du traitement est Personne Test, personne physique');
     expect(container.textContent).not.toMatch(/\{\{/);

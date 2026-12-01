@@ -316,6 +316,9 @@ describe.skipIf(!hasDatabase)('R11-D v2 allocation (real DB)', () => {
     const fair = await invoke(allocHandler, ADMIN, { url: '/api/pro/rdv/allocation', query: { view: 'fairness' } });
     expect(fair.statusCode).toBe(200);
     expect(fair.body.members.every((m) => 'loadRatio' in m && !('rank' in m))).toBe(true);
+    // CR-01 C1 (01/12/2026): a member without a display name is « Membre xxxx », never the sign-in address — for the administrator too
+    expect(fair.body.members.every((m) => !String(m.label).includes('@'))).toBe(true);
+    expect(JSON.stringify(full.body.records)).not.toMatch(/@example\.test/);
     expect((await invoke(allocHandler, M1, { url: '/api/pro/rdv/allocation', query: { view: 'fairness' } })).statusCode).toBe(403);
   });
 

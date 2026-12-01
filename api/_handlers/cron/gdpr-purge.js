@@ -330,6 +330,17 @@ export const suspendedInstitutionAccountsWhere = (before) => and(eq(InstitutionA
 /** @param {Date} before */
 export const endedPartnerAgreementsWhere = (before) => and(eq(PartnerAgreement.status, 'ENDED'), isNotNull(PartnerAgreement.endedAt), lt(PartnerAgreement.endedAt, before));
 
+/** CR-01 B5a: a closed waiting-list entry past WAITLIST_ENTRY_ENDED_DAYS, not held, its person not protected (alias w) @param {PurgeContext} ctx */
+const waitlistEndedSql = (ctx) => sql`w.status IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'CANCELLED') AND w."closedAt" IS NOT NULL
+    AND w."closedAt" < ${ctx.cutoff('WAITLIST_ENTRY_ENDED_DAYS')} AND NOT ${heldSql(sql`w.id`, sql`w."citizenUserId"`)} AND NOT ${personProtectedSql(sql`w."citizenUserId"`)}`;
+/**
+ * CR-01 B5b: a row (alias) whose appointment is anonymised — no personal data left on it (the negation of notAnonymised) — and not held (appointment, person,
+ * organisation). The appointment is read through a sub-select on "ProAppointment" (the drizzle column references of notAnonymised name that table).
+ * @param {PurgeContext} ctx @param {any} alias
+ */
+const allocationParentGoneSql = (ctx, alias) => sql`EXISTS (SELECT 1 FROM "ProAppointment" WHERE ${ProAppointment.id} = ${alias}."appointmentId"
+    AND ${ProAppointment.structureId} = ${alias}."structureId" AND NOT ${notAnonymised(ctx)} AND ${appointmentSafe()})`;
+
 const deleteStep = (table, where) => ({
     count: (db, ctx) => countWhere(db, table, where(ctx)),
     run: async (db, ctx) => affected(await db.delete(table).where(where(ctx))),
@@ -533,6 +544,27 @@ export const PURGE_STEPS = [
         ...deleteStep(OwnershipRecoveryCase, (ctx) => and(inArray(OwnershipRecoveryCase.status, ['APPROVED', 'REJECTED']), isNotNull(OwnershipRecoveryCase.decidedAt),
             lt(OwnershipRecoveryCase.decidedAt, ctx.cutoff('OWNERSHIP_RECOVERY_DECIDED_DAYS')),
             sql`NOT ${heldSql(OwnershipRecoveryCase.id, OwnershipRecoveryCase.citizenUserId)}`, sql`NOT ${personProtectedSql(OwnershipRecoveryCase.citizenUserId)}`)) },
+
+    // 18c. CR-01 B5a (décision du responsable 01/12/2026) — a closed waiting-list entry (accepted, declined, expired, cancelled), 90 days after closedAt. An OPEN or
+    //      OFFERED entry is live (an open one expires 60 days after creation, rdv-waitlist.js). Kept under a legal hold on the entry or the person and while the
+    //      person is protected. Decided, not approved: dry run until its approvedSteps record.
+    { id: 'waitlistEntriesEndedDeleted', summaryKey: 'waitlist_entries_ended_deleted', ecode: 'R11-D', kind: 'delete', table: 'ServiceWaitlistEntry', durationKey: 'WAITLIST_ENTRY_ENDED_DAYS',
+        tables: ['ServiceWaitlistEntry', 'LegalHold', 'DSRRequest'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ServiceWaitlistEntry" w WHERE ${waitlistEndedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ServiceWaitlistEntry" w WHERE ${waitlistEndedSql(ctx)}`)) },
+
+    // 18d. CR-01 B5b (décision du responsable 01/12/2026) — the allocation records and request actions of an appointment FOLLOW the appointment (E1 365 / E3 90
+    //      days): deleted once the appointment is anonymised (steps 13–13d), never while it still carries personal data, never under a hold on the appointment,
+    //      the person or the organisation. The append-only trigger refuses UPDATE only; this approved purge deletes. Decided, not approved: dry run until approved.
+    { id: 'appointmentAllocationRecordsDeleted', summaryKey: 'appointment_allocation_records_deleted', ecode: 'R11-D', kind: 'delete', table: 'AppointmentAllocation',
+        durationKey: 'APPOINTMENT_ALLOCATION_RECORD_DAYS', tables: ['AppointmentAllocation', 'AppointmentRequestAction', 'ProAppointment', 'LegalHold', 'DSRRequest'],
+        dependsOn: ['anonymisedAppointmentsCount'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT (SELECT count(*) FROM "AppointmentAllocation" l WHERE ${allocationParentGoneSql(ctx, sql`l`)})
+            + (SELECT count(*) FROM "AppointmentRequestAction" l WHERE ${allocationParentGoneSql(ctx, sql`l`)}) AS n`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => {
+            const a = affected(await db.execute(sql`DELETE FROM "AppointmentRequestAction" l WHERE ${allocationParentGoneSql(ctx, sql`l`)}`));
+            return a + affected(await db.execute(sql`DELETE FROM "AppointmentAllocation" l WHERE ${allocationParentGoneSql(ctx, sql`l`)}`));
+        } },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],

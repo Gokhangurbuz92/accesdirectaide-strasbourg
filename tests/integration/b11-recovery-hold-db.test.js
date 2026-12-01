@@ -5,7 +5,8 @@
  *               case; a professional's, institution's or administrator's address as the new one; an identifier in the note; knowledge-only evidence;
  *               self-approval with two administrators; a reused or expired objection token; an overview exposing an e-mail address or dossier content
  *   plus        the immediate notice to the CURRENT address (link only, token stored hashed), the objection handler's answer (no case detail), and the purge
- *               step (decided cases 12 months after the decision; open or held cases kept; proposal « à approuver »: never executable).
+ *               step (decided cases 12 months after the decision; open or held cases kept; duration decided by CR-01 01/12/2026, the step executes only once approved);
+ *               CR-01 B1: an open case expires 30 days after the end of its hold (system decision, audited), never earlier.
  */
 import { vi, afterAll, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
@@ -181,7 +182,7 @@ describe('B11-A: assisted recovery — hold, objection, elevation (real DB)', ()
     expect((await pc.overview(db, { viewer: ADM2 })).recoveryCases.filter((c) => mine.some((m) => m.id === c.id)).every((c) => c.proposedByYou === false)).toBe(true);
   });
 
-  it('purge: a decided case goes 12 months after the decision; an open, recent or held case stays; the step is a proposal (never executable as is)', async () => {
+  it('purge: a decided case goes 12 months after the decision; an open, recent or held case stays; the duration is decided (CR-01), the step not approved', async () => {
     const step = purge.PURGE_STEPS.find((s) => s.id === 'ownershipRecoveryCasesDeleted');
     expect(step).toMatchObject({ durationKey: 'OWNERSHIP_RECOVERY_DECIDED_DAYS', kind: 'delete', table: 'OwnershipRecoveryCase' });
     const mk = async (k, st, daysAgo) => {
@@ -206,6 +207,31 @@ describe('B11-A: assisted recovery — hold, objection, elevation (real DB)', ()
     expect(after.length).toBe(before.length - 2);
     await db.execute(sql`DELETE FROM "LegalHold" WHERE id = ${`b11-hold-${TS}`}`);
     const { RETENTION_POLICY, stepApprovalProblem } = await import('../../api/_services/retention-policy.js');
-    expect(stepApprovalProblem(RETENTION_POLICY, step)).toBe('DURATION_PENDING_APPROVAL');
+    expect(stepApprovalProblem(RETENTION_POLICY, step)).toBe('STEP_NOT_APPROVED_IN_POLICY');
+  });
+
+  it('CR-01 B1: an open case still undecided 30 days after its hold expires (REJECTED by the system, audited); 29 days after, it stays open; a decision on it is refused', async () => {
+    const mk = async (k, hoursAgo) => {
+      const id = `b11-exp-${k}-${TS}`;
+      await db.execute(sql`INSERT INTO "OwnershipRecoveryCase" (id, "citizenUserId", "newEmailEncrypted", "evidenceNote", status, "proposedBy", "proposedAt")
+        VALUES (${id}, ${k === 'stale' ? U.f.id : U.e.id}, 'sealed', ${NOTE}, 'PROPOSED', ${ADM}, NOW() - make_interval(hours => ${hoursAgo}))`);
+      await db.execute(sql`INSERT INTO "AuditLog" (id, action, actor, actor_id, entity, entity_id, details, timestamp) VALUES (${crypto.randomUUID()}, 'OWNERSHIP_RECOVERY_PROPOSED', ${ADM}, ${ADM}, 'OwnershipRecoveryCase', ${id}, ${JSON.stringify({ method: 'IN_PERSON_PARTNER_CALLBACK', holdHours: 72 })}::jsonb, NOW())`);
+      return id;
+    };
+    await db.execute(sql`UPDATE "OwnershipRecoveryCase" SET status = 'REJECTED', "decidedBy" = ${ADM2}, "decidedAt" = NOW(), "decisionNote" = 'clean' WHERE "citizenUserId" IN (${U.e.id}, ${U.f.id}) AND status = 'PROPOSED'`);
+    const stale = await mk('stale', 72 + 30 * 24 + 1);
+    const fresh = await mk('fresh', 72 + 29 * 24);
+    const overview = await pc.recoveryOverview(db, ADM);
+    expect(overview.map((c) => c.id)).toContain(fresh);
+    expect(overview.map((c) => c.id)).not.toContain(stale);
+    expect(await status(stale)).toMatchObject({ status: 'REJECTED', by: pc.RECOVERY_EXPIRY_DECIDER });
+    expect(await status(fresh)).toMatchObject({ status: 'PROPOSED' });
+    const [au] = (await db.execute(sql`SELECT details FROM "AuditLog" WHERE action = 'OWNERSHIP_RECOVERY_EXPIRED' AND entity_id = ${stale}`)).rows;
+    expect(au.details).toEqual({ daysAfterHold: 30 });
+    expect(await decide(stale, 'APPROVE', ADM2)).toMatchObject({ ok: false, code: 'RECOVERY_EXPIRED' });
+    expect(await pc.expireStaleRecoveryCases(db)).toEqual([]);   // idempotent
+    // the expired case is a decided case: it follows the 12-month rule from its expiry
+    const [row] = (await db.execute(sql`SELECT "decidedAt" IS NOT NULL AS d, "decisionNote" AS n FROM "OwnershipRecoveryCase" WHERE id = ${stale}`)).rows;
+    expect(row).toEqual({ d: true, n: pc.RECOVERY_EXPIRY_NOTE });
   });
 });
