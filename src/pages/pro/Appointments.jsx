@@ -13,6 +13,11 @@ import { formatDate, useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
 // R44: the refusal carries an optional fixed reason (API contract), and the team sees whether the person was told
 import RefusalPanel from '@/components/rdv/RefusalPanel.jsx';
+// R11 phase D: a structure on the v2 allocation handles requests with the full set of actions, sees « why this professional » and its exception queue
+import RequestActionsPanel from '@/components/rdv/RequestActionsPanel.jsx';
+import AllocationWhyPanel from '@/components/rdv/AllocationWhyPanel.jsx';
+import AllocationQueuePanel from '@/components/rdv/AllocationQueuePanel.jsx';
+import { stateLabel } from '@/lib/rdvRequestText';
 import { useProLabels } from '@/lib/proLabelsI18n';
 import { refusalCode } from '@/lib/refusalReasons';
 
@@ -66,6 +71,9 @@ export default function ProAppointments() {
   const [decisionNote, setDecisionNote] = useState('');
   const { noticeStatus } = useProLabels();
   const [services, setServices] = useState([]);
+  const [allocation, setAllocation] = useState({ v2: false, coordinator: false, manager: false });
+  const [members, setMembers] = useState([]);
+  const [panel, setPanel] = useState({ id: '', kind: '' });
   const [appointments, setAppointments] = useState([]);
   const [filters, setFilters] = useState({
     serviceId: '',
@@ -95,6 +103,14 @@ export default function ProAppointments() {
       const rest = pages > 1 ? await Promise.all(Array.from({ length: pages - 1 }, (_, i) => listPage(i + 2))) : [];
 
       setServices(Array.isArray(servicesResponse) ? servicesResponse : []);
+      const alloc = firstPage?.allocation || { v2: false, coordinator: false, manager: false };
+      setAllocation(alloc);
+      if (alloc.v2) {
+        try {
+          const settings = await proRdvClient.settings.get();
+          setMembers((settings?.booking?.members || []).filter((m) => m.verified).map((m) => ({ id: m.id, label: m.displayName || m.email })));
+        } catch { setMembers([]); }
+      }
       const items = [firstPage, ...rest].flatMap((r) => (Array.isArray(r?.items) ? r.items : []));
       const filteredByService =
         filters.serviceId && filters.serviceId !== ''
@@ -239,6 +255,8 @@ export default function ProAppointments() {
       ) : null}
       <p role="status" className={decisionNote ? 'rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900' : 'sr-only'} data-testid="pro-agenda-decision-status">{decisionNote}</p>
 
+      {allocation.v2 && allocation.coordinator ? <AllocationQueuePanel manager={allocation.manager === true} /> : null}
+
       {loading ? (
         <ListSkeleton count={4} />
       ) : appointments.length === 0 ? (
@@ -277,6 +295,7 @@ export default function ProAppointments() {
                       <Badge className="border-indigo-200 bg-indigo-50 text-indigo-800" data-testid="pro-agenda-mode">{appointment.mode === 'VIDEO' ? t('pro:appointments.mode_video', 'À distance (visio)') : t('pro:appointments.mode_onsite', 'En présentiel')}</Badge>
                       {appointment.rescheduleCount ? <Badge className="border-amber-200 bg-amber-50 text-amber-900" data-testid="pro-agenda-rescheduled">{t('pro:appointments.rescheduled', 'Déplacé par la personne ({{n}})', { n: appointment.rescheduleCount })}</Badge> : null}
                       {appointment.teamMoves?.count ? <Badge className="border-amber-200 bg-amber-50 text-amber-900" data-testid="pro-agenda-team-moved">{t('pro:appointments.team_moved_r47', 'Déplacé par l’équipe ({{n}})', { n: appointment.teamMoves.count })}</Badge> : null}
+                      {stateLabel(t, String(appointment.status || '').toUpperCase()) ? <Badge className="border-sky-200 bg-sky-50 text-sky-900" data-testid="pro-agenda-v2-state">{stateLabel(t, String(appointment.status || '').toUpperCase())}</Badge> : null}
                       {appointment.mode === 'VIDEO' && !appointment.video?.approved ? <Badge className="border-amber-200 bg-amber-50 text-amber-900" data-testid="pro-agenda-video-pending">{t('pro:appointments.video_pending', 'Visio à valider')}</Badge> : null}
                     </div>
                     <p className="text-sm text-slate-700">
@@ -290,7 +309,22 @@ export default function ProAppointments() {
                   </div>
 
                   <div className="flex flex-wrap gap-2">
-                    {appointment.awaitingDecision && new Date(appointment.startAt || appointment.start_at).getTime() > Date.now() ? (
+                    {allocation.v2 && ['requested', 'clarification_requested', 'confirmed', 'booked'].includes(appointment.status) && new Date(appointment.startAt || appointment.start_at).getTime() > Date.now() ? (
+                      <>
+                        <Button size="sm" data-testid="pro-agenda-handle" aria-expanded={panel.id === appointment.id && panel.kind === 'actions'} onClick={() => setPanel(panel.id === appointment.id && panel.kind === 'actions' ? { id: '', kind: '' } : { id: appointment.id, kind: 'actions' })}>{['requested', 'clarification_requested'].includes(appointment.status) ? t('pro:request_actions.open', 'Traiter la demande') : t('pro:request_actions.open_reassign', 'Réattribuer')}</Button>
+                        {panel.id === appointment.id && panel.kind === 'actions' ? (
+                          <RequestActionsPanel appointment={appointment} members={members} services={serviceOptions} onCancel={() => setPanel({ id: '', kind: '' })}
+                            onDone={async (message) => { setPanel({ id: '', kind: '' }); setDecisionNote(message); await loadData(); }} />
+                        ) : null}
+                      </>
+                    ) : null}
+                    {allocation.v2 ? (
+                      <>
+                        <Button size="sm" variant="outline" data-testid="pro-agenda-why" aria-expanded={panel.id === appointment.id && panel.kind === 'why'} onClick={() => setPanel(panel.id === appointment.id && panel.kind === 'why' ? { id: '', kind: '' } : { id: appointment.id, kind: 'why' })}>{t('pro:allocation.why_button', 'Pourquoi cette personne ?')}</Button>
+                        {panel.id === appointment.id && panel.kind === 'why' ? <AllocationWhyPanel appointmentId={appointment.id} /> : null}
+                      </>
+                    ) : null}
+                    {!allocation.v2 && appointment.awaitingDecision && new Date(appointment.startAt || appointment.start_at).getTime() > Date.now() ? (
                       <>
                         <Button size="sm" data-testid="pro-agenda-accept" onClick={() => decide(appointment.id, 'ACCEPT', appointment.startAt || appointment.start_at)} disabled={updatingId === appointment.id}>{t('pro:appointments.accept', 'Accepter la demande')}</Button>
                         <Button size="sm" variant="outline" data-testid="pro-agenda-refuse" aria-expanded={refusingId === appointment.id} onClick={() => setRefusingId(refusingId === appointment.id ? '' : appointment.id)} disabled={updatingId === appointment.id}>{t('pro:appointments.refuse', 'Refuser la demande')}</Button>

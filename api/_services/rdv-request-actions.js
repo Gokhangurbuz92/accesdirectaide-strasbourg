@@ -34,7 +34,8 @@ import { allocationV2Active, isAllocationCoordinator, latestAllocation, recordAl
 import { readBookingConfig } from './rdv-booking-config.js';
 import { formatParis, noticeCitizen } from './appointment-notices.js';
 
-const rowsOf = (/** @type {any} */ r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
+/** @type {(r: any) => any[]} */
+const rowsOf = (r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
 const bad = (/** @type {number} */ status, /** @type {string} */ code, /** @type {string} */ message, extra = {}) => ({ status, body: { error: code, code, message, ...extra } });
 
 export const FROM = Object.freeze({
@@ -117,7 +118,7 @@ export async function requestAction(proCtx, input, deps = {}) {
     if (kind === 'PROPOSE_SLOT') return await proposeSlot(database, row, base, input, config, deps, now);
     if (kind === 'REASSIGN_INTERNAL') return await reassign(database, row, base, input, config, proCtx, coordinator, deps, now);
     return await proposeTransfer(database, row, base, input, proCtx, deps, now);
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     if (error instanceof ProtectedRecordsRefusedError) { const r = protectedRecordsRefusal(); return { status: r.status, body: { error: r.code, code: r.code, message: r.message } }; }
     if ((error?.cause?.code || error?.code) === '23505') return bad(409, 'IDEMPOTENCY_KEY_REUSED', 'Cette action a déjà été enregistrée.');
     throw error;
@@ -182,7 +183,7 @@ async function tellPerson(row, kind, action, deps, database) {
       subject: 'Réponse à votre demande de rendez-vous - Accès Direct Aide', text: texts[/** @type {keyof typeof texts} */ (kind)] || link,
       mailKind: kind === 'ACCEPT' ? 'appointment_confirmation' : 'appointment_refusal',
     }, { db: database }));
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' }, kind }, '[rdv-request-actions] citizen notice failed');
     return 'FAILED';
   }
@@ -195,7 +196,8 @@ async function tellPerson(row, kind, action, deps, database) {
 async function underBookingLocks(structureId, days, task, database = defaultDb) {
   const { bookingLockKeyOf, withBookingCollisionLock } = await import('../_handlers/rdv.js');
   const keys = [...new Set(days.map((d) => bookingLockKeyOf(structureId, d)))].sort();
-  const withLocks = (/** @type {number} */ i, /** @type {() => Promise<any>} */ t) => (i >= keys.length ? t() : withBookingCollisionLock(keys[i], () => withLocks(i + 1, t)));
+  /** @type {(i: number, t: () => Promise<any>) => Promise<any>} */
+  const withLocks = (i, t) => (i >= keys.length ? t() : withBookingCollisionLock(keys[i], () => withLocks(i + 1, t)));
   return withLocks(0, () => database.transaction(async (/** @type {any} */ tx) => {
     for (const k of keys) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${k}, 0))`);
     return task(tx);
@@ -203,7 +205,7 @@ async function underBookingLocks(structureId, days, task, database = defaultDb) 
 }
 
 /** a refusal thrown inside a locked transaction to roll it back */
-class Refused extends Error { /** @param {Outcome} outcome */ constructor(outcome) { super('REFUSED'); this.outcome = outcome; } }
+class Refused extends Error { /** @param {any} outcome */ constructor(/** @type {any} */ outcome) { super('REFUSED'); this.outcome = outcome; } }
 
 /**
  * PROPOSE_SLOT: the assigned professional (or, for an unassigned request, the v2 choice) must be free at the new slot; the slot is reserved now.
@@ -246,7 +248,7 @@ async function proposeSlot(database, row, base, input, config, deps, now) {
       return true;
     }, database);
     void out;
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     if (error instanceof Refused) return error.outcome;
     if (error?.code === 'OVERLAP_UNDER_LOCK') return bad(409, 'SLOT_TAKEN', 'Ce créneau n’est pas libre.');
     throw error;
@@ -308,7 +310,7 @@ async function reassign(database, row, base, input, config, proCtx, coordinator,
       await insertAction(tx, { ...base, targetProUserId: target, requiresCitizenConfirmation: material, toStatus });
       await audit(tx, 'RDV_REQUEST_REASSIGN_INTERNAL', base.actorProUserId, { appointmentId: row.id, structureId: row.structureId, fromStatus: row.status, toStatus, material });
     }, database);
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     if (error instanceof Refused) return error.outcome;
     if (error?.code === 'OVERLAP_UNDER_LOCK') return bad(409, 'TARGET_NOT_AVAILABLE', 'Cette personne n’est pas libre à cet horaire.');
     throw error;
@@ -326,7 +328,7 @@ async function proposeTransfer(database, row, base, input, proCtx, deps, now) {
   const { capabilityOpen } = await import('../_utils/capabilities.js');
   if (!capabilityOpen('pro.referrals_social')) return bad(503, 'TRANSFER_UNAVAILABLE', 'L’orientation vers une autre structure n’est pas encore ouverte sur ce service.');
   if (!row.citizenUserId) return bad(409, 'TRANSFER_NEEDS_ACCOUNT', 'Une orientation se prépare pour une demande faite depuis un compte.');
-  const reasons = Array.isArray(input.transferReasonCodes) ? input.transferReasonCodes.filter((x) => typeof x === 'string') : [];
+  const reasons = Array.isArray(input.transferReasonCodes) ? input.transferReasonCodes.filter((/** @type {unknown} */ x) => typeof x === 'string') : [];
   const { SOCIAL_REASON_CODES, MAX_REASONS } = await import('../lib/social-referral-policy.js');
   const reasonCodes = [...new Set(reasons)].filter((c) => SOCIAL_REASON_CODES.includes(c)).slice(0, MAX_REASONS);
   if (!reasonCodes.length) return bad(400, 'TRANSFER_REASON_REQUIRED', 'Choisissez au moins un motif d’orientation.');
@@ -378,7 +380,8 @@ export async function citizenRespond(citizenUserId, appointmentId, response, dep
   if (!written) return bad(409, 'APPOINTMENT_CHANGED', 'Ce rendez-vous vient de changer : rechargez la page.');
   try {
     const { noticeStructure } = await import('./appointment-notices.js');
-    await noticeStructure({ id: row.id, structureId: row.structureId }, 'REQUEST_UPDATE', { title: 'Réponse de la personne à une proposition', text: response === 'ACCEPT' ? 'La personne a accepté la proposition faite sur une demande de rendez-vous.' : 'La personne a refusé la proposition faite sur une demande de rendez-vous.' }, { db: database });
+    const appointment = { id: row.id, structureId: row.structureId };
+    await noticeStructure(appointment, 'REQUEST_UPDATE', { title: 'Réponse de la personne à une proposition', text: response === 'ACCEPT' ? 'La personne a accepté la proposition faite sur une demande de rendez-vous.' : 'La personne a refusé la proposition faite sur une demande de rendez-vous.' }, { db: database });
   } catch { /* the answer stands; the agenda shows it */ }
   return { status: 200, body: { ok: true, id: row.id, status: next } };
 }
@@ -397,7 +400,7 @@ export async function expirePending(scope, deps = {}) {
     const rows = rowsOf(await database.execute(sql`UPDATE "ProAppointment" SET status = 'expired', "updatedAt" = now()
       WHERE ${where} AND "citizenUserId" IS NOT NULL AND status = ANY(${`{${PENDING_FOR_EXPIRY.join(',')}}`}::text[]) AND "startAt" <= ${now} RETURNING id`));
     return rows.length;
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' } }, '[rdv-request-actions] expiry write failed');
     return 0;
   }
@@ -444,7 +447,7 @@ export async function requestInfoFor(rows, deps = {}) {
         isRefusal: a.kind === 'REFUSE',
       });
     }
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' } }, '[rdv-request-actions] request details unavailable');
   }
   return out;
@@ -465,7 +468,7 @@ export async function requestHistory(proCtx, appointmentId, deps = {}) {
   const actions = rowsOf(await database.execute(sql`SELECT id, kind, "actorProUserId", "reasonCode", "citizenExplanationCode", "citizenExtraSealed", "internalNoteSealed", "targetProUserId",
     "proposedStartAt", "referralKind", "referralId", "requiresCitizenConfirmation", "fromStatus", "toStatus", "createdAt" FROM "AppointmentRequestAction"
     WHERE "appointmentId" = ${appointmentId} AND "structureId" = ${proCtx.structureId} ORDER BY "createdAt", id`));
-  const open = (/** @type {string | null} */ v) => { if (!v) return null; try { return records.openRequestText(appointmentId, v); } catch (e) { if (e instanceof ProtectedRecordsRefusedError) return null; return null; } };
+  const open = (/** @type {string | null} */ v) => { if (!v) return null; try { return records.openRequestText(appointmentId, v); } catch (/** @type {any} */ e) { if (e instanceof ProtectedRecordsRefusedError) return null; return null; } };
   return { status: 200, body: { appointmentId, actions: actions.map((a) => ({
     id: a.id, kind: a.kind, at: a.createdAt, byYou: a.actorProUserId === proCtx.userId, reasonCode: a.reasonCode, explanationCode: a.citizenExplanationCode,
     citizenExtra: open(a.citizenExtraSealed), internalNote: coordinator || a.actorProUserId === proCtx.userId || appt.pro === proCtx.userId ? open(a.internalNoteSealed) : null,

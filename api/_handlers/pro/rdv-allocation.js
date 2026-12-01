@@ -95,7 +95,7 @@ async function upsertResource(proCtx, body, ip) {
       VALUES (${id}, ${proCtx.structureId}, ${kind}, ${label}, ${capacity}, ${`{${languages.join(',')}}`}::text[], ${body.stepFreeAccess === true}, ${active}, now())`);
     await logProAudit('RDV_RESOURCE_CREATED', proCtx.userId, proCtx.structureId, { resourceId: id, kind, capacity }, ip);
     return { status: 201, body: { ok: true, id } };
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     if ((error?.cause?.code || error?.code) === '23505') return { status: 409, body: { error: 'RESOURCE_EXISTS', code: 'RESOURCE_EXISTS' } };
     throw error;
   }

@@ -211,8 +211,10 @@ export async function teamSlots({ structure, service, mode, range, candidates, e
   const calendarState = {};
   const padded = { from: new Date(range.from.getTime() - service.bufferBeforeMinutes * 60_000), to: new Date(range.to.getTime() + service.bufferAfterMinutes * 60_000) };
   // R11 (V2): a slot is listed for a member only if the booking would accept it — capacity, replacement window, shared resources (truthful availability)
-  let memberOk = (/** @type {string} */ _id, /** @type {{ startAt: string, endAt: string }} */ _s) => true;
-  let resourceOk = (/** @type {{ startAt: string, endAt: string }} */ _s) => true;
+  /** @type {(memberId: string, slot: { startAt: string, endAt: string }) => boolean} */
+  let memberOk = () => true;
+  /** @type {(slot: { startAt: string, endAt: string }) => boolean} */
+  let resourceOk = () => true;
   if (config && allocationV2(config)) {
     const alloc = await import('./rdv-allocation.js');
     if (await alloc.allocationV2Active(config, defaultDb)) {
@@ -298,7 +300,7 @@ export async function calendarFree(candidates, service, startAt, endAt, calendar
 export async function pickUnderLockV2(tx, { structureId, service, mode, startAt, endAt, candidates, choiceKind, citizenUserId, exceptId = null, calendarExcluded = [] }) {
   const { readBookingConfig } = await import('./rdv-booking-config.js');
   const alloc = await import('./rdv-allocation.js');
-  const config = await readBookingConfig(structureId, tx);   // a change of settings between the slot list and the booking is honoured
+  const config = await readBookingConfig(structureId, /** @type {any} */ (tx));   // a change of settings between the slot list and the booking is honoured
   const evaluation = await alloc.evaluateTeamV2(tx, { structureId, serviceId: service.id, mode, config, at: startAt });
   const asked = new Set(candidates.map((c) => c.id));
   void calendarExcluded;
@@ -306,9 +308,9 @@ export async function pickUnderLockV2(tx, { structureId, service, mode, startAt,
   const ids = eligible.map((c) => c.id);
   const day = { from: plusDays(startAt, -1), to: plusDays(endAt, 1) };
   const [appointments, offs, hours, bookings, bases, last, previous] = await Promise.all([
-    activeAppointments(tx, structureId, day, exceptId), timeOffs(tx, structureId, ids, { from: startAt, to: endAt }), readMemberHours(structureId, ids, tx),
+    activeAppointments(tx, structureId, day, exceptId), timeOffs(tx, structureId, ids, { from: startAt, to: endAt }), readMemberHours(structureId, ids, /** @type {any} */ (tx)),
     alloc.memberBookings(tx, structureId, ids, { from: startAt, to: startAt }, exceptId), alloc.capacityBases(tx, structureId, ids), alloc.lastAllocations(tx, structureId, ids),
-    citizenUserId && config.allocation.continuity ? previousProfessionalIds(citizenUserId, structureId, tx, service.id) : Promise.resolve([])]);
+    citizenUserId && config.allocation.continuity ? previousProfessionalIds(citizenUserId, structureId, /** @type {any} */ (tx), service.id) : Promise.resolve([])]);
   const want = { start: new Date(startAt.getTime() - service.bufferBeforeMinutes * 60_000), end: new Date(endAt.getTime() + service.bufferAfterMinutes * 60_000) };
   /** @type {Map<string, { m: string, codes: string[], ratio?: number, basis?: string }>} */
   const considered = new Map(evaluation.considered.map((c) => [c.m, { m: c.m, codes: [...c.codes] }]));

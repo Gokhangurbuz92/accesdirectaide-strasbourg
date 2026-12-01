@@ -10,7 +10,8 @@ import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
 
-const rowsOf = (/** @type {any} */ r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
+/** @type {(r: any) => any[]} */
+const rowsOf = (r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
 
 export const INDICATOR_DEFINITIONS = Object.freeze({
   requestsReceived: 'Demandes de rendez-vous faites depuis un compte, créées dans la période (événements).',

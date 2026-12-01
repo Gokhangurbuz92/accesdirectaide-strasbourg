@@ -221,6 +221,9 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // the file of a message (download), keyed without its ids like the visio route below: refused at the route while attachments are closed
   'messages/attachments': ['messaging.conversations', 'messaging.attachments'], 'pro/messages/attachments': ['messaging.conversations', 'messaging.attachments'],
   'pro/appointments/visio': ['video'], 'rdv/appointments/visio': ['video'],
+  // R11 phase D: the v2 allocation routes (structure's side; the person's waiting list) — closed with rdv.allocation_v2 (the request actions on a v2
+  // structure's ordinary agenda route are gated in the service: allocationV2Active)
+  'pro/rdv/allocation': ['pro.agenda', 'rdv.allocation_v2'], 'rdv/waitlist': ['citizen.booking', 'rdv.allocation_v2'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],
   // X02 (expansion): every route of the « testimonials » surface — public reading included — is refused 503 before its handler while the capability is closed

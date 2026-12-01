@@ -28,8 +28,9 @@ import { readMemberHours } from './rdv-member-hours.js';
 /** @typedef {{ id: string, email: string, displayName: string | null, jobTitle: string | null, selectable: boolean, windows?: Interval[] | null }} Candidate */
 /** @typedef {any} Runner the pool or a transaction */
 
-const rowsOf = (/** @type {any} */ r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
-const ACTIVE = sql.raw(`(${ACTIVE_APPOINTMENT_STATUSES.map((s) => `'${s}'`).join(', ')})`);
+/** @type {(r: any) => any[]} */
+const rowsOf = (r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
+const ACTIVE = sql.raw(`(${ACTIVE_APPOINTMENT_STATUSES.map((/** @type {any} */ s) => `'${s}'`).join(', ')})`);
 
 /**
  * is the v2 engine really on for this structure: opted in AND the capability `rdv.allocation_v2` is open (closed in Production until its AIPD line is
@@ -42,7 +43,7 @@ export async function allocationV2Active(config, database = defaultDb, envVars =
 
 /**
  * Members of the structure with what the static rules need, and the static eligibility for one service / modality at one instant.
- * @param {Runner} runner @param {{ structureId: string, serviceId: string, mode: string, config: BookingConfig, at: Date }} input
+ * @param {Runner} runner @param {{ structureId: string, serviceId: string, mode: string | null, config: BookingConfig, at: Date }} input
  * @returns {Promise<{ considered: Array<{ m: string, codes: string[] }>, eligible: Candidate[], replacing: Map<string, string> }>}
  */
 export async function evaluateTeamV2(runner, { structureId, serviceId, mode, config, at }) {
@@ -50,7 +51,7 @@ export async function evaluateTeamV2(runner, { structureId, serviceId, mode, con
     FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id
     WHERE u."structureId" = ${structureId} AND u.status = 'active' AND upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN') AND u.mfa_enabled = true
     ORDER BY u.id`));
-  const ids = members.map((m) => String(m.id));
+  const ids = members.map((/** @type {any} */ m) => String(m.id));
   const required = config.services[serviceId]?.requiredFunctions || [];
   /** @type {Map<string, Set<string>>} */
   const functions = new Map();
@@ -72,10 +73,10 @@ export async function evaluateTeamV2(runner, { structureId, serviceId, mode, con
   for (const r of members) {
     const id = String(r.id);
     const member = config.team.members[id];
-    const windows = repl.filter((x) => String(x.pro) === id).filter((x) => {
+    const windows = repl.filter((/** @type {any} */ x) => String(x.pro) === id).filter((/** @type {any} */ x) => {
       const replaced = config.team.members[String(x.replaced)];
       return replaced && replaced.bookable && serviceScopeRefusal(config, replaced, serviceId) === null;
-    }).map((x) => ({ start: new Date(x.from), end: new Date(x.to) }));
+    }).map((/** @type {any} */ x) => ({ start: new Date(x.from), end: new Date(x.to) }));
     for (const x of repl) if (String(x.pro) === id && new Date(x.from) <= at && at < new Date(x.to)) replacing.set(id, String(x.replaced));
     const verdict = staticEligibility({ member, scopeRefusal: member ? serviceScopeRefusal(config, member, serviceId) : 'SERVICE_NOT_AUTHORISED', mode,
       requiredFunctions: required, confirmedFunctions: functions.get(id) || new Set(), replacementWindows: windows });
@@ -99,14 +100,14 @@ export async function memberBookings(runner, structureId, memberIds, range, exce
   const rows = rowsOf(await runner.execute(sql`SELECT "createdByProUserId" AS pro, "startAt", "endAt" FROM "ProAppointment"
     WHERE "structureId" = ${structureId} AND status IN ${ACTIVE} AND "createdByProUserId" = ANY(${`{${memberIds.join(',')}}`}::text[])
       AND "startAt" >= ${from} AND "startAt" < ${to} ${exceptId ? sql`AND id <> ${exceptId}` : sql``}`));
-  return rows.map((r) => ({ pro: String(r.pro), startAt: new Date(r.startAt), minutes: Math.max(0, Math.round((new Date(r.endAt).getTime() - new Date(r.startAt).getTime()) / 60_000)) }));
+  return rows.map((/** @type {any} */ r) => ({ pro: String(r.pro), startAt: new Date(r.startAt), minutes: Math.max(0, Math.round((new Date(r.endAt).getTime() - new Date(r.startAt).getTime()) / 60_000)) }));
 }
 
 /** @param {Array<{ pro: string, startAt: Date, minutes: number }>} bookings @param {string} pro @param {Date} at */
 export function usageAt(bookings, pro, at) {
   const week = parisWeek(at); const day = parisDay(at);
-  const mine = bookings.filter((b) => b.pro === pro && b.startAt >= week.from && b.startAt < week.to);
-  return { dayCount: mine.filter((b) => parisDay(b.startAt) === day).length, weekCount: mine.length, weekMinutes: mine.reduce((s, b) => s + b.minutes, 0) };
+  const mine = bookings.filter((/** @type {any} */ b) => b.pro === pro && b.startAt >= week.from && b.startAt < week.to);
+  return { dayCount: mine.filter((/** @type {any} */ b) => parisDay(b.startAt) === day).length, weekCount: mine.length, weekMinutes: mine.reduce((s, b) => s + b.minutes, 0) };
 }
 
 /**
@@ -120,7 +121,7 @@ export async function capacityBases(runner, structureId, memberIds) {
   const member = new Map();
   for (const id of memberIds) { const own = hours.get(id); member.set(id, own && Array.isArray(own.weekly) ? weeklyMinutes(own.weekly) || null : null); }
   const rules = rowsOf(await runner.execute(sql`SELECT weekday, "startTime", "endTime" FROM "ProAvailabilityRule" WHERE "structureId" = ${structureId} AND "isActive" = true`));
-  return { member, structure: weeklyMinutes(rules.map((r) => ({ weekday: Number(r.weekday), startTime: String(r.startTime), endTime: String(r.endTime) }))) };
+  return { member, structure: weeklyMinutes(rules.map((/** @type {any} */ r) => ({ weekday: Number(r.weekday), startTime: String(r.startTime), endTime: String(r.endTime) }))) };
 }
 
 /** when each member was last given an appointment of this structure (createdAt of their latest assigned one) @param {Runner} runner @param {string} structureId @param {string[]} memberIds */
@@ -140,9 +141,9 @@ export async function lastAllocations(runner, structureId, memberIds) {
  * @returns {Promise<(memberId: string, slot: { startAt: string, endAt: string }) => boolean>}
  */
 export async function slotFilterV2(runner, { structureId, service, config, candidates, range }) {
-  const ids = candidates.map((c) => c.id);
+  const ids = candidates.map((/** @type {any} */ c) => c.id);
   const [bookings, bases] = await Promise.all([memberBookings(runner, structureId, ids, range), capacityBases(runner, structureId, ids)]);
-  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const byId = new Map(candidates.map((/** @type {any} */ c) => [c.id, c]));
   return (memberId, slot) => {
     const c = byId.get(memberId);
     const start = new Date(slot.startAt); const end = new Date(slot.endAt);
@@ -176,7 +177,7 @@ export async function assertNoOverlapUnderLock(tx, { appointmentId, structureId,
  */
 export async function recordAllocation(tx, row) {
   const id = crypto.randomUUID();
-  const reasons = `{${row.reasonCodes.filter((c) => /^[A-Z][A-Z0-9_]{1,47}$/.test(c)).join(',')}}`;
+  const reasons = `{${row.reasonCodes.filter((/** @type {any} */ c) => /^[A-Z][A-Z0-9_]{1,47}$/.test(c)).join(',')}}`;
   await tx.execute(sql`INSERT INTO "AppointmentAllocation" (id, "structureId", "appointmentId", mode, "ruleVersion", candidates, "candidateCount", "eligibleCount",
     "chosenProUserId", "reasonCodes", continuity, "capacityBasis", "capacityWindowDays", "decidedByProUserId", "supersedesAllocationId")
     VALUES (${id}, ${row.structureId}, ${row.appointmentId}, ${row.mode}, ${RULE_VERSION}, ${JSON.stringify(row.considered)}::jsonb, ${row.considered.length},
@@ -205,11 +206,11 @@ export async function reserveUnderLock(tx, { structureId, startAt, endAt, needs,
     ${only ? sql`AND id = ANY(${`{${only.join(',')}}`}::text[])` : sql``} ORDER BY kind, label, id FOR UPDATE`));
   const used = new Map(rowsOf(await tx.execute(sql`SELECT ar."resourceId" AS id, sum(ar."unitsReserved")::int AS used FROM "AppointmentResource" ar
     JOIN "ProAppointment" a ON a.id = ar."appointmentId" WHERE ar."structureId" = ${structureId} AND a.status IN ${ACTIVE}
-      AND a."startAt" < ${endAt} AND a."endAt" > ${startAt} ${exceptAppointmentId ? sql`AND a.id <> ${exceptAppointmentId}` : sql``} GROUP BY ar."resourceId"`)).map((r) => [String(r.id), Number(r.used)]));
+      AND a."startAt" < ${endAt} AND a."endAt" > ${startAt} ${exceptAppointmentId ? sql`AND a.id <> ${exceptAppointmentId}` : sql``} GROUP BY ar."resourceId"`)).map((/** @type {any} */ r) => [String(r.id), Number(r.used)]));
   /** @type {Array<{ resourceId: string, units: number }>} */
   const picked = [];
   for (const need of needs) {
-    const fit = resources.find((r) => r.kind === need.kind && Number(r.capacity) - (used.get(String(r.id)) || 0) >= need.units);
+    const fit = resources.find((/** @type {any} */ r) => r.kind === need.kind && Number(r.capacity) - (used.get(String(r.id)) || 0) >= need.units);
     if (!fit) return null;
     used.set(String(fit.id), (used.get(String(fit.id)) || 0) + need.units);
     picked.push({ resourceId: String(fit.id), units: need.units });
@@ -240,7 +241,7 @@ export async function resourceSlotFilter(runner, { structureId, needs, range }) 
     const used = new Map();
     for (const r of reservations) if (new Date(r.startAt) < e && new Date(r.endAt) > s) used.set(String(r.id), (used.get(String(r.id)) || 0) + Number(r.units));
     for (const need of needs) {
-      const fit = resources.find((r) => r.kind === need.kind && Number(r.capacity) - (used.get(String(r.id)) || 0) >= need.units);
+      const fit = resources.find((/** @type {any} */ r) => r.kind === need.kind && Number(r.capacity) - (used.get(String(r.id)) || 0) >= need.units);
       if (!fit) return false;
       used.set(String(fit.id), (used.get(String(fit.id)) || 0) + need.units);
     }
@@ -289,16 +290,16 @@ export async function whyView(proCtx, appointmentId, database = defaultDb) {
     "capacityBasis", "capacityWindowDays", "decidedByProUserId", "supersedesAllocationId", "createdAt" FROM "AppointmentAllocation"
     WHERE "appointmentId" = ${appointmentId} AND "structureId" = ${proCtx.structureId} ORDER BY "createdAt", id`));
   const labels = new Map(rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), u.email) AS label FROM "ProUser" u
-    LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId}`)).map((r) => [String(r.id), String(r.label)]));
+    LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId}`)).map((/** @type {any} */ r) => [String(r.id), String(r.label)]));
   const label = (/** @type {unknown} */ id) => (typeof id === 'string' ? labels.get(id) || null : null);
-  return { status: 200, body: { appointmentId, scope: coordinator ? 'FULL' : 'OWN', records: records.map((r) => ({
+  return { status: 200, body: { appointmentId, scope: coordinator ? 'FULL' : 'OWN', records: records.map((/** @type {any} */ r) => ({
     id: r.id, mode: r.mode, ruleVersion: r.ruleVersion, createdAt: r.createdAt, continuity: r.continuity === true, capacityBasis: r.capacityBasis,
     capacityWindowDays: r.capacityWindowDays, reasonCodes: r.reasonCodes || [], candidateCount: r.candidateCount, eligibleCount: r.eligibleCount,
     chosen: r.chosenProUserId === proCtx.userId ? 'YOU' : coordinator ? label(r.chosenProUserId) : null,
     decidedBy: coordinator ? label(r.decidedByProUserId) : null,
-    candidates: coordinator ? (Array.isArray(r.candidates) ? r.candidates : []).map((c) => ({ member: label(c.m), you: c.m === proCtx.userId, codes: c.codes || [],
+    candidates: coordinator ? (Array.isArray(r.candidates) ? r.candidates : []).map((/** @type {any} */ c) => ({ member: label(c.m), you: c.m === proCtx.userId, codes: c.codes || [],
       ...(typeof c.ratio === 'number' ? { loadRatio: c.ratio } : {}), ...(c.basis ? { basis: c.basis } : {}) }))
-      : (Array.isArray(r.candidates) ? r.candidates : []).filter((c) => c.m === proCtx.userId).map((c) => ({ member: null, you: true, codes: c.codes || [] })),
+      : (Array.isArray(r.candidates) ? r.candidates : []).filter((/** @type {any} */ c) => c.m === proCtx.userId).map((/** @type {any} */ c) => ({ member: null, you: true, codes: c.codes || [] })),
   })) } };
 }
 
@@ -311,11 +312,11 @@ export async function fairnessView(proCtx, { config, now = new Date() }, databas
   if (!(await isAllocationManager(proCtx, database))) return { status: 403, body: { error: 'FORBIDDEN', code: 'FAIRNESS_MANAGERS_ONLY' } };
   const members = rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), u.email) AS label FROM "ProUser" u
     LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId} AND u.status = 'active' ORDER BY 2`))
-    .filter((m) => config.team.members[String(m.id)]?.bookable);
-  const ids = members.map((m) => String(m.id));
+    .filter((/** @type {any} */ m) => config.team.members[String(m.id)]?.bookable);
+  const ids = members.map((/** @type {any} */ m) => String(m.id));
   const [bookings, bases] = await Promise.all([memberBookings(database, proCtx.structureId, ids, { from: now, to: now }), capacityBases(database, proCtx.structureId, ids)]);
   const week = parisWeek(now);
-  return { status: 200, body: { week: { from: week.from.toISOString(), to: week.to.toISOString() }, members: members.map((m) => {
+  return { status: 200, body: { week: { from: week.from.toISOString(), to: week.to.toISOString() }, members: members.map((/** @type {any} */ m) => {
     const id = String(m.id);
     const usage = usageAt(bookings, id, now);
     const cap = capacityState({ capacity: config.team.members[id]?.capacity, usage, durationMinutes: 0, memberWeeklyMinutes: bases.member.get(id) ?? null, structureWeeklyMinutes: bases.structure });

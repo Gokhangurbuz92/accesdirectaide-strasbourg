@@ -51,14 +51,19 @@ describe('clarification and kinds', () => {
     const codes = [...REFUSAL_REASON_CODES_V2, ...Object.values(REFUSAL_CATALOGUE).flatMap((g) => Object.keys(g)), ...CLARIFICATION_CODES];
     for (const c of codes) expect(c).toMatch(/^[A-Z][A-Z0-9_]{1,63}$/);
   });
-  it('every reason, explanation and question has its text in the six languages (booking:request.*)', () => {
+  it('the screens show exactly the catalogue sentences in French, and every code has its text in the five other languages (booking:request.*)', async () => {
+    const { explanationText, questionText, reasonLabel } = await import('../../src/lib/rdvRequestText.js');
+    const fr = (/** @type {string} */ _k, /** @type {string} */ fallback) => fallback;
+    for (const group of Object.values(REFUSAL_CATALOGUE)) for (const [code, sentence] of Object.entries(group)) expect(explanationText(fr, code)).toBe(sentence);
+    for (const q of CLARIFICATION_CODES) expect(questionText(fr, q)).toBeTruthy();
     const dir = path.resolve('src/i18n/locales');
-    for (const lang of ['fr', 'en', 'tr', 'ar', 'de', 'uk']) {
+    for (const lang of ['en', 'tr', 'ar', 'de', 'uk']) {
       const booking = JSON.parse(fs.readFileSync(path.join(dir, lang, 'booking.json'), 'utf8'));
-      const r = booking.request;
-      expect(r, lang).toBeTruthy();
+      const r = { reason: {}, explanation: {}, question: {} };   // flat keys « request.<group>.<CODE> »
+      for (const [k, v] of Object.entries(booking)) { const m = /^request\.(reason|explanation|question)\.([A-Z_]+)$/.exec(k); if (m) r[m[1]][m[2]] = v; }
       for (const [reason, group] of Object.entries(REFUSAL_CATALOGUE)) {
         expect(r.reason?.[reason], `${lang} reason ${reason}`).toBeTruthy();
+        expect(reasonLabel((k) => k, reason)).toBe(`booking:request.reason.${reason}`);
         for (const code of Object.keys(group)) expect(r.explanation?.[code], `${lang} ${code}`).toBeTruthy();
       }
       for (const q of CLARIFICATION_CODES) expect(r.question?.[q], `${lang} question ${q}`).toBeTruthy();

@@ -26,9 +26,12 @@ import { formatParis, noticeCitizen, noticeStructure } from './appointment-notic
 
 export const WAITLIST_NOTICE_VERSION = 'r11-waitlist-2026-12-01';
 export const WAITLIST_ENTRY_DAYS = 60;
-const rowsOf = (/** @type {any} */ r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
+/** @type {(r: any) => any[]} */
+const rowsOf = (r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);
 const bad = (/** @type {number} */ status, /** @type {string} */ code, /** @type {string} */ message) => ({ status, body: { error: code, code, message } });
 const DAY = 86_400_000;
+/** the structure-level subject of a waiting-list notice (no appointment yet) @param {string} structureId */
+const waitlistNoticeOf = (structureId) => ({ id: null, structureId });
 
 /**
  * The alternatives to show when the slot list is empty (or nobody is eligible). null when the structure is not on the V2 engine.
@@ -97,7 +100,7 @@ export async function expireWaitlist(scope, deps = {}) {
         WHERE ${where} AND e.status = 'OPEN' AND e."expiresAt" <= ${now} RETURNING id`));
       return offers.length + closed.length;
     });
-  } catch (error) {
+  } catch (/** @type {any} */ error) {
     logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' } }, '[rdv-waitlist] expiry failed');
     return 0;
   }
@@ -132,11 +135,11 @@ export function waitlistCitizen(deps = {}) {
       try {
         await database.execute(sql`INSERT INTO "ServiceWaitlistEntry" (id, "structureId", "serviceId", "citizenUserId", status, "createdVia", "optInAt", "noticeVersion", "expiresAt", "updatedAt")
           VALUES (${id}, ${target.structure.id}, ${target.service.id}, ${citizenUserId}, 'OPEN', 'CITIZEN_ONLINE', ${t}, ${WAITLIST_NOTICE_VERSION}, ${new Date(t.getTime() + WAITLIST_ENTRY_DAYS * DAY)}, now())`);
-      } catch (error) {
+      } catch (/** @type {any} */ error) {
         if ((error?.cause?.code || error?.code) === '23505') return bad(409, 'ALREADY_ON_WAITLIST', 'Vous êtes déjà sur la liste d’attente de ce service.');
         throw error;
       }
-      try { await noticeStructure({ id: null, structureId: target.structure.id }, 'WAITLIST_UPDATE', { title: 'Nouvelle inscription sur la liste d’attente', text: 'Une personne s’est inscrite sur la liste d’attente d’un service. Voir la file des demandes à traiter.' }, { db: database }); } catch { /* the entry stands */ }
+      try { await noticeStructure(waitlistNoticeOf(target.structure.id), 'WAITLIST_UPDATE', { title: 'Nouvelle inscription sur la liste d’attente', text: 'Une personne s’est inscrite sur la liste d’attente d’un service. Voir la file des demandes à traiter.' }, { db: database }); } catch { /* the entry stands */ }
       return { status: 201, body: { ok: true, entry: { id, status: 'OPEN', expiresAt: new Date(t.getTime() + WAITLIST_ENTRY_DAYS * DAY).toISOString() } } };
     },
     /** @param {string} citizenUserId @param {string} entryId */
@@ -179,7 +182,7 @@ export function waitlistCitizen(deps = {}) {
         return { status: 200, body: { ok: true, entry: { id: e.id, status: stay ? 'OPEN' : 'DECLINED' } }, structureId: e.structureId };
       });
       if (out.status === 200 && out.structureId) {
-        try { await noticeStructure({ id: null, structureId: out.structureId }, 'WAITLIST_UPDATE', { title: 'Réponse à une proposition de la liste d’attente', text: answer === 'ACCEPT' ? 'Une personne a accepté le créneau proposé depuis la liste d’attente.' : 'Une personne a refusé le créneau proposé depuis la liste d’attente.' }, { db: database }); } catch { /* the answer stands */ }
+        try { await noticeStructure(waitlistNoticeOf(out.structureId), 'WAITLIST_UPDATE', { title: 'Réponse à une proposition de la liste d’attente', text: answer === 'ACCEPT' ? 'Une personne a accepté le créneau proposé depuis la liste d’attente.' : 'Une personne a refusé le créneau proposé depuis la liste d’attente.' }, { db: database }); } catch { /* the answer stands */ }
       }
       return { status: out.status, body: out.body };
     },
@@ -210,10 +213,12 @@ export function waitlistPro(deps = {}) {
           AND a.status IN ('requested', 'confirmed', 'booked', 'clarification_requested') ORDER BY a."startAt" LIMIT 100`));
       const services = rowsOf(await database.execute(sql`SELECT id, name, modes FROM "ProRdvService" WHERE "structureId" = ${proCtx.structureId} AND "isActive" = true ORDER BY name`));
       const { evaluateTeamV2 } = await import('./rdv-allocation.js');
+      /** @type {any[]} */
       const uncovered = [];
       for (const s of services) {
         const ev = await evaluateTeamV2(database, { structureId: proCtx.structureId, serviceId: String(s.id), mode: null, config, at: now() });
         if (!ev.eligible.length) {
+          /** @type {Record<string, number>} */
           const counts = {};
           for (const c of ev.considered) for (const code of c.codes) counts[code] = (counts[code] || 0) + 1;
           uncovered.push({ serviceId: s.id, service: s.name, reasons: counts });
@@ -274,7 +279,7 @@ export function waitlistPro(deps = {}) {
         notification = String(await (deps.notice ?? noticeCitizen)({ id: outcome.appointment.id, structureId: proCtx.structureId, citizenUserId: e.citizenUserId }, 'WAITLIST_OFFER', {
           subject: 'Réponse à votre demande de rendez-vous - Accès Direct Aide', mailKind: 'appointment_refusal',
           text: `Un créneau s’est libéré pour le service que vous attendiez : le ${formatParis(startAt)} (Europe/Paris). Il vous est réservé jusqu’au ${formatParis(offerExpiresAt)}.\n\nAcceptez-le ou refusez-le dans Mes rendez-vous. Sans réponse, il sera libéré et vous garderez votre place sur la liste.` }, { db: database }));
-      } catch (error) {
+      } catch (/** @type {any} */ error) {
         logger.warn({ err: { name: error instanceof Error ? error.name : 'Error' } }, '[rdv-waitlist] offer notice failed');
       }
       return { status: 201, body: { ok: true, entry: { id: e.id, status: 'OFFERED', offerExpiresAt: offerExpiresAt.toISOString() }, appointment: { id: outcome.appointment.id }, notification: { citizenEmail: notification } } };

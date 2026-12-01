@@ -2831,6 +2831,80 @@
         ]
       }
     },
+    "/pro/rdv/allocation": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Allocation v2 : pourquoi ce professionnel, historique, file de coordination, équité, indicateurs, ressources",
+        "description": "Query view=why|history|queue|fairness|indicators|resources (+ appointmentId, days). Structures sur l’allocation v2 seulement (capacité rdv.allocation_v2, migration 0066). Jamais public ; l’enregistrement complet est réservé à la coordination.",
+        "responses": {
+          "200": {
+            "description": "Vue demandée"
+          },
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé (rôle, structure ou second facteur)"
+          },
+          "404": {
+            "description": "Rendez-vous d’une autre structure ou inconnu"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Action sur une demande, proposition depuis la liste d’attente, ressource partagée",
+        "description": "Body { op: 'action' | 'offer' | 'resource', … }. Action : ACCEPT, REASSIGN_INTERNAL, PROPOSE_TRANSFER, REQUEST_CLARIFICATION, PROPOSE_SLOT, REFUSE (motif structuré et explication obligatoires), clé d’idempotence.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "{ op, … }"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Action enregistrée"
+          },
+          "201": {
+            "description": "Proposition ou ressource créée"
+          },
+          "400": {
+            "description": "Saisie invalide (motif manquant…)"
+          },
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé (rôle, structure ou second facteur)"
+          },
+          "404": {
+            "description": "Objet d’une autre structure ou inconnu"
+          },
+          "409": {
+            "description": "État changé, créneau pris, allocation v2 non activée"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/pro/rdv/hours": {
       "get": {
         "tags": [
