@@ -39,11 +39,11 @@ export default function WaitlistPanel({ onChanged, onProblem }) {
     CANCELLED: t('booking:waitlist.status.CANCELLED', 'Inscription retirée') }[s] || s);
   return (
     <section aria-labelledby={`${id}-h`} className="space-y-2" data-testid="rdv-waitlist">
-      <h2 id={`${id}-h`} className="text-lg font-semibold text-slate-900">{t('booking:waitlist.title', 'Mes listes d’attente')}</h2>
-      <p className="text-sm text-slate-700">{t('booking:waitlist.rules', 'Les créneaux libérés sont proposés dans l’ordre d’inscription. Un créneau proposé est réservé pour vous jusqu’à l’heure indiquée ; sans réponse, il est libéré et vous gardez votre place.')}</p>
+      <h2 id={`${id}-h`} className="text-lg font-semibold text-ada-ink">{t('booking:waitlist.title', 'Mes listes d’attente')}</h2>
+      <p className="text-sm text-ada-ink-2">{t('booking:waitlist.rules', 'Les créneaux libérés sont proposés dans l’ordre d’inscription. Un créneau proposé est réservé pour vous jusqu’à l’heure indiquée ; sans réponse, il est libéré et vous gardez votre place.')}</p>
       <ul className="space-y-2">
         {entries.map((e) => (
-          <li key={e.id} className="rounded-md border border-slate-200 bg-white p-3 text-sm text-slate-800">
+          <li key={e.id} className="rounded-md border border-ada-line bg-white p-3 text-sm text-ada-ink">
             <p><span lang="fr" dir="auto">{e.structure?.name}</span> — <span lang="fr" dir="auto">{e.service}</span> — <strong>{status(e.status)}</strong></p>
             {e.offer ? <p>{t('booking:waitlist.offer', 'Créneau proposé : {{when}}. Répondez avant le {{deadline}}.', { when: at(e.offer.startAt), deadline: at(e.offer.expiresAt) })}</p> : null}
             <div className="mt-1 flex flex-wrap gap-2">

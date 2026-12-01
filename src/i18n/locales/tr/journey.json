@@ -48,6 +48,7 @@
   "compare.intro": "Bu tablo yalnızca her kaydın kaynaklarının söylediklerini gösterir. « Bilinmiyor », kaynağın bunu belirtmediği anlamına gelir: kuruma sorun. Hiçbir yer sıralanmaz ve hiçbir müsaitlik uydurulmaz.",
   "compare.known": "{{total}} bilgiden {{n}} tanesi biliniyor",
   "compare.loading": "Yükleniyor…",
+  "compare.failed": "Kayıtlar yüklenemedi. Birazdan tekrar deneyin.",
   "compare.need_two": "Rehberdeki bir kayıttan en az iki yer seçin (« Aynı türden diğer yerler »).",
   "compare.row": "Bilgi",
   "compare.title": "Yerleri karşılaştır",
@@ -251,6 +252,7 @@
   "contradictions.intro": "İki resmî metin aynı şeyi söylemediğinde, bir kişi inceledikten sonra bunu burada bildiriyoruz. Biz karar vermeyiz: yetkili kurum karar verir. Emin değilseniz ona sorun.",
   "contradictions.loading": "Yükleniyor…",
   "contradictions.failed": "Kayıt yüklenemedi.",
+  "contradictions.closed": "Bu kayıt henüz açık değil.",
   "contradictions.empty": "Şu anda yayımlanmış çelişki yok.",
   "contradictions.published": "{{date}} tarihinde yayımlandı"
 }

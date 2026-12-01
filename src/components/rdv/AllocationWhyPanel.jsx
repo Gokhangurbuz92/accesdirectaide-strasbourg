@@ -21,15 +21,15 @@ export default function AllocationWhyPanel({ appointmentId }) {
   }, [appointmentId]);   // eslint-disable-line react-hooks/exhaustive-deps -- t only changes the language
   const codes = (/** @type {string[]} */ list) => list.map((/** @type {any} */ c) => allocationCodeLabel(t, c)).join(' · ');
   return (
-    <section aria-labelledby={`${id}-h`} className="w-full space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900" data-testid="pro-allocation-why">
+    <section aria-labelledby={`${id}-h`} className="w-full space-y-2 rounded-lg border border-ada-line bg-white p-3 text-sm text-ada-ink" data-testid="pro-allocation-why">
       <h3 id={`${id}-h`} className="font-semibold">{t('pro:allocation.why_title', 'Pourquoi cette personne ?')}</h3>
       {problem ? <p>{problem}</p> : !data ? <p aria-live="polite">{t('pro:allocation.loading', 'Chargement…')}</p> : !data.records?.length ? <p>{t('pro:allocation.why_none', 'Aucune attribution automatique pour ce rendez-vous.')}</p> : (
         <ol className="space-y-2">
           {data.records.map((/** @type {any} */ r) => (
-            <li key={r.id} className="rounded-md border border-slate-200 p-2">
+            <li key={r.id} className="rounded-md border border-ada-line p-2">
               <p><span className="font-medium">{allocationModeLabel(t, r.mode)}</span>{r.chosen ? ` — ${r.chosen === 'YOU' ? t('pro:allocation.you', 'vous') : r.chosen}` : ''}</p>
-              <p className="text-xs text-slate-700">{t('pro:allocation.reasons', 'Raison :')} {codes(r.reasonCodes || [])}</p>
-              <p className="text-xs text-slate-700">{t('pro:allocation.counts', '{{eligible}} personne(s) éligible(s) sur {{total}} considérée(s) — règle {{rule}}', { eligible: r.eligibleCount, total: r.candidateCount, rule: r.ruleVersion })}</p>
+              <p className="text-xs text-ada-ink-2">{t('pro:allocation.reasons', 'Raison :')} {codes(r.reasonCodes || [])}</p>
+              <p className="text-xs text-ada-ink-2">{t('pro:allocation.counts', '{{eligible}} personne(s) éligible(s) sur {{total}} considérée(s) — règle {{rule}}', { eligible: r.eligibleCount, total: r.candidateCount, rule: r.ruleVersion })}</p>
               {data.scope === 'FULL' && r.candidates?.length ? (
                 <table className="mt-1 w-full text-xs">
                   <caption className="sr-only">{t('pro:allocation.table_caption', 'Membres considérés et raisons (sans classement)')}</caption>

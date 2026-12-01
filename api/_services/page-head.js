@@ -26,6 +26,15 @@ const KINDS = {
 };
 const SLUG = /^[a-z0-9][a-z0-9-]{0,199}$/i;
 const SITE = 'AccesDirectAide';
+/**
+ * R11 UX review (AUD-301): application pages that live under a record section, so the hosting's /<section>/:slug rewrite sends them here too. They are not
+ * records: 200 with their own title (never « Page introuvable » + 404 for a page the SPA renders), noindex like the page itself (StructureCompare SEO noindex).
+ */
+const APP_PAGES = Object.freeze({
+  structures: { comparer: { title: 'Comparer des lieux d’accueil', description: 'Comparer côte à côte jusqu’à quatre lieux d’accueil : accès, horaires, services.' } },
+});
+/** @param {string} section @param {string | null} slug */
+export const appPage = (section, slug) => (slug ? APP_PAGES[/** @type {'structures'} */ (section)]?.[/** @type {'comparer'} */ (slug.toLowerCase())] || null : null);
 
 /** which record page an address is: { section, slug } | { redirect } | null (not a record page) */
 export function recordPath(pathname) {
@@ -50,6 +59,8 @@ export async function pageHead({ db, pathname, origin, now = new Date() }) {
   if (p.redirect) return { status: 301, location: p.redirect };
   const notFound = { status: 404, title: `Page introuvable — ${SITE}`, description: 'Cette page n’existe pas ou n’est pas publiée.', canonical: null, robots: 'noindex, nofollow' };
   if (!p.slug) return { ...notFound, etag: tag('404', pathname) };
+  const app = appPage(p.section, p.slug);
+  if (app) return { status: 200, title: `${app.title} — ${SITE}`, description: app.description, canonical: null, robots: 'noindex, follow', etag: tag('app', pathname) };
   const k = KINDS[p.section]; const t = k.table;
   const [row] = await db.select({ id: t.id, slug: t.slug, name: t[k.title], description: t[k.desc], statut: t.statut, publishedAt: t.published_at, updatedAt: t[k.updated],
     verifiedAt: t.date_verification, hold: t.publication_hold, sourceUrl: t.source_url }).from(t).where(eq(t.slug, p.slug)).limit(1);

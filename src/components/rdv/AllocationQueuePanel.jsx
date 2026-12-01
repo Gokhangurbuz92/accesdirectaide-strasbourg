@@ -42,11 +42,11 @@ export default function AllocationQueuePanel({ manager }) {
   };
 
   return (
-    <section aria-labelledby={`${id}-h`} className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-900" data-testid="pro-allocation-queue">
+    <section aria-labelledby={`${id}-h`} className="space-y-3 rounded-lg border border-ada-line bg-white p-4 text-sm text-ada-ink" data-testid="pro-allocation-queue">
       <h2 id={`${id}-h`} className="text-base font-semibold">{t('pro:allocation.queue_title', 'Demandes à traiter par la coordination')}</h2>
-      <p className="text-xs text-slate-700">{t('pro:allocation.queue_intro', 'Seules les exceptions arrivent ici : la plupart des demandes sont attribuées automatiquement.')}</p>
-      {problem ? <p role="alert" className="rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-rose-800">{problem}</p> : null}
-      <p role="status" className={note ? 'rounded-md border border-slate-200 bg-slate-50 px-2 py-1' : 'sr-only'}>{note}</p>
+      <p className="text-xs text-ada-ink-2">{t('pro:allocation.queue_intro', 'Seules les exceptions arrivent ici : la plupart des demandes sont attribuées automatiquement.')}</p>
+      {problem ? <p role="alert" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft px-2 py-1 text-ada-danger">{problem}</p> : null}
+      <p role="status" className={note ? 'rounded-md border border-ada-line bg-ada-sunken px-2 py-1' : 'sr-only'}>{note}</p>
       {!queue ? <p aria-live="polite">{t('pro:allocation.loading', 'Chargement…')}</p> : (
         <>
           <h3 className="font-semibold">{t('pro:allocation.uncovered', 'Services que personne ne peut recevoir')}</h3>
@@ -62,12 +62,12 @@ export default function AllocationQueuePanel({ manager }) {
           <h3 className="font-semibold">{t('pro:allocation.waitlist', 'Liste d’attente (ordre d’arrivée)')}</h3>
           {queue.waitlist?.length ? (
             <ul className="space-y-2">{queue.waitlist.map((/** @type {any} */ e) => (
-              <li key={e.id} className="rounded-md border border-slate-200 p-2">
+              <li key={e.id} className="rounded-md border border-ada-line p-2">
                 <p>{t('pro:allocation.waitlist_entry', 'N° {{position}} — {{service}} — inscrit le {{since}}', { position: e.position, service: e.service, since: when(e.since) })}{e.createdVia === 'ASSISTED_BY_PROFESSIONAL' ? ` · ${t('pro:allocation.assisted', 'inscription accompagnée')}` : ''}</p>
                 {e.status === 'OFFERED' ? <p className="text-xs">{t('pro:allocation.offered_until', 'Créneau proposé, réponse attendue avant le {{at}}', { at: when(e.offerExpiresAt) })}</p> : (
                   <div className="mt-1 flex flex-wrap items-end gap-2">
                     <label className="text-xs" htmlFor={`${id}-${e.id}`}>{t('pro:allocation.offer_slot', 'Créneau à proposer')}</label>
-                    <input id={`${id}-${e.id}`} type="datetime-local" className="rounded-md border border-slate-300 px-2 py-1" value={offerAt[e.id] || ''} onChange={(ev) => setOfferAt((cur) => ({ ...cur, [e.id]: ev.target.value }))} />
+                    <input id={`${id}-${e.id}`} type="datetime-local" className="rounded-md border border-ada-line-strong px-2 py-1" value={offerAt[e.id] || ''} onChange={(ev) => setOfferAt((cur) => ({ ...cur, [e.id]: ev.target.value }))} />
                     <Button size="sm" onClick={() => offer(e.id)} disabled={!offerAt[e.id]}>{t('pro:allocation.offer', 'Réserver et proposer')}</Button>
                   </div>
                 )}
@@ -79,7 +79,7 @@ export default function AllocationQueuePanel({ manager }) {
       {manager && fair?.members ? (
         <>
           <h3 className="font-semibold">{t('pro:allocation.fairness', 'Charge de la semaine au regard de la capacité déclarée')}</h3>
-          <p className="text-xs text-slate-700">{t('pro:allocation.fairness_hint', 'Ni classement ni mesure de productivité : un repère pour équilibrer l’attribution.')}</p>
+          <p className="text-xs text-ada-ink-2">{t('pro:allocation.fairness_hint', 'Ni classement ni mesure de productivité : un repère pour équilibrer l’attribution.')}</p>
           <table className="w-full text-xs">
             <caption className="sr-only">{t('pro:allocation.fairness', 'Charge de la semaine au regard de la capacité déclarée')}</caption>
             <thead><tr><th scope="col" className="text-start">{t('pro:allocation.member', 'Membre')}</th><th scope="col" className="text-start">{t('pro:allocation.booked', 'Minutes attribuées')}</th><th scope="col" className="text-start">{t('pro:allocation.capacity', 'Capacité (minutes)')}</th><th scope="col" className="text-start">{t('pro:allocation.ratio', 'Charge')}</th></tr></thead>
@@ -101,7 +101,7 @@ export default function AllocationQueuePanel({ manager }) {
             <li>{t('pro:allocation.ind.waitlist', 'Liste d’attente : {{joined}} inscriptions, {{offers}} propositions, {{accepted}} acceptées', { joined: stats.counts.waitlistJoined, offers: stats.counts.waitlistOffers, accepted: stats.counts.waitlistAccepted })}</li>
             <li className="sm:col-span-2">{t('pro:allocation.ind.refused', 'Refus par motif : {{list}}', { list: Object.entries(stats.counts.refusedByReason || {}).map(([c, n]) => `${reasonLabel(t, c)} (${n})`).join(', ') || '0' })}</li>
           </ul>
-          <p className="text-xs text-slate-700">{t('pro:allocation.ind_isnot', 'Un rendez-vous, une orientation, un refus ou une absence de réponse ne disent pas qu’un besoin est résolu.')}</p>
+          <p className="text-xs text-ada-ink-2">{t('pro:allocation.ind_isnot', 'Un rendez-vous, une orientation, un refus ou une absence de réponse ne disent pas qu’un besoin est résolu.')}</p>
         </>
       ) : null}
     </section>

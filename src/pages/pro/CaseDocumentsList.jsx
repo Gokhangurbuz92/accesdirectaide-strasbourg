@@ -11,7 +11,7 @@ import { labelOf, useCaseDocumentLabels } from '@/lib/caseDocumentLabels';
  * rule), filtered by type, state and author; each line opens its case. The structure's ACTIVITY reports are a different thing (aggregate, no individual
  * data): they stay in « Rapports d’activité » (/pro/reports), linked here with their period / denominator note — never mixed with these documents.
  */
-const ctl = 'rounded-md border border-ada-line bg-ada-surface px-2 py-1.5 text-sm text-ada-ink';
+const ctl = 'w-full max-w-full rounded-md border border-ada-line bg-ada-surface px-2 py-1.5 text-sm text-ada-ink';
 
 export default function CaseDocumentsList() {
   const { t } = useT('casedocs');
@@ -33,9 +33,9 @@ export default function CaseDocumentsList() {
         <Link className="underline" to="/pro/reports">{t('casedocs:page.activity_link', 'Ouvrir les rapports d’activité')}</Link>
       </div>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); load(); }}>
-        <label className="space-y-1 text-sm"><span className="block">{t('casedocs:list.type', 'Type')}</span>
+        <label className="min-w-0 max-w-full space-y-1 text-sm"><span className="block">{t('casedocs:list.type', 'Type')}</span>
           <select className={ctl} value={q.type} onChange={(e) => setQ({ ...q, type: e.target.value, page: 1 })}><option value="">{t('casedocs:list.all_types', 'Tous')}</option>{(out?.types || []).map((k) => <option key={k} value={k}>{labelOf(L.types, k)}</option>)}</select></label>
-        <label className="space-y-1 text-sm"><span className="block">{t('casedocs:list.status', 'État')}</span>
+        <label className="min-w-0 max-w-full space-y-1 text-sm"><span className="block">{t('casedocs:list.status', 'État')}</span>
           <select className={ctl} value={q.status} onChange={(e) => setQ({ ...q, status: e.target.value, page: 1 })}><option value="">{t('casedocs:list.all_states', 'Tous')}</option>{['DRAFT', 'IN_REVIEW', 'FINALISED', 'SHARED', 'WITHDRAWN'].map((k) => <option key={k} value={k}>{labelOf(L.statuses, k)}</option>)}</select></label>
         <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={q.mine} onChange={(e) => setQ({ ...q, mine: e.target.checked, page: 1 })} />{t('casedocs:list.only_mine', 'Mes documents')}</label>
         <Link className="ms-auto text-sm underline" to="/pro/dossiers/trames">{t('casedocs:page.trames_link', 'Trames de la structure')}</Link>

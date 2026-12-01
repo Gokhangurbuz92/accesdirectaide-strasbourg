@@ -9,9 +9,9 @@ import { useT, formatDateTime } from '@/i18n';
 const TONE = {
   HEALTHY: 'border-emerald-200 bg-emerald-50 text-emerald-900',
   DEGRADED: 'border-amber-200 bg-amber-50 text-amber-900',
-  UNAVAILABLE: 'border-rose-200 bg-rose-50 text-rose-900',
-  UNKNOWN: 'border-slate-300 bg-slate-50 text-slate-800',
-  DISABLED: 'border-slate-200 bg-white text-slate-700',
+  UNAVAILABLE: 'border-ada-danger/40 bg-ada-danger-soft text-ada-danger',
+  UNKNOWN: 'border-ada-line-strong bg-ada-sunken text-ada-ink',
+  DISABLED: 'border-ada-line bg-white text-ada-ink-2',
   AWAITING_CONFIGURATION: 'border-sky-200 bg-sky-50 text-sky-900',
 };
 
@@ -125,7 +125,7 @@ export default function OpsOverview() {
               {o.nextActions.map((a) => <li key={a.item}><span className="font-mono">{a.item}</span> — {STATE[a.state] || a.state} — <span className="font-mono text-xs">{a.runbook}</span></li>)}
             </ul>
           </div>
-          <p className="text-xs text-slate-700">{t('admin:ops.checked_at', 'Mesuré le {{time}}', { time: formatDateTime(o.checkedAt) })}</p>
+          <p className="text-xs text-ada-ink-2">{t('admin:ops.checked_at', 'Mesuré le {{time}}', { time: formatDateTime(o.checkedAt) })}</p>
         </>
       ) : null}
     </section>

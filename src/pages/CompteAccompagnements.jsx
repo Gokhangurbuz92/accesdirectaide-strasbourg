@@ -93,8 +93,8 @@ export default function CompteAccompagnements() {
                     <div className="mt-1 flex flex-wrap gap-2">
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => act({ action: 'goal', caseId: a.caseId, goalKey: g.goalKey, agreement: 'AGREED', comment: comment[g.goalKey] }, t('casework:citizen.goal_saved', 'Votre avis est enregistré.'))}>{t('casework:citizen.agree', 'Je suis d’accord')}</Button>
                       <Button size="sm" variant="outline" disabled={busy} onClick={() => act({ action: 'goal', caseId: a.caseId, goalKey: g.goalKey, agreement: 'DISAGREED', comment: comment[g.goalKey] }, t('casework:citizen.goal_saved', 'Votre avis est enregistré.'))}>{t('casework:citizen.disagree', 'Je ne suis pas d’accord')}</Button>
-                      <label className="text-ada-ink-2"><span className="sr-only">{t('casework:citizen.achieved_q', 'Cet objectif est-il atteint pour vous ?')}</span>
-                        <select className="rounded-md border border-ada-line bg-ada-surface p-1" disabled={busy} value="" onChange={(ev) => ev.target.value && act({ action: 'confirm', caseId: a.caseId, dimension: 'GOAL_ACHIEVEMENT', goalKey: g.goalKey, valueCode: ev.target.value }, t('casework:citizen.confirmed', 'Merci, votre réponse est enregistrée à côté de celle de la structure.'))}>
+                      <label className="min-w-0 max-w-full text-ada-ink-2"><span className="sr-only">{t('casework:citizen.achieved_q', 'Cet objectif est-il atteint pour vous ?')}</span>
+                        <select className="w-full max-w-full rounded-md border border-ada-line bg-ada-surface p-1" disabled={busy} value="" onChange={(ev) => ev.target.value && act({ action: 'confirm', caseId: a.caseId, dimension: 'GOAL_ACHIEVEMENT', goalKey: g.goalKey, valueCode: ev.target.value }, t('casework:citizen.confirmed', 'Merci, votre réponse est enregistrée à côté de celle de la structure.'))}>
                           <option value="">{t('casework:citizen.achieved_q', 'Cet objectif est-il atteint pour vous ?')}</option>{['ACHIEVED', 'PARTLY_ACHIEVED', 'NOT_ACHIEVED', 'UNKNOWN', 'PREFER_NOT_TO_SAY'].map((k) => <option key={k} value={k}>{L.achievement[k]}</option>)}
                         </select></label>
                     </div>
@@ -115,7 +115,7 @@ export default function CompteAccompagnements() {
             {a.live ? (
               <div className="space-y-1">
                 <label className="block"><span className="sr-only">{t('casework:citizen.received_q', 'Avez-vous reçu l’aide prévue ?')}</span>
-                  <select className="rounded-md border border-ada-line bg-ada-surface p-1" disabled={busy} value="" onChange={(ev) => ev.target.value && act({ action: 'confirm', caseId: a.caseId, dimension: 'CITIZEN_REPORTED_RECEIPT', valueCode: ev.target.value }, t('casework:citizen.confirmed', 'Merci, votre réponse est enregistrée à côté de celle de la structure.'))}>
+                  <select className="w-full max-w-full rounded-md border border-ada-line bg-ada-surface p-1" disabled={busy} value="" onChange={(ev) => ev.target.value && act({ action: 'confirm', caseId: a.caseId, dimension: 'CITIZEN_REPORTED_RECEIPT', valueCode: ev.target.value }, t('casework:citizen.confirmed', 'Merci, votre réponse est enregistrée à côté de celle de la structure.'))}>
                     <option value="">{t('casework:citizen.received_q', 'Avez-vous reçu l’aide prévue ?')}</option>
                     <option value="RECEIVED">{t('casework:citizen.r_yes', 'Oui')}</option><option value="PARTLY_RECEIVED">{t('casework:citizen.r_partly', 'En partie')}</option><option value="NOT_RECEIVED">{t('casework:citizen.r_no', 'Non')}</option><option value="PREFER_NOT_TO_SAY">{t('casework:achv.prefer_not', 'Je préfère ne pas répondre')}</option>
                   </select></label>

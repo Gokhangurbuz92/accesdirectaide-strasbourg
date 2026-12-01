@@ -95,6 +95,7 @@ const REVIEWED_NOT_PUBLIC = {
   'api/_services/structure-proposals.js': 'Espace Structure: the organization\'s OWN record (members only) and the ADA MFA review queue; never public',
   'api/lib/retrieval-index.js': 'PKG-11 / D16: index rebuild of the D-5-VISIBLE aides only (visibleSql); writes vectors, no public output',
   'scripts/lab/seed-cdgg-conseil.mjs': 'R42-CDGG: LAB fixture writer of the fictional « CDGG Conseil » (refuses a non-local, non-LAB database and a non-lab mode); writes and removes only its own synthetic_fixture rows, never served',
+  'scripts/lab/r11-ux-seed.mjs': 'R11 UX review: LAB fixture writer on a loopback *_test database only (refuses production, enforcement on, a non-local DB); reads one synthetic Demarche id and rewrites the synthetic r47q- places\' audience label; never served',
   'scripts/pro-superadmin-bootstrap.mjs': 'R43 (E3): one-time owner CLI creating the first platform SUPERADMIN; reads only the id of its own internal draft structure (fixed slug), never served',
   'scripts/search-eval.mjs': 'PKG-11 / D16: LAB measurement on its own synthetic fixtures (refuses a non-local database); no public output',
   'api/_handlers/pro/orientation-baskets.js': 'R18 (R31): reads only the nom of the caller\'s own organization for the summary heading; the catalogue items go through visibleSql (api/_services/orientation-basket.js)',

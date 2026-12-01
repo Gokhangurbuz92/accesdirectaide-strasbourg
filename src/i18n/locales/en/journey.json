@@ -48,6 +48,7 @@
   "compare.intro": "This table shows only what the sources of each record say. « Not known » means the source does not say it: ask the place. No place is ranked and no availability is invented.",
   "compare.known": "{{n}} piece(s) of information known out of {{total}}",
   "compare.loading": "Loading…",
+  "compare.failed": "The places could not be loaded. Try again in a moment.",
   "compare.need_two": "Choose at least two places from a directory record (« Other places of the same type »).",
   "compare.row": "Information",
   "compare.title": "Compare places",
@@ -251,6 +252,7 @@
   "contradictions.intro": "When two official texts do not say the same thing, we report it here after review by a person. We do not decide: the competent body decides. If in doubt, ask it.",
   "contradictions.loading": "Loading…",
   "contradictions.failed": "The register could not be loaded.",
+  "contradictions.closed": "This register is not open yet.",
   "contradictions.empty": "No contradiction published at the moment.",
   "contradictions.published": "published on {{date}}"
 }

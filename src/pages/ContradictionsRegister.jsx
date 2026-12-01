@@ -10,7 +10,10 @@ import { READ } from '@/design/layout';
  */
 export default function ContradictionsRegister() {
   const { t } = useT('journey');
-  const q = useQuery({ queryKey: ['public-contradictions'], queryFn: async () => { const r = await fetch('/api/public/contradictions'); if (!r.ok) throw new Error(String(r.status)); return r.json(); } });
+  // the register is closed unless the owner opens it (the API answers 404 then): say so, never « could not be loaded » (R11 UX review AUD-302)
+  const q = useQuery({ queryKey: ['public-contradictions'], queryFn: async () => { const r = await fetch('/api/public/contradictions'); if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status }); return r.json(); },
+    retry: (n, e) => e?.status !== 404 && n < 2 });
+  const closed = q.error?.status === 404;
   const entries = q.data?.entries || [];
   const STATUS = { UNDER_REVIEW: t('journey:contradictions.under_review', 'En cours d’examen'), RESOLVED: t('journey:contradictions.resolved', 'Examiné') };
   return (
@@ -19,7 +22,8 @@ export default function ContradictionsRegister() {
       <h1 className="text-3xl font-bold tracking-tight text-ada-ink">{t('journey:contradictions.title', 'Registre des contradictions entre informations officielles')}</h1>
       <p className="mt-2 text-ada-ink-2">{t('journey:contradictions.intro', 'Quand deux textes officiels ne disent pas la même chose, nous le signalons ici après relecture par une personne. Nous ne tranchons pas : l’organisme compétent décide. En cas de doute, demandez-lui.')}</p>
       {q.isLoading ? <p role="status" className="mt-4">{t('journey:contradictions.loading', 'Chargement…')}</p> : null}
-      {q.error ? <p role="alert" className="mt-4 text-ada-danger">{t('journey:contradictions.failed', 'Le registre n’a pas pu être chargé.')}</p> : null}
+      {closed ? <p role="status" className="mt-4 text-ada-ink-2" data-testid="contradictions-closed">{t('journey:contradictions.closed', 'Ce registre n’est pas encore ouvert.')}</p> : null}
+      {q.error && !closed ? <p role="alert" className="mt-4 text-ada-danger">{t('journey:contradictions.failed', 'Le registre n’a pas pu être chargé.')}</p> : null}
       {!q.isLoading && !q.error && !entries.length ? <p className="mt-4">{t('journey:contradictions.empty', 'Aucune contradiction publiée pour le moment.')}</p> : null}
       <ul className="mt-6 space-y-4">{entries.map((e) => (
         <li key={e.id} className="rounded-md border border-ada-line bg-ada-surface p-4">

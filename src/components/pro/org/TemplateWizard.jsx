@@ -24,7 +24,10 @@ export default function TemplateWizard({ overview, library, onApplied, goTo }) {
   const [problem, setProblem] = useState('');
   const [done, setDone] = useState(null);
   const headingRef = useRef(null);
-  useEffect(() => { headingRef.current?.focus(); }, [step]);
+  // AUD-310 (WCAG 2.4.3 / 3.2.1): move the focus to the step heading only when the person changes step — never when the page opens (it used to
+  // skip the skip link, the header and the navigation on every visit of « Organisation interne »)
+  const stepShown = useRef(false);
+  useEffect(() => { if (stepShown.current) headingRef.current?.focus(); stepShown.current = true; }, [step]);
 
   const fnFr = (code) => library.functions.find((f) => f.code === code)?.fr;
   const preview = async (u = units, s = services) => {

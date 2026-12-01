@@ -27,8 +27,10 @@ export default function CaseDocumentPrint() {
     })();
     return () => { alive = false; };
   }, [versionId]);   // eslint-disable-line react-hooks/exhaustive-deps -- the message follows the language at load time
-  if (s.loading) return <p role="status" className="m-4 text-ada-ink-2">{t('casedocs:common.loading', 'Chargement…')}</p>;
-  if (s.error) return <p role="alert" className="m-4 rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{s.error}</p>;
+  // AUD-308: the loading and error states keep the page's title (one h1 on every state)
+  const title = <h1 className="text-xl font-bold text-ada-ink">{t('casedocs:print.title', 'Document à imprimer')}</h1>;
+  if (s.loading) return <div className="m-4 space-y-2">{title}<p role="status" className="text-ada-ink-2">{t('casedocs:common.loading', 'Chargement…')}</p></div>;
+  if (s.error) return <div className="m-4 space-y-2">{title}<p role="alert" className="rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{s.error}</p></div>;
   return (
     <div className="mx-auto max-w-3xl space-y-3 p-4" data-testid="case-document-print">
       <div className="flex flex-wrap gap-2 print:hidden">

@@ -206,6 +206,7 @@
  "print.back": "Zurück zur Akte",
  "print.note": "Das vom Browser erzeugte PDF gibt diese Seite wieder; das heruntergeladene HTML bleibt die barrierefreie Referenzversion.",
  "print.print": "Drucken oder als PDF speichern",
+ "print.title": "Dokument zum Drucken",
  "purpose.before": "Vor einer Bitte um Zustimmung",
  "purpose.comment": "Für Ihre Meinung",
  "purpose.info": "Zur Information",

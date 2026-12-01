@@ -81,14 +81,15 @@ export default function Directory() {
             <ul className="grid gap-3 md:grid-cols-2">
               {data.services.map((s) => (
                 <li key={s.id} className="rounded-xl border border-ada-line bg-ada-surface p-4">
-                  <h2 className="text-lg font-semibold text-ada-ink">{s.name}</h2>
-                  {s.summary && <p className="mt-1 text-sm text-ada-ink-2">{s.summary}</p>}
+                  {/* AUD-309 (WCAG 3.1.2): the directory's records are the producers' French texts — marked lang="fr" in every interface language */}
+                  <h2 className="text-lg font-semibold text-ada-ink" lang="fr">{s.name}</h2>
+                  {s.summary && <p className="mt-1 text-sm text-ada-ink-2" lang="fr">{s.summary}</p>}
                   <dl className="mt-2 grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
-                    {s.address && <><dt className="font-medium text-ada-ink">{t('proresources:directory.address', 'Adresse')}</dt><dd className="text-ada-ink-2">{s.address}</dd></>}
+                    {s.address && <><dt className="font-medium text-ada-ink">{t('proresources:directory.address', 'Adresse')}</dt><dd className="text-ada-ink-2" lang="fr">{s.address}</dd></>}
                     {s.phone && <><dt className="font-medium text-ada-ink">{t('proresources:directory.phone', 'Téléphone de la structure')}</dt><dd className="text-ada-ink-2"><a href={`tel:${s.phone.replace(/[^+0-9]/g, '')}`} className="text-ada-link underline">{s.phone}</a></dd></>}
                     {s.email && <><dt className="font-medium text-ada-ink">{t('proresources:directory.email', 'E-mail de la structure')}</dt><dd className="break-all text-ada-ink-2">{s.email}</dd></>}
-                    {s.openingHours && <><dt className="font-medium text-ada-ink">{t('proresources:directory.hours', 'Horaires d’ouverture')}</dt><dd className="text-ada-ink-2">{s.openingHours}</dd></>}
-                    {s.audiences?.length > 0 && <><dt className="font-medium text-ada-ink">{t('proresources:directory.audiences', 'Publics')}</dt><dd className="text-ada-ink-2">{s.audiences.join(', ')}</dd></>}
+                    {s.openingHours && <><dt className="font-medium text-ada-ink">{t('proresources:directory.hours', 'Horaires d’ouverture')}</dt><dd className="text-ada-ink-2" lang="fr">{s.openingHours}</dd></>}
+                    {s.audiences?.length > 0 && <><dt className="font-medium text-ada-ink">{t('proresources:directory.audiences', 'Publics')}</dt><dd className="text-ada-ink-2" lang="fr">{s.audiences.join(', ')}</dd></>}
                     <dt className="font-medium text-ada-ink">{t('proresources:directory.access', 'Accès de plain-pied')}</dt>
                     <dd className="text-ada-ink-2">{s.stepFreeAccess ? t('proresources:directory.access_yes', 'indiqué') : t('proresources:directory.access_unknown', 'non indiqué')}</dd>
                     <dt className="font-medium text-ada-ink">{t('proresources:meta.verified', 'Vérification')}</dt>

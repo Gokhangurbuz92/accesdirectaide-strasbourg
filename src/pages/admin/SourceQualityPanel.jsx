@@ -10,7 +10,7 @@ import { useFrAttrs } from '@/lib/recordLang';
  * official texts, court sources, rules whose fiche changed — with the explained notice of what they affect), the human review (note required, MFA), the
  * public contradiction register (reviewed, neutral, non-personal entries only) and the per-language translation freshness. Nothing here publishes a record.
  */
-const ctl = 'w-full rounded border border-slate-300 p-2 text-sm';
+const ctl = 'w-full rounded border border-ada-line-strong p-2 text-sm';
 export default function SourceQualityPanel() {
   const { t } = useT('admin');
   const fr = useFrAttrs();
@@ -28,9 +28,9 @@ export default function SourceQualityPanel() {
     try { await apiClient.admin.sourceQualityAction(body); setMsg(ok); await load(); } catch (e) { setProblem(e?.payload?.error || e?.message || t('admin:quality.failed', 'Action refusée.')); }
   };
   return (
-    <section aria-labelledby="src-quality" className="space-y-3 rounded border border-slate-300 bg-white p-4" data-testid="admin-source-quality">
+    <section aria-labelledby="src-quality" className="space-y-3 rounded border border-ada-line-strong bg-white p-4" data-testid="admin-source-quality">
       <h2 id="src-quality" className="font-semibold">{t('admin:quality.title', 'Qualité des sources (à relire)')}</h2>
-      <p className="text-sm text-slate-700">{t('admin:quality.intro', 'Ce que la veille a relevé. Rien n’est publié ni retiré automatiquement : une personne décide, avec une note conservée au journal.')}</p>
+      <p className="text-sm text-ada-ink-2">{t('admin:quality.intro', 'Ce que la veille a relevé. Rien n’est publié ni retiré automatiquement : une personne décide, avec une note conservée au journal.')}</p>
       <div className="flex flex-wrap items-end gap-2">
         <div><label htmlFor="sq-status" className="block text-xs">{t('admin:quality.show', 'Afficher')}</label>
           <select id="sq-status" className="rounded border p-2 text-sm" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -39,7 +39,7 @@ export default function SourceQualityPanel() {
         <Button size="sm" variant="outline" onClick={() => act({ action: 'scan' }, t('admin:quality.scanned', 'Contrôle effectué.'))}>{t('admin:quality.scan', 'Lancer le contrôle')}</Button>
         <Button size="sm" variant="outline" onClick={async () => { try { setTr(await apiClient.admin.translationFreshness()); } catch { setProblem(t('admin:quality.load_failed', 'La liste n’a pas pu être chargée.')); } }} data-testid="admin-translation-freshness-load">{t('admin:quality.translations', 'Fraîcheur des traductions')}</Button>
       </div>
-      <div aria-live="polite">{msg ? <p role="status" className="text-sm">{msg}</p> : null}{problem ? <p role="alert" className="text-sm text-rose-800">{problem}</p> : null}</div>
+      <div aria-live="polite">{msg ? <p role="status" className="text-sm">{msg}</p> : null}{problem ? <p role="alert" className="text-sm text-ada-danger">{problem}</p> : null}</div>
       {tr ? <p className="text-sm" data-testid="admin-translation-freshness">{t('admin:quality.translations_totals', 'Traductions : {{current}} à jour, {{stale}} à refaire (texte français modifié), {{missing}} absentes ; {{draft}} brouillon(s) automatique(s), {{reviewed}} relue(s).', { current: tr.totals.CURRENT, stale: tr.totals.STALE, missing: tr.totals.MISSING, draft: tr.totals.machineDraft, reviewed: tr.totals.reviewed })}</p> : null}
       <ul className="space-y-3">{(items || []).map((i) => {
         const reviewed = Boolean(i.details?.review); const published = i.details?.publicRegister?.published === true;
@@ -47,8 +47,8 @@ export default function SourceQualityPanel() {
         return (
           <li key={i.id} className="space-y-1 rounded border p-2 text-sm" data-testid="admin-source-quality-item">
             <p className="font-medium">{REASON[i.reason] || i.reason} — <span {...fr}>{i.title || i.entityId}</span> ({i.severity})</p>
-            {i.details?.notice ? <p className="whitespace-pre-wrap text-slate-700" {...fr}>{i.details.notice}</p> : null}
-            {reviewed ? <p className="text-xs text-slate-700">{t('admin:quality.reviewed_by', 'Relu par {{by}} : {{note}}', { by: i.details.review.by, note: i.details.review.note })}</p> : null}
+            {i.details?.notice ? <p className="whitespace-pre-wrap text-ada-ink-2" {...fr}>{i.details.notice}</p> : null}
+            {reviewed ? <p className="text-xs text-ada-ink-2">{t('admin:quality.reviewed_by', 'Relu par {{by}} : {{note}}', { by: i.details.review.by, note: i.details.review.note })}</p> : null}
             {String(i.status).toLowerCase() === 'open' ? (
               <div className="space-y-1">
                 <label htmlFor={`sq-note-${i.id}`} className="block text-xs">{t('admin:quality.note', 'Votre note (au moins 10 caractères, conservée au journal)')}</label>

@@ -206,6 +206,7 @@
  "print.back": "Back to the case",
  "print.note": "The PDF made by the browser reproduces this page; the downloaded HTML stays the accessible reference version.",
  "print.print": "Print or save as PDF",
+ "print.title": "Document to print",
  "purpose.before": "Before a request for agreement",
  "purpose.comment": "For your opinion",
  "purpose.info": "For information",

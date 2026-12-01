@@ -24,21 +24,21 @@ export default function BookingAlternatives({ alternatives, structureSlug, servi
     finally { setBusy(false); }
   };
   return (
-    <section aria-labelledby={`${id}-h`} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-900" data-testid="booking-alternatives">
+    <section aria-labelledby={`${id}-h`} className="space-y-3 rounded-lg border border-ada-line bg-ada-sunken p-4 text-sm text-ada-ink" data-testid="booking-alternatives">
       <h3 id={`${id}-h`} className="font-semibold">{alternatives.noEligibleProfessional ? t('booking:alternatives.title_none', 'Ce service ne peut pas être réservé en ligne pour le moment') : t('booking:alternatives.title', 'Pas de créneau sur cette période : autres possibilités')}</h3>
       {alternatives.nextAvailableDay ? <p data-testid="booking-alternatives-next">{t('booking:alternatives.next_day', 'Prochain jour avec un créneau libre : {{day}}. Utilisez « 14 jours suivants » pour y aller.', { day: formatDate(`${alternatives.nextAvailableDay}T12:00:00Z`, { weekday: 'long', day: 'numeric', month: 'long' }) })}</p> : null}
       {alternatives.waitlist?.available ? (
-        <div className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
+        <div className="space-y-2 rounded-md border border-ada-line bg-white p-3">
           <p className="font-medium">{t('booking:alternatives.waitlist_title', 'Liste d’attente')}</p>
           <p>{t('booking:alternatives.waitlist_rules', 'Ce n’est pas un rendez-vous. Si un créneau se libère, il vous est proposé dans l’ordre d’inscription et réservé pour vous pendant {{hours}} heures au plus ; vous l’acceptez ou le refusez dans Mes rendez-vous.', { hours: alternatives.waitlist.offerHours || 48 })}</p>
           {joined ? <p role="status" className="text-emerald-900">{t('booking:alternatives.joined', 'Vous êtes inscrit(e) sur la liste d’attente. Suivi dans Mes rendez-vous.')}</p> : (
             <>
               <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} aria-describedby={problem ? `${id}-err` : undefined} />
                 <span>{t('booking:alternatives.optin', 'Je souhaite être inscrit(e) sur la liste d’attente de ce service (je peux la quitter à tout moment).')}</span></label>
-              <button type="button" disabled={busy} onClick={join} className="rounded-lg border border-indigo-300 px-4 py-2 font-medium text-indigo-700 hover:bg-indigo-50 disabled:opacity-50" data-testid="booking-waitlist-join">{t('booking:alternatives.join', 'M’inscrire')}</button>
+              <button type="button" disabled={busy} onClick={join} className="rounded-lg border border-ada-action/60 px-4 py-2 font-medium text-ada-action hover:bg-ada-action-soft disabled:opacity-50" data-testid="booking-waitlist-join">{t('booking:alternatives.join', 'M’inscrire')}</button>
             </>
           )}
-          {problem ? <p id={`${id}-err`} role="alert" className="text-red-800">{problem}</p> : null}
+          {problem ? <p id={`${id}-err`} role="alert" className="text-ada-danger">{problem}</p> : null}
         </div>
       ) : null}
       <p>{alternatives.contact?.phone
