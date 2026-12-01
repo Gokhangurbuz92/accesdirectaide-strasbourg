@@ -492,8 +492,8 @@ react-qr-code@2.0.18 — MIT — git@github.com:rosskhanas/react-qr-code.git —
 react-remove-scroll@2.7.2 — MIT — https://github.com/theKashey/react-remove-scroll — texte n° 42
 react-remove-scroll-bar@2.3.8 — MIT — https://github.com/theKashey/react-remove-scroll-bar — aucun texte de licence fourni dans le paquet
 react-resizable-panels@2.1.9 — MIT — https://github.com/bvaughn/react-resizable-panels.git — texte n° 187
-react-router@7.18.3 — MIT — https://github.com/remix-run/react-router — texte n° 188
-react-router-dom@7.18.3 — MIT — https://github.com/remix-run/react-router — texte n° 188
+react-router@7.18.7 — MIT — https://github.com/remix-run/react-router — texte n° 188
+react-router-dom@7.18.7 — MIT — https://github.com/remix-run/react-router — texte n° 188
 react-smooth@4.0.4 — MIT — https://github.com/recharts/react-smooth.git — texte n° 189
 react-style-singleton@2.2.3 — MIT — https://github.com/theKashey/react-style-singleton — texte n° 42
 react-transition-group@4.4.5 — BSD-3-Clause — https://github.com/reactjs/react-transition-group.git — texte n° 190
@@ -520,7 +520,7 @@ safer-buffer@2.1.2 — MIT — https://github.com/ChALkeR/safer-buffer.git — t
 sax@1.4.4 — BlueOak-1.0.0 — git://github.com/isaacs/sax-js.git — texte n° 206
 scheduler@0.23.2 — MIT — https://github.com/facebook/react.git — texte n° 179
 semver@7.7.4 — ISC — https://github.com/npm/node-semver.git — texte n° 207
-set-cookie-parser@2.7.2 — MIT — nfriedly/set-cookie-parser — texte n° 208
+set-cookie-parser@2.7.3 — MIT — nfriedly/set-cookie-parser — texte n° 208
 setimmediate@1.0.5 — MIT — YuzuJS/setImmediate — texte n° 209
 shallowequal@1.1.0 — MIT — dashed/shallowequal — texte n° 210
 sonic-boom@4.2.0 — MIT — https://github.com/pinojs/sonic-boom.git — texte n° 211
