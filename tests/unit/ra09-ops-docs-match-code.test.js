@@ -6,7 +6,10 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 
-const DOCS = ['docs/runbooks.md', 'docs/deployment.md', 'docs/security.md', 'docs/monitoring.md', 'docs/disaster-recovery.md', 'docs/database.md', 'docs/ops/EXTERNAL_WATCHDOG.md', 'ops/cloud-backup/README.md'];
+const DOCS = ['docs/runbooks.md', 'docs/deployment.md', 'docs/security.md', 'docs/monitoring.md', 'docs/disaster-recovery.md', 'docs/database.md', 'docs/ops/EXTERNAL_WATCHDOG.md', 'ops/cloud-backup/README.md',
+  // R11-F (D4 phase F): the operational acceptance package
+  ...['OPS_READINESS', 'DEPENDENCY_INVENTORY', 'SCHEDULED_JOBS_REGISTER', 'BACKUP_AND_DR', 'SECURITY_AND_CONTINUITY', 'SUPPORT_OPERATING_MODEL', 'GOVERNANCE_AND_DELEGATION',
+    'PROVIDER_EXIT_PLANS', 'RUNBOOK_INDEX', 'HANDOVER', 'COST_QUOTA_CAPACITY', 'FOUNDER_ABSENCE', 'RPO_RTO'].map((n) => `docs/ops/${n}.md`)];
 const read = (f) => fs.readFileSync(f, 'utf8');
 /** repository paths cited in back-ticks: `scripts/x.mjs`, `api/_utils/y.js`, `.github/workflows/z.yml`, `ops/…`, `drizzle/…`, `docs/…`, `src/…`, `config/…` */
 const cited = (text) => [...text.matchAll(/`((?:scripts|api|\.github|ops|drizzle|docs|src|config|tests)\/[A-Za-z0-9_./-]+\.[a-z]{2,5}(?:\.proposed)?)`/g)].map((m) => m[1]).filter((p) => !/[<>*]|NNNN/.test(p));
@@ -58,6 +61,6 @@ describe('RA-09 operations documents match the code', () => {
     expect(crons.find((c) => c.path === '/api/cron/veille').schedule).toBe('37 0-5 * * *'); expect(dep).toContain('`37 0-5 * * *`');
     expect(crons.find((c) => c.path === '/api/cron/health-alert').schedule).toBe('7 * * * *');
     expect(crons).toHaveLength(12); expect(dep).toMatch(/douze entrées/);   // R3: + partner-outbox (hourly, closed)
-    expect(fs.readdirSync('.github/workflows').sort()).toEqual(['ci.yml', 'healthcheck.yml', 'mobile.yml']);   // C1: the external watchdog (tests/unit/c1-external-watchdog.test.js); B14: Android/iOS builds
+    expect(fs.readdirSync('.github/workflows').sort()).toEqual(['ci.yml', 'healthcheck.yml', 'maintenance-weekly.yml', 'mobile.yml']);   // C1: the external watchdog (tests/unit/c1-external-watchdog.test.js); B14: Android/iOS builds; R11-F: weekly dependency/runtime check (D4 § 20)
   });
 });

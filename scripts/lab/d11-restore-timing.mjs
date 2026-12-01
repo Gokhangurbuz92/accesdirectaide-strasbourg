@@ -4,7 +4,7 @@
  * Production key, no Neon, no R2. Local PostgreSQL 17 (127.0.0.1:55434, trust auth), databases « ada_fa_d11_*_test », a loopback fake bucket
  * (tests/helpers/fake-s3.mjs) and a loopback healthcheck receiver.
  *
- *   node --import tsx scripts/lab/d11-restore-timing.mjs --out <evidence.json> [--filler-rows N] [--erased-before 5] [--erased-after 20] [--keep]
+ *   node --import tsx scripts/lab/d11-restore-timing.mjs --out <evidence.json> [--filler-rows N] [--erased-before 5] [--erased-after 20] [--db-prefix ada_x] [--keep]
  *
  * Steps, each timed (evidence = counts, sizes and durations — never a value of the database, never a key):
  *   1 source database: every migration of drizzle/ (stock drizzle migrate), R45 synthetic seed, N synthetic filler audit rows (to reach a dump size)
@@ -44,7 +44,10 @@ const ERASED_BEFORE = Number(arg('--erased-before', '5'));
 const ERASED_AFTER = Number(arg('--erased-after', '20'));
 const ADMIN = 'postgresql://postgres@127.0.0.1:55434/postgres';
 const tag = crypto.randomBytes(3).toString('hex');
-const DB = { SRC: `ada_fa_d11_src_${tag}_test`, RST: `ada_fa_d11_rst_${tag}_test` };
+// R11-F: --db-prefix names the disposable databases of a campaign (default « ada_fa_d11 »); always ada_…, always ending « _test »
+const PREFIX = arg('--db-prefix', 'ada_fa_d11');
+if (!/^ada_[a-z0-9_]{1,30}$/.test(PREFIX)) { console.error('D11 {"ok":false,"reason":"--db-prefix must match ^ada_[a-z0-9_]+$"}'); process.exit(3); }
+const DB = { SRC: `${PREFIX}_src_${tag}_test`, RST: `${PREFIX}_rst_${tag}_test` };
 const url = (db) => { const u = new URL(ADMIN); u.pathname = `/${db}`; return u.toString(); };
 const target = (db) => `127.0.0.1/${db}`;
 const admin = async (sql) => { const c = new pg.Client({ connectionString: ADMIN }); await c.connect(); try { return await c.query(sql); } finally { await c.end(); } };

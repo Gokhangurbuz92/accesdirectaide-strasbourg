@@ -281,3 +281,7 @@ Alerte `job.failed.<tâche>` ou `job.stale.<tâche>` (§ 6), ou ligne en échec 
    sont idempotentes (verrou ou revendication ligne par ligne) : une relance ne double ni un rappel ni une suppression.
 6. **L'alerte s'arrête** à la première exécution réussie suivante. `health-alert` ne se surveille pas lui-même : son absence n'est visible que par la
    surveillance externe (§ 6) ou par sa ligne `CronRun` (une seule ligne `success`, la plus récente ; les lignes `partial` sont conservées).
+   R11-F : `/api/status` publie `monitoring` (`fresh` / `stale` / `unknown`) et la sonde GitHub échoue sur `stale` (plus de 2 h 15 sans vérification).
+7. **Exécution interrompue** (R11-F) : une ligne restée `running` plus de 30 min est fermée en `interrupted` par la vérification horaire (100 au plus
+   par passage, aucune relance) et une seule alerte `job.interrupted` nomme les tâches ; la tâche apparaît alors en échec (`job.failed.<tâche>`). Voir
+   `docs/ops/RUNBOOK_INDEX.md` (RB-05).

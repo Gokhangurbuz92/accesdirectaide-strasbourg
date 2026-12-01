@@ -17,6 +17,8 @@ deployment is down, nobody is told. The external probe closes that gap without a
 - Read-only `GET` of public pages (`/`, `/aides`, `/demarches`, `/structures`, `/sitemap.xml`) and public endpoints (`/api/health`, `/api/health/ready`,
   `/api/status`, `/api/aides?pageSize=1`); each must answer 200 (two attempts, 15 s apart, 15 s time limit each).
 - `/api/status` must not report an unavailable component (the local assistant is ignored: there is no model in Production).
+- R11-F (D4 § 9): `/api/status` field `monitoring` must not be `stale` (the in-platform hourly check has not run for over 2 h 15 min — a missing
+  heartbeat); both `www.accesdirectaide.fr` and `accesdirectaide.fr` must resolve (DNS); the TLS certificate must have at least 14 days left.
 - `/api/health` must carry `x-release-sha`; comparing it with an expected SHA happens only on a manual run that gives the SHA.
 - No credential, no secret, no cron route, no administrator route, no write. Permissions: `actions: read` only (the automatic `GITHUB_TOKEN`, to read
   this workflow's own previous runs).
