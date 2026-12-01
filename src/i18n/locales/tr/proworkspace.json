@@ -446,5 +446,7 @@
  "service.freins_emploi": "İstihdamın önündeki engelleri kaldırmak",
  "service.evaluation_pluridisciplinaire": "Çok disiplinli değerlendirme",
  "service.soutien_psychologique": "Bir psikologla görüşme",
- "service.parentalite": "Ebeveynliğe destek"
+ "service.parentalite": "Ebeveynliğe destek",
+ "workspace.what": "çalışma alanı",
+ "org.what": "organizasyon"
 }

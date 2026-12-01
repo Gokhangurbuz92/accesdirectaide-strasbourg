@@ -446,5 +446,7 @@
  "service.freins_emploi": "Hindernisse bei der Beschäftigung abbauen",
  "service.evaluation_pluridisciplinaire": "Multidisziplinäre Einschätzung",
  "service.soutien_psychologique": "Gespräch mit einer Psychologin / einem Psychologen",
- "service.parentalite": "Unterstützung der Elternschaft"
+ "service.parentalite": "Unterstützung der Elternschaft",
+ "workspace.what": "der Arbeitsbereich",
+ "org.what": "die Organisation"
 }

@@ -12,6 +12,8 @@ import { proRdvRequest } from '@/api/pro-rdv-client';
 import { useT } from '@/i18n';
 import { isNotOpenRefusal } from '@/lib/proModules';
 import { NotYetOpenNotice } from '@/components/pro/NotYetOpen';
+import DegradedNotice from '@/components/DegradedNotice';
+import { classifyFailure, retryRead } from '@/lib/degradedState';
 import { SAVED_VIEW_PARAMS } from '@/lib/proWorkspaceComposition';
 import { functionLabel, functionStateLabel, itemLabel } from '@/lib/proWorkspaceLabels';
 
@@ -25,15 +27,16 @@ export default function Workspace() {
   const [views, setViews] = useState([]);
   const [status, setStatus] = useState('');
   const [problem, setProblem] = useState('');
+  const [failure, setFailure] = useState(null);
   const [draft, setDraft] = useState({ name: '', screen: '', key: '', value: '' });
 
   const load = useCallback(async () => {
     try {
-      const out = await proRdvRequest('/api/pro/workspace');
+      const out = await retryRead(() => proRdvRequest('/api/pro/workspace'));
       setWs(out);
       setWidgets(out.dashboard.widgets); setHidden(out.dashboard.hidden); setViews(out.preferences.savedViews);
       setState(out.available ? 'ready' : 'unavailable');
-    } catch (e) { setState(isNotOpenRefusal(e) ? 'closed' : 'error'); }
+    } catch (e) { setFailure(classifyFailure(e)); setState(isNotOpenRefusal(e) ? 'closed' : 'error'); }
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -70,7 +73,7 @@ export default function Workspace() {
   if (state === 'loading') return <p role="status">{t('proworkspace:common.loading', 'Chargement…')}</p>;
   if (state === 'closed') return <NotYetOpenNotice />;
   if (state === 'unavailable') return <p role="status">{t('proworkspace:workspace.unavailable', 'L’espace de travail adaptatif n’est pas encore disponible sur ce serveur.')}</p>;
-  if (state === 'error') return <p role="alert">{t('proworkspace:workspace.error', 'L’espace de travail n’a pas pu être chargé.')}</p>;
+  if (state === 'error') return <DegradedNotice failure={failure} onRetry={() => { setState('loading'); load(); }} what={t('proworkspace:workspace.what', 'l’espace de travail')} />;
 
   return (
     <div className="space-y-6">

@@ -166,6 +166,11 @@ export const citizenApi = {
   legalProtectionLog: (/** @type {string} */ id) => call(`/api/citizen/legal-protection?log=${encodeURIComponent(id)}`),
   legalProtectionView: (/** @type {string} */ id, /** @type {string} */ view) => call(`/api/citizen/legal-protection?id=${encodeURIComponent(id)}&view=${encodeURIComponent(view)}`),
   legalProtectionAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/legal-protection', { method: 'POST', body }),
+  // R11-X M01 / §18: « Mes proches et mes représentants »; M02: the one-time code of a walk-in visit
+  relations: () => call('/api/citizen/relations'),
+  relationsAction: (/** @type {Record<string, unknown>} */ body) => call('/api/citizen/relations', { method: 'POST', body }),
+  receptionCode: () => call('/api/citizen/reception-code'),
+  receptionCodeAction: (/** @type {'issue' | 'cancel'} */ action) => call('/api/citizen/reception-code', { method: 'POST', body: { action } }),
   // G14-AID — mode accompagnant next to the person (/compte/accompagnement)
   assistOverview: () => call('/api/citizen/assist'),
   startAssist: (/** @type {Record<string, unknown>} */ input) => call('/api/citizen/assist', { method: 'POST', body: { action: 'start', ...input } }),

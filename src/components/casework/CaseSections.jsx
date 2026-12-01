@@ -7,6 +7,9 @@ import { useT, formatDate, formatDateTime } from '@/i18n';
 import { labelOf, useCaseworkLabels } from '@/lib/caseworkLabels';
 import { listNarratives, postWithNarrative } from '@/lib/caseworkNarrative';
 import CaseDocuments from './CaseDocuments';
+import CaseRelationsPanel from './CaseRelationsPanel';
+import DegradedNotice from '@/components/DegradedNotice';
+import { classifyFailure } from '@/lib/degradedState';
 
 /**
  * R11 phase B — the sections of a case (directive 01 §4): Synthèse, Évaluation & plan, Rendez-vous & interventions, Démarches / droits, Coordination,
@@ -21,14 +24,14 @@ export default function CaseSections({ caseId, onChanged }) {
   const { t } = useT('casework');
   const L = useCaseworkLabels();
   const [tab, setTab] = useState('summary');
-  const [s, setS] = useState(null); const [error, setError] = useState(''); const [texts, setTexts] = useState({});
+  const [s, setS] = useState(null); const [error, setError] = useState(''); const [failure, setFailure] = useState(null); const [texts, setTexts] = useState({});
   const [msg, setMsg] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       const out = await proRdvRequest('/api/pro/casework', { query: { view: 'sections', id: caseId } });
-      setS(out.sections); setError('');
+      setS(out.sections); setError(''); setFailure(null);
       if (out.sections.narrative === 'hds') setTexts(await listNarratives({ side: 'pro', caseId }).catch(() => ({})));
-    } catch (e) { setError(e?.status === 404 ? t('casework:sections.not_found', 'Ce dossier ne vous est pas ouvert.') : e?.payload?.message || t('casework:sections.failed', 'Les sections du dossier n’ont pas pu être chargées.')); }
+    } catch (e) { setFailure(e?.status === 404 ? null : classifyFailure(e)); setError(e?.status === 404 ? t('casework:sections.not_found', 'Ce dossier ne vous est pas ouvert.') : e?.payload?.message || t('casework:sections.failed', 'Les sections du dossier n’ont pas pu être chargées.')); }
   }, [caseId]);   // eslint-disable-line react-hooks/exhaustive-deps -- the message follows the language at load time
   useEffect(() => { load(); }, [load]);
   const post = (b) => proRdvRequest('/api/pro/casework', { method: 'POST', body: { caseId, ...b } });
@@ -39,6 +42,8 @@ export default function CaseSections({ caseId, onChanged }) {
     finally { setBusy(false); }
   };
   const text = (value, ref) => value ?? texts[ref]?.body ?? null;
+  // R11-X M13: an outage is said as such (retry, alternatives), never as « not open to you »
+  if (failure && failure.kind !== 'INVALID') return <DegradedNotice failure={failure} onRetry={load} what={t('casework:sections.title', 'Suivi')} />;
   if (error) return <p role="alert" className="rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-sm text-ada-ink">{error}</p>;
   if (!s) return <p role="status" className="text-sm text-ada-ink-2">{t('casework:common.loading', 'Chargement…')}</p>;
   const live = s.episodes.filter((e) => ['PROPOSED', 'ACTIVE', 'PAUSED'].includes(e.status));
@@ -55,7 +60,7 @@ export default function CaseSections({ caseId, onChanged }) {
       </div>
       <div aria-live="polite">{msg ? <p role="status" className="text-sm text-ada-ink">{msg}</p> : null}{problem ? <p role="alert" className="text-sm text-ada-danger">{problem}</p> : null}</div>
       <div role="tabpanel" id={`case-panel-${tab}`} aria-labelledby={`case-tab-${tab}`} className="space-y-3 rounded-md border border-ada-line bg-ada-surface p-3">
-        {tab === 'summary' ? <Summary s={s} L={L} t={t} /> : null}
+        {tab === 'summary' ? <><Summary s={s} L={L} t={t} /><CaseRelationsPanel caseId={caseId} /></> : null}
         {tab === 'plan' ? <Plan s={s} L={L} t={t} busy={busy} run={run} text={text} /> : null}
         {tab === 'contacts' ? <Contacts s={s} L={L} t={t} busy={busy} run={run} text={text} /> : null}
         {tab === 'demarches' ? <Demarches s={s} L={L} t={t} busy={busy} run={run} /> : null}

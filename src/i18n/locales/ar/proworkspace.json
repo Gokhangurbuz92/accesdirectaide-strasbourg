@@ -446,5 +446,7 @@
  "service.freins_emploi": "رفع عوائق التشغيل",
  "service.evaluation_pluridisciplinaire": "تقييم متعدد التخصصات",
  "service.soutien_psychologique": "مقابلة مع أخصائي(ة) نفسي(ة)",
- "service.parentalite": "دعم الوالدية"
+ "service.parentalite": "دعم الوالدية",
+ "workspace.what": "مساحة العمل",
+ "org.what": "التنظيم"
 }

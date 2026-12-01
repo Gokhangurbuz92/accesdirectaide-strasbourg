@@ -1,0 +1,20 @@
+{
+  "what.default": "diese Information",
+  "kind.offline": "Keine Verbindung: Die Anfrage hat den Dienst nicht erreicht.",
+  "kind.not_open": "Diese Funktion ist hier noch nicht geöffnet. Das ist keine Störung: Es wurden keine Daten gelesen.",
+  "kind.protected_store": "Der geschützte Speicher der Begleitung ist im Moment nicht verfügbar: Kein Text wurde gelesen oder gespeichert.",
+  "kind.at_hds": "Dieser Text gehört zum zertifizierten Gesundheitsdaten-Host, der von diesem Bildschirm aus nicht erreichbar ist: Er wurde hier nicht gespeichert.",
+  "kind.unavailable": "Der Dienst antwortet im Moment nicht (Datenbank oder Anbieter nicht verfügbar).",
+  "kind.conflict": "Dieses Element wurde inzwischen geändert: Laden Sie die Seite neu. Nichts wurde überschrieben.",
+  "kind.forbidden": "Sie haben keinen Zugang zu diesem Element.",
+  "kind.not_found": "Dieses Element existiert nicht oder ist für Sie nicht zugänglich.",
+  "kind.invalid": "Die Anfrage wurde nicht angenommen: Prüfen Sie die Felder.",
+  "kind.rate_limited": "Zu viele Anfragen in kurzer Zeit: Warten Sie eine Minute und versuchen Sie es erneut.",
+  "kind.unknown": "Ein unerwarteter Fehler ist aufgetreten.",
+  "alt.citizen_phone": "Sie können die Einrichtung anrufen oder zu ihrem Empfang gehen: Das Anliegen hängt nicht von dieser Seite ab.",
+  "alt.pro_paper": "Folgen Sie dem Notfallverfahren Ihrer Einrichtung (Papier oder Telefon) und erfassen Sie es später: In diesem Browser wird nichts aufbewahrt.",
+  "not_saved": "Nichts wurde gespeichert: {{what}} wurde nicht geändert.",
+  "retry": "Erneut versuchen",
+  "status_link": "Dienststatus ansehen",
+  "code": "Code: {{code}}"
+}

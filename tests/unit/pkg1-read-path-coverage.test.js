@@ -30,10 +30,15 @@ const GUARDED = [
   'api/_services/public-indicators.js',
   // G14-OBS: the observatoire's supply map and appointment requests — counts only, every Structure read goes through visibleSql('structure', { mode: 'strict' })
   'api/_services/demand-signals.js',
+  // R11-X §7.9: the professional directory — every Structure read goes through visibleSql('structure', { mode: 'strict' }) (verified, published, not held)
+  'api/_services/pro-resources.js',
 ];
 /** reviewed: not a citizen-facing content read path (reason in the comment) */
 const REVIEWED_NOT_PUBLIC = {
   'api/_services/referral-lifecycle.js': 'R11-M: the declared reply window of a receiving structure — reads Structure.settings_json (referralReplyWindow) of one structure by id, inside a referral flow; no content, never a public read path',
+  'api/_services/relations.js': 'R11-X M01: the person\'s own relations — reads the name (nom) of the structures that follow HER (her own cases) and of an MJPM service of her own mandates; never a public listing',
+  'api/_services/reception.js': 'R11-X M02: the caller\'s own structure counters (Structure.settings_json of ctx.structureId) and the structure names of the person\'s own linked visits; never a public read path',
+  'api/_services/collective-actions.js': 'R11-X M03: the caller\'s own structure (name, settings_json.collectiveActions) for its collective actions; never a public read path',
   'api/_services/case-documents.js': 'R11 phase C: the prefill of a case document by a member who may open the case — reads the titre of the Aide / Demarche records linked (by id) to that case and the name of the case\'s own Structure; never a public listing',
   'api/_services/case-acknowledgements.js': 'R11 phase C: the documents shared with the person / her acknowledgement requests (rows keyed on her) — reads the name (nom) of the Structure that sent them; never a public read path',
   'api/_services/trames.js': 'R11 phase C: the trames a structure activated — reads Structure.settings_json (caseTrames) of the caller\'s own structure; no content, never a public read path',

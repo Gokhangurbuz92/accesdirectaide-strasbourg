@@ -177,6 +177,27 @@ export const CAPABILITIES = Object.freeze({
   // (DEFINED_NOT_PUBLISHED, owner decision D2-§6-04). docs/adr/R11-outcomes-metrics-referral-lifecycle.md.
   'pro.outcome_measurement': { description: 'organisation pilotage and outcome measurement: aggregate indicators of the organisation’s own casework, referrals, appointments and outcome observations; own caseload counts; ABS-compatible aggregate CSV',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: aggregates and codes only (no narrative, no document); the underlying case facts keep their own gates', surface: 'pro', aipdRef: 'R11-M (AIPD line to sign)' },
+  // R11-X (owner programme 01/12/2026, directive 03 M01, M02, M03, §7.8, §7.9, §18 — docs/adr/R11-crosscutting-mechanisms.md). Four NEW processings, each
+  // outside the AIPD until its own line is signed, each closed in Production and Preview (the LAB runs them: enforcement off). §7.5 / §7.6 (synthesis
+  // meetings, supervision) are case work and stay under pro.case_management (unchanged, closed).
+  // M01 / §18: « Mes proches et mes représentants » — one view over the household, guardians, trusted persons, legal protection and assisted mode (each
+  // still read only while ITS capability is open), the protected-communications choice and the person's per-structure agreement to make a VERIFIED
+  // representation known to a structure that follows her (consent ledger rows; nothing is shared without that agreement).
+  'citizen.relations': { description: 'carers and representatives overview (M01 / §18): one view over household, guardians, trusted persons, legal protection and assisted mode; protected-communications choice; per-structure agreement to make a verified representation known',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data (relation kinds, states, dates, scopes; consent-ledger rows)', surface: 'accounts', accountsFull: true, aipdRef: 'R11-X M01 (AIPD line to sign)' },
+  // M02: walk-in reception and permanences — anonymous aggregate counts per structure / site / day (no identity at all) or, only when the person has an
+  // account and gives a one-time code from her own session, an identified visit on her case (the case part also needs pro.case_management).
+  'pro.reception': { description: 'walk-in reception and permanences (M02): anonymous aggregate visit counts, or an identified visit only with a one-time code the person issues from her own account',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data (closed purpose codes and counts; the identified visit is a content-free case contact)', surface: 'pro', aipdRef: 'R11-X M02 (AIPD line to sign)' },
+  // M03: collective actions run by a structure, on the X04 event tables (programme, sessions, place, capacity, registration, attendance COUNTS, staff,
+  // accessibility, aggregate report); participants' identities are never shown to the structure; publication goes through the ADA editorial approval.
+  'pro.collective_actions': { description: 'collective actions run by a structure (M03): programme, schedule, place, capacity, registration through community.events, attendance counts, responsible staff, accessibility, aggregate report',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data (counts only; the registration itself is the community.events processing)', surface: 'pro', aipdRef: 'R11-X M03 (AIPD line to sign)' },
+  // §7.8 / §7.9: the professional resource centre (verified official sources and approved trames, with provenance, version and verification date) and the
+  // directory of verified services and organisational contacts (no staff name, private contact or schedule). No personal data is processed; closed so that
+  // Production behaviour does not change until the owner opens it.
+  'pro.resource_centre': { description: 'professional resource centre (§7.8: verified official resources and approved trames with provenance, version, verification date) and directory of verified services (§7.9: organisational contacts only)',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no personal data (public catalogue and code-versioned trames)', surface: 'pro', aipdRef: 'R11-X §7.8 / §7.9 (no personal data; owner opening)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });
@@ -263,6 +284,13 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   employment: ['community.employment'], 'pro/employment': ['community.employment'], 'admin/employment': ['community.employment'],
   // X03 (expansion): every route of the « entraide » surface is refused 503 before its handler while the capability is closed (dedicated AIPD first)
   'citizen/entraide': ['community.entraide'], 'admin/entraide': ['community.entraide'],
+  // R11-X: cross-cutting mechanisms (docs/adr/R11-crosscutting-mechanisms.md). The pro side of the relations needs the case record (pro.case_management);
+  // synthesis meetings and supervision are case work (pro.case_management); the person's walk-in code is an account route of pro.reception.
+  'citizen/relations': ['citizen.relations'], 'pro/relations': ['pro.case_management', 'citizen.relations'],
+  'pro/reception': ['pro.account', 'pro.reception'], 'citizen/reception-code': ['citizen.account', 'pro.reception'],
+  'pro/collective': ['pro.account', 'pro.collective_actions', 'community.events'],
+  'pro/case-review': ['pro.case_management'],
+  'pro/resources': ['pro.account', 'pro.resource_centre'],
   // G14-PS: both sides of the social referral are refused 503 before their handler while the capability is closed
   'pro/social-referrals': ['pro.referrals_social'], 'citizen/social-referrals': ['pro.referrals_social'],
 });

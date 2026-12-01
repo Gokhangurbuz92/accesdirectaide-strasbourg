@@ -38,6 +38,12 @@ export const PRO_MODULE_ROUTES = Object.freeze({
   allocation: 'pro/rdv/allocation',
   // R11-M: the organisation pilotage (pro.outcome_measurement)
   pilotage: 'pro/pilotage',
+  // R11-X (docs/adr/R11-crosscutting-mechanisms.md): walk-in reception (pro.reception), collective actions (pro.collective_actions + community.events),
+  // synthesis meetings / supervision (pro.case_management), resource centre and directory (pro.resource_centre)
+  reception: 'pro/reception',
+  collective: 'pro/collective',
+  caseReview: 'pro/case-review',
+  resources: 'pro/resources',
 });
 
 /** is this route served here (both gates, as api/index.js and api/routes.js apply them to a GET) @param {string} path @param {Record<string, string | undefined>} [envVars] */

@@ -98,7 +98,9 @@ const REFERRAL_MESSAGE_COLUMN = { table: 'ReferralMessage', idCol: 'id', col: 'b
  * @type {TextColumn[]}
  */
 const CASEWORK_COLUMNS = [
-  { table: 'ProTask', idCol: 'id', col: 'detailSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"' },
+  // R11-X §7.5 / §7.6 (api/_services/case-review.js): a meeting's preparation pack and a supervision excerpt are sealed under their OWN context
+  // (meeting:<taskId> / supervision:<taskId>), so they never open with the case key context and are re-wrapped with that context here
+  { table: 'ProTask', idCol: 'id', col: 'detailSealed', purpose: 'case-note', ctx: (r) => (r.taskTypeCode === 'SYNTHESIS_MEETING' ? `meeting:${r.id}` : r.taskTypeCode === 'SUPERVISION_REQUEST' ? `supervision:${r.id}` : `case:${r.caseId}`), select: '"caseId", "taskTypeCode"' },
   { table: 'ProCaseContact', idCol: 'id', col: 'summarySealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"', appendOnly: true },
   { table: 'ProCaseGoal', idCol: 'id', col: 'labelSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"', appendOnly: true },
   { table: 'ProCaseGoal', idCol: 'id', col: 'citizenCommentSealed', purpose: 'case-note', ctx: (r) => `case:${r.caseId}`, select: '"caseId"', appendOnly: true },

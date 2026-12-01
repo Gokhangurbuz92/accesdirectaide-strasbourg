@@ -40,6 +40,332 @@
     { "name": "Institution", "description": "Espace institutionnel (collectivités et partenaires sous convention signée) : statistiques agrégées du territoire autorisé du compte, jamais de dossier ni de donnée personnelle" }
   ],
   "paths": {
+    "/citizen/relations": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Mes proches et mes représentants",
+        "description": "Une vue des liens existants (foyer, représentant légal d’un mineur, personnes de confiance, protection juridique, mode accompagnant) : identité distincte, pouvoir vérifié ou non, buts, échéance, mises en attente avec l’étape humaine (capacité citizen.relations).",
+        "responses": {
+          "200": {
+            "description": "Vue des liens"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (citizen.relations) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Communications protégées ; faire connaître une représentation vérifiée à une structure",
+        "description": "{ action: 'protected-comms', on } | { action: 'disclose', mandateId, structureId, on } — registre des consentements, par structure, retirable (capacité citizen.relations).",
+        "responses": {
+          "200": {
+            "description": "Choix enregistré"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (citizen.relations) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/citizen/reception-code": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Code de passage : état et visites notées",
+        "description": "Visites d’accueil rattachées à mon suivi par mes codes (capacité pro.reception).",
+        "responses": {
+          "200": {
+            "description": "État"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.reception) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Obtenir ou annuler un code de passage",
+        "description": "{ action: 'issue' | 'cancel' } — code à usage unique, 15 minutes, seul son hachage est conservé (capacité pro.reception).",
+        "responses": {
+          "200": {
+            "description": "Code"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.reception) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ]
+      }
+    },
+    "/pro/relations": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Représentation et communication de la personne d’un dossier",
+        "description": "?caseId= — seulement les représentations vérifiées que la personne a choisi de faire connaître à cette structure, et son choix de communications protégées ; chaque consultation est montrée à la personne (capacités pro.case_management, citizen.relations).",
+        "responses": {
+          "200": {
+            "description": "Vue minimale"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (citizen.relations) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/pro/reception": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Accueil et permanences : compteurs",
+        "description": "Compteurs agrégés (aucune identité), unités, objets (capacité pro.reception).",
+        "responses": {
+          "200": {
+            "description": "Compteurs"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.reception) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Compter, corriger, ou noter une visite avec le code de la personne",
+        "description": "{ action: 'count' | 'correct' | 'link', … } (capacité pro.reception ; la visite identifiée demande aussi pro.case_management).",
+        "responses": {
+          "200": {
+            "description": "Enregistré"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.reception) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/pro/collective": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Actions collectives : liste, détail, bilan",
+        "description": "?view=list|get|report[&format=csv] — effectifs seulement, jamais l’identité des participants (capacités pro.collective_actions, community.events).",
+        "responses": {
+          "200": {
+            "description": "Actions collectives"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.collective_actions) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Actions collectives : créer, modifier, soumettre, supprimer, annuler, présences",
+        "description": "{ action: 'create' | 'update' | 'submit' | 'delete' | 'cancel' | 'attendance', … } — la publication reste l’approbation ADA (capacités pro.collective_actions, community.events).",
+        "responses": {
+          "200": {
+            "description": "Enregistré"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.collective_actions) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/pro/case-review": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Réunions de synthèse et supervision : lecture",
+        "description": "Réunions, invitations, dossier de préparation minimisé, demandes de supervision (capacité pro.case_management).",
+        "responses": {
+          "200": {
+            "description": "Lecture"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.case_management) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Réunions de synthèse et supervision : actions",
+        "description": "Créer, préparer, clore une réunion, actions, compte rendu via l’éditeur ; demander / répondre à une supervision (capacité pro.case_management).",
+        "responses": {
+          "200": {
+            "description": "Enregistré"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.case_management) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/pro/resources": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Centre de ressources et annuaire des services vérifiés",
+        "description": "?view=resources|directory — sources officielles et trames approuvées avec provenance, version et date de vérification ; services vérifiés et contacts d’organisation seulement (capacité pro.resource_centre).",
+        "responses": {
+          "200": {
+            "description": "Liste"
+          },
+          "401": {
+            "description": "Session absente ou expirée"
+          },
+          "403": {
+            "description": "Accès refusé"
+          },
+          "503": {
+            "description": "Fonction pas encore ouverte (pro.resource_centre) ou service indisponible : rien n’a été lu ni enregistré"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
     "/pro/social-referrals": {
         "get": {
             "tags": [

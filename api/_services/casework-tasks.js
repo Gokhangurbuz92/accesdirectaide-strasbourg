@@ -23,6 +23,9 @@ import { narrativeColumn, narrativeState, openNarrative } from './casework-narra
 export const TASK_TYPES = Object.freeze(['FOLLOW_UP', 'CALL_BACK', 'DOCUMENT_REQUEST', 'DEMARCHE_FOLLOW_UP', 'REVIEW', 'APPOINTMENT_TO_SCHEDULE', 'PARTNER_FOLLOW_UP',
   'CITIZEN_ACTION', 'CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED', 'OTHER',
   'DOCUMENT_REVIEW', 'DOCUMENT_CORRECTION_REQUEST']);   // R11 phase C: created by case-documents.js / case-document-sharing.js (review, the person's correction request)
+/** R11-X §7.5 / §7.6: task types written and changed ONLY by case-review.js (meeting, participation, supervision). They are not in TASK_TYPES (createTask
+ * refuses them) and updateTask refuses them: a participation or a supervision request must never be reassigned here (its assignee is who may read the pack). */
+export const REVIEW_TASK_TYPES = Object.freeze(['SYNTHESIS_MEETING', 'SYNTHESIS_PARTICIPATION', 'SUPERVISION_REQUEST']);
 /** tasks only administrators see and handle */
 export const MANAGER_TASK_TYPES = Object.freeze(['CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED']);
 export const TASK_STATUSES = Object.freeze(['OPEN', 'IN_PROGRESS', 'WAITING', 'DONE', 'CANCELLED']);
@@ -118,6 +121,7 @@ export async function updateTask(id, input, ctx, deps = {}) {
   return db.transaction(async (tx) => {
     const t = await one(tx, sql`SELECT t.* FROM "ProTask" t WHERE t.id = ${String(id || '')} AND ${taskVisibleSql(ctx)}`);
     if (!t) return bad('not_found', 'Tâche introuvable.', 404);
+    if (REVIEW_TASK_TYPES.includes(t.taskTypeCode)) return bad('MANAGED_BY_CASE_REVIEW', 'Cette tâche se gère depuis « Réunions et supervision ».', 409);   // R11-X
     if (input?.expectedUpdatedAt && new Date(input.expectedUpdatedAt).getTime() !== new Date(t.updatedAt).getTime()) return bad('CONFLICT', 'Cette tâche a été modifiée entre-temps. Rechargez la page.', 409);
     const set = {};
     if (input?.status !== undefined) {

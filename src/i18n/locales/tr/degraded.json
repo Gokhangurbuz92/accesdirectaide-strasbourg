@@ -1,0 +1,20 @@
+{
+  "what.default": "bu bilgi",
+  "kind.offline": "Bağlantı yok: istek hizmete ulaşmadı.",
+  "kind.not_open": "Bu işlev burada henüz açık değil. Bu bir arıza değil: hiçbir veri okunmadı.",
+  "kind.protected_store": "Takibin korumalı depolaması şu anda kullanılamıyor: hiçbir metin okunmadı veya kaydedilmedi.",
+  "kind.at_hds": "Bu metin sertifikalı sağlık verisi barındırıcısına aittir ve bu ekrandan ona ulaşılamıyor: burada kaydedilmedi.",
+  "kind.unavailable": "Hizmet şu anda yanıt vermiyor (veritabanı veya sağlayıcı kullanılamıyor).",
+  "kind.conflict": "Bu öğe bu arada değiştirildi: sayfayı yeniden yükleyin. Hiçbir şeyin üzerine yazılmadı.",
+  "kind.forbidden": "Bu öğeye erişiminiz yok.",
+  "kind.not_found": "Bu öğe yok veya size açık değil.",
+  "kind.invalid": "İstek kabul edilmedi: alanları kontrol edin.",
+  "kind.rate_limited": "Kısa sürede çok fazla istek: bir dakika bekleyip yeniden deneyin.",
+  "kind.unknown": "Beklenmeyen bir hata oluştu.",
+  "alt.citizen_phone": "Kurumu telefonla arayabilir veya karşılama noktasına gidebilirsiniz: işlem bu sayfaya bağlı değildir.",
+  "alt.pro_paper": "Kurumunuzun yedek prosedürünü (kâğıt veya telefon) izleyin ve sonra yeniden girin: bu tarayıcıda hiçbir şey saklanmaz.",
+  "not_saved": "Hiçbir şey kaydedilmedi: {{what}} değiştirilmedi.",
+  "retry": "Yeniden dene",
+  "status_link": "Hizmet durumunu gör",
+  "code": "Kod: {{code}}"
+}

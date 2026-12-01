@@ -29,6 +29,12 @@ export const PRO_SCREEN_MODULES = Object.freeze({
   '/pro/organisation': 'organisation',   // R11-P: internal organisation (pro.workspace_v2)
   '/pro/espace-de-travail': 'workspace',   // R11-P: composed workspace (pro.workspace_v2)
   '/pro/pilotage': 'pilotage',   // R11-M: organisation pilotage (pro.outcome_measurement)
+  // R11-X (docs/adr/R11-crosscutting-mechanisms.md)
+  '/pro/accueil': 'reception',   // M02: walk-in reception (pro.reception)
+  '/pro/actions-collectives': 'collective',   // M03: collective actions (pro.collective_actions + community.events)
+  '/pro/reunions': 'caseReview',   // §7.5 / §7.6: synthesis meetings and supervision (pro.case_management)
+  '/pro/ressources': 'resources',   // §7.8: resource centre (pro.resource_centre)
+  '/pro/annuaire': 'resources',   // §7.9: directory of verified services (pro.resource_centre)
 });
 const PREFIXES = Object.keys(PRO_SCREEN_MODULES).sort((a, b) => b.length - a.length);
 
