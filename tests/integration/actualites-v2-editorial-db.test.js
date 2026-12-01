@@ -65,7 +65,11 @@ describe.skipIf(!hasDatabase)('Actualités v2 — public feed and ADA editorial 
       sources: [{ publisher: 'Vie publique', url: 'https://www.vie-publique.fr/x' }, { publisher: 'Légifrance', url: 'https://www.legifrance.gouv.fr/y' }],
       checklist: { factsSourced: true, noCopiedText: true, proportionateViewpoints: true, uncertaintyLabelled: true } } });
     await ed({ action: 'submit', id });
-    const ok = await ed({ action: 'approve', id });
+    // R11-H (AUD-125): the approval is conditional on the version the approver reviewed
+    const stale = await ed({ action: 'approve', id, expectedUpdatedAt: '2000-01-01T00:00:00.000Z' });
+    expect(stale.statusCode).toBe(409); expect(stale.body.error).toBe('CHANGED_SINCE_REVIEW');
+    const reviewed = (await db.execute(sql`SELECT "updatedAt" FROM "Actualite" WHERE id = ${id}`)).rows[0].updatedAt;
+    const ok = await ed({ action: 'approve', id, expectedUpdatedAt: new Date(reviewed).toISOString() });
     expect(ok.statusCode).toBe(200); expect(ok.body.statut).toBe('publie');
     const r = await pub({ q: `réforme ${TS}` });
     expect(r.body.items[0]).toMatchObject({ id, lane: 'ADA', publisher: 'AccesDirectAide' });

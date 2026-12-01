@@ -61,6 +61,10 @@ export function approvalProblems(d, { env = process.env } = {}) {
   return p;
 }
 
+/** R11-H (AUD-125, the AUD-112 pattern): the version the reviewer saw differs from the stored one @param {unknown} expected @param {unknown} actual */
+const changedSinceReview = (expected, actual) => expected !== undefined && expected !== null && expected !== ''
+  && new Date(expected instanceof Date ? expected.getTime() : String(expected)).getTime() !== new Date(/** @type {any} */ (actual)).getTime();
+
 const slugify = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70);
 
 /**
@@ -116,9 +120,11 @@ export function editorialWorkflow({ db, schema, ops, now = () => new Date(), env
       await db.update(Actualite).set({ statut: STATES.draft, commentaire_statut: plain(note, 500) || 'Renvoyé en rédaction', updatedBy: actor }).where(eq(Actualite.id, id));
       await audit('NEWS_EDITORIAL_REJECT', actor, id); return { id, statut: STATES.draft };
     },
-    async approve(actor, id) {
+    /** `expectedUpdatedAt` = the version the approver reviewed (AUD-125): refused when the article changed since, or changes meanwhile */
+    async approve(actor, id, expectedUpdatedAt = undefined) {
       const row = await get(id); if (!row) throw err('NOT_FOUND', 404);
       if (row.statut !== STATES.review) throw err('NOT_IN_REVIEW', 409);
+      if (changedSinceReview(expectedUpdatedAt, row.updatedAt)) throw err('CHANGED_SINCE_REVIEW', 409);
       const meta = metaOf(row);
       const d = normaliseDraft({ ...meta, titre: row.titre, resume: row.resume, contenu: row.contenu, est_important: row.est_important });
       const problems = approvalProblems(d, { env });
@@ -128,8 +134,11 @@ export function editorialWorkflow({ db, schema, ops, now = () => new Date(), env
       let slug = `${slugify(row.titre) || 'article'}-${String(id).slice(0, 6)}`;
       const clash = await db.select({ id: Actualite.id }).from(Actualite).where(eq(Actualite.slug, slug)).limit(1);
       if (clash[0] && clash[0].id !== id) slug = `${slug}-${crypto.randomBytes(2).toString('hex')}`;
-      await db.update(Actualite).set({ statut: STATES.published, slug: row.slug || slug, published_at: at, date_publication: at, updatedBy: actor,
-        raw_payload_json: { ada: { ...meta, editorial: { ...(meta.editorial || {}), approvedBy: actor, approvedAt: at.toISOString() } } } }).where(eq(Actualite.id, id));
+      // compare-and-set: still in review AND still the version read above (an edit or a second decision meanwhile is never published over)
+      const published = await db.update(Actualite).set({ statut: STATES.published, slug: row.slug || slug, published_at: at, date_publication: at, updatedBy: actor,
+        raw_payload_json: { ada: { ...meta, editorial: { ...(meta.editorial || {}), approvedBy: actor, approvedAt: at.toISOString() } } } })
+        .where(and(eq(Actualite.id, id), eq(Actualite.statut, STATES.review), eq(Actualite.updatedAt, row.updatedAt))).returning({ id: Actualite.id });
+      if (!published.length) throw err('CHANGED_SINCE_REVIEW', 409);
       await audit('NEWS_EDITORIAL_APPROVE', actor, id, { sources: d.sources.length });
       return { id, statut: STATES.published, slug: row.slug || slug };
     },

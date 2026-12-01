@@ -114,3 +114,15 @@ describe('AUD-124 — the walk-in code is bound to the structure the person chos
     expect(read('src/pages/CompteCodePassage.jsx')).toMatch(/disabled=\{busy \|\| !place\}/);
   });
 });
+
+describe('AUD-125 — the AUD-112 conditional approval in news, stories and employment', () => {
+  it('each approve takes the reviewed version and publishes only by compare-and-set on it; the admin screens send it', () => {
+    for (const p of ['api/_services/news/editorial-workflow.js', 'api/_services/job-board.js', 'api/_services/community-stories.js']) {
+      const src = read(p);
+      expect(src, p).toMatch(/changedSinceReview\(expectedUpdatedAt, row\.updatedAt\)\) throw err\('CHANGED_SINCE_REVIEW', 409\)/);
+      expect(src, p).toMatch(/eq\((Actualite|JobListing|CommunityStory)\.updatedAt, row\.updatedAt\)/);
+    }
+    for (const p of ['api/_handlers/admin/news-editorial.js', 'api/_handlers/admin/employment.js', 'api/_handlers/admin/stories.js']) expect(read(p), p).toMatch(/approve\(actor, id, b\.expectedUpdatedAt\)/);
+    for (const p of ['src/pages/admin/NewsEditorial.jsx', 'src/pages/admin/JobBoardAdmin.jsx', 'src/pages/admin/StoriesAdmin.jsx']) expect(read(p), p).toMatch(/action: 'approve', id: (current|item)\.id, expectedUpdatedAt: (current|item)\.updatedAt/);
+  });
+});
