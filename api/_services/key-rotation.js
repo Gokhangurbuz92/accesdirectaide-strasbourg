@@ -7,7 +7,8 @@
  * PKG-5 coverage (was: dossier-thread messages only):
  *   text columns  SharedDossierMessage.body, ProCaseNote.bodyEncrypted, Referral.messageEncrypted / responseMessageEncrypted / outcomeCitizenSummary (G10), ProCase.outcomeCitizenSummary (G10), ReferralMessage.bodyEncrypted (0048), CitizenDocument.filenameEncrypted,
  *                 RdvMessageAttachment.filenameEncrypted, SharedDiagnostic.results._files[].filenameEncrypted, DSRRequest.reviewOutcome.extractEncrypted
- *   blobs         CitizenDocument (Mon Coffre), RdvMessageAttachment (message attachments), SharedDiagnostic.results._files[] (dossier documents)
+ *   blobs         CitizenDocument (Mon Coffre), RdvMessageAttachment (message attachments), SharedDiagnostic.results._files[] (dossier documents),
+ *                 ProCaseDocumentVersion bodies in the ProtectedStore (R11-H AUD-021: drafts re-wrapped; finalised ones counted, frozen by 0066)
  * Text: compare-and-set UPDATE on the old value (a concurrent writer or a second run cannot clobber data).
  * Blob: download -> rewrapBuffer -> upload as a NEW object -> compare-and-set the row's storage key -> delete the old object AFTER the switch. An interruption leaves
  *   either the old pointer (the old object is intact and still readable with the previous key) or the new pointer (the new object is complete); at worst an
@@ -28,6 +29,7 @@ import { SITUATION_SEAL } from '../lib/situation-codec.js';
 import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, openText, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
 import { bufferKeyIndex, isV1Text, reencryptBuffer, reencryptV1, v1KeyIndex } from '../lib/crypto.js';
 import { storage as defaultStorage } from '../lib/storage.js';
+import { protectedStore as defaultProtectedStore } from '../lib/protected-store/index.js';
 import { appointmentGuestSchema, caseworkSchemaInstalled, readReferralChainSchema, supportTicketSchemaInstalled } from '../_utils/schema-features.js';
 
 /** @param {{ apply?: boolean, batch?: number }} [options] */
@@ -167,15 +169,15 @@ const BLOB_TABLES = [
 const q = (/** @type {string} */ name) => sql.raw(`"${name}"`);
 /** 0: nothing to do (v2 on the primary, a v1 value of the primary key, or not a v1 value) · 1: needs work · -1: a v1 value no key of the ring opens */
 const legacyState = (/** @type {unknown} */ v) => { if (!isV1Text(v)) return 0; const i = v1KeyIndex(/** @type {string} */ (v)); return i === 0 ? 0 : i > 0 ? 1 : -1; };
-const newStats = (/** @type {boolean} */ apply) => ({ primaryKeyId: currentKeyId(), apply, scanned: 0, needing: 0, updated: 0, skippedConcurrent: 0, failed: 0, unreadableLegacy: 0, missingBlobs: 0, orphans: /** @type {string[]} */ ([]), byKind: /** @type {Record<string, { needing: number, updated: number, failed: number }>} */ ({}) });
+const newStats = (/** @type {boolean} */ apply) => ({ primaryKeyId: currentKeyId(), apply, scanned: 0, needing: 0, updated: 0, skippedConcurrent: 0, failed: 0, unreadableLegacy: 0, missingBlobs: 0, frozenDocumentBodies: 0, orphans: /** @type {string[]} */ ([]), byKind: /** @type {Record<string, { needing: number, updated: number, failed: number }>} */ ({}) });
 /** @param {ReturnType<typeof newStats>} s @param {string} kind @param {'needing'|'updated'|'failed'} k */
 const bump = (s, kind, k) => { (s.byKind[kind] = s.byKind[kind] || { needing: 0, updated: 0, failed: 0 })[k] += 1; };
 
 /**
  * Re-wrap EVERY encrypted value and blob still wrapped by a non-primary key.
- * @param {{ apply?: boolean, batch?: number, db?: any, storage?: any, stopAfter?: number }} [options]  stopAfter: test hook simulating an interruption after N writes
+ * @param {{ apply?: boolean, batch?: number, db?: any, storage?: any, protectedStore?: any, stopAfter?: number }} [options]  stopAfter: test hook simulating an interruption after N writes
  */
-export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, storage = defaultStorage, stopAfter = Infinity } = {}) {
+export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, storage = defaultStorage, protectedStore = defaultProtectedStore, stopAfter = Infinity } = {}) {
   const s = newStats(apply); let writes = 0;
   const interrupted = () => writes >= stopAfter;
   // fail closed: when the schema cannot be read, the run counts a failure (status never says « safe to retire » on an unknown schema)
@@ -257,6 +259,41 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
           const done = (await db.execute(sql`UPDATE ${q(b.table)} SET "storageKey" = ${newKey} WHERE id = ${r.id} AND "storageKey" = ${r.k} RETURNING id`)).rows;
           if (done.length) { await storage.delete(r.k).catch(() => { s.orphans.push(r.k); }); s.updated += 1; bump(s, kind, 'updated'); writes += 1; }
           else { await storage.delete(newKey).catch(() => { s.orphans.push(String(newKey)); }); s.skippedConcurrent += 1; }
+        } catch { if (newKey) s.orphans.push(newKey); s.failed += 1; bump(s, kind, 'failed'); }
+      }
+    }
+  }
+  // R11-H (AUD-021): the LAB case-document bodies (ProtectedStore; sealed « case-note », context casedoc:<case>:<version> — api/_services/case-document-body.js).
+  // A body at the HDS service (key hdsdoc/…) is the service's own. A DRAFT body is re-wrapped like a blob (new object, compare-and-set of the key, old
+  // object deleted after the switch). A FINALISED version is frozen by the 0066 trigger (its key can never change): it is counted in
+  // frozenDocumentBodies and stays « needing », so the status never says « safe to retire » while one is on an old key (a re-key path for frozen versions
+  // needs a migration — R12).
+  if (casework) {
+    const kind = 'ProCaseDocumentVersion.body'; let last = '';
+    for (;;) {
+      if (interrupted()) return { ...s, interrupted: true };
+      const rows = (await db.execute(sql`SELECT v.id, v."bodyStorageKey" AS k, v."finalisedAt" AS f, d."caseId" FROM "ProCaseDocumentVersion" v JOIN "ProCaseDocument" d ON d.id = v."documentId"
+        WHERE v.id > ${last} AND v."bodyStorageKey" IS NOT NULL AND v."bodyStorageKey" NOT LIKE 'hdsdoc/%' ORDER BY v.id LIMIT ${batch}`)).rows;
+      if (!rows.length) break;
+      for (const r of rows) {
+        last = r.id; s.scanned += 1;
+        let blob;
+        try { blob = await protectedStore.download(r.k); } catch (/** @type {any} */ e) {
+          if (e?.code === 'PROTECTED_STORE_REFUSED') { s.failed += 1; bump(s, kind, 'failed'); } else s.missingBlobs += 1;   // a refused store is never « nothing to do »
+          continue;
+        }
+        if (keyIdOf(blob) === 'legacy') { s.unreadableLegacy += 1; continue; }   // a body is always sealed v2 (sealBuffer); anything else was never readable here
+        if (isPrimaryKeyId(keyIdOf(blob))) continue;
+        s.needing += 1; bump(s, kind, 'needing');
+        if (r.f) { s.frozenDocumentBodies += 1; continue; }
+        if (!apply) continue;
+        if (interrupted()) return { ...s, interrupted: true };
+        /** @type {string | null} */ let newKey = null;
+        try {
+          newKey = await protectedStore.upload(rewrapBuffer(blob, { purpose: 'case-note', context: `casedoc:${r.caseId}:${r.id}` }), 'application/octet-stream');
+          const done = (await db.execute(sql`UPDATE "ProCaseDocumentVersion" SET "bodyStorageKey" = ${newKey} WHERE id = ${r.id} AND "bodyStorageKey" = ${r.k} AND "finalisedAt" IS NULL RETURNING id`)).rows;
+          if (done.length) { await protectedStore.delete(r.k).catch(() => { s.orphans.push(r.k); }); s.updated += 1; bump(s, kind, 'updated'); writes += 1; }
+          else { await protectedStore.delete(newKey).catch(() => { s.orphans.push(String(newKey)); }); s.skippedConcurrent += 1; }
         } catch { if (newKey) s.orphans.push(newKey); s.failed += 1; bump(s, kind, 'failed'); }
       }
     }
@@ -372,6 +409,7 @@ export async function sealPlainSituations({ apply = false, batch = 200, db = def
 /** Readiness to retire old keys: how many values / blobs are still wrapped by each non-primary key id. The old key may be retired only when this is empty. */
 export async function rotationStatus(options = {}) {
   const dry = await rewrapAll({ ...options, apply: false });
-  return { primaryKeyId: dry.primaryKeyId, stillOnOldKeys: dry.needing, failedToRead: dry.failed, unreadableLegacy: dry.unreadableLegacy, missingBlobs: dry.missingBlobs, byKind: dry.byKind,
+  return { primaryKeyId: dry.primaryKeyId, stillOnOldKeys: dry.needing, failedToRead: dry.failed, unreadableLegacy: dry.unreadableLegacy, missingBlobs: dry.missingBlobs,
+    frozenDocumentBodies: dry.frozenDocumentBodies, byKind: dry.byKind,
     safeToRetireOldKeys: dry.needing === 0 && dry.failed === 0 };
 }

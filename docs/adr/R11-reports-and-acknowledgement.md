@@ -145,10 +145,13 @@ No new table: **`AcknowledgementRequest`** serves both.
 
 - `hds` mode: answer validation and budget totals in the browser only (the server never sees the body); paper scan upload not yet through the HDS service.
 - Expiry runs on every read and, since R11-H (AUD-021), daily inside the existing `referral-timeouts` cron (`runCaseworkSweeps`). Reminders stay professional-initiated (« Relancer », at most one per 72 h). Notifications in-app only (no e-mail / push template added).
-- Key rotation of document bodies in the ProtectedStore (LAB) is not covered by `key-rotation.js` (sealed blobs, as the vault).
+- Key rotation of document bodies in the ProtectedStore (LAB): since R11-H (AUD-021) `key-rotation.js rewrapAll` scans them; a DRAFT body is re-wrapped
+  (new object, compare-and-set of the key, old object deleted); a FINALISED body cannot change key (0066 freeze trigger): it is counted in
+  `frozenDocumentBodies` and keeps `safeToRetireOldKeys` false. A re-key path for frozen versions needs a migration (R12).
 - Organisation closure (`org-closure.js closeCasework`) cancels the pending acknowledgement requests (`ACCESS_ENDED`, with their event) and, deployed,
   the HDS erase removes the INTERNAL-audience bodies; documents already shared stay readable by the person while the case exists. Not covered by a
-  dedicated test in this phase; LAB INTERNAL drafts in the ProtectedStore are not erased at closure (the case cascade removes them with the case).
+  dedicated test in this phase. Since R11-H (AUD-021) the LAB INTERNAL drafts (never finalised, audience INTERNAL) are erased at closure: rows in the
+  closure transaction, sealed bodies from the ProtectedStore after the commit (tests/integration/r11h-hfix-db.test.js).
 - Representative authority for case documents, ESSMS documents requiring a signature, « signature simple » qualification: jurist / owner (matrix §6).
 - Real-browser E2E (Playwright) of the new screens; human RGAA / FALC review of the citizen wording; translations other than French are drafts.
 - HDS deployment of migration 0004 belongs to the opening commit (owner), with 0003.
