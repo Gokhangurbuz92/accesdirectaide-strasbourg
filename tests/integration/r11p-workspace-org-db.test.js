@@ -293,6 +293,22 @@ describe.skipIf(!hasDatabase)('R11-P workspace and organisation (real DB)', () =
     const ws = await invoke(wsHandler, A5, { url: '/api/pro/workspace' });
     expect(ws.body.permissions).toEqual({ admin: false, manager: true, coordinator: true });
     expect(ws.body.navigation.map((n) => n.id)).toContain('organisation');
+    // R11-H (AUD-123): a unit manager reads THEIR units and their members only; the absences of other colleagues stay with the administrator
+    const soc = await unitByName(A.id, 'Action sociale');
+    expect((await orgPost(ADM, { op: 'membership', unitId: soc, proUserId: A6.id })).statusCode).toBe(201);
+    const mine = (await orgGet(A5, { view: 'overview' })).body;
+    expect(mine.scope).toBe('UNITS');
+    expect(mine.units.map((u) => u.id)).toContain(acc); expect(mine.units.map((u) => u.id)).not.toContain(soc);
+    expect(mine.memberships.every((m) => m.orgUnitId !== soc)).toBe(true);
+    expect(mine.members.map((m) => m.id)).toContain(A5.id); expect(mine.members.map((m) => m.id)).not.toContain(A6.id);
+    expect(mine.functions.every((f) => f.proUserId !== A6.id)).toBe(true);
+    const all = (await orgGet(ADM, { view: 'overview' })).body;
+    expect(all.scope).toBe('STRUCTURE'); expect(all.members.map((m) => m.id)).toContain(A6.id);
+    const absM = (await orgGet(A5, { view: 'absences' })).body;
+    expect(absM.scope).toBe('UNITS');
+    expect(absM.absences.some((a) => a.proUserId === A3.id)).toBe(false);
+    expect((await orgGet(ADM, { view: 'absences' })).body.absences.some((a) => a.proUserId === A3.id)).toBe(true);
+    await db.execute(sql`DELETE FROM "OrgUnitMember" WHERE "proUserId" = ${A6.id} AND "orgUnitId" = ${soc}`);   // leave the later scenarios as they were
   });
 
   it('units: create, move (no cycle), deactivate only with an explicit end of memberships', async () => {

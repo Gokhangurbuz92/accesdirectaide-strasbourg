@@ -83,3 +83,21 @@ describe('AUD-218 / AUD-229 — notices say what they are, and who sends them', 
     expect(read('api/_services/privacy-console.js')).not.toMatch(/[Nn]otre équipe/);
   });
 });
+
+describe('AUD-123 / AUD-225 — a unit manager sees their units, the administrator the structure', () => {
+  it('the organisation, absences, fairness and pilotage stalled list go through managerScope (null = administrator only)', async () => {
+    const { managerScope } = await import('../../api/_services/pro-org.js');
+    expect(await managerScope({ role: 'structure_admin', userId: 'a', structureId: 's' }, { execute: async () => { throw new Error('no query for an administrator'); } })).toBeNull();
+    const calls = [];
+    const fake = { execute: async (q) => { calls.push(q); return { rows: calls.length === 1 ? [{ id: 'u1', parentId: null }, { id: 'u2', parentId: 'u1' }, { id: 'u3', parentId: null }]
+      : calls.length === 2 ? [{ id: 'u1' }] : [{ id: 'm1' }, { id: 'm2' }] }; } };
+    const sc = await managerScope({ role: 'pro', userId: 'me', structureId: 's' }, fake);
+    expect([...sc.unitIds].sort()).toEqual(['u1', 'u2']);   // the managed unit and its sub-unit, never a sibling
+    expect([...sc.memberIds].sort()).toEqual(['m1', 'm2', 'me']);
+    const org = read('api/_services/pro-org.js');
+    expect(org.match(/await managerScope\(proCtx, database, \{ now \}\)/g)).toHaveLength(2);
+    expect(read('api/_services/rdv-allocation.js')).toMatch(/managerScope\(proCtx, database, \{ now \}\)[\s\S]{0,300}'Membre ' \|\| right\(u\.id, 4\)/);
+    expect(read('api/_services/outcome-metrics.js')).toMatch(/stalledScope: scope \? 'UNITS' : 'STRUCTURE'/);
+    expect(read('api/_services/referral-lifecycle.js')).toMatch(/enumerable: false/);
+  });
+});

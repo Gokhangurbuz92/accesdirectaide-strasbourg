@@ -248,6 +248,30 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     expect(await OM.caseload({ userId: U.mPro, structureId: S.X, role: 'pro' }, { db, now: NOW })).toMatchObject({ status: 403 });
   });
 
+  it('R11-H (AUD-225): a unit manager gets the structure counts but only the stalled items of their units\' members (never a colleague of another unit by name)', async () => {
+    const mgr = `r11mM-mm-${T}`; const unit = `r11mM-u-${T}`;
+    await db.execute(sql`INSERT INTO "ProUser" (id, email, password_hash, role, status, "structureId", "notificationEmailEnabled", "updatedAt") VALUES (${mgr}, ${mgr + '@example.test'}, 'x', 'PRO', 'active', ${S.M}, false, NOW())`);
+    await db.execute(sql`INSERT INTO "OrgUnit" (id, "structureId", kind, name, "updatedAt") VALUES (${unit}, ${S.M}, 'TEAM', 'Équipe B', NOW())`);
+    await db.execute(sql`INSERT INTO "OrgUnitMember" (id, "structureId", "orgUnitId", "proUserId", "roleInUnit", "validFrom", "updatedAt") VALUES (${unit + '-m'}, ${S.M}, ${unit}, ${mgr}, 'MANAGER', '2026-01-01T00:00:00Z', NOW())`);
+    try {
+      const admin = await OM.structurePilotage(ctxM, { period: 'month' }, { db, now: NOW });
+      const ofMPro = admin.stalledReferrals.filter((x) => x.side === 'SENDER').map((x) => x.referralId);   // referrals proposed by mPro (not in the manager's unit)
+      expect(ofMPro.length, JSON.stringify(admin.stalledReferrals)).toBeGreaterThan(0);
+      expect(admin.stalledScope).toBe('STRUCTURE');
+      const mine = await OM.structurePilotage({ userId: mgr, structureId: S.M, role: 'pro' }, { period: 'month' }, { db, now: NOW });
+      expect(mine.ok, JSON.stringify(mine)).toBe(true);
+      expect(mine.stalledScope).toBe('UNITS');
+      expect(mine.stalledReferrals.some((x) => ofMPro.includes(x.referralId))).toBe(false);
+      expect(mine.stalledReferrals.some((x) => x.responsible?.kind === 'MEMBER')).toBe(false);
+      expect(mine.stalledReferrals.some((x) => x.responsible?.kind === 'MANAGERS'), 'an item nobody holds goes to the managers, this one included').toBe(true);
+      expect(JSON.stringify(admin)).not.toContain('ownerProUserId');
+      expect(m(mine, 'ops.referrals_follow_up_needed').value).toBe(m(admin, 'ops.referrals_follow_up_needed').value);   // the aggregate stays the structure's
+    } finally {
+      await db.execute(sql`DELETE FROM "OrgUnitMember" WHERE id = ${unit + '-m'}`); await db.execute(sql`DELETE FROM "OrgUnit" WHERE id = ${unit}`);
+      await db.execute(sql`DELETE FROM "ProUser" WHERE id = ${mgr}`);
+    }
+  });
+
   it('ABS CSV: aggregates only, cells < 5 masked, formula-safe, no personal data, complete periods only, repeated exports identical', async () => {
     const a = await OM.absCsv(ctxM, { period: 'month' }, { db, now: NOW });
     expect(a.ok).toBe(true);

@@ -310,9 +310,11 @@ export async function whyView(proCtx, appointmentId, database = defaultDb) {
  */
 export async function fairnessView(proCtx, { config, now = new Date() }, database = defaultDb) {
   if (!(await isAllocationManager(proCtx, database))) return { status: 403, body: { error: 'FORBIDDEN', code: 'FAIRNESS_MANAGERS_ONLY' } };
-  const members = rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), u.email) AS label FROM "ProUser" u
+  // R11-H (AUD-123): a unit manager sees the load of their units' members, labelled without e-mail; the administrator sees the whole team
+  const scope = await (await import('./pro-org.js')).managerScope(proCtx, database, { now });
+  const members = rowsOf(await database.execute(sql`SELECT u.id, coalesce(nullif(btrim(p."displayName"), ''), ${scope ? sql`'Membre ' || right(u.id, 4)` : sql`u.email`}) AS label FROM "ProUser" u
     LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${proCtx.structureId} AND u.status = 'active' ORDER BY 2`))
-    .filter((/** @type {any} */ m) => config.team.members[String(m.id)]?.bookable);
+    .filter((/** @type {any} */ m) => config.team.members[String(m.id)]?.bookable && (!scope || scope.memberIds.has(String(m.id))));
   const ids = members.map((/** @type {any} */ m) => String(m.id));
   const [bookings, bases] = await Promise.all([memberBookings(database, proCtx.structureId, ids, { from: now, to: now }), capacityBases(database, proCtx.structureId, ids)]);
   const week = parisWeek(now);

@@ -218,7 +218,8 @@ export async function structurePilotage(ctx, q = {}, deps = {}) {
   let capacity = null;
   try {
     const { fairnessView } = await import('./rdv-allocation.js'); const { readBookingConfig } = await import('./rdv-booking-config.js');
-    const f = await fairnessView(ctx, { config: await readBookingConfig(s, db), now }, db);
+    // the TEAM total (an aggregate, no label leaves here): computed structure-wide for the (already verified) manager too — R11-H AUD-123
+    const f = await fairnessView({ ...ctx, role: 'STRUCTURE_ADMIN' }, { config: await readBookingConfig(s, db), now }, db);
     if (f.status === 200) {
       const m = f.body.members;
       capacity = { bookedMinutes: m.reduce((x, y) => x + Number(y.bookedMinutes || 0), 0), declaredMinutes: m.reduce((x, y) => x + Number(y.capacityMinutes || 0), 0),
@@ -299,10 +300,15 @@ export async function structurePilotage(ctx, q = {}, deps = {}) {
     row('q.backup_managers', 'quality', managers.length));
 
   const { replyWindowOf } = await import('./referral-lifecycle.js');
+  const scope = await (await import('./pro-org.js')).managerScope(ctx, db, { now });
   return { ok: true, status: 200, version: PILOTAGE_VERSION, dictionaryVersion: metricDictionary().version, asOf: now.toISOString(),
     period: { kind: period.kind, label: period.label, from: from.toISOString(), to: to.toISOString(), timeZone: TIME_ZONE, complete: period.complete },
     rows: out, definitions: definitionsOf(out.map((r) => r.id)), withheldCapabilities: withheld, smallCell: k,
-    stalledReferrals: stalled.map(({ responsible, ...x }) => ({ ...x, responsible: responsible.kind === 'MEMBER' ? { kind: 'MEMBER', label: responsible.label } : responsible })),
+    // R11-H (AUD-225): the counts stay the structure's aggregate; the LIST names members, so a unit manager only gets the items of their units' members
+    // (and the ones nobody in particular holds); the administrator gets them all
+    stalledScope: scope ? 'UNITS' : 'STRUCTURE',
+    stalledReferrals: stalled.filter((x) => !scope || (x.responsible?.kind === 'MEMBER' ? scope.memberIds.has(String(x.responsible.id))
+      : x.ownerProUserId ? scope.memberIds.has(String(x.ownerProUserId)) : true)).map(({ responsible, ...x }) => ({ ...x, responsible: responsible.kind === 'MEMBER' ? { kind: 'MEMBER', label: responsible.label } : responsible })),
     replyWindow: { pro: await replyWindowOf(db, s, 'pro'), social: await replyWindowOf(db, s, 'social') }, notCausal: NOT_CAUSAL };
 }
 const sumOf = (o) => Object.values(o || {}).reduce((a, b) => a + Number(b || 0), 0);
