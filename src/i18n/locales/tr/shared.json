@@ -75,7 +75,7 @@
  "feedback.failed": "Bildirim gönderilemedi.",
  "feedback.byEmail": "Hatayı e-postayla bildirin",
  "feedback.button": "Hatalı bilgiyi bildir",
- "feedback.description": "Düzeltilmesi gereken bilgiyi açıklayın. Mesajınız editör ekibi tarafından ele alınacaktır.",
+ "feedback.description": "Düzeltilmesi gereken bilgiyi açıklayın. Mesajınız AccesDirectAide tarafından okunup ele alınacaktır.",
  "feedback.message": "Mesajınız",
  "feedback.messagePlaceholder": "Örnek: yaş koşulu artık güncel değil.",
  "feedback.email": "E-posta adresiniz <0>(isteğe bağlı)</0>",

@@ -65,7 +65,7 @@
  "space.pw_mismatch": "Два введення нового пароля не збігаються.",
  "space.recevoir_lien_par_mail": "Отримати посилання електронною поштою",
  "space.reserve_aux_partenaires_ayant": "Лише для партнерів, які підписали угоду з Accès Direct Aide. Тут показано лише узагальнену статистику.",
- "space.sans_acces_cette_adresse": ". Якщо немає доступу до цієї адреси, напишіть команді ADA зі сторінки",
+ "space.sans_acces_cette_adresse": ". Якщо немає доступу до цієї адреси, напишіть до AccesDirectAide зі сторінки",
  "space.session_ended": "Ваш сеанс завершився (вихід, зміна пароля, завершення угоди або минуло 8 годин). Увійдіть знову.",
  "space.statistiques_territoriales_agregees": "Узагальнена територіальна статистика",
  "space.telecharger_csv": "Завантажити (CSV)",

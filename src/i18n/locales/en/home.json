@@ -27,7 +27,7 @@
   "territory.communes-note": "The name of the municipality opens the directory of the support centres located there. Being located in a municipality does not mean serving all of its residents: check with the support centre.",
   "territory.intro_one": "For now, AccesDirectAide offers local information for the {{count}} municipality of the {{territory}}. For another municipality, ask your town hall (mairie) or your CCAS (municipal social welfare centre).",
   "territory.intro_other": "For now, AccesDirectAide offers local information for the {{count}} municipalities of the {{territory}}. For another municipality, ask your town hall (mairie) or your CCAS (municipal social welfare centre).",
-  "territory.not-validated": "This list has not yet been checked by a member of the team.",
+  "territory.not-validated": "This list has not yet been checked by a person.",
   "territory.scope-approved": "This list follows the official composition of the Eurométropole (compared on 30/11/2026 with government data); the service's manager approved the area.",
   "territory.seo-description_one": "The {{count}} municipality of the {{territory}} covered by AccesDirectAide.",
   "territory.seo-description_other": "The {{count}} municipalities of the {{territory}} covered by AccesDirectAide.",

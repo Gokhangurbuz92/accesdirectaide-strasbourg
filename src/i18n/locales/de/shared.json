@@ -75,7 +75,7 @@
  "feedback.failed": "Die Meldung konnte nicht gesendet werden.",
  "feedback.byEmail": "Fehler per E-Mail melden",
  "feedback.button": "Fehlerhafte Information melden",
- "feedback.description": "Beschreiben Sie die zu korrigierende Information. Ihre Nachricht wird von der Redaktion bearbeitet.",
+ "feedback.description": "Beschreiben Sie die zu korrigierende Information. Ihre Nachricht wird von AccesDirectAide gelesen und bearbeitet.",
  "feedback.message": "Ihre Nachricht",
  "feedback.messagePlaceholder": "Beispiel: Die Altersvoraussetzung ist nicht mehr aktuell.",
  "feedback.email": "Ihre E-Mail-Adresse <0>(optional)</0>",

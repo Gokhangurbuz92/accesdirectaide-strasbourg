@@ -77,7 +77,7 @@
  "sources.red_lines.eligibility": "Einer Person formell ihre Berechtigung bestätigen (maßgeblich sind nur offizielle Rechner wie mes-droits-sociaux.gouv.fr)",
  "sources.red_lines.premium_numbers": "Kostenpflichtige \"Sondertarif\"-Nummern anbieten, um Behörden zu erreichen",
  "sources.loop.title": "Menschlicher Verbesserungskreislauf",
- "sources.loop.text": "Institutionen sowie Bürgerinnen und Bürger können jederzeit eine Hilfe-Seite mit einem möglichen Tippfehler über die Schaltfläche <0>Meldung</0> korrigieren. Das Team liest jede Meldung und korrigiert die Seite bei Bedarf; eine Frist ist derzeit nicht garantiert.",
+ "sources.loop.text": "Institutionen sowie Bürgerinnen und Bürger können jederzeit eine Hilfe-Seite mit einem möglichen Tippfehler über die Schaltfläche <0>Meldung</0> korrigieren. Wir lesen jede Meldung und korrigieren die Seite bei Bedarf; eine Frist ist derzeit nicht garantiert.",
  "sources.loop.report": "Einen Fehler in der Datenbank melden",
  "apropos.seo_title": "Über uns & unsere Geschichte",
  "apropos.seo_description": "Erfahren Sie mehr über Ursprung, Mission und Verpflichtungen von Accès Direct Aide gegen die Nichtinanspruchnahme von Rechten.",
@@ -257,7 +257,7 @@
  "impact.observatoire": "Die auf der Website gesuchten Rechte und die veröffentlichten Anlaufstellen, Quartal für Quartal:",
  "impact.observatoire_link": "zur Beobachtungsstelle",
  "method.report.text_email": "Jeder kann sich irren. Wenn Sie einen Fehler sehen, <0>melden Sie ihn per E-Mail</0>: Jede Meldung wird gelesen, und die Seite wird erneut anhand ihrer Quelle geprüft.",
- "sources.loop.text_email": "Institutionen sowie Bürgerinnen und Bürger können jederzeit eine Hilfe-Seite mit einem möglichen Tippfehler melden, indem sie an <0/> schreiben. Das Team liest jede Meldung und korrigiert die Seite bei Bedarf; eine Frist ist derzeit nicht garantiert.",
+ "sources.loop.text_email": "Institutionen sowie Bürgerinnen und Bürger können jederzeit eine Hilfe-Seite mit einem möglichen Tippfehler melden, indem sie an <0/> schreiben. Wir lesen jede Meldung und korrigieren die Seite bei Bedarf; eine Frist ist derzeit nicht garantiert.",
  "partners.beta.text_pro_open": "Ihre Einrichtung kann die Öffnung ihres Pro-Bereichs beantragen: Er wird erst geöffnet, nachdem die Einrichtung anhand einer offiziellen Quelle geprüft wurde. Ihre Einrichtung steht vielleicht schon im Verzeichnis: Die Anlaufstellen werden aus offiziellen Registern übernommen (FINESS, Annuaire de l’administration, SIRENE) und vor der Veröffentlichung geprüft.",
  "partners.beta.rdv_open": "Eine Einrichtung mit geöffnetem Pro-Bereich kann Termine online anbieten."
 }

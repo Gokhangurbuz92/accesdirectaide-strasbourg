@@ -34,9 +34,9 @@ export default function DemandeAide() {
   };
   return (
     <div className="mx-auto max-w-2xl space-y-4 p-4">
-      <SEO title={t('contact:request.demander_de_l_aide', "Demander de l’aide")} description={t('contact:request.meta_description', 'Écrire à l’équipe d’Accès Direct Aide')} path="/demande-aide" />
+      <SEO title={t('contact:request.demander_de_l_aide', "Demander de l’aide")} description={t('contact:request.meta_description', 'Écrire à Accès Direct Aide')} path="/demande-aide" />
       <h1 className="text-2xl font-bold">{t('contact:request.demander_de_l_aide', "Demander de l’aide")}</h1>
-      <p>{t('contact:request.l_equipe_d_acces_direct', "L’équipe d’Accès Direct Aide lit votre message. N’écrivez pas d’informations médicales et n’envoyez pas de documents : nous n’en avons pas besoin pour vous répondre.")}</p>
+      <p>{t('contact:request.l_equipe_d_acces_direct', "Votre message est lu par une personne d’Accès Direct Aide. N’écrivez pas d’informations médicales et n’envoyez pas de documents : nous n’en avons pas besoin pour vous répondre.")}</p>
       {done ? (
         <div role="status" className="rounded border border-green-300 bg-green-50 p-3" data-testid="support-done">
           <p>{done.reference ? t('contact:request.saved_with_reference', 'Votre demande est enregistrée (référence {{reference}}).', { reference: done.reference }) : t('contact:request.saved', 'Votre demande est enregistrée.')}</p>
@@ -47,7 +47,7 @@ export default function DemandeAide() {
         <form onSubmit={submit} className="space-y-3" noValidate>
           {fromRecovery && cat === 'ACCOUNT' ? (
             <p data-testid="support-recovery-help" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
-              {t('contact:request.recovery_help', 'Vous n’avez plus accès à l’adresse e-mail de votre compte ? Dites-le ci-dessous et laissez un moyen de vous joindre (une nouvelle adresse e-mail ou un téléphone). Une personne de l’équipe vérifiera avec vous que le compte est bien le vôtre avant tout changement. Nous ne vous demanderons jamais votre mot de passe.')}
+              {t('contact:request.recovery_help', 'Vous n’avez plus accès à l’adresse e-mail de votre compte ? Dites-le ci-dessous et laissez un moyen de vous joindre (une nouvelle adresse e-mail ou un téléphone). Nous vérifierons avec vous que le compte est bien le vôtre avant tout changement. Nous ne vous demanderons jamais votre mot de passe.')}
             </p>
           ) : null}
           {problem ? <p role="alert" data-testid="support-problem" className="text-red-800">{problem}</p> : null}

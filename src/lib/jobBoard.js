@@ -96,7 +96,7 @@ export function problemLabel(code, t) {
     IMAGE_OR_MARKUP: t('employment:problem.markup', 'Pas d’image ni de mise en forme : du texte seulement.'),
     CONTACT_IN_TEXT: t('employment:problem.contact', 'Pas de lien, d’adresse e-mail ni de téléphone dans le texte : le moyen de candidature suffit.'),
     ENTITLEMENT_WORDING: t('employment:problem.entitlement', 'Ne promettez pas un droit ou une aide : reformulez.'),
-    EMPLOYER_NOT_VERIFIED: t('employment:problem.not_verified', 'Seule une structure active et vérifiée par l’équipe ADA peut publier une offre.'),
+    EMPLOYER_NOT_VERIFIED: t('employment:problem.not_verified', 'Seule une structure active et vérifiée par AccesDirectAide peut publier une offre.'),
   };
   return labels[code] || '';
 }

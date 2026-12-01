@@ -159,8 +159,8 @@ export default function MentionsLegales() {
                   )}
                 </ul>
                 <p className="text-sm text-slate-600">
-                  <Trans i18n={i18n} i18nKey="legal:mentions.host.transfers" defaults="Vercel Inc. et l'éditeur de Sentry sont des sociétés américaines. Le lieu de stockage et les garanties de transfert sont décrits dans la <0>politique de confidentialité</0>."
-                    components={[privacyLink]} />
+                  <Trans i18n={i18n} i18nKey="legal:mentions.host.transfers" defaults="Plusieurs de ces prestataires appartiennent à des groupes établis aux États-Unis : Vercel Inc., Databricks, Inc. (Neon), Upstash, Inc., Cloudflare, Inc. et, lorsque le suivi des erreurs est actif, l'éditeur de Sentry (Functional Software, Inc.) ; Mailjet appartient au groupe suédois Sinch, qui a des filiales aux États-Unis. Un accès depuis les États-Unis est donc possible. Scaleway SAS fait exception : c'est une société française. Les garanties de transfert sont décrites dans la <0>politique de confidentialité</0> et dans la <1>notice des comptes</1> (section 7)."
+                    components={[privacyLink, <a key="notice" href="/confidentialite/notice" className="text-blue-600 underline underline-offset-2 hover:text-blue-800">notice des comptes</a>]} />
                 </p>
               </div>
             </section>
@@ -178,7 +178,7 @@ export default function MentionsLegales() {
                     components={[<em key="holder" {...fr}>{LEGAL_PLACEHOLDERS.rightsHolder}</em>]} />
                 </p>
                 <p>
-                  {t('legal:mentions.content.sources', "Les informations sur les aides proviennent de sources publiques (par exemple les fiches de Service-Public.gouv.fr / DILA, réutilisées sous Licence Ouverte 2.0) et de contenus rédigés par l'équipe. Chaque réutilisation indique sa source, sa date de mise à jour et un lien. Cette réutilisation ne signifie aucune caution de l'administration.")}
+                  {t('legal:mentions.content.sources', "Les informations sur les aides proviennent de sources publiques (par exemple les fiches de Service-Public.gouv.fr / DILA, réutilisées sous Licence Ouverte 2.0) et de contenus rédigés par AccesDirectAide. Chaque réutilisation indique sa source, sa date de mise à jour et un lien. Cette réutilisation ne signifie aucune caution de l'administration.")}
                 </p>
                 <p>
                   {t('legal:mentions.content.falc', "Les textes simplifiés (FALC — Facile à lire et à comprendre) peuvent être rédigés automatiquement, par un modèle exécuté par AccesDirectAide, à partir de la source officielle. Ils ne sont publiés qu'après un contrôle automatique de leur cohérence avec cette source ; la fiche indique quand un texte a aussi été relu par une personne. Chacun renvoie à sa source officielle.")}

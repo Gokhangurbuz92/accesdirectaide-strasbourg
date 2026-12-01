@@ -75,7 +75,7 @@
  "feedback.failed": "The report could not be sent.",
  "feedback.byEmail": "Report an error by email",
  "feedback.button": "Report incorrect information",
- "feedback.description": "Describe the information to be corrected. Your message will be handled by the editorial team.",
+ "feedback.description": "Describe the information to be corrected. Your message will be read and handled by AccesDirectAide.",
  "feedback.message": "Your message",
  "feedback.messagePlaceholder": "Example: the age condition is no longer up to date.",
  "feedback.email": "Your email <0>(optional)</0>",

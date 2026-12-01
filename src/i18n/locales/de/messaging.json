@@ -160,7 +160,7 @@
   "report.submit": "Meldung senden",
   "report.sending": "Wird gesendet…",
   "report.cancel": "Abbrechen",
-  "report.done": "Danke: Die Nachricht wurde dem Team von AccesDirectAide gemeldet. Der Text der Nachricht wird ihm nicht übermittelt; es kann Sie über dieses Gespräch erneut kontaktieren.",
+  "report.done": "Danke: Die Nachricht wurde AccesDirectAide gemeldet. Der Text der Nachricht wird uns nicht übermittelt; wir können Sie über dieses Gespräch erneut kontaktieren.",
   "report.failed": "Die Meldung konnte nicht gesendet werden. Versuchen Sie es später erneut.",
   "attachments.hds_citizen_key": "Die Person hat Mon Coffre noch nicht eingerichtet: Der verschlüsselte Anhang kann ihr nicht gesendet werden.",
   "attachments.hds_org_key": "Die Einrichtung hat ihren Verschlüsselungsschlüssel noch nicht erstellt: Senden Sie Ihre Nachricht ohne Anhang.",

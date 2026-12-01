@@ -38,7 +38,7 @@ describe('A-16 link to assisted recovery', () => {
   it('the help form opens on « Mon compte » and explains the recovery; without the parameter nothing is preselected', () => {
     show(createElement(DemandeAide), '/demande-aide?cat=ACCOUNT');
     expect(screen.getByLabelText('C’est à propos de')).toHaveValue('ACCOUNT');
-    expect(screen.getByTestId('support-recovery-help').textContent).toMatch(/Une personne de l’équipe vérifiera avec vous.*jamais votre mot de passe/);
+    expect(screen.getByTestId('support-recovery-help').textContent).toMatch(/Nous vérifierons avec vous.*jamais votre mot de passe/);
     cleanup();
     show(createElement(DemandeAide), '/demande-aide');
     expect(screen.getByLabelText('C’est à propos de')).toHaveValue('');

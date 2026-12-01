@@ -80,7 +80,7 @@ export default function ContentNotice() {
     <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
       <SEO title={title} path="/signaler-un-contenu" />
       <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-      <p className="text-sm text-slate-700">{t('moderation:notice.intro', 'Vous pensez qu’un témoignage, une histoire, une offre d’emploi ou le comportement d’un membre de l’entraide est illicite ou contraire aux règles du site ? Signalez-le ici, avec ou sans compte. Une personne de l’équipe de modération l’examine ; aucun contenu n’est retiré automatiquement.')}</p>
+      <p className="text-sm text-slate-700">{t('moderation:notice.intro', 'Vous pensez qu’un témoignage, une histoire, une offre d’emploi ou le comportement d’un membre de l’entraide est illicite ou contraire aux règles du site ? Signalez-le ici, avec ou sans compte. Une personne chargée de la modération l’examine ; aucun contenu n’est retiré automatiquement.')}</p>
       <aside className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-950" aria-labelledby={`${id}-urgent`}>
         <h2 id={`${id}-urgent`} className="font-semibold">{t('moderation:notice.urgent_title', 'En cas de danger immédiat, n’attendez pas la modération')}</h2>
         <ul className="mt-1 list-disc ps-5">

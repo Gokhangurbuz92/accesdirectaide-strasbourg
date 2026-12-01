@@ -89,3 +89,29 @@ describe('R11-W9 /contact', () => {
     expect(container.textContent).not.toMatch(/équipe/i);
   });
 });
+
+describe('R11 follow-up: encryption, team wording, transfers', () => {
+  it('Security pillar: messages with a server-held key, Mon Coffre end-to-end at Scalingo (HDS n° 38436); never « nos serveurs détiennent les clés » for documents', async () => {
+    const { container } = await show('Security');
+    for (const s of ['avec une clé que détient le service : ce n\'est pas un chiffrement de bout en bout', 'Mon Coffre', 'chiffrés dans votre navigateur avant tout envoi',
+      'Scalingo SAS', 'certificat HDS n° 38436', 'ni AccesDirectAide ni l\'hébergeur ne peuvent les lire']) expect(container).toHaveTextContent(s);
+    expect(container.textContent).not.toContain('nos serveurs détiennent les clés');
+  });
+  it('FAQ Mon Coffre: end-to-end at Scalingo, recovery code, separate health consent; no « chiffrés sur nos serveurs »', async () => {
+    const { buildFaq } = await import('../../src/components/help/faqContent.js');
+    const all = JSON.stringify(buildFaq((/** @type {string} */ _k, /** @type {string} */ d) => d));
+    expect(all).toContain('chiffrés dans votre navigateur, avec une phrase secrète');
+    expect(all).toContain('certificat HDS n° 38436');
+    expect(all).toContain('code de secours');
+    expect(all).not.toContain('chiffrés sur nos serveurs. Vous choisissez');
+    expect(all).not.toMatch(/l’équipe/);
+  });
+  it('mentions légales: content written by AccesDirectAide; transfers list the US groups named in the notice, the notice link, Scaleway French', async () => {
+    const { container } = await show('MentionsLegales');
+    expect(container.textContent).not.toMatch(/l'équipe|l’équipe/);
+    expect(container).toHaveTextContent('contenus rédigés par AccesDirectAide');
+    for (const s of ['Vercel Inc., Databricks, Inc. (Neon), Upstash, Inc., Cloudflare, Inc.', 'Functional Software, Inc.', 'groupe suédois Sinch',
+      "Scaleway SAS fait exception : c'est une société française"]) expect(container).toHaveTextContent(s);
+    expect(container.querySelector('a[href="/confidentialite/notice"]')).not.toBeNull();
+  });
+});

@@ -31,7 +31,7 @@
   "territory.intro_two": "تعرض AccesDirectAide حاليًا معلومات محلية عن بلديتين في {{territory}}. بالنسبة إلى بلدية أخرى، يُرجى الاستعلام لدى دار البلدية (mairie) أو لدى CCAS (المركز البلدي للعمل الاجتماعي).",
   "territory.intro_zero": "تعرض AccesDirectAide حاليًا معلومات محلية عن {{count}} بلدية في {{territory}}. بالنسبة إلى بلدية أخرى، يُرجى الاستعلام لدى دار البلدية (mairie) أو لدى CCAS (المركز البلدي للعمل الاجتماعي).",
   "territory.intro_other": "تعرض AccesDirectAide حاليًا معلومات محلية عن {{count}} بلدية في {{territory}}. بالنسبة إلى بلدية أخرى، يُرجى الاستعلام لدى دار البلدية (mairie) أو لدى CCAS (المركز البلدي للعمل الاجتماعي).",
-  "territory.not-validated": "لم يتحقق أي شخص من الفريق من هذه القائمة بعد.",
+  "territory.not-validated": "لم يتحقق أي شخص من هذه القائمة بعد.",
   "territory.scope-approved": "تتبع هذه القائمة التشكيل الرسمي لـ Eurométropole (قورنت في 30/11/2026 ببيانات الدولة)؛ وقد وافق مسؤول الخدمة على النطاق.",
   "territory.seo-description_few": "{{count}} بلديات في {{territory}} تغطيها AccesDirectAide.",
   "territory.seo-description_many": "{{count}} بلدية في {{territory}} تغطيها AccesDirectAide.",
