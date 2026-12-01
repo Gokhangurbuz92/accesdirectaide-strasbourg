@@ -1826,5 +1826,8 @@
  "allocation.queue_what": "işlenecek talepler kuyruğu",
  "allocation.fairness_what": "haftanın iş yükü",
  "allocation.indicators_what": "talep göstergeleri",
- "allocation.indicators_period": "İçinde bulunulan ayın talepleri, {{from}} tarihinden beri (Paris saati; kişiler değil, olaylar)"
+ "allocation.indicators_period": "İçinde bulunulan ayın talepleri, {{from}} tarihinden beri (Paris saati; kişiler değil, olaylar)",
+ "allocation.history_title": "Talep üzerindeki işlemler",
+ "allocation.history_refused": "Ret",
+ "allocation.by_you": "sizin tarafınızdan"
 }

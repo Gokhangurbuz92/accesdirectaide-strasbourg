@@ -46,3 +46,21 @@ describe('AUD-227 / AUD-224 coordination panel', () => {
     expect(screen.getByText(/Demandes du mois en cours, depuis le 1 décembre 2026/)).toBeTruthy();
   });
 });
+
+describe('AUD-222 « why this professional » shows the request history (view=history is called)', () => {
+  it('the actions are listed under the allocation record; an unavailable history is simply absent', async () => {
+    const { default: AllocationWhyPanel } = await import('../../src/components/rdv/AllocationWhyPanel.jsx');
+    rdv.view.mockImplementation(async (v) => (v === 'why' ? { scope: 'OWN', records: [] }
+      : { actions: [{ id: 'x1', kind: 'REQUEST_CLARIFICATION', at: '2026-12-01T09:00:00Z', byYou: true }, { id: 'x2', kind: 'REFUSE', reasonCode: 'NO_CAPACITY', at: '2026-12-01T10:00:00Z' }] }));
+    render(createElement(AllocationWhyPanel, { appointmentId: 'a1' }));
+    const h = await screen.findByTestId('pro-allocation-history');
+    expect(rdv.view).toHaveBeenCalledWith('history', { appointmentId: 'a1' });
+    expect(h.textContent).toMatch(/Poser une question à la personne · par vous/);
+    expect(h.textContent).toMatch(/Refus \(/);
+    cleanup();
+    rdv.view.mockImplementation(async (v) => { if (v === 'why') return { scope: 'OWN', records: [] }; throw Object.assign(new Error('x'), { status: 404 }); });
+    render(createElement(AllocationWhyPanel, { appointmentId: 'a2' }));
+    await screen.findByText('Aucune attribution automatique pour ce rendez-vous.');
+    expect(screen.queryByTestId('pro-allocation-history')).toBeNull();
+  });
+});

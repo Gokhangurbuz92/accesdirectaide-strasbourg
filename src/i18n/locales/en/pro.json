@@ -1826,5 +1826,8 @@
  "allocation.queue_what": "the queue of requests to handle",
  "allocation.fairness_what": "the week's workload",
  "allocation.indicators_what": "the request indicators",
- "allocation.indicators_period": "Requests of the current month, since {{from}} (Paris time; events, not people)"
+ "allocation.indicators_period": "Requests of the current month, since {{from}} (Paris time; events, not people)",
+ "allocation.history_title": "Actions on the request",
+ "allocation.history_refused": "Refusal",
+ "allocation.by_you": "by you"
 }

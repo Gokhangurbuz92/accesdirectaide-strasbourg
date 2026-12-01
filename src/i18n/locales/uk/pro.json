@@ -1840,5 +1840,8 @@
  "allocation.queue_what": "чергу запитів до опрацювання",
  "allocation.fairness_what": "навантаження на тиждень",
  "allocation.indicators_what": "показники запитів",
- "allocation.indicators_period": "Запити поточного місяця, з {{from}} (час Парижа; події, а не люди)"
+ "allocation.indicators_period": "Запити поточного місяця, з {{from}} (час Парижа; події, а не люди)",
+ "allocation.history_title": "Дії щодо запиту",
+ "allocation.history_refused": "Відмова",
+ "allocation.by_you": "вами"
 }

@@ -2,9 +2,9 @@
 // considered with the reason codes (no score, no ranking); the assigned professional sees only their own line. Never shown to the person.
 import { useEffect, useId, useState } from 'react';
 import PropTypes from 'prop-types';
-import { useT } from '@/i18n';
+import { formatDate, useT } from '@/i18n';
 import { proRdvClient } from '@/api/pro-rdv-client';
-import { allocationCodeLabel, allocationModeLabel } from '@/lib/rdvRequestText';
+import { actionLabel, allocationCodeLabel, allocationModeLabel, reasonLabel } from '@/lib/rdvRequestText';
 
 /** @param {{ appointmentId: string }} props */
 export default function AllocationWhyPanel({ appointmentId }) {
@@ -12,11 +12,16 @@ export default function AllocationWhyPanel({ appointmentId }) {
   const id = useId();
   const [data, setData] = useState(/** @type {any} */ (null));
   const [problem, setProblem] = useState('');
+  // R11-H (AUD-222): the request's actions (view=history) shown under « why »; unavailable → the section is simply absent (never an error here)
+  const [history, setHistory] = useState(/** @type {any[] | null} */ (null));
   useEffect(() => {
     let live = true;
     proRdvClient.allocation.view('why', { appointmentId })
       .then((out) => { if (live) setData(out); })
       .catch(() => { if (live) setProblem(t('pro:allocation.why_unavailable', 'Aucune explication enregistrée pour ce rendez-vous.')); });
+    proRdvClient.allocation.view('history', { appointmentId })
+      .then((out) => { if (live) setHistory(Array.isArray(out?.actions) ? out.actions : []); })
+      .catch(() => { if (live) setHistory(null); });
     return () => { live = false; };
   }, [appointmentId]);   // eslint-disable-line react-hooks/exhaustive-deps -- t only changes the language
   const codes = (/** @type {string[]} */ list) => list.map((/** @type {any} */ c) => allocationCodeLabel(t, c)).join(' · ');
@@ -41,6 +46,17 @@ export default function AllocationWhyPanel({ appointmentId }) {
           ))}
         </ol>
       )}
+      {history?.length ? (
+        <>
+          <h4 className="font-semibold">{t('pro:allocation.history_title', 'Actions sur la demande')}</h4>
+          <ol className="list-decimal space-y-1 ps-5 text-xs" data-testid="pro-allocation-history">
+            {history.map((/** @type {any} */ a) => (
+              <li key={a.id}>{formatDate(new Date(String(a.at)), { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' })} — {a.kind === 'REFUSE' ? t('pro:allocation.history_refused', 'Refus') : actionLabel(t, a.kind)}
+                {a.kind === 'REFUSE' && a.reasonCode ? ` (${reasonLabel(t, a.reasonCode)})` : ''}{a.byYou ? ` · ${t('pro:allocation.by_you', 'par vous')}` : ''}</li>
+            ))}
+          </ol>
+        </>
+      ) : null}
     </section>
   );
 }

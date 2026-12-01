@@ -1854,5 +1854,8 @@
  "allocation.queue_what": "قائمة الطلبات المطلوب معالجتها",
  "allocation.fairness_what": "عبء عمل الأسبوع",
  "allocation.indicators_what": "مؤشرات الطلبات",
- "allocation.indicators_period": "طلبات الشهر الجاري منذ {{from}} (بتوقيت باريس؛ أحداث وليست أشخاصًا)"
+ "allocation.indicators_period": "طلبات الشهر الجاري منذ {{from}} (بتوقيت باريس؛ أحداث وليست أشخاصًا)",
+ "allocation.history_title": "الإجراءات على الطلب",
+ "allocation.history_refused": "رفض",
+ "allocation.by_you": "بواسطتك"
 }

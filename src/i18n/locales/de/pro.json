@@ -1826,5 +1826,8 @@
  "allocation.queue_what": "die Warteschlange der zu bearbeitenden Anfragen",
  "allocation.fairness_what": "die Auslastung der Woche",
  "allocation.indicators_what": "die Kennzahlen der Anfragen",
- "allocation.indicators_period": "Anfragen des laufenden Monats, seit dem {{from}} (Pariser Zeit; Ereignisse, keine Personen)"
+ "allocation.indicators_period": "Anfragen des laufenden Monats, seit dem {{from}} (Pariser Zeit; Ereignisse, keine Personen)",
+ "allocation.history_title": "Aktionen zur Anfrage",
+ "allocation.history_refused": "Ablehnung",
+ "allocation.by_you": "von Ihnen"
 }
