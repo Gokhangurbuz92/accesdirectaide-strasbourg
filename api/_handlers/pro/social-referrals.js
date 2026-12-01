@@ -10,7 +10,8 @@ import { socialReferralsPro } from '../../_services/social-referrals.js';
  * G14-PS — the social referrals of the caller's organisation (non-HDS; rules in api/lib/social-referral-policy.js, flow in api/_services/social-referrals.js).
  *   GET ?box=inbox|outbox  -> list        GET ?id=  -> one referral        GET ?receivers=<q>  -> eligible NOT_ESSMS receivers
  *   POST { action: 'propose', toStructureId, reasonCodes[1..3], idempotencyKey? }  -> { referral, code }  (the one-time code to give to the person)
- *   POST { action: 'accept' | 'complete' | 'cancel' | 'new_code', id }     POST { action: 'decline', id, responseCode }
+ *   POST { action: 'acknowledge' | 'accept' | 'complete' | 'cancel' | 'new_code', id }     POST { action: 'decline', id, responseCode }
+ *   POST { action: 'propose', …, previousReferralId }  -> R11-M: a follow-up of a declined / expired referral (new code, new consent)
  *   POST { action: 'assisted_consent', id, email, password, decision, shareEmail?, sharePhone? }  (typed BY THE PERSON on this screen; rate-limited)
  * Every other field is refused before any database access (400 FIELD_NOT_ALLOWED): there is no free-text and no file field. Second factor required.
  */
@@ -33,6 +34,7 @@ async function handler(req, res) {
     case 'propose': return send(await svc.propose(ctx, b));
     case 'cancel': return send(await svc.cancel(ctx, b.id));
     case 'new_code': return send(await svc.newCode(ctx, b.id));
+    case 'acknowledge': return send(await svc.acknowledge(ctx, b.id));   // R11-M: reception confirmed (an event; status stays SENT)
     case 'accept': case 'complete': return send(await svc.answer(ctx, b.id, b.action));
     case 'decline': return send(await svc.answer(ctx, b.id, 'decline', b.responseCode));
     case 'assisted_consent': {

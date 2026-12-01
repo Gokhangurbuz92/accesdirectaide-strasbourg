@@ -164,6 +164,13 @@ export const CAPABILITIES = Object.freeze({
   // Owner item OD-10: the schema, privacy-notice and AIPD lines are to approve — outside the AIPD until then; the 0026 four-state queue stays as it is.
   'support.tickets': { description: 'support ticket lifecycle: priority, requester reference, queue role, complaint / correction / security / technical categories with independent routing, sealed internal and reply thread, awaiting-requester and escalated states, reopening',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data asked (the form says not to send any); text sealed, never linked to a dossier', surface: 'communications', aipdRef: 'OD-10 (privacy-notice / AIPD line to approve)' },
+  // R11-M (owner programme 01/12/2026, directive 01 §9 PRO-07, addendum 02 §6, directive 03 §13): measurement of real outcomes inside an organisation —
+  // the organisation dashboard (administrators and unit managers), the member's own caseload counts and the ABS-compatible aggregate export. Aggregates
+  // of the organisation's OWN recorded facts (episodes, outcome observations, referrals, tasks, appointments); codes and counts only, no text, no
+  // per-professional figure. A new statistical processing: outside the AIPD until its line is signed. Territory measures are NOT served by any route
+  // (DEFINED_NOT_PUBLISHED, owner decision D2-§6-04). docs/adr/R11-outcomes-metrics-referral-lifecycle.md.
+  'pro.outcome_measurement': { description: 'organisation pilotage and outcome measurement: aggregate indicators of the organisation’s own casework, referrals, appointments and outcome observations; own caseload counts; ABS-compatible aggregate CSV',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: aggregates and codes only (no narrative, no document); the underlying case facts keep their own gates', surface: 'pro', aipdRef: 'R11-M (AIPD line to sign)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
 });
@@ -238,6 +245,8 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   'pro/rdv/allocation': ['pro.agenda', 'rdv.allocation_v2'], 'rdv/waitlist': ['citizen.booking', 'rdv.allocation_v2'],
   // R11-P: the composed workspace of every member (pro.account) and the organisation screen of the structure (pro.structure_admin) — closed with pro.workspace_v2
   'pro/workspace': ['pro.account', 'pro.workspace_v2'], 'pro/org': ['pro.structure_admin', 'pro.workspace_v2'],
+  // R11-M: the organisation pilotage, the member's own caseload counts and the ABS export — closed with pro.outcome_measurement
+  'pro/pilotage': ['pro.structure_admin', 'pro.outcome_measurement'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],
   // X02 (expansion): every route of the « testimonials » surface — public reading included — is refused 503 before its handler while the capability is closed

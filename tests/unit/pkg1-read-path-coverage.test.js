@@ -33,6 +33,7 @@ const GUARDED = [
 ];
 /** reviewed: not a citizen-facing content read path (reason in the comment) */
 const REVIEWED_NOT_PUBLIC = {
+  'api/_services/referral-lifecycle.js': 'R11-M: the declared reply window of a receiving structure — reads Structure.settings_json (referralReplyWindow) of one structure by id, inside a referral flow; no content, never a public read path',
   'api/_services/case-documents.js': 'R11 phase C: the prefill of a case document by a member who may open the case — reads the titre of the Aide / Demarche records linked (by id) to that case and the name of the case\'s own Structure; never a public listing',
   'api/_services/case-acknowledgements.js': 'R11 phase C: the documents shared with the person / her acknowledgement requests (rows keyed on her) — reads the name (nom) of the Structure that sent them; never a public read path',
   'api/_services/trames.js': 'R11 phase C: the trames a structure activated — reads Structure.settings_json (caseTrames) of the caller\'s own structure; no content, never a public read path',

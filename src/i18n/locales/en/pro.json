@@ -1831,5 +1831,7 @@
  "audit_log.action.org_functions_confirmed": "Functions confirmed",
  "audit_log.action.org_member_revoked": "Member removed from the internal organisation",
  "audit_log.action.org_service_pool_applied": "Members added to a service",
- "audit_log.action.pro_workspace_saved": "Workspace personalised"
+ "audit_log.action.pro_workspace_saved": "Workspace personalised",
+ "audit_log.action.pilotage_abs_exported": "Indicators exported (social needs analysis)",
+ "audit_log.action.referral_reply_window_declared": "Reply time for referrals declared"
 }

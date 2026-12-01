@@ -94,6 +94,10 @@ export default function CompteOrientationsSociales() {
               <li key={r.id} className="space-y-1 rounded-md border border-slate-200 bg-white p-3" data-testid="social-item">
                 <p><strong>{r.to}</strong> — {lbl(L.status, r.status)}{r.responseCode ? ` (${lbl(L.decline, r.responseCode)})` : ''}</p>
                 <p className="text-sm text-slate-700">{t('socialref:citizen.from_line', 'Proposée par {{from}} le {{date}}', { from: r.from, date: formatDate(r.createdAt) })} · {reasons(r)}</p>
+                {/* R11-M (M09/M10): the next step and who has to take it (codes from the server; the wording of « Mes orientations ») */}
+                {r.nextAction && ['RECEIVER_ACKNOWLEDGE', 'RECEIVER_ANSWER'].includes(r.nextAction.code) ? <p className="text-sm" data-testid="social-next">{r.nextAction.dueAt ? t('compte:orientations.next.receiver_answer_due', '{{to}} doit répondre avant le {{date}}', { to: r.to, date: formatDate(r.nextAction.dueAt) }) : t('compte:orientations.next.receiver_answer', '{{to}} doit répondre', { to: r.to })}</p> : null}
+                {r.nextAction?.code === 'RECEIVER_RESULT' ? <p className="text-sm" data-testid="social-next">{t('compte:orientations.next.receiver_result', '{{to}} vous accompagne et indiquera le résultat', { to: r.to })}</p> : null}
+                {r.nextAction?.code === 'SENDER_NEXT' ? <p className="text-sm" data-testid="social-next">{t('compte:orientations.next.sender_next', '{{from}} peut vous proposer une autre orientation', { from: r.from })}</p> : null}
                 {r.canWithdraw ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => act({ action: 'withdraw', id: r.id }, t('socialref:citizen.withdrawn', 'Votre accord est retiré. Les deux structures sont prévenues.'))}>{t('socialref:citizen.withdraw', 'Retirer mon accord')}</Button> : null}
               </li>
             ))}

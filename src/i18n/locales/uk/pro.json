@@ -1845,5 +1845,7 @@
  "audit_log.action.org_functions_confirmed": "Функції підтверджено",
  "audit_log.action.org_member_revoked": "Працівника виведено з внутрішньої організації",
  "audit_log.action.org_service_pool_applied": "Працівників додано до послуги",
- "audit_log.action.pro_workspace_saved": "Робочий простір налаштовано"
+ "audit_log.action.pro_workspace_saved": "Робочий простір налаштовано",
+ "audit_log.action.pilotage_abs_exported": "Показники експортовано (аналіз соціальних потреб)",
+ "audit_log.action.referral_reply_window_declared": "Заявлено строк відповіді на направлення"
 }

@@ -290,6 +290,8 @@ function ProNavItems({ role, unreadMessages = null, modules = null, composed = n
             admin && modules?.employment === true && { id: 'employment', to: '/pro/offres-emploi', section: 'services', icon: FileText, label: t('pro:layout.job_listings', 'Offres d’emploi') },
         ] },
         { id: 'steer', title: t('pro:nav.section.steer', 'Pilotage'), items: [
+            // R11-M: every member sees their own counts there; the organisation dashboard is the managers' (the server decides)
+            { id: 'pilotage', module: 'pilotage', to: '/pro/pilotage', section: 'impact', icon: BarChart3, label: t('pilotage:nav', 'Pilotage') },
             admin && { id: 'reports', to: '/pro/reports', section: 'impact', icon: BarChart3, label: t('pro:layout.impact', 'Impact') },
             admin && { id: 'audit', to: '/pro/audit', section: 'audit', icon: Shield, label: t('pro:layout.journal_audit', 'Journal d\'audit') },
             // R20: the territorial observatory (k-anonymous aggregates over verified organizations, ANONYMITY_REVIEW) was reachable only by its address

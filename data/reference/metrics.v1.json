@@ -1,0 +1,2668 @@
+{
+  "schema": "ada.metric-dictionary/1",
+  "version": "1.0.0",
+  "date": "2026-12-01",
+  "doc": "CONTROL/master/completion/RESEARCH_TO_IMPLEMENTATION_2026-12-01/METRIC_DICTIONARY_AND_DISCLOSURE.md",
+  "units": [
+    "PEOPLE",
+    "ACCOUNTS",
+    "CASES",
+    "EPISODES",
+    "NEEDS",
+    "APPOINTMENTS",
+    "INTERVENTIONS",
+    "REQUESTS",
+    "REFERRALS",
+    "REFERRAL_CHAINS",
+    "DELIVERIES",
+    "APPLICATIONS",
+    "TASKS",
+    "DOCUMENTS",
+    "STAFF",
+    "OBSERVATIONS",
+    "SITUATIONS",
+    "MINUTES",
+    "HOURS"
+  ],
+  "levels": [
+    "CASE",
+    "CASELOAD",
+    "STRUCTURE",
+    "TERRITORY"
+  ],
+  "statuses": [
+    "COMPUTED_INTERNAL",
+    "PUBLISHED",
+    "DEFINED_NOT_PUBLISHED",
+    "NOT_COMPUTED"
+  ],
+  "dimensions": [
+    "NEED_GOAL",
+    "REFERRAL",
+    "SERVICE_DELIVERED",
+    "APPLICATION",
+    "OFFICIAL_RESPONSE",
+    "CITIZEN_REPORTED_RECEIPT",
+    "GOAL_ACHIEVEMENT",
+    "CLOSURE_REASON",
+    "CITIZEN_FEEDBACK",
+    "REQUEST",
+    "OPERATIONS",
+    "QUALITY",
+    "ALL",
+    "OTHER"
+  ],
+  "nonEquivalence": [
+    [
+      "CLOSURE_REASON",
+      "GOAL_ACHIEVEMENT"
+    ],
+    [
+      "REFERRAL accepted",
+      "SERVICE_DELIVERED"
+    ],
+    [
+      "APPLICATION submitted",
+      "OFFICIAL_RESPONSE"
+    ],
+    [
+      "document signed / acknowledged",
+      "SERVICE_DELIVERED"
+    ],
+    [
+      "SERVICE_DELIVERED",
+      "CITIZEN_REPORTED_RECEIPT"
+    ],
+    [
+      "silence / timeout / no answer",
+      "any value"
+    ]
+  ],
+  "rules": {
+    "smallCell": 5,
+    "distributionMin": {
+      "median": 5,
+      "p90": 10
+    },
+    "minRespondents": 5,
+    "timeZone": "Europe/Paris",
+    "noCausalClaims": true,
+    "crossOrganisationPeople": "NOT_COMPUTED (would need central linkage)",
+    "territoryPublication": "Existing observatory mechanisms only; new measures DEFINED_NOT_PUBLISHED until the owner decides (D2-§6-04)"
+  },
+  "metrics": [
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "case.outcome_by_dimension",
+      "level": "CASE",
+      "unit": "OBSERVATIONS",
+      "dimension": "ALL",
+      "label": "Résultats observés, par dimension et par source",
+      "definition": "For one case: the effective (not corrected) outcome observation per dimension, goal and source (PROFESSIONAL, CITIZEN, OFFICIAL, PARTNER, SYSTEM).",
+      "numerator": "Effective OutcomeObservation rows of the case",
+      "denominator": null,
+      "cohort": "One case the caller may open",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); a corrected row is replaced by its correction (append-only chain)",
+      "unknownHandling": "UNKNOWN and PREFER_NOT_TO_SAY are values, shown as such; a missing source is « not observed », never a value",
+      "disclosure": {
+        "level": "CASE"
+      },
+      "owner": "Definition: ADA lead engineer; use: professionals who may open the case",
+      "sources": [
+        "OutcomeObservation"
+      ],
+      "isNot": "Not a score; sources are never merged into one « success » status."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "case.outcome_disagreement",
+      "level": "CASE",
+      "unit": "OBSERVATIONS",
+      "dimension": "GOAL_ACHIEVEMENT",
+      "label": "Désaccord professionnel / personne",
+      "definition": "A goal (or a dimension) whose effective PROFESSIONAL and CITIZEN values differ, both being known values.",
+      "numerator": "Goals with differing effective values",
+      "denominator": "Goals with both a PROFESSIONAL and a CITIZEN known value",
+      "cohort": "One case",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "One per (episode, goal, dimension)",
+      "unknownHandling": "UNKNOWN / PREFER_NOT_TO_SAY on either side: not counted as agreement nor disagreement",
+      "disclosure": {
+        "level": "CASE"
+      },
+      "owner": "Definition: ADA lead engineer; use: professionals who may open the case",
+      "sources": [
+        "OutcomeObservation"
+      ],
+      "isNot": "A disagreement is never resolved by overwriting: a human records a correction (new row) or keeps both."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "caseload.assigned_live_cases",
+      "level": "CASELOAD",
+      "unit": "CASES",
+      "dimension": "OPERATIONS",
+      "label": "Mes dossiers ouverts",
+      "definition": "Open cases assigned to the caller",
+      "numerator": "Open cases assigned to the caller",
+      "denominator": null,
+      "cohort": "The caller’s own caseload",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once",
+      "unknownHandling": "None: these are recorded states",
+      "disclosure": {
+        "level": "CASELOAD"
+      },
+      "owner": "Definition: ADA lead engineer; use: the professional themself",
+      "sources": [
+        "ProCase",
+        "ProCaseEpisode",
+        "ProTask",
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Never compared between professionals; no ranking, no productivity score."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "caseload.proposals_awaiting_person",
+      "level": "CASELOAD",
+      "unit": "EPISODES",
+      "dimension": "OPERATIONS",
+      "label": "Propositions en attente de la personne",
+      "definition": "PROPOSED episodes on cases assigned to the caller",
+      "numerator": "PROPOSED episodes on cases assigned to the caller",
+      "denominator": null,
+      "cohort": "The caller’s own caseload",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once",
+      "unknownHandling": "None: these are recorded states",
+      "disclosure": {
+        "level": "CASELOAD"
+      },
+      "owner": "Definition: ADA lead engineer; use: the professional themself",
+      "sources": [
+        "ProCase",
+        "ProCaseEpisode",
+        "ProTask",
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Never compared between professionals; no ranking, no productivity score."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "caseload.tasks_open",
+      "level": "CASELOAD",
+      "unit": "TASKS",
+      "dimension": "OPERATIONS",
+      "label": "Mes tâches ouvertes",
+      "definition": "Tasks assigned to the caller, OPEN / IN_PROGRESS / WAITING",
+      "numerator": "Tasks assigned to the caller, OPEN / IN_PROGRESS / WAITING",
+      "denominator": null,
+      "cohort": "The caller’s own caseload",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once",
+      "unknownHandling": "None: these are recorded states",
+      "disclosure": {
+        "level": "CASELOAD"
+      },
+      "owner": "Definition: ADA lead engineer; use: the professional themself",
+      "sources": [
+        "ProCase",
+        "ProCaseEpisode",
+        "ProTask",
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Never compared between professionals; no ranking, no productivity score."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "caseload.tasks_overdue",
+      "level": "CASELOAD",
+      "unit": "TASKS",
+      "dimension": "OPERATIONS",
+      "label": "Mes tâches en retard",
+      "definition": "Open tasks assigned to the caller, due date passed, not snoozed",
+      "numerator": "Open tasks assigned to the caller, due date passed, not snoozed",
+      "denominator": null,
+      "cohort": "The caller’s own caseload",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once",
+      "unknownHandling": "None: these are recorded states",
+      "disclosure": {
+        "level": "CASELOAD"
+      },
+      "owner": "Definition: ADA lead engineer; use: the professional themself",
+      "sources": [
+        "ProCase",
+        "ProCaseEpisode",
+        "ProTask",
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Never compared between professionals; no ranking, no productivity score."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "caseload.referrals_awaiting_answer",
+      "level": "CASELOAD",
+      "unit": "REFERRALS",
+      "dimension": "OPERATIONS",
+      "label": "Mes orientations sans réponse",
+      "definition": "Referrals of both families proposed by the caller, sent and awaiting the receiver’s answer",
+      "numerator": "Referrals of both families proposed by the caller, sent and awaiting the receiver’s answer",
+      "denominator": null,
+      "cohort": "The caller’s own caseload",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once",
+      "unknownHandling": "None: these are recorded states",
+      "disclosure": {
+        "level": "CASELOAD"
+      },
+      "owner": "Definition: ADA lead engineer; use: the professional themself",
+      "sources": [
+        "ProCase",
+        "ProCaseEpisode",
+        "ProTask",
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Never compared between professionals; no ranking, no productivity score."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "caseload.stalled_situations",
+      "level": "CASELOAD",
+      "unit": "SITUATIONS",
+      "dimension": "OPERATIONS",
+      "label": "Situations bloquées",
+      "definition": "Items of the stalled-situations list visible to the caller (proposals, silent accompaniments, tasks, referrals)",
+      "numerator": "Items of the stalled-situations list visible to the caller (proposals, silent accompaniments, tasks, referrals)",
+      "denominator": null,
+      "cohort": "The caller’s own caseload",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once",
+      "unknownHandling": "None: these are recorded states",
+      "disclosure": {
+        "level": "CASELOAD"
+      },
+      "owner": "Definition: ADA lead engineer; use: the professional themself",
+      "sources": [
+        "ProCase",
+        "ProCaseEpisode",
+        "ProTask",
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Never compared between professionals; no ranking, no productivity score."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.active_accompaniments",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "OPERATIONS",
+      "label": "Accompagnements actifs",
+      "definition": "ACTIVE episodes of kind FOLLOW_UP or ONGOING (accepted by the person)",
+      "numerator": "ACTIVE episodes of kind FOLLOW_UP or ONGOING (accepted by the person)",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode"
+      ],
+      "isNot": "An accompaniment is never inferred from a booking or a grant."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.paused_accompaniments",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "OPERATIONS",
+      "label": "Accompagnements suspendus",
+      "definition": "PAUSED episodes",
+      "numerator": "PAUSED episodes",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode"
+      ],
+      "isNot": "A pause is not an end nor a failure."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.proposals_awaiting_person",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "OPERATIONS",
+      "label": "Propositions en attente de la personne",
+      "definition": "PROPOSED episodes (FOLLOW_UP / ONGOING) not yet answered",
+      "numerator": "PROPOSED episodes (FOLLOW_UP / ONGOING) not yet answered",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode"
+      ],
+      "isNot": "Silence is not a refusal."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.people_with_live_accompaniment",
+      "level": "STRUCTURE",
+      "unit": "PEOPLE",
+      "dimension": "OPERATIONS",
+      "label": "Personnes avec un accompagnement en cours (dans la structure)",
+      "definition": "Distinct dossier owners (citizen accounts) with at least one live episode in THIS structure",
+      "numerator": "Distinct dossier owners (citizen accounts) with at least one live episode in THIS structure",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "ProCase",
+        "SharedDiagnostic"
+      ],
+      "isNot": "Within one structure only: never added across structures (no cross-organisation linkage)."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.active_professionals",
+      "level": "STRUCTURE",
+      "unit": "STAFF",
+      "dimension": "OPERATIONS",
+      "label": "Professionnels actifs",
+      "definition": "Active member accounts of the structure",
+      "numerator": "Active member accounts of the structure",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProUser"
+      ],
+      "isNot": "Not a measure of availability."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.unassigned_live_cases",
+      "level": "STRUCTURE",
+      "unit": "CASES",
+      "dimension": "OPERATIONS",
+      "label": "Dossiers ouverts sans professionnel actif",
+      "definition": "Open cases with no assignee or an inactive assignee",
+      "numerator": "Open cases with no assignee or an inactive assignee",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCase",
+        "ProUser"
+      ],
+      "isNot": "Not an outcome."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.tasks_open",
+      "level": "STRUCTURE",
+      "unit": "TASKS",
+      "dimension": "OPERATIONS",
+      "label": "Tâches ouvertes",
+      "definition": "Tasks OPEN / IN_PROGRESS / WAITING of the structure",
+      "numerator": "Tasks OPEN / IN_PROGRESS / WAITING of the structure",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProTask"
+      ],
+      "isNot": "Not an outcome."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.tasks_overdue",
+      "level": "STRUCTURE",
+      "unit": "TASKS",
+      "dimension": "OPERATIONS",
+      "label": "Tâches en retard",
+      "definition": "Open tasks with a passed due date, not snoozed",
+      "numerator": "Open tasks with a passed due date, not snoozed",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProTask"
+      ],
+      "isNot": "A late task is not a fault of a person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.requests_pending",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "OPERATIONS",
+      "label": "Demandes de rendez-vous en attente",
+      "definition": "Appointments in status requested, start in the future",
+      "numerator": "Appointments in status requested, start in the future",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment"
+      ],
+      "isNot": "Not an outcome."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.waitlist_open",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "OPERATIONS",
+      "label": "Inscriptions en liste d’attente",
+      "definition": "ServiceWaitlistEntry OPEN or OFFERED",
+      "numerator": "ServiceWaitlistEntry OPEN or OFFERED",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ServiceWaitlistEntry"
+      ],
+      "isNot": "Never a promise of a slot."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.documents_in_review",
+      "level": "STRUCTURE",
+      "unit": "DOCUMENTS",
+      "dimension": "OPERATIONS",
+      "label": "Documents en relecture",
+      "definition": "Document versions IN_REVIEW",
+      "numerator": "Document versions IN_REVIEW",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseDocumentVersion"
+      ],
+      "isNot": "Not an outcome."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.acknowledgements_pending",
+      "level": "STRUCTURE",
+      "unit": "DOCUMENTS",
+      "dimension": "OPERATIONS",
+      "label": "Accusés de lecture en attente",
+      "definition": "AcknowledgementRequest PENDING",
+      "numerator": "AcknowledgementRequest PENDING",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "AcknowledgementRequest"
+      ],
+      "isNot": "Not a signature."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.upcoming_replacements",
+      "level": "STRUCTURE",
+      "unit": "STAFF",
+      "dimension": "OPERATIONS",
+      "label": "Remplacements et affectations temporaires (14 jours)",
+      "definition": "Unit memberships TEMPORARY or REPLACEMENT valid now or starting within 14 days",
+      "numerator": "Unit memberships TEMPORARY or REPLACEMENT valid now or starting within 14 days",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OrgUnitMember"
+      ],
+      "isNot": "No case file moves with a replacement."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.upcoming_absences",
+      "level": "STRUCTURE",
+      "unit": "STAFF",
+      "dimension": "OPERATIONS",
+      "label": "Absences à venir (14 jours)",
+      "definition": "Distinct members with a declared absence starting within 14 days; whole-structure closures counted apart",
+      "numerator": "Distinct members with a declared absence starting within 14 days; whole-structure closures counted apart",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProTimeOff"
+      ],
+      "isNot": "No reason is read."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.capacity_week",
+      "level": "STRUCTURE",
+      "unit": "MINUTES",
+      "dimension": "OPERATIONS",
+      "label": "Capacité déclarée et rendez-vous de la semaine",
+      "definition": "Sum of declared weekly capacity (minutes) of bookable members and sum of booked minutes, current Paris week",
+      "numerator": "Sum of declared weekly capacity (minutes) of bookable members and sum of booked minutes, current Paris week",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "rdvBooking config",
+        "ProAppointment"
+      ],
+      "isNot": "A team total only: never per member here, never a productivity figure."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.referrals_unanswered_sent",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "OPERATIONS",
+      "label": "Orientations envoyées sans réponse dans le délai",
+      "definition": "Referrals (both families) sent by the structure, awaiting the receiver past the due date",
+      "numerator": "Referrals (both families) sent by the structure, awaiting the receiver past the due date",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Silence is not a refusal; the due date is the receiver’s declared window, not a legal deadline."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.referrals_unanswered_received",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "OPERATIONS",
+      "label": "Orientations reçues sans réponse dans le délai",
+      "definition": "Referrals (both families) received by the structure, not answered past the due date",
+      "numerator": "Referrals (both families) received by the structure, not answered past the due date",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "Not an outcome."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ops.referrals_follow_up_needed",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "OPERATIONS",
+      "label": "Orientations à reprendre",
+      "definition": "Referrals flagged for a human follow-up (accepted without a recorded step, ended without a follow-up)",
+      "numerator": "Referrals flagged for a human follow-up (accepted without a recorded step, ended without a follow-up)",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object counted once (by its id)",
+      "unknownHandling": "Recorded states only; a value not evaluable here is null (never zero)",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "SocialReferral"
+      ],
+      "isNot": "A flag for a human, never an automatic re-routing."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.received",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes reçues",
+      "definition": "Appointment requests made from an account, created in the period",
+      "numerator": "Appointment requests made from an account, created in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment request (first decision only for allocation mode)",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentAllocation",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.auto_allocated",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes attribuées automatiquement",
+      "definition": "First allocation decision AUTO in the period",
+      "numerator": "First allocation decision AUTO in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment request (first decision only for allocation mode)",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentAllocation",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.manual",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes traitées manuellement",
+      "definition": "Requests with a team action or a manual allocation in the period",
+      "numerator": "Requests with a team action or a manual allocation in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment request (first decision only for allocation mode)",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentAllocation",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.refused_by_reason",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes refusées, par motif",
+      "definition": "REFUSE actions in the period by structured reason",
+      "numerator": "REFUSE actions in the period by structured reason",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment request (first decision only for allocation mode)",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentAllocation",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "req.expired",
+      "level": "STRUCTURE",
+      "unit": "REQUESTS",
+      "dimension": "REQUEST",
+      "label": "Demandes expirées sans réponse",
+      "definition": "Requests or proposals reaching their time unanswered",
+      "numerator": "Requests or proposals reaching their time unanswered",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment request (first decision only for allocation mode)",
+      "unknownHandling": "None: recorded facts",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment",
+        "AppointmentAllocation",
+        "AppointmentRequestAction"
+      ],
+      "isNot": "A request is neither a person nor a need; a refusal for capacity is not an unmet need."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "att.appointments_past",
+      "level": "STRUCTURE",
+      "unit": "APPOINTMENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Rendez-vous passés (non annulés)",
+      "definition": "Appointments whose start is in the period and in the past, not cancelled, not decoys",
+      "numerator": "Appointments past, not cancelled",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment",
+      "unknownHandling": "Split below into attended / no-show / not recorded",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment"
+      ],
+      "isNot": "A booked appointment is not a service delivered."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "att.attended",
+      "level": "STRUCTURE",
+      "unit": "APPOINTMENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Rendez-vous honorés (déclarés)",
+      "definition": "Past appointments marked done by the structure",
+      "numerator": "status = done",
+      "denominator": "att.appointments_past",
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment",
+      "unknownHandling": "Not recorded stays « non renseigné »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment"
+      ],
+      "isNot": "Presence declared by the structure, not the help received."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "att.no_show",
+      "level": "STRUCTURE",
+      "unit": "APPOINTMENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Absences",
+      "definition": "Past appointments marked no_show",
+      "numerator": "status = no_show",
+      "denominator": "att.appointments_past",
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment",
+      "unknownHandling": "—",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment"
+      ],
+      "isNot": "Never a sanction signal."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "att.not_recorded",
+      "level": "STRUCTURE",
+      "unit": "APPOINTMENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Présence non renseignée",
+      "definition": "Past, not cancelled appointments with neither done nor no_show",
+      "numerator": "Other statuses",
+      "denominator": "att.appointments_past",
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment",
+      "unknownHandling": "This IS the unknown share, shown explicitly",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment"
+      ],
+      "isNot": "Not attended, not absent: unknown."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "att.attendance_rate",
+      "level": "STRUCTURE",
+      "unit": "APPOINTMENTS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Taux de présence (parmi les présences renseignées)",
+      "definition": "attended / (attended + no_show); the not-recorded share is shown beside it",
+      "numerator": "att.attended",
+      "denominator": "att.attended + att.no_show",
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Per appointment",
+      "unknownHandling": "Not-recorded appointments excluded from the denominator and published separately",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProAppointment"
+      ],
+      "isNot": "Not computed below 5 recorded appointments."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "att.interventions_held",
+      "level": "STRUCTURE",
+      "unit": "INTERVENTIONS",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Interventions tenues, par canal",
+      "definition": "ProCaseContact rows HELD in the period (addenda excluded), by channel",
+      "numerator": "Contacts HELD",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "An addendum (correctionOfContactId) is not a new intervention",
+      "unknownHandling": "—",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseContact"
+      ],
+      "isNot": "A contact is not an outcome; no duration is required or summed."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.proposed",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations proposées",
+      "definition": "Referrals created by the structure in the period",
+      "numerator": "Referrals created by the structure in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.sent",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations transmises (accord de la personne)",
+      "definition": "Referrals sent after the person’s consent in the period",
+      "numerator": "Referrals sent after the person’s consent in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.acknowledged",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations dont la réception est confirmée",
+      "definition": "Referrals whose receiver first reacted in the period: an explicit acknowledgement, or an acceptance / decline / request for information (each implies reception); dated by that first reaction",
+      "numerator": "Referrals whose receiver first reacted in the period: an explicit acknowledgement, or an acceptance / decline / request for information (each implies reception); dated by that first reaction",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.accepted",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations acceptées par la structure destinataire",
+      "definition": "Referrals accepted by the receiver in the period",
+      "numerator": "Referrals accepted by the receiver in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.declined",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations déclinées, par motif",
+      "definition": "Referrals declined in the period, by closed response code (NO_CAPACITY kept apart)",
+      "numerator": "Referrals declined in the period, by closed response code (NO_CAPACITY kept apart)",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.expired",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations expirées sans réponse",
+      "definition": "Referrals expired in the period (no answer)",
+      "numerator": "Referrals expired in the period (no answer)",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.completed_declared",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations terminées (déclaré)",
+      "definition": "Referrals the receiver declared completed in the period",
+      "numerator": "Referrals the receiver declared completed in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.refused_or_withdrawn",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations refusées ou retirées par la personne",
+      "definition": "Proposals refused by the person, or consent withdrawn, in the period",
+      "numerator": "Proposals refused by the person, or consent withdrawn, in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.out.chains",
+      "level": "STRUCTURE",
+      "unit": "REFERRAL_CHAINS",
+      "dimension": "REFERRAL",
+      "label": "Parcours d’orientation distincts",
+      "definition": "Distinct referral chains among referrals sent in the period (a follow-up of a declined / expired referral belongs to the same chain)",
+      "numerator": "Distinct referral chains among referrals sent in the period (a follow-up of a declined / expired referral belongs to the same chain)",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Chain root by previousReferralId (pro family) or the documented follow-up link (social family)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.in.received",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations reçues",
+      "definition": "Referrals received (sent to the structure) in the period",
+      "numerator": "Referrals received (sent to the structure) in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.in.accepted",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations reçues acceptées",
+      "definition": "Received referrals the structure accepted in the period",
+      "numerator": "Received referrals the structure accepted in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.in.declined",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations reçues déclinées, par motif",
+      "definition": "Received referrals the structure declined in the period by closed code",
+      "numerator": "Received referrals the structure declined in the period by closed code",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.in.expired",
+      "level": "STRUCTURE",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations reçues expirées",
+      "definition": "Received referrals expired without the structure’s answer in the period",
+      "numerator": "Received referrals expired without the structure’s answer in the period",
+      "denominator": null,
+      "cohort": "The caller’s structure (as sender or as receiver), both referral families kept apart",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "One per referral and stage (distinct referral id per event kind); a follow-up referral is a new referral (see ref.out.chains)",
+      "unknownHandling": "A referral without an answer is counted as unanswered, never as declined",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferral",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Proposed ≠ sent ≠ acknowledged ≠ accepted ≠ service delivered ≠ need met."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "ref.reply_hours",
+      "level": "STRUCTURE",
+      "unit": "HOURS",
+      "dimension": "REFERRAL",
+      "label": "Délai de première réponse (heures)",
+      "definition": "Hours between sending and the receiver’s first answer (acknowledgement, acceptance, decline or request for information), referrals sent in the period",
+      "numerator": "Median and p90 of the answered referrals",
+      "denominator": "Referrals sent in the period (answered + still unanswered shown apart)",
+      "cohort": "Sent by the structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "First answer per referral",
+      "unknownHandling": "Unanswered referrals are counted apart, never given a duration",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "distributionMin": {
+          "median": 5,
+          "p90": 10
+        }
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "Referral",
+        "ReferralEvent",
+        "SocialReferralEvent"
+      ],
+      "isNot": "Not a performance measure of the receiving organisation."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.episodes_closed",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "CLOSURE_REASON",
+      "label": "Accompagnements clôturés, par motif",
+      "definition": "Episodes closed in the period, by closure reason code",
+      "numerator": "Episodes closed in the period, by closure reason code",
+      "denominator": null,
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "A closure is not a resolved need; NO_RESPONSE is not a refusal."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.episodes_reopened",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "CLOSURE_REASON",
+      "label": "Accompagnements rouverts",
+      "definition": "Episodes opened in the period that follow a closed episode (previousEpisodeId)",
+      "numerator": "Episodes opened in the period that follow a closed episode (previousEpisodeId)",
+      "denominator": null,
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "No causal claim: an outcome observed after help is not an effect of that help."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.interruptions",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "CLOSURE_REASON",
+      "label": "Interruptions",
+      "definition": "Episodes closed in the period for NO_RESPONSE, CITIZEN_WITHDREW, MOVED_AWAY, SERVICE_NOT_SUITABLE or ORGANISATION_CLOSED",
+      "numerator": "Episodes closed in the period for NO_RESPONSE, CITIZEN_WITHDREW, MOVED_AWAY, SERVICE_NOT_SUITABLE or ORGANISATION_CLOSED",
+      "denominator": null,
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "An interruption is not a failure of the person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.goal_achievement_professional",
+      "level": "STRUCTURE",
+      "unit": "NEEDS",
+      "dimension": "GOAL_ACHIEVEMENT",
+      "label": "Objectifs à la clôture — avis du professionnel",
+      "definition": "Goals of episodes closed in the period by the professional’s effective GOAL_ACHIEVEMENT value",
+      "numerator": "Goals of episodes closed in the period by the professional’s effective GOAL_ACHIEVEMENT value",
+      "denominator": "Goals of the closed episodes",
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "No causal claim: an outcome observed after help is not an effect of that help."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.goal_achievement_citizen",
+      "level": "STRUCTURE",
+      "unit": "NEEDS",
+      "dimension": "GOAL_ACHIEVEMENT",
+      "label": "Objectifs à la clôture — réponse de la personne",
+      "definition": "Goals of episodes closed in the period by the person’s own effective answer",
+      "numerator": "Goals of episodes closed in the period by the person’s own effective answer",
+      "denominator": "Eligible goals; respondents shown apart",
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5,
+        "minRespondents": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "No causal claim: an outcome observed after help is not an effect of that help.",
+      "respondentsSeparate": true
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.goal_disagreement",
+      "level": "STRUCTURE",
+      "unit": "NEEDS",
+      "dimension": "GOAL_ACHIEVEMENT",
+      "label": "Objectifs où la personne et le professionnel diffèrent",
+      "definition": "Goals with differing known effective values from PROFESSIONAL and CITIZEN",
+      "numerator": "Goals with differing known effective values from PROFESSIONAL and CITIZEN",
+      "denominator": "Goals with both values known",
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "No causal claim: an outcome observed after help is not an effect of that help."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.citizen_receipt",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "CITIZEN_REPORTED_RECEIPT",
+      "label": "Aide reçue — selon la personne",
+      "definition": "Closed episodes (period) by the person’s effective receipt answer (received / partly / not / prefer not to say)",
+      "numerator": "Closed episodes (period) by the person’s effective receipt answer (received / partly / not / prefer not to say)",
+      "denominator": "Eligible: closed episodes with an account owner; respondents and non-respondents shown apart",
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "No answer is « sans réponse », never « non reçu »; PREFER_NOT_TO_SAY is published as such",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5,
+        "minRespondents": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "No causal claim: an outcome observed after help is not an effect of that help.",
+      "respondentsSeparate": true
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.citizen_feedback",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "CITIZEN_FEEDBACK",
+      "label": "Avis de la personne (agrégé)",
+      "definition": "Closed episodes (period) by the person’s optional feedback",
+      "numerator": "Closed episodes (period) by the person’s optional feedback",
+      "denominator": null,
+      "cohort": "Episodes of the caller’s structure closed in the period (or observations in the period)",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5,
+        "minRespondents": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "Aggregate only: never shown per professional nor per case to the organisation (no confidential negative feedback disclosed).",
+      "respondentsSeparate": true
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.service_delivered",
+      "level": "STRUCTURE",
+      "unit": "DELIVERIES",
+      "dimension": "SERVICE_DELIVERED",
+      "label": "Service rendu (observé)",
+      "definition": "SERVICE_DELIVERED observations in the period by value and source",
+      "numerator": "SERVICE_DELIVERED observations in the period by value and source",
+      "denominator": null,
+      "cohort": "Observations in the period",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "No causal claim: an outcome observed after help is not an effect of that help."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.applications",
+      "level": "STRUCTURE",
+      "unit": "APPLICATIONS",
+      "dimension": "APPLICATION",
+      "label": "Démarches suivies, par état",
+      "definition": "Distinct démarches (sourceRef) with an APPLICATION observation in the period, by latest effective state",
+      "numerator": "Distinct démarches (sourceRef) with an APPLICATION observation in the period, by latest effective state",
+      "denominator": null,
+      "cohort": "Observations in the period",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "ADA never submits a démarche; the state is observed by a human."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "out.official_responses",
+      "level": "STRUCTURE",
+      "unit": "APPLICATIONS",
+      "dimension": "OFFICIAL_RESPONSE",
+      "label": "Réponses officielles connues",
+      "definition": "Distinct démarches with an OFFICIAL_RESPONSE observation in the period by latest effective value",
+      "numerator": "Distinct démarches with an OFFICIAL_RESPONSE observation in the period by latest effective value",
+      "denominator": null,
+      "cohort": "Observations in the period",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Latest effective observation per (episode, goal, dimension, source); corrections replace what they correct; sources kept apart",
+      "unknownHandling": "UNKNOWN is a value and is published; a missing observation is « non observé »",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "OutcomeObservation",
+        "ProCaseEpisode"
+      ],
+      "isNot": "A response known to the professional; not a verified decision of the paying body."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.live_without_next_step",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "QUALITY",
+      "label": "Accompagnements actifs sans prochaine étape",
+      "definition": "ACTIVE episodes without an open task due in the future nor an upcoming linked appointment",
+      "numerator": "ACTIVE episodes without an open task due in the future nor an upcoming linked appointment",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object once",
+      "unknownHandling": "Recorded states",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "ProTask",
+        "ProCase",
+        "ProCaseGoal",
+        "OutcomeObservation",
+        "ProUser",
+        "OrgUnitMember"
+      ],
+      "isNot": "A suggestion, never a block nor a fault of a person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.closed_with_open_tasks",
+      "level": "STRUCTURE",
+      "unit": "CASES",
+      "dimension": "QUALITY",
+      "label": "Dossiers clôturés avec des tâches ouvertes",
+      "definition": "CLOSED cases with OPEN / IN_PROGRESS / WAITING tasks",
+      "numerator": "CLOSED cases with OPEN / IN_PROGRESS / WAITING tasks",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object once",
+      "unknownHandling": "Recorded states",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "ProTask",
+        "ProCase",
+        "ProCaseGoal",
+        "OutcomeObservation",
+        "ProUser",
+        "OrgUnitMember"
+      ],
+      "isNot": "A suggestion, never a block nor a fault of a person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.goals_without_due_date",
+      "level": "STRUCTURE",
+      "unit": "NEEDS",
+      "dimension": "QUALITY",
+      "label": "Objectifs actifs sans échéance",
+      "definition": "Latest goal version ACTIVE without a due date",
+      "numerator": "Latest goal version ACTIVE without a due date",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object once",
+      "unknownHandling": "Recorded states",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "ProTask",
+        "ProCase",
+        "ProCaseGoal",
+        "OutcomeObservation",
+        "ProUser",
+        "OrgUnitMember"
+      ],
+      "isNot": "A suggestion, never a block nor a fault of a person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.outcome_unknown",
+      "level": "STRUCTURE",
+      "unit": "OBSERVATIONS",
+      "dimension": "QUALITY",
+      "label": "Résultats inconnus à la clôture",
+      "definition": "GOAL_ACHIEVEMENT observations (period) with value UNKNOWN (missingness)",
+      "numerator": "GOAL_ACHIEVEMENT observations (period) with value UNKNOWN (missingness)",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each object once",
+      "unknownHandling": "Recorded states",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "ProTask",
+        "ProCase",
+        "ProCaseGoal",
+        "OutcomeObservation",
+        "ProUser",
+        "OrgUnitMember"
+      ],
+      "isNot": "A suggestion, never a block nor a fault of a person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.backup_managers",
+      "level": "STRUCTURE",
+      "unit": "STAFF",
+      "dimension": "QUALITY",
+      "label": "Responsables disponibles (relais)",
+      "definition": "Active structure administrators and unit managers able to take over a stalled item",
+      "numerator": "Active structure administrators and unit managers able to take over a stalled item",
+      "denominator": null,
+      "cohort": "The caller’s structure",
+      "period": "Current state at asOf (server time); no period",
+      "dedup": "Each object once",
+      "unknownHandling": "Recorded states",
+      "disclosure": {
+        "level": "STRUCTURE"
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "ProTask",
+        "ProCase",
+        "ProCaseGoal",
+        "OutcomeObservation",
+        "ProUser",
+        "OrgUnitMember"
+      ],
+      "isNot": "A suggestion, never a block nor a fault of a person."
+    },
+    {
+      "id": "terr.referrals_accepted",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations acceptées (par commune de la structure destinataire)",
+      "definition": "ReferralEvent ACCEPTED in the quarter, by the receiver’s located commune",
+      "numerator": "ReferralEvent ACCEPTED in the quarter, by the receiver’s located commune",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes (C8 single base: ≥ 3 organisations per commune)",
+      "period": "Last complete calendar quarter (the observatory grid, api/_services/stat-periods.js); no free period",
+      "dedup": "One per referral and event kind; organisations as contributors (D8)",
+      "exclusions": "Organisations outside shown communes; never a person, a case, a text or an address",
+      "unknownHandling": "Masked cells published as « < 5 » (null), never zero",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5,
+        "minOrganisations": 3,
+        "dominance": "p% rule c=2 p=20",
+        "complementary": true,
+        "frozenOnPublication": true
+      },
+      "owner": "Definition: ADA lead engineer; publication: owner decision after disclosure review (D2-§6-04)",
+      "sources": [
+        "ReferralEvent",
+        "Referral"
+      ],
+      "isNot": "Not an unmet need, not a person count, not an outcome of help."
+    },
+    {
+      "id": "terr.referrals_expired_unanswered",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations expirées sans réponse",
+      "definition": "ReferralEvent EXPIRED in the quarter, by the receiver’s commune",
+      "numerator": "ReferralEvent EXPIRED in the quarter, by the receiver’s commune",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes (C8 single base: ≥ 3 organisations per commune)",
+      "period": "Last complete calendar quarter (the observatory grid, api/_services/stat-periods.js); no free period",
+      "dedup": "One per referral and event kind; organisations as contributors (D8)",
+      "exclusions": "Organisations outside shown communes; never a person, a case, a text or an address",
+      "unknownHandling": "Masked cells published as « < 5 » (null), never zero",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5,
+        "minOrganisations": 3,
+        "dominance": "p% rule c=2 p=20",
+        "complementary": true,
+        "frozenOnPublication": true
+      },
+      "owner": "Definition: ADA lead engineer; publication: owner decision after disclosure review (D2-§6-04)",
+      "sources": [
+        "ReferralEvent",
+        "Referral"
+      ],
+      "isNot": "Not an unmet need, not a person count, not an outcome of help."
+    },
+    {
+      "id": "terr.social_referrals_sent",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations sociales transmises",
+      "definition": "SocialReferral sentAt in the quarter, by the receiver’s commune",
+      "numerator": "SocialReferral sentAt in the quarter, by the receiver’s commune",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes (C8 single base: ≥ 3 organisations per commune)",
+      "period": "Last complete calendar quarter (the observatory grid, api/_services/stat-periods.js); no free period",
+      "dedup": "One per referral and event kind; organisations as contributors (D8)",
+      "exclusions": "Organisations outside shown communes; never a person, a case, a text or an address",
+      "unknownHandling": "Masked cells published as « < 5 » (null), never zero",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5,
+        "minOrganisations": 3,
+        "dominance": "p% rule c=2 p=20",
+        "complementary": true,
+        "frozenOnPublication": true
+      },
+      "owner": "Definition: ADA lead engineer; publication: owner decision after disclosure review (D2-§6-04)",
+      "sources": [
+        "SocialReferral"
+      ],
+      "isNot": "Not an unmet need, not a person count, not an outcome of help."
+    },
+    {
+      "id": "terr.social_declined_no_capacity",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientations sociales déclinées faute de capacité",
+      "definition": "SocialReferral declined NO_CAPACITY (respondedAt in the quarter), by the receiver’s commune",
+      "numerator": "SocialReferral declined NO_CAPACITY (respondedAt in the quarter), by the receiver’s commune",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes (C8 single base: ≥ 3 organisations per commune)",
+      "period": "Last complete calendar quarter (the observatory grid, api/_services/stat-periods.js); no free period",
+      "dedup": "One per referral and event kind; organisations as contributors (D8)",
+      "exclusions": "Organisations outside shown communes; never a person, a case, a text or an address",
+      "unknownHandling": "Masked cells published as « < 5 » (null), never zero",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5,
+        "minOrganisations": 3,
+        "dominance": "p% rule c=2 p=20",
+        "complementary": true,
+        "frozenOnPublication": true
+      },
+      "owner": "Definition: ADA lead engineer; publication: owner decision after disclosure review (D2-§6-04)",
+      "sources": [
+        "SocialReferral"
+      ],
+      "isNot": "Not an unmet need, not a person count, not an outcome of help."
+    },
+    {
+      "id": "obs.need_expressed",
+      "version": 1,
+      "status": "NOT_COMPUTED",
+      "level": "TERRITORY",
+      "unit": null,
+      "dimension": "OTHER",
+      "label": "Besoin exprimé",
+      "definition": "Une personne a dit, dans la plateforme, avoir besoin de quelque chose.",
+      "numerator": "Une personne a dit, dans la plateforme, avoir besoin de quelque chose.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Not computed: no number may be shown",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [],
+      "isNot": "Une recherche, une page vue ou une réponse à un questionnaire n’est pas un besoin exprimé. Ce que la personne écrit reste dans son espace (Mon Parcours, dossier partagé, assistant) : les statistiques ne le lisent jamais.",
+      "observatoryId": "need_expressed"
+    },
+    {
+      "id": "obs.aid_found",
+      "version": 1,
+      "status": "NOT_COMPUTED",
+      "level": "TERRITORY",
+      "unit": null,
+      "dimension": "OTHER",
+      "label": "Aide trouvée",
+      "definition": "Une aide qui correspond à la situation de la personne a été identifiée.",
+      "numerator": "Une aide qui correspond à la situation de la personne a été identifiée.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Not computed: no number may be shown",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [],
+      "isNot": "Consulter ou enregistrer une fiche ne dit pas que l’aide s’applique à la personne ; la plateforme ne décide pas de l’éligibilité.",
+      "observatoryId": "aid_found"
+    },
+    {
+      "id": "obs.action_started",
+      "version": 1,
+      "status": "NOT_COMPUTED",
+      "level": "TERRITORY",
+      "unit": null,
+      "dimension": "OTHER",
+      "label": "Démarche engagée",
+      "definition": "La personne a commencé une démarche (étape de Mon Parcours marquée commencée, par elle-même).",
+      "numerator": "La personne a commencé une démarche (étape de Mon Parcours marquée commencée, par elle-même).",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Not computed: no number may be shown",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ParcoursItem / ParcoursEvent (espace personnel, jamais lu par les statistiques)"
+      ],
+      "isNot": "Une déclaration de la personne dans son propre espace, sans vérification ; elle n’est pas agrégée.",
+      "observatoryId": "action_started"
+    },
+    {
+      "id": "obs.referral_sent",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientation envoyée",
+      "definition": "Orientation d’une structure vers une autre, autorisée par la personne et transmise (date d’envoi dans le trimestre), comptée dans la commune de la structure destinataire.",
+      "numerator": "Orientation d’une structure vers une autre, autorisée par la personne et transmise (date d’envoi dans le trimestre), comptée dans la commune de la structure destinataire.",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes",
+      "period": "Last complete calendar quarter, frozen once closed",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "Referral.sentAt"
+      ],
+      "isNot": "Ce n’est pas un nombre de personnes : une personne peut avoir plusieurs orientations, et une orientation suivie d’une autre compte deux fois.",
+      "observatoryId": "referral_sent"
+    },
+    {
+      "id": "obs.referral_accepted",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientation acceptée par la structure destinataire",
+      "definition": "Orientation que la structure destinataire a acceptée (passage enregistré à « acceptée »).",
+      "numerator": "Orientation que la structure destinataire a acceptée (passage enregistré à « acceptée »).",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ReferralEvent.toStatus = ACCEPTED"
+      ],
+      "isNot": "Accepter n’est pas accompagner ni rendre le service. Non publié : une nouvelle mesure demande une revue de divulgation et la décision du propriétaire.",
+      "observatoryId": "referral_accepted"
+    },
+    {
+      "id": "obs.referral_declined_no_capacity",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientation refusée faute de capacité",
+      "definition": "Orientation à laquelle la structure destinataire a répondu « pas de capacité ».",
+      "numerator": "Orientation à laquelle la structure destinataire a répondu « pas de capacité ».",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes",
+      "period": "Last complete calendar quarter, frozen once closed",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "Referral.responseCode = NO_CAPACITY"
+      ],
+      "isNot": "Ce n’est pas un besoin non couvert : la personne a pu être orientée ensuite ailleurs et accompagnée, et un besoin qui n’a donné lieu à aucune orientation n’est pas compté.",
+      "observatoryId": "referral_declined_no_capacity"
+    },
+    {
+      "id": "obs.referral_declined_out_of_scope",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientation hors périmètre",
+      "definition": "Orientation à laquelle la structure destinataire a répondu « hors de notre champ » : une orientation mal adressée.",
+      "numerator": "Orientation à laquelle la structure destinataire a répondu « hors de notre champ » : une orientation mal adressée.",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes",
+      "period": "Last complete calendar quarter, frozen once closed",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "Referral.responseCode = OUT_OF_SCOPE"
+      ],
+      "isNot": "Ce n’est pas un besoin non couvert.",
+      "observatoryId": "referral_declined_out_of_scope"
+    },
+    {
+      "id": "obs.referral_expired",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REFERRALS",
+      "dimension": "REFERRAL",
+      "label": "Orientation restée sans réponse dans le délai",
+      "definition": "Orientation close automatiquement faute de réponse dans le délai prévu.",
+      "numerator": "Orientation close automatiquement faute de réponse dans le délai prévu.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ReferralEvent.toStatus = EXPIRED"
+      ],
+      "isNot": "Ce n’est ni un refus ni un non-recours. Non publié.",
+      "observatoryId": "referral_expired"
+    },
+    {
+      "id": "obs.appointment_not_cancelled",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "APPOINTMENTS",
+      "dimension": "OTHER",
+      "label": "Rendez-vous non annulé",
+      "definition": "Rendez-vous pris auprès d’une structure, dont l’heure tombe dans le trimestre et qui n’a pas été annulé (créneaux leurres exclus).",
+      "numerator": "Rendez-vous pris auprès d’une structure, dont l’heure tombe dans le trimestre et qui n’a pas été annulé (créneaux leurres exclus).",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes",
+      "period": "Last complete calendar quarter, frozen once closed",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ProAppointment.startAt, status <> cancelled"
+      ],
+      "isNot": "Un rendez-vous pris n’est ni honoré ni une aide obtenue : il compte aussi les rendez-vous dont la présence n’a jamais été enregistrée.",
+      "observatoryId": "appointment_not_cancelled"
+    },
+    {
+      "id": "obs.citizen_accounts_with_appointment",
+      "version": 1,
+      "status": "PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "ACCOUNTS",
+      "dimension": "OTHER",
+      "label": "Comptes citoyens avec un rendez-vous",
+      "definition": "Comptes citoyens distincts ayant, dans le trimestre, un rendez-vous réservé, confirmé ou honoré auprès des structures d’une commune.",
+      "numerator": "Comptes citoyens distincts ayant, dans le trimestre, un rendez-vous réservé, confirmé ou honoré auprès des structures d’une commune.",
+      "denominator": null,
+      "cohort": "Located verified organisations of shown communes",
+      "period": "Last complete calendar quarter, frozen once closed",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ProAppointment.citizenUserId (distinct par commune)"
+      ],
+      "isNot": "Ce n’est pas un nombre de personnes aidées : une réservation sans compte n’y figure pas, et la somme des communes compte un même compte une fois par commune.",
+      "observatoryId": "citizen_accounts_with_appointment"
+    },
+    {
+      "id": "obs.appointment_honoured",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "APPOINTMENTS",
+      "dimension": "OTHER",
+      "label": "Rendez-vous honoré (déclaré par la structure)",
+      "definition": "Rendez-vous que la structure a marqué « honoré ».",
+      "numerator": "Rendez-vous que la structure a marqué « honoré ».",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ProAppointment.status = done"
+      ],
+      "isNot": "Une présence déclarée par la structure, pas un service rendu ni un droit obtenu. Non publié.",
+      "observatoryId": "appointment_honoured"
+    },
+    {
+      "id": "obs.support_closed_declared",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Accompagnement déclaré terminé par la structure destinataire",
+      "definition": "Orientation que la structure destinataire a close avec un résultat qu’elle déclare (accompagnement terminé, dossier déposé, information donnée…).",
+      "numerator": "Orientation que la structure destinataire a close avec un résultat qu’elle déclare (accompagnement terminé, dossier déposé, information donnée…).",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "Referral.status = COMPLETED, Referral.outcome"
+      ],
+      "isNot": "La déclaration d’une structure, non vérifiée par la personne ni par l’organisme payeur. Non publié.",
+      "observatoryId": "support_closed_declared"
+    },
+    {
+      "id": "obs.service_rendered",
+      "version": 1,
+      "status": "NOT_COMPUTED",
+      "level": "TERRITORY",
+      "unit": null,
+      "dimension": "OTHER",
+      "label": "Service effectivement rendu / droit obtenu",
+      "definition": "La personne a effectivement reçu le service ou la prestation.",
+      "numerator": "La personne a effectivement reçu le service ou la prestation.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Not computed: no number may be shown",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [],
+      "isNot": "Aucun fait enregistré dans la plateforme ne l’établit : le résultat de clôture est une déclaration de la structure, et l’attribution d’un droit par l’organisme payeur n’est pas reçue par la plateforme. Rien n’est calculé.",
+      "observatoryId": "service_rendered"
+    },
+    {
+      "id": "obs.non_take_up",
+      "version": 1,
+      "status": "NOT_COMPUTED",
+      "level": "TERRITORY",
+      "unit": null,
+      "dimension": "OTHER",
+      "label": "Non-recours",
+      "definition": "Une personne qui pourrait prétendre à un droit ou à un service ne le reçoit pas.",
+      "numerator": "Une personne qui pourrait prétendre à un droit ou à un service ne le reçoit pas.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Not computed: no number may be shown",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [],
+      "isNot": "Le mesurer demande deux faits que la plateforme n’a pas : l’éligibilité établie (la plateforme ne la décide jamais) et la non-perception (aucune donnée des organismes payeurs). Les orientations refusées, hors périmètre ou sans réponse signalent des frictions du parcours d’orientation, pas un taux de non-recours.",
+      "observatoryId": "non_take_up"
+    },
+    {
+      "id": "obs.page_view",
+      "version": 1,
+      "status": "NOT_COMPUTED",
+      "level": "TERRITORY",
+      "unit": null,
+      "dimension": "OTHER",
+      "label": "Visites, recherches",
+      "definition": "Pages vues ou recherches effectuées sur le site.",
+      "numerator": "Pages vues ou recherches effectuées sur le site.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Not computed: no number may be shown",
+      "disclosure": {
+        "level": "TERRITORY",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [],
+      "isNot": "L’audience n’est pas mesurée pendant la bêta ; une visite ou une recherche ne sera jamais présentée comme une personne aidée.",
+      "observatoryId": "page_view"
+    },
+    {
+      "id": "obs.appointment_request_received",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Demande de rendez-vous reçue",
+      "definition": "Demande de rendez-vous faite depuis un compte auprès d’une structure.",
+      "numerator": "Demande de rendez-vous faite depuis un compte auprès d’une structure.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ProAppointment.createdAt (citizenUserId renseigné)"
+      ],
+      "isNot": "Ce n’est ni une personne ni un besoin : une personne peut faire plusieurs demandes. Non publié.",
+      "observatoryId": "appointment_request_received"
+    },
+    {
+      "id": "obs.appointment_auto_allocated",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "APPOINTMENTS",
+      "dimension": "OTHER",
+      "label": "Demande attribuée automatiquement",
+      "definition": "Première décision d’attribution AUTO du registre d’attribution (règle rdv-team/2).",
+      "numerator": "Première décision d’attribution AUTO du registre d’attribution (règle rdv-team/2).",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "AppointmentAllocation.mode = AUTO"
+      ],
+      "isNot": "Une attribution n’est pas un rendez-vous honoré ni un service rendu. Non publié.",
+      "observatoryId": "appointment_auto_allocated"
+    },
+    {
+      "id": "obs.appointment_request_manual",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Demande traitée manuellement",
+      "definition": "Demande ayant reçu au moins une action de l’équipe ou une attribution manuelle.",
+      "numerator": "Demande ayant reçu au moins une action de l’équipe ou une attribution manuelle.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "AppointmentRequestAction ; AppointmentAllocation.mode IN (MANUAL, REASSIGNED)"
+      ],
+      "isNot": "Ce n’est pas une mesure de charge de travail individuelle. Non publié.",
+      "observatoryId": "appointment_request_manual"
+    },
+    {
+      "id": "obs.appointment_request_reassigned",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Réattribution interne",
+      "definition": "Action REASSIGN_INTERNAL sur une demande.",
+      "numerator": "Action REASSIGN_INTERNAL sur une demande.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "AppointmentRequestAction.kind = REASSIGN_INTERNAL"
+      ],
+      "isNot": "Ce n’est pas un refus. Non publié.",
+      "observatoryId": "appointment_request_reassigned"
+    },
+    {
+      "id": "obs.appointment_transfer_proposed",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "APPOINTMENTS",
+      "dimension": "OTHER",
+      "label": "Orientation proposée depuis une demande",
+      "definition": "Action PROPOSE_TRANSFER : une orientation sociale préparée, en attente de l’accord de la personne.",
+      "numerator": "Action PROPOSE_TRANSFER : une orientation sociale préparée, en attente de l’accord de la personne.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "AppointmentRequestAction.kind = PROPOSE_TRANSFER"
+      ],
+      "isNot": "Ce n’est ni un rendez-vous ni une orientation transmise. Non publié.",
+      "observatoryId": "appointment_transfer_proposed"
+    },
+    {
+      "id": "obs.appointment_request_refused_by_reason",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Demande refusée, par motif",
+      "definition": "Action REFUSE, avec son motif structuré.",
+      "numerator": "Action REFUSE, avec son motif structuré.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "AppointmentRequestAction.kind = REFUSE, reasonCode"
+      ],
+      "isNot": "Un refus « pas de capacité » n’est pas un besoin non couvert ; une question ou une autre proposition n’est jamais comptée comme refus. Non publié.",
+      "observatoryId": "appointment_request_refused_by_reason"
+    },
+    {
+      "id": "obs.appointment_request_expired",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Demande expirée sans réponse",
+      "definition": "Demande ou proposition arrivée à son heure sans réponse.",
+      "numerator": "Demande ou proposition arrivée à son heure sans réponse.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ProAppointment.status = expired"
+      ],
+      "isNot": "Le silence n’est ni un refus ni une résolution. Non publié.",
+      "observatoryId": "appointment_request_expired"
+    },
+    {
+      "id": "obs.waitlist_offer",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Créneau proposé depuis la liste d’attente",
+      "definition": "Créneau réservé et proposé à une personne inscrite sur la liste d’attente d’un service.",
+      "numerator": "Créneau réservé et proposé à une personne inscrite sur la liste d’attente d’un service.",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ServiceWaitlistEntry.offerCount"
+      ],
+      "isNot": "Une proposition n’est pas un rendez-vous accepté. Non publié.",
+      "observatoryId": "waitlist_offer"
+    },
+    {
+      "id": "obs.allocation_fairness_vs_capacity",
+      "version": 1,
+      "status": "DEFINED_NOT_PUBLISHED",
+      "level": "TERRITORY",
+      "unit": "REQUESTS",
+      "dimension": "OTHER",
+      "label": "Charge rapportée à la capacité déclarée",
+      "definition": "Minutes de rendez-vous attribuées à un membre dans la semaine, rapportées à sa capacité hebdomadaire déclarée (ou à ses horaires).",
+      "numerator": "Minutes de rendez-vous attribuées à un membre dans la semaine, rapportées à sa capacité hebdomadaire déclarée (ou à ses horaires).",
+      "denominator": null,
+      "cohort": "See api/lib/observatory-metrics.js",
+      "period": "Not published",
+      "dedup": "See api/lib/observatory-metrics.js",
+      "exclusions": "Decoy holds; organisations outside shown communes",
+      "unknownHandling": "Masked cells « < 5 »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Observatory registry (api/lib/observatory-metrics.js)",
+      "sources": [
+        "ProAppointment (minutes), rdvBooking.team.members[].capacity, rdvMemberHours"
+      ],
+      "isNot": "Ni un classement, ni une mesure de productivité : visible des seuls responsables de la structure. Non publié.",
+      "observatoryId": "allocation_fairness_vs_capacity"
+    }
+  ]
+}

@@ -75,8 +75,14 @@ export default function ProTasks() {
         {stalled === null ? <p className="text-sm text-ada-ink-2">{t('casework:stalled.unavailable', 'Non évaluable pour le moment.')}</p>
           : !stalled.length ? <p className="text-sm text-ada-ink-2">{t('casework:stalled.none', 'Aucune situation bloquée.')}</p>
           : <ul className="space-y-2">{stalled.map((x, i) => (
-            <li key={`${x.caseId || x.taskId}-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-ada-line p-2 text-sm">
+            <li key={`${x.caseId || x.taskId || x.referralId}-${i}`} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-ada-line p-2 text-sm">
               <span>{t('casework:stalled.line', '{{what}} : {{why}} — à {{next}} d’agir — depuis {{days}} jours', { what: labelOf(L.stalledWhat, x.what), why: labelOf(L.stalledWhy, x.why), next: labelOf(L.stalledNext, x.next), days: x.days })}</span>
+              {x.responsible ? <span className="w-full text-ada-ink-2" data-testid="pro-stalled-responsible">{x.responsible.kind === 'MEMBER'
+                ? t('casework:stalled.responsible_member', 'Responsable : {{name}} — relais : les responsables de la structure', { name: x.responsible.label })
+                : x.responsible.kind === 'MANAGERS' ? t('casework:stalled.responsible_managers', 'Responsable : les responsables de la structure (la personne qui suivait n’est plus active ou n’est pas désignée)')
+                : x.responsible.kind === 'OTHER_ORGANISATION' ? t('casework:stalled.responsible_other', 'La prochaine étape revient à l’autre structure ; vous pouvez la relancer.')
+                : t('casework:stalled.responsible_none', 'Aucun responsable actif : désignez un ou une responsable dans « Mon équipe ».')}</span> : null}
+              {x.referralId ? <Button asChild size="sm" variant="outline"><Link to={x.family === 'social' ? '/pro/orientations-sociales' : `/pro/orientations/${encodeURIComponent(x.referralId)}`}>{t('casework:stalled.open_referral', 'Voir l’orientation')}</Link></Button> : null}
               {x.caseId ? <span className="flex gap-2"><Button asChild size="sm" variant="outline"><Link to={`/pro/dossiers/${encodeURIComponent(x.caseId)}`}>{t('casework:tasks.open_case', 'Dossier')}</Link></Button>
                 <Button size="sm" variant="ghost" disabled={busy} onClick={() => act({ action: 'escalate', caseId: x.caseId }, t('casework:tasks.escalated', 'Revue demandée aux responsables.'))}>{t('casework:stalled.escalate', 'Signaler aux responsables')}</Button></span> : null}
             </li>))}</ul>}

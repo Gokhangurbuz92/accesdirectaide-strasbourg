@@ -36,6 +36,8 @@ export const PRO_MODULE_ROUTES = Object.freeze({
   workspace: 'pro/workspace',
   organisation: 'pro/org',
   allocation: 'pro/rdv/allocation',
+  // R11-M: the organisation pilotage (pro.outcome_measurement)
+  pilotage: 'pro/pilotage',
 });
 
 /** is this route served here (both gates, as api/index.js and api/routes.js apply them to a GET) @param {string} path @param {Record<string, string | undefined>} [envVars] */

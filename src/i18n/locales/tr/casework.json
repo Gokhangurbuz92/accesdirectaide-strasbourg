@@ -404,5 +404,17 @@
  "view.suspended": "Askıdakiler",
  "view.team": "Ekip",
  "view.to_assign": "Atanacaklar",
- "view.waiting": "Bekleyenler"
+ "view.waiting": "Bekleyenler",
+ "stalled.referral": "Yönlendirme",
+ "stalled.social_referral": "Sosyal yönlendirme",
+ "stalled.no_answer_window": "alıcı kurumun duyurduğu süre içinde yanıt yok (yasal bir süre değil)",
+ "stalled.accepted_no_step": "kabul edildi, 14 gündür kayıtlı adım yok",
+ "stalled.ended_no_follow_up": "devamı olmadan bitti: kişiyle birlikte sonraki adımı belirleyin",
+ "stalled.next_ours": "kurumumuz",
+ "stalled.next_other": "diğer kurum",
+ "stalled.responsible_member": "Sorumlu: {{name}} — yedek: kurumun sorumluları",
+ "stalled.responsible_managers": "Sorumlu: kurumun sorumluları (takip eden kişi artık aktif değil ya da atanmamış)",
+ "stalled.responsible_other": "Sonraki adım diğer kuruma aittir; ona hatırlatabilirsiniz.",
+ "stalled.responsible_none": "Aktif sorumlu yok: « Ekibim » bölümünde birini atayın.",
+ "stalled.open_referral": "Yönlendirmeyi gör"
 }

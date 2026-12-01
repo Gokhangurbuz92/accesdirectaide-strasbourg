@@ -38,6 +38,7 @@ import { isDossierRestricted } from './processing-restriction.js';
 import { ACCESS_ENDED_BY, recordAccessEnded, recordSharingGranted, SHARING_GRANTED_BY } from '../lib/consent-ledger.js';
 import { buildAppUrl } from '../_utils/user-auth.js';
 import { logger } from '../lib/logger.js';
+import { replyDueAt } from './referral-lifecycle.js';
 
 export const REASONS = ['SPECIALISED_SUPPORT', 'ACCESS_TO_RIGHTS', 'HOUSING', 'EMPLOYMENT', 'HEALTH', 'FOOD_AID', 'DIGITAL_SUPPORT', 'LEGAL', 'OTHER'];
 export const RESPONSES = ['OUT_OF_SCOPE', 'NO_CAPACITY', 'ALREADY_SUPPORTED', 'NEEDS_MORE_INFORMATION', 'OTHER', 'REDIRECT_SUGGESTED'];
@@ -334,7 +335,8 @@ export async function citizenDecide(userId, id, accept, db = defaultDb) {
         revokedAt: null } }).returning();
     await recordSharingGranted(tx, r.sharedDiagnosticId, r.toStructureId, SHARING_GRANTED_BY.REFERRAL);   // FA-D5: the person's « yes » to PURP-06, same transaction
     const now = new Date();
-    const done = await transition(tx, r.id, ['PENDING_CITIZEN'], { status: 'SENT', grantId: g.id, citizenDecisionAt: now, sentAt: now, dueAt: new Date(now.getTime() + ACK_DAYS * day) }, sql`TRUE`, R);
+    // R11-M: the due date follows the RECEIVER's declared reply window (not a legal deadline; ACK_DAYS when nothing is declared)
+    const done = await transition(tx, r.id, ['PENDING_CITIZEN'], { status: 'SENT', grantId: g.id, citizenDecisionAt: now, sentAt: now, dueAt: await replyDueAt(tx, r.toStructureId, 'pro', now) }, sql`TRUE`, R);
     if (!done) throw Object.assign(new Error('raced'), { code: 'ALREADY_DECIDED' });
     await record(tx, r, 'CITIZEN', userId, 'PENDING_CITIZEN', 'SENT');
     if (r.fromCaseId) await tx.update(ProCase).set({ status: 'REFERRED' }).where(and(eq(ProCase.id, r.fromCaseId), sql`${ProCase.status} <> 'CLOSED'`));
@@ -534,7 +536,7 @@ export async function act(ctx, id, action, input = {}, deps = {}) {
     // receiver and for the person). The reply alone goes to the history (B01).
     const original = r.messageEncrypted ? openText(r.messageEncrypted, ctxOf(r.id)) : '';
     const combined = original ? `${original}\n\n${REPLY_SEPARATOR(now)}\n${msg}` : msg;
-    const out = await go(['NEEDS_INFO'], { status: 'SENT', messageEncrypted: sealText(combined, ctxOf(r.id)), dueAt: new Date(now.getTime() + ACK_DAYS * day), overdueNotifiedAt: null }, 'SENDER', 'SENT');
+    const out = await go(['NEEDS_INFO'], { status: 'SENT', messageEncrypted: sealText(combined, ctxOf(r.id)), dueAt: await replyDueAt(db, r.toStructureId, 'pro', now), overdueNotifiedAt: null }, 'SENDER', 'SENT');
     if (out.ok) await remember(db, f, r.id, 'SENDER', sealText(msg, ctxOf(r.id)));
     if (out.ok) await notifyOrg(db, r.toStructureId, 'referral_reply', 'Précisions reçues', 'La structure d’origine a répondu à votre demande de précisions.', { referralId: r.id });
     return out;

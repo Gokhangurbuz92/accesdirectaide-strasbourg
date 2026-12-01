@@ -110,7 +110,10 @@ export function socialReferralStructureClass(s) {
 
 /** the fields each action accepts (action included). There is no free-text field and no file field in any of them. */
 export const PRO_POST_FIELDS = Object.freeze({
-  propose: ['action', 'toStructureId', 'reasonCodes', 'idempotencyKey'],
+  // R11-M: previousReferralId — a follow-up of a declined / expired referral (an id, never a text; new code and new consent all the same)
+  propose: ['action', 'toStructureId', 'reasonCodes', 'idempotencyKey', 'previousReferralId'],
+  // R11-M: the receiver confirms reception (an event; the status stays SENT)
+  acknowledge: ['action', 'id'],
   accept: ['action', 'id'],
   decline: ['action', 'id', 'responseCode'],
   complete: ['action', 'id'],
@@ -169,6 +172,7 @@ export function socialReferralRequestRefusal(side, { method, body, query }) {
     if (!Array.isArray(codes) || codes.length < 1 || codes.length > MAX_REASONS || new Set(codes).size !== codes.length
       || codes.some((c) => typeof c !== 'string' || !SOCIAL_REASON_CODES.includes(c))) return bad('INVALID_REASON', `Choisissez de 1 à ${MAX_REASONS} motifs dans la liste.`);
     if (b.idempotencyKey !== undefined && (typeof b.idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{8,80}$/.test(b.idempotencyKey))) return bad('INVALID_KEY', 'Clé invalide.');
+    if (b.previousReferralId !== undefined && (typeof b.previousReferralId !== 'string' || !ID_RE.test(b.previousReferralId))) return bad('INVALID_PREVIOUS', 'Identifiant invalide.');
     return null;
   }
   if (action === 'claim') return typeof b.code === 'string' && CODE_RE.test(normaliseCode(b.code)) ? null : bad('INVALID_CODE', 'Le code fait 10 caractères.');

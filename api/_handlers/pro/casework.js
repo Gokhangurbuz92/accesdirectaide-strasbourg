@@ -4,7 +4,7 @@ import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { capabilityOpen, withCapability } from '../../_utils/capabilities.js';
 import { closeEpisode, openEpisode, reopenEpisode, setEpisodeStatus } from '../../_services/casework.js';
 import { intakeState, recordIntake } from '../../_services/casework-intake.js';
-import { caseSections, correctObservation, linkAppointment, recordContact, recordDemarche, saveGoal } from '../../_services/casework-plan.js';
+import { caseSections, correctObservation, linkAppointment, recordContact, recordDemarche, recordOutcome, saveGoal } from '../../_services/casework-plan.js';
 import { createTask, desk, escalate, listTasks, stalledSituations, updateTask } from '../../_services/casework-tasks.js';
 import { caseload, getPreferences, saveViews } from '../../_services/casework-caseload.js';
 
@@ -53,6 +53,7 @@ async function handler(req, res) {
     case 'link_appointment': return send(await linkAppointment(b.caseId, b.appointmentId, ctx));
     case 'demarche': return send(await recordDemarche(b.caseId, b, ctx));
     case 'observation_correct': return send(await correctObservation(b.caseId, b, ctx));
+    case 'outcome': return send(await recordOutcome(b.caseId, b, ctx));   // R11-M: SERVICE_DELIVERED / GOAL_ACHIEVEMENT observed by the professional
     case 'task_create': return send(await createTask(b, ctx));
     case 'task_update': return send(await updateTask(b.taskId, b, ctx));
     case 'escalate': return send(await escalate(b.caseId, ctx));

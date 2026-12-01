@@ -135,6 +135,7 @@ const RegisterPro = lazy(() => import("./pro/RegisterPro.jsx"));
 const SharedDossier = lazy(() => import("./pro/SharedDossier.jsx"));
 const ProAuditLog = lazy(() => import("./pro/AuditLog.jsx"));
 const ImpactReports = lazy(() => import("./pro/ImpactReports.jsx"));
+const ProPilotage = lazy(() => import("./pro/Pilotage.jsx"));
 const UserPassport = lazy(() => import("./UserPassport.jsx"));
 const RegionalDashboard = lazy(() => import("./pro/RegionalDashboard.jsx"));
 const OfficialAttestation = lazy(() => import("./pro/OfficialAttestation.jsx"));
@@ -547,6 +548,7 @@ function PagesContent() {
                                     <Route path="selections/:id" element={<ProGuard><ProSelections /></ProGuard>} />
                                     <Route path="audit" element={<ProGuard><ProAuditLog /></ProGuard>} />
                                     <Route path="reports" element={<ProGuard><ImpactReports /></ProGuard>} />
+                                    <Route path="pilotage" element={<ProGuard><ProPilotage /></ProGuard>} />
                                     <Route path="regional" element={<ProGuard><RegionalDashboard /></ProGuard>} />
                                     <Route path="attestation/:shareId" element={<ProGuard><OfficialAttestation /></ProGuard>} />
                                     {/* owner usefulness pass: developer pages (health probe, rehearsal, simulation) are not part of the professional space */}

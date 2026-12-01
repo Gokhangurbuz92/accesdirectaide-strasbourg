@@ -26,11 +26,12 @@ import { activeMemberSql } from '../_utils/share-access.js';
 import { notPutAsideAsDuplicateSql } from '../_utils/org-eligibility.js';
 import { normalizeEmail, verifyPassword } from '../_utils/user-auth.js';
 import {
-  ACCEPTED_IDLE_CLOSE_DAYS, ANSWER_DAYS, CLAIM_CODE_DAYS, CODE_ALPHABET, EXPIRE_AFTER_DUE_DAYS, SOCIAL_REASON_CODES, SOCIAL_REFERRAL_CONSENT_PURPOSE,
+  ACCEPTED_IDLE_CLOSE_DAYS, CLAIM_CODE_DAYS, CODE_ALPHABET, EXPIRE_AFTER_DUE_DAYS, SOCIAL_REASON_CODES, SOCIAL_REFERRAL_CONSENT_PURPOSE,
   SOCIAL_REFERRAL_CONSENT_VERSION, WITHDRAWABLE, normaliseCode, socialReferralStructureClass,
 } from '../lib/social-referral-policy.js';
 import { logger } from '../lib/logger.js';
 import { recordSocialReferral } from './demand-signals.js';
+import { replyDueAt, socialNextActionOf } from './referral-lifecycle.js';
 
 const day = 86400000;
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
@@ -96,9 +97,19 @@ async function consentRow(db, citizenId, referralId, decision, channel) {
     proof_level: channel === 'ASSISTED_ON_SCREEN' ? 'REAUTHENTICATED_PASSWORD' : 'AUTHENTICATED_SESSION', ...(decision ? {} : { withdrawn_at: new Date() }),
   });
 }
+/**
+ * R11-M (D3 M09/M10): what every list and page of a social referral says about its lifecycle — the receiver's acknowledgement (an ACKNOWLEDGED event:
+ * the status stays SENT), the documented follow-up link (audit row SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED: previous → next, each shown only to a party of
+ * the referral it names), the next action and the human follow-up flag (api/_services/referral-lifecycle.js socialNextActionOf; never a decision).
+ */
+const LIFECYCLE_COLS = sql`(SELECT min(e."createdAt") FROM "SocialReferralEvent" e WHERE e."referralId" = r.id AND e."toStatus" = 'ACKNOWLEDGED') AS "acknowledgedAt",
+  (SELECT a.details->>'previousReferralId' FROM "AuditLog" a WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED' AND a.entity_id = r.id LIMIT 1) AS "previousId",
+  (SELECT a.entity_id FROM "AuditLog" a JOIN "SocialReferral" n ON n.id = a.entity_id WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED' AND a.details->>'previousReferralId' = r.id AND n.status <> 'CANCELLED'
+    ORDER BY a."timestamp" DESC LIMIT 1) AS "nextId"`;
 const publicRow = (r) => ({ id: r.id, status: r.status, reasonCodes: r.reasonCodes, responseCode: r.responseCode || null, from: r.fromName, to: r.toName,
   createdAt: r.createdAt, sentAt: r.sentAt || null, dueAt: r.dueAt || null, respondedAt: r.respondedAt || null, closedAt: r.closedAt || null,
-  consentChannel: r.consentChannel || null, claimExpiresAt: r.status === 'PENDING_CITIZEN' ? r.claimExpiresAt : null });
+  consentChannel: r.consentChannel || null, claimExpiresAt: r.status === 'PENDING_CITIZEN' ? r.claimExpiresAt : null,
+  acknowledgedAt: r.acknowledgedAt || null, previousId: r.previousId || null, nextId: r.nextId || null, ...socialNextActionOf(r, { hasNext: Boolean(r.nextId) }) });
 
 /* --------------------------------------------------------------------------------------------------------------- professional side */
 
@@ -130,17 +141,20 @@ export function socialReferralsPro(deps = {}) {
       if (!(await socialReferralsAvailable(db))) return NOT_AVAILABLE;
       const g = await proGuard(db, ctx); if (g) return g;
       const inbox = box !== 'outbox';
-      const rows = rowsOf(await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName" FROM "SocialReferral" r
+      const rows = rowsOf(await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName", ${LIFECYCLE_COLS} FROM "SocialReferral" r
         JOIN "Structure" sf ON sf.id = r."fromStructureId" JOIN "Structure" st ON st.id = r."toStructureId"
         WHERE ${inbox ? sql`r."toStructureId" = ${ctx.structureId} AND r."sentAt" IS NOT NULL` : sql`r."fromStructureId" = ${ctx.structureId}`}
         ORDER BY r."createdAt" DESC LIMIT 100`));
-      return { ok: true, status: 200, box: inbox ? 'inbox' : 'outbox', referrals: rows.map(publicRow) };
+      // the receiver never learns which referral preceded or follows (they may involve other organisations); the receiver is not flagged for a
+      // referral it declined (the next move is the sender's)
+      const list = rows.map(publicRow).map((x) => (inbox ? { ...x, previousId: null, nextId: null, needsFollowUp: x.needsFollowUp && x.nextAction?.by === 'RECEIVER' } : x));
+      return { ok: true, status: 200, box: inbox ? 'inbox' : 'outbox', referrals: list };
     },
     /** one referral, as the sender or the receiver sees it (the receiver also gets the contact the person chose to share, while live) */
     async get(ctx, id) {
       if (!(await socialReferralsAvailable(db))) return NOT_AVAILABLE;
       const g = await proGuard(db, ctx); if (g) return g;
-      const [r] = rowsOf(await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName", u.email AS "citizenEmail", u.phone AS "citizenPhone" FROM "SocialReferral" r
+      const [r] = rowsOf(await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName", u.email AS "citizenEmail", u.phone AS "citizenPhone", ${LIFECYCLE_COLS} FROM "SocialReferral" r
         JOIN "Structure" sf ON sf.id = r."fromStructureId" JOIN "Structure" st ON st.id = r."toStructureId" LEFT JOIN "CitizenUser" u ON u.id = r."citizenId"
         WHERE r.id = ${String(id)} AND (r."fromStructureId" = ${ctx.structureId} OR (r."toStructureId" = ${ctx.structureId} AND r."sentAt" IS NOT NULL))`));
       if (!r) return notFound();
@@ -148,7 +162,11 @@ export function socialReferralsPro(deps = {}) {
       const live = ['SENT', 'ACCEPTED'].includes(r.status);
       const contact = receiver && live ? { email: r.shareEmail ? r.citizenEmail || null : null, phone: r.sharePhone ? r.citizenPhone || null : null } : null;
       const events = rowsOf(await db.execute(sql`SELECT "actorType", "fromStatus", "toStatus", channel, "createdAt" FROM "SocialReferralEvent" WHERE "referralId" = ${r.id} ORDER BY "createdAt", id`));
-      return { ok: true, status: 200, side: receiver ? 'receiver' : 'sender', referral: { ...publicRow(r), contact }, events };
+      const row = publicRow(r);
+      if (receiver) { row.previousId = null; row.nextId = null; row.needsFollowUp = row.needsFollowUp && row.nextAction?.by === 'RECEIVER'; }
+      // R11-M: the sender may propose a NEW referral after a decline or an expiry (new code, new consent of the person; no silent re-routing)
+      row.canProposeFollowUp = !receiver && ['DECLINED', 'EXPIRED'].includes(r.status) && !r.nextId;
+      return { ok: true, status: 200, side: receiver ? 'receiver' : 'sender', referral: { ...row, contact }, events };
     },
     /** sender: propose (waits for the person; nothing about the person is typed or stored); returns the one-time code to give to the person */
     async propose(ctx, input) {
@@ -169,6 +187,18 @@ export function socialReferralsPro(deps = {}) {
         const [replay] = rowsOf(await db.execute(sql`SELECT id, status FROM "SocialReferral" WHERE "fromStructureId" = ${ctx.structureId} AND "idempotencyKey" = ${key}`));
         if (replay) return { ok: true, status: 200, referral: { id: replay.id, status: replay.status }, code: null, replay: true };
       }
+      // R11-M (M09): a follow-up of a referral that ended without support (declined or expired), proposed by the SAME organisation. It is an ordinary new
+      // proposal — a new one-time code, the person's new consent, a receiver that qualifies — and the link is documented (audit row), never a silent
+      // re-routing: nothing of the previous referral is copied. One live follow-up per previous referral.
+      const previousId = input.previousReferralId ? String(input.previousReferralId) : null;
+      if (previousId) {
+        const [prev] = rowsOf(await db.execute(sql`SELECT id, status, "toStructureId" FROM "SocialReferral" WHERE id = ${previousId} AND "fromStructureId" = ${ctx.structureId}`));
+        if (!prev || !['DECLINED', 'EXPIRED'].includes(prev.status)) return bad('INVALID_PREVIOUS', 'L’orientation précédente est introuvable, ou elle n’est pas terminée sans suite (déclinée ou expirée).', 400);
+        if (prev.toStructureId === toStructureId) return bad('SAME_RECEIVER', 'Choisissez une autre structure que celle qui n’a pas pu donner suite.', 400);
+        const [live] = rowsOf(await db.execute(sql`SELECT 1 AS ok FROM "AuditLog" a JOIN "SocialReferral" n ON n.id = a.entity_id WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED'
+          AND a.details->>'previousReferralId' = ${previousId} AND n.status IN ('PENDING_CITIZEN', 'SENT', 'ACCEPTED', 'COMPLETED') LIMIT 1`));
+        if (live) return bad('FOLLOW_UP_EXISTS', 'Une nouvelle orientation fait déjà suite à celle-ci.', 409);
+      }
       const id = crypto.randomUUID(); const code = newClaimCode(); const t = now();
       const [row] = rowsOf(await db.execute(sql`INSERT INTO "SocialReferral" (id, "fromStructureId", "toStructureId", "createdByProUserId", status, "reasonCodes", "claimCodeHash", "claimExpiresAt", "idempotencyKey", "createdAt", "updatedAt")
         VALUES (${id}, ${ctx.structureId}, ${toStructureId}, ${ctx.userId}, 'PENDING_CITIZEN', ${`{${reasonCodes.join(',')}}`}::text[], ${hashCode(code)}, ${new Date(t.getTime() + CLAIM_CODE_DAYS * day)}, ${key}, ${t}, ${t})
@@ -176,7 +206,8 @@ export function socialReferralsPro(deps = {}) {
       if (!row) return bad('CONFLICT', 'Cette orientation existe déjà.', 409);
       await record(db, id, 'SENDER', ctx.userId, null, 'PENDING_CITIZEN');
       await audit(db, 'SOCIAL_REFERRAL_PROPOSED', 'pro', ctx.userId, id, { toStructureId, reasonCount: reasonCodes.length });
-      return { ok: true, status: 201, referral: { id, status: 'PENDING_CITIZEN', to: target.nom, reasonCodes, claimExpiresAt: new Date(t.getTime() + CLAIM_CODE_DAYS * day) }, code };
+      if (previousId) await audit(db, 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED', 'pro', ctx.userId, id, { previousReferralId: previousId });
+      return { ok: true, status: 201, referral: { id, status: 'PENDING_CITIZEN', to: target.nom, reasonCodes, claimExpiresAt: new Date(t.getTime() + CLAIM_CODE_DAYS * day), previousId }, code };
     },
     /** sender: a new code for a proposal the person has not answered (the previous code stops working) */
     async newCode(ctx, id) {
@@ -201,6 +232,28 @@ export function socialReferralsPro(deps = {}) {
       await audit(db, 'SOCIAL_REFERRAL_CANCELLED', 'pro', ctx.userId, r.id);
       if (cur.status === 'SENT') await notifyOrg(r.toStructureId, 'Une orientation sociale reçue a été annulée par la structure qui l’a proposée.', deps);
       return { ok: true, status: 200, referral: { id: r.id, status: 'CANCELLED' } };
+    },
+    /**
+     * R11-M (M09) — receiver: acknowledge reception (« bien reçue, nous l’étudions ») — a dated SocialReferralEvent SENT → ACKNOWLEDGED; the status stays
+     * SENT (the database list of statuses is unchanged) and the due date is unchanged: acknowledging is not answering. Once per referral.
+     */
+    async acknowledge(ctx, id) {
+      if (!(await socialReferralsAvailable(db))) return NOT_AVAILABLE;
+      const g = await proGuard(db, ctx); if (g) return g;
+      return db.transaction(async (tx) => {
+        const [cur] = rowsOf(await tx.execute(sql`SELECT id, status, "fromStructureId" FROM "SocialReferral" WHERE id = ${String(id)} AND "toStructureId" = ${ctx.structureId} AND "sentAt" IS NOT NULL FOR UPDATE`));
+        if (!cur) return notFound();
+        if (cur.status !== 'SENT') return bad('INVALID_STATE', 'Cette étape n’est plus possible pour cette orientation.', 409);
+        const [done] = rowsOf(await tx.execute(sql`SELECT 1 AS ok FROM "SocialReferralEvent" WHERE "referralId" = ${cur.id} AND "toStatus" = 'ACKNOWLEDGED' LIMIT 1`));
+        if (done) return { ok: true, status: 200, referral: { id: cur.id, status: 'SENT', acknowledged: true }, replay: true };
+        await record(tx, cur.id, 'RECEIVER', ctx.userId, 'SENT', 'ACKNOWLEDGED');
+        await audit(tx, 'SOCIAL_REFERRAL_ACKNOWLEDGED', 'pro', ctx.userId, cur.id);
+        return { ok: true, status: 200, referral: { id: cur.id, status: 'SENT', acknowledged: true }, notifyFrom: cur.fromStructureId };
+      }).then(async (out) => {
+        if (out.notifyFrom) await notifyOrg(out.notifyFrom, 'Une orientation sociale que vous avez proposée a été reçue par la structure destinataire.', deps);
+        delete out.notifyFrom;
+        return out;
+      });
     },
     /** receiver: accept / decline (closed motive) / complete */
     async answer(ctx, id, action, responseCode = null) {
@@ -263,9 +316,11 @@ async function decideAs(db, citizenId, id, accept, share, channel, now, deps) {
   for (const sid of [r.fromStructureId, r.toStructureId]) {
     if (socialReferralStructureClass(await structureRow(db, sid)).category !== 'NOT_ESSMS') return bad('STRUCTURE_NOT_ELIGIBLE', 'Une des structures ne peut plus utiliser l’orientation sociale : rien n’a été transmis.', 409);
   }
+  // R11-M: the due date follows the receiver's declared reply window (not a legal deadline; ANSWER_DAYS when nothing is declared)
+  const dueAt = await replyDueAt(db, r.toStructureId, 'social', t);
   return db.transaction(async (tx) => {
     const done = await transition(tx, id, ['PENDING_CITIZEN'], sql`status = 'SENT', "citizenId" = ${citizenId}, "citizenDecisionAt" = ${t}, "consentChannel" = ${channel},
-      "sentAt" = ${t}, "dueAt" = ${new Date(t.getTime() + ANSWER_DAYS * day)}, "shareEmail" = ${share.shareEmail === true}, "sharePhone" = ${share.sharePhone === true}, "claimCodeHash" = NULL`);
+      "sentAt" = ${t}, "dueAt" = ${dueAt}, "shareEmail" = ${share.shareEmail === true}, "sharePhone" = ${share.sharePhone === true}, "claimCodeHash" = NULL`);
     if (!done) throw Object.assign(new Error('raced'), { code: 'ALREADY_DECIDED' });
     await record(tx, id, 'CITIZEN', citizenId, 'PENDING_CITIZEN', 'SENT', channel);
     await consentRow(tx, citizenId, id, true, channel);
@@ -285,7 +340,7 @@ export function socialReferralsCitizen(deps = {}) {
   return {
     async list(citizenId) {
       if (!(await socialReferralsAvailable(db))) return { ok: true, status: 200, available: false, referrals: [] };
-      const rows = rowsOf(await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName" FROM "SocialReferral" r
+      const rows = rowsOf(await db.execute(sql`SELECT r.*, sf.nom AS "fromName", st.nom AS "toName", ${LIFECYCLE_COLS} FROM "SocialReferral" r
         JOIN "Structure" sf ON sf.id = r."fromStructureId" JOIN "Structure" st ON st.id = r."toStructureId"
         WHERE r."citizenId" = ${citizenId} ORDER BY r."createdAt" DESC LIMIT 100`));
       return { ok: true, status: 200, available: true, referrals: rows.map((r) => ({ ...publicRow(r), shareEmail: r.shareEmail, sharePhone: r.sharePhone, canWithdraw: WITHDRAWABLE.includes(r.status) })) };
@@ -340,8 +395,13 @@ export async function runSocialReferralTimeouts({ now = new Date(), notify = nul
     await record(db, r.id, 'SYSTEM', null, 'PENDING_CITIZEN', 'EXPIRED'); summary.socialCodeExpired += 1;
   }
   const due = rowsOf(await db.execute(sql`UPDATE "SocialReferral" SET "overdueNotifiedAt" = ${now}, "updatedAt" = now()
-    WHERE status = 'SENT' AND "dueAt" < ${now} AND "overdueNotifiedAt" IS NULL RETURNING id, "toStructureId"`));
-  for (const r of due) { await notifyOrg(r.toStructureId, 'Une orientation sociale attend toujours votre réponse.', deps); summary.socialOverdueNotified += 1; }
+    WHERE status = 'SENT' AND "dueAt" < ${now} AND "overdueNotifiedAt" IS NULL RETURNING id, "toStructureId", "fromStructureId"`));
+  for (const r of due) {
+    await notifyOrg(r.toStructureId, 'Une orientation sociale attend toujours votre réponse.', deps);
+    // R11-M (M10): the sending organisation is told once too (same claim: no repeated notice) — it sees the stalled state and its next action
+    await notifyOrg(r.fromStructureId, 'Une orientation sociale que vous avez proposée n’a pas encore reçu de réponse dans le délai annoncé par la structure destinataire.', deps);
+    summary.socialOverdueNotified += 1;
+  }
   for (const r of await expire(sql`"dueAt" < ${new Date(now.getTime() - EXPIRE_AFTER_DUE_DAYS * day)}`, 'EXPIRED', ['SENT'])) {
     await record(db, r.id, 'SYSTEM', null, 'SENT', 'EXPIRED'); summary.socialExpired += 1;
     await notifyOrg(r.fromStructureId, 'Une orientation sociale n’a pas reçu de réponse et a expiré.', deps);

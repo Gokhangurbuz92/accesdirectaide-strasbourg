@@ -90,10 +90,14 @@ export function useCaseworkLabels() {
       TASK_OVERDUE: t('casework:quality.task_overdue', 'Une tâche est en retard.'), OPEN_TASKS_ON_CLOSED_CASE: t('casework:quality.closed_tasks', 'Des tâches restent ouvertes alors que l’accompagnement est terminé.'),
       NO_ONE_IN_CHARGE: t('casework:quality.no_one', 'Personne n’est en charge de ce dossier.'),
     },
-    stalledWhat: { PROPOSAL: t('casework:stalled.proposal', 'Proposition'), ACCOMPANIMENT: t('casework:stalled.accompaniment', 'Accompagnement'), TASK: t('casework:stalled.task', 'Tâche') },
+    stalledWhat: { PROPOSAL: t('casework:stalled.proposal', 'Proposition'), ACCOMPANIMENT: t('casework:stalled.accompaniment', 'Accompagnement'), TASK: t('casework:stalled.task', 'Tâche'),
+      REFERRAL: t('casework:stalled.referral', 'Orientation'), SOCIAL_REFERRAL: t('casework:stalled.social_referral', 'Orientation sociale') },
     stalledWhy: { NO_ANSWER_FROM_PERSON: t('casework:stalled.no_answer', 'pas de réponse de la personne'), NO_CONTACT_NO_NEXT_STEP: t('casework:stalled.no_contact', 'ni contact récent ni prochaine étape datée'),
-      TASK_OVERDUE: t('casework:stalled.overdue', 'échéance dépassée'), WAITING_TOO_LONG: t('casework:stalled.waiting', 'en attente depuis longtemps') },
+      TASK_OVERDUE: t('casework:stalled.overdue', 'échéance dépassée'), WAITING_TOO_LONG: t('casework:stalled.waiting', 'en attente depuis longtemps'),
+      NO_ANSWER_IN_WINDOW: t('casework:stalled.no_answer_window', 'pas de réponse dans le délai annoncé par la structure destinataire (ce n’est pas un délai légal)'),
+      ACCEPTED_NO_STEP: t('casework:stalled.accepted_no_step', 'acceptée, sans étape enregistrée depuis 14 jours'), ENDED_WITHOUT_FOLLOW_UP: t('casework:stalled.ended_no_follow_up', 'terminée sans suite : voir avec la personne quelle suite lui proposer') },
     stalledNext: { PERSON: t('casework:stalled.next_person', 'la personne'), PROFESSIONAL: t('casework:stalled.next_pro', 'le ou la professionnel·le en charge'), UNASSIGNED: t('casework:stalled.next_none', 'personne (à attribuer)'),
-      CITIZEN: t('casework:stalled.next_person', 'la personne'), PARTNER: t('casework:stalled.next_partner', 'un partenaire'), TEAM: t('casework:stalled.next_team', 'l’équipe') },
+      CITIZEN: t('casework:stalled.next_person', 'la personne'), PARTNER: t('casework:stalled.next_partner', 'un partenaire'), TEAM: t('casework:stalled.next_team', 'l’équipe'),
+      OUR_ORGANISATION: t('casework:stalled.next_ours', 'notre structure'), OTHER_ORGANISATION: t('casework:stalled.next_other', 'l’autre structure') },
   }), [t, lang]);   // eslint-disable-line react-hooks/exhaustive-deps -- recomputed when the language changes
 }

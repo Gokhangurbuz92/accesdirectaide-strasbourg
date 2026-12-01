@@ -30,8 +30,9 @@ describe('closed lists', () => {
     expect(sql).not.toMatch(/"(message|note|text|comment|body|document|file)\w*"\s+text/i);
   });
   it('no action of either side accepts a free-text or file field', () => {
+    // R11-M: previousReferralId (an id of the referral a follow-up follows, ID-pattern checked) joined the list — still no text, no file
     for (const fields of [...Object.values(PRO_POST_FIELDS), ...Object.values(CITIZEN_POST_FIELDS)]) {
-      for (const f of fields) expect(['action', 'id', 'toStructureId', 'reasonCodes', 'idempotencyKey', 'responseCode', 'email', 'password', 'decision', 'shareEmail', 'sharePhone', 'code']).toContain(f);
+      for (const f of fields) expect(['action', 'id', 'toStructureId', 'reasonCodes', 'idempotencyKey', 'responseCode', 'email', 'password', 'decision', 'shareEmail', 'sharePhone', 'code', 'previousReferralId']).toContain(f);
     }
   });
 });

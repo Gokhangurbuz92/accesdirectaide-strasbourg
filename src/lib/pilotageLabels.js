@@ -1,0 +1,96 @@
+// @ts-nocheck
+/**
+ * R11-M — the wording of the pilotage metrics (data/reference/metrics.v1.json ids) in the interface language: a short label and the inline definition
+ * (what is counted, what it is NOT). French is the default text of each key; the five other languages are in src/i18n/locales/<lang>/pilotage.json.
+ * The server sends ids, numbers and codes only.
+ */
+import { useMemo } from 'react';
+import { useT } from '@/i18n';
+
+export function usePilotageLabels() {
+  const { t, i18n } = useT('pilotage');
+  const lang = i18n.language;
+  return useMemo(() => ({
+    sections: {
+      caseload: t('pilotage:section.caseload', 'Mon suivi'), operations: t('pilotage:section.operations', 'Aujourd’hui'), requests: t('pilotage:section.requests', 'Demandes de rendez-vous'),
+      attendance: t('pilotage:section.attendance', 'Rendez-vous et interventions'), referrals: t('pilotage:section.referrals', 'Orientations'), outcomes: t('pilotage:section.outcomes', 'Résultats observés'),
+      quality: t('pilotage:section.quality', 'Qualité des dossiers'),
+    },
+    metrics: {
+      'caseload.assigned_live_cases': [t('pilotage:m.cl_cases', 'Mes dossiers ouverts'), t('pilotage:d.cl_cases', 'Dossiers ouverts qui vous sont attribués.')],
+      'caseload.proposals_awaiting_person': [t('pilotage:m.cl_proposals', 'Propositions en attente de la personne'), t('pilotage:d.cl_proposals', 'Sur vos dossiers. Le silence n’est pas un refus.')],
+      'caseload.tasks_open': [t('pilotage:m.cl_tasks', 'Mes tâches ouvertes'), t('pilotage:d.cl_tasks', 'À faire, en cours ou en attente.')],
+      'caseload.tasks_overdue': [t('pilotage:m.cl_overdue', 'Mes tâches en retard'), t('pilotage:d.cl_overdue', 'Échéance passée, non reportée.')],
+      'caseload.referrals_awaiting_answer': [t('pilotage:m.cl_referrals', 'Mes orientations sans réponse'), t('pilotage:d.cl_referrals', 'Orientations que vous avez proposées, transmises, en attente de la structure destinataire.')],
+      'caseload.stalled_situations': [t('pilotage:m.cl_stalled', 'Situations sans avancée'), t('pilotage:d.cl_stalled', 'Propositions, accompagnements, tâches et orientations qui attendent une action.')],
+      'ops.active_accompaniments': [t('pilotage:m.active', 'Accompagnements actifs'), t('pilotage:d.active', 'Suivis acceptés par la personne et en cours. Un rendez-vous seul n’en est pas un.')],
+      'ops.paused_accompaniments': [t('pilotage:m.paused', 'Accompagnements suspendus'), t('pilotage:d.paused', 'Une pause n’est ni une fin ni un échec.')],
+      'ops.proposals_awaiting_person': [t('pilotage:m.proposals', 'Propositions en attente de la personne'), t('pilotage:d.proposals', 'Le silence n’est pas un refus.')],
+      'ops.people_with_live_accompaniment': [t('pilotage:m.people', 'Personnes accompagnées (dans la structure)'), t('pilotage:d.people', 'Comptes distincts avec un suivi en cours ici. Jamais additionné entre structures.')],
+      'ops.active_professionals': [t('pilotage:m.staff', 'Professionnels actifs'), t('pilotage:d.staff', 'Comptes actifs de l’équipe. Ce n’est pas une disponibilité.')],
+      'ops.unassigned_live_cases': [t('pilotage:m.unassigned', 'Dossiers sans professionnel actif'), t('pilotage:d.unassigned', 'Dossiers ouverts sans personne en charge, ou dont la personne en charge n’est plus active.')],
+      'ops.tasks_open': [t('pilotage:m.tasks', 'Tâches ouvertes'), t('pilotage:d.tasks', 'Toutes les tâches à faire, en cours ou en attente.')],
+      'ops.tasks_overdue': [t('pilotage:m.overdue', 'Tâches en retard'), t('pilotage:d.overdue', 'Échéance passée. Ce n’est la faute de personne : c’est à reprendre.')],
+      'ops.requests_pending': [t('pilotage:m.requests_pending', 'Demandes de rendez-vous à traiter'), t('pilotage:d.requests_pending', 'Demandes en attente, à venir.')],
+      'ops.waitlist_open': [t('pilotage:m.waitlist', 'Inscriptions en liste d’attente'), t('pilotage:d.waitlist', 'Ouvertes ou avec un créneau proposé. Jamais une promesse de place.')],
+      'ops.documents_in_review': [t('pilotage:m.docs', 'Documents en relecture'), t('pilotage:d.docs', 'Versions de documents qui attendent une validation.')],
+      'ops.acknowledgements_pending': [t('pilotage:m.acks', 'Accusés de lecture en attente'), t('pilotage:d.acks', 'Ce n’est pas une signature.')],
+      'ops.upcoming_replacements': [t('pilotage:m.replacements', 'Remplacements (14 jours)'), t('pilotage:d.replacements', 'Affectations temporaires ou remplacements en cours ou à venir. Aucun dossier ne change de main avec eux.')],
+      'ops.upcoming_absences': [t('pilotage:m.absences', 'Absences à venir (14 jours)'), t('pilotage:d.absences', 'Membres avec une absence déclarée. Le motif n’est jamais lu.')],
+      'ops.capacity_week': [t('pilotage:m.capacity', 'Rendez-vous de la semaine / capacité déclarée (minutes)'), t('pilotage:d.capacity', 'Total de l’équipe seulement, jamais par personne. Ce n’est pas une productivité.')],
+      'ops.referrals_unanswered_sent': [t('pilotage:m.unanswered_sent', 'Orientations envoyées sans réponse dans le délai'), t('pilotage:d.unanswered_sent', 'Le délai est celui annoncé par la structure destinataire, pas un délai légal. Le silence n’est pas un refus.')],
+      'ops.referrals_unanswered_received': [t('pilotage:m.unanswered_received', 'Orientations reçues à traiter (délai dépassé)'), t('pilotage:d.unanswered_received', 'Orientations reçues auxquelles la structure n’a pas encore répondu.')],
+      'ops.referrals_follow_up_needed': [t('pilotage:m.follow_up', 'Orientations à reprendre'), t('pilotage:d.follow_up', 'Acceptées sans étape depuis 14 jours, ou terminées sans suite. Rien n’est réorienté automatiquement.')],
+      'req.received': [t('pilotage:m.req_received', 'Demandes reçues'), t('pilotage:d.req_received', 'Demandes faites depuis un compte. Ni des personnes, ni des besoins.')],
+      'req.auto_allocated': [t('pilotage:m.req_auto', 'Attribuées automatiquement'), t('pilotage:d.req_auto', 'Première décision d’attribution automatique.')],
+      'req.manual': [t('pilotage:m.req_manual', 'Traitées manuellement'), t('pilotage:d.req_manual', 'Au moins une action de l’équipe ou une attribution manuelle.')],
+      'req.refused_by_reason': [t('pilotage:m.req_refused', 'Demandes refusées'), t('pilotage:d.req_refused', 'Par motif. Un refus faute de place n’est pas un besoin non couvert.')],
+      'req.expired': [t('pilotage:m.req_expired', 'Demandes expirées sans réponse'), t('pilotage:d.req_expired', 'Le silence n’est ni un refus ni une résolution.')],
+      'att.appointments_past': [t('pilotage:m.att_past', 'Rendez-vous passés (non annulés)'), t('pilotage:d.att_past', 'Un rendez-vous pris n’est pas un service rendu.')],
+      'att.attended': [t('pilotage:m.att_done', 'Honorés (déclarés)'), t('pilotage:d.att_done', 'Présence déclarée par la structure, pas l’aide reçue.')],
+      'att.no_show': [t('pilotage:m.att_no_show', 'Absences'), t('pilotage:d.att_no_show', 'Jamais un motif de sanction.')],
+      'att.not_recorded': [t('pilotage:m.att_unknown', 'Présence non renseignée'), t('pilotage:d.att_unknown', 'Ni présent ni absent : inconnu.')],
+      'att.attendance_rate': [t('pilotage:m.att_rate', 'Taux de présence (%)'), t('pilotage:d.att_rate', 'Parmi les présences renseignées seulement ; non calculé sous 5.')],
+      'att.interventions_held': [t('pilotage:m.interventions', 'Interventions tenues'), t('pilotage:d.interventions', 'Entretiens, appels, visites… enregistrés. Un ajout correctif ne compte pas deux fois.')],
+      'ref.out.proposed': [t('pilotage:m.ref_proposed', 'Orientations proposées'), t('pilotage:d.ref_proposed', 'Créées par la structure.')],
+      'ref.out.sent': [t('pilotage:m.ref_sent', 'Transmises avec l’accord de la personne'), t('pilotage:d.ref_sent', 'Rien n’est transmis sans son accord.')],
+      'ref.out.acknowledged': [t('pilotage:m.ref_ack', 'Réception confirmée'), t('pilotage:d.ref_ack', 'Première réaction de la structure destinataire. Recevoir n’est pas accepter.')],
+      'ref.out.accepted': [t('pilotage:m.ref_accepted', 'Acceptées par la structure destinataire'), t('pilotage:d.ref_accepted', 'Accepter n’est pas rendre le service.')],
+      'ref.out.declined': [t('pilotage:m.ref_declined', 'Déclinées'), t('pilotage:d.ref_declined', 'Par motif ; « pas de capacité » est compté à part.')],
+      'ref.out.expired': [t('pilotage:m.ref_expired', 'Expirées sans réponse'), t('pilotage:d.ref_expired', 'Ni un refus, ni un non-recours.')],
+      'ref.out.completed_declared': [t('pilotage:m.ref_completed', 'Terminées (déclaré)'), t('pilotage:d.ref_completed', 'Déclaration de la structure destinataire, non vérifiée par la personne.')],
+      'ref.out.refused_or_withdrawn': [t('pilotage:m.ref_refused', 'Refusées ou retirées par la personne'), t('pilotage:d.ref_refused', 'Son choix. Ce n’est pas une exclusion.')],
+      'ref.out.chains': [t('pilotage:m.ref_chains', 'Parcours d’orientation distincts'), t('pilotage:d.ref_chains', 'Une nouvelle orientation après un refus ou une expiration compte dans le même parcours.')],
+      'ref.in.received': [t('pilotage:m.ref_in', 'Orientations reçues'), t('pilotage:d.ref_in', 'Transmises à la structure avec l’accord de la personne.')],
+      'ref.in.accepted': [t('pilotage:m.ref_in_accepted', 'Reçues et acceptées'), t('pilotage:d.ref_in_accepted', 'Par la structure.')],
+      'ref.in.declined': [t('pilotage:m.ref_in_declined', 'Reçues et déclinées'), t('pilotage:d.ref_in_declined', 'Par motif.')],
+      'ref.in.expired': [t('pilotage:m.ref_in_expired', 'Reçues et expirées'), t('pilotage:d.ref_in_expired', 'Sans réponse de la structure dans le délai.')],
+      'ref.reply_hours': [t('pilotage:m.reply_hours', 'Délai de première réponse (heures)'), t('pilotage:d.reply_hours', 'Médiane à partir de 5 réponses, 90e centile à partir de 10. Les orientations sans réponse sont comptées à part, sans durée.')],
+      'out.episodes_closed': [t('pilotage:m.closed', 'Accompagnements clôturés'), t('pilotage:d.closed', 'Par motif. Une clôture ne dit pas qu’un besoin est résolu.')],
+      'out.episodes_reopened': [t('pilotage:m.reopened', 'Accompagnements rouverts'), t('pilotage:d.reopened', 'Nouvel épisode après une clôture ; l’historique est gardé.')],
+      'out.interruptions': [t('pilotage:m.interruptions', 'Interruptions'), t('pilotage:d.interruptions', 'Sans réponse, retrait, déménagement, service inadapté, fermeture. Pas un échec de la personne.')],
+      'out.goal_achievement_professional': [t('pilotage:m.goals_pro', 'Objectifs à la clôture — avis du professionnel'), t('pilotage:d.goals_pro', '« Inconnu » est une valeur, jamais un succès par défaut.')],
+      'out.goal_achievement_citizen': [t('pilotage:m.goals_cit', 'Objectifs — réponse de la personne'), t('pilotage:d.goals_cit', 'Réponses volontaires ; montrées à partir de 5 répondants.')],
+      'out.goal_disagreement': [t('pilotage:m.disagree', 'Objectifs où les avis diffèrent'), t('pilotage:d.disagree', 'Les deux avis restent visibles ; aucun n’efface l’autre.')],
+      'out.citizen_receipt': [t('pilotage:m.receipt', 'Aide reçue — selon la personne'), t('pilotage:d.receipt', 'Sans réponse n’est pas « non reçue ». Part des répondants et part des personnes concernées, séparément.')],
+      'out.citizen_feedback': [t('pilotage:m.feedback', 'Avis des personnes (agrégé)'), t('pilotage:d.feedback', 'Jamais par professionnel ni par dossier.')],
+      'out.service_delivered': [t('pilotage:m.service', 'Service rendu (observé)'), t('pilotage:d.service', 'Par valeur et par source. Un téléchargement ou une consultation n’est pas un service.')],
+      'out.applications': [t('pilotage:m.applications', 'Démarches suivies'), t('pilotage:d.applications', 'Dernier état connu. ADA ne dépose jamais de démarche.')],
+      'out.official_responses': [t('pilotage:m.official', 'Réponses officielles connues'), t('pilotage:d.official', 'Connues du professionnel ; pas une décision vérifiée de l’organisme.')],
+      'q.live_without_next_step': [t('pilotage:m.q_next', 'Accompagnements actifs sans prochaine étape'), t('pilotage:d.q_next', 'Ni tâche à venir ni rendez-vous prévu. Une suggestion, jamais un blocage.')],
+      'q.closed_with_open_tasks': [t('pilotage:m.q_closed_tasks', 'Dossiers clôturés avec des tâches ouvertes'), t('pilotage:d.q_closed_tasks', 'À ranger.')],
+      'q.goals_without_due_date': [t('pilotage:m.q_goals', 'Objectifs en cours sans échéance'), t('pilotage:d.q_goals', 'Une échéance aide à faire le point.')],
+      'q.outcome_unknown': [t('pilotage:m.q_unknown', 'Résultats inconnus à la clôture'), t('pilotage:d.q_unknown', 'Part de l’inconnu : elle est montrée, jamais cachée.')],
+      'q.backup_managers': [t('pilotage:m.q_backup', 'Responsables disponibles en relais'), t('pilotage:d.q_backup', 'Administrateurs et responsables d’unité actifs qui reprennent une situation bloquée.')],
+    },
+    codes: {
+      RECEIVED: t('pilotage:c.received', 'Reçue'), PARTLY_RECEIVED: t('pilotage:c.partly_received', 'Reçue en partie'), NOT_RECEIVED: t('pilotage:c.not_received', 'Pas reçue'),
+      PREFER_NOT_TO_SAY: t('pilotage:c.prefer_not', 'Préfère ne pas répondre'), HELPFUL: t('pilotage:c.helpful', 'Utile'), PARTLY_HELPFUL: t('pilotage:c.partly_helpful', 'En partie utile'),
+      NOT_HELPFUL: t('pilotage:c.not_helpful', 'Pas utile'), DELIVERED: t('pilotage:c.delivered', 'Rendu'), PARTLY_DELIVERED: t('pilotage:c.partly_delivered', 'Rendu en partie'),
+      NOT_DELIVERED: t('pilotage:c.not_delivered', 'Pas rendu'), UNKNOWN: t('pilotage:c.unknown', 'Inconnu'), OUT_OF_TERRITORY: t('pilotage:c.out_of_territory', 'Hors territoire'),
+      INFORMATION_PROVIDED: t('pilotage:c.information', 'Information donnée'), ONE_OFF_HELP_GIVEN: t('pilotage:c.one_off', 'Aide ponctuelle'), REFERRAL_PREPARED: t('pilotage:c.referral_prepared', 'Orientation préparée'),
+      PROFESSIONAL: t('pilotage:c.src_pro', 'professionnel'), PARTNER: t('pilotage:c.src_partner', 'partenaire'), CITIZEN: t('pilotage:c.src_citizen', 'personne'), OFFICIAL: t('pilotage:c.src_official', 'organisme'),
+      pro: t('pilotage:c.family_pro', 'Orientations de dossier'), social: t('pilotage:c.family_social', 'Orientations sociales'),
+    },
+  }), [t, lang]);   // eslint-disable-line react-hooks/exhaustive-deps -- recomputed when the language changes
+}
