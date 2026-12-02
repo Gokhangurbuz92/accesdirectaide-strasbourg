@@ -245,5 +245,6 @@
  "m.q_service_unknown": "Service delivered unknown or unconfirmed",
  "d.q_service_unknown": "Closed support episodes with no observed service delivered, or only « unknown ». A completed procedure or an official answer is not a service delivered.",
  "m.q_receipt_unconfirmed": "Help received not confirmed by the person",
- "d.q_receipt_unconfirmed": "No answer from the person, « prefers not to say » or no account. A completed administrative step does not prove that help was received."
+ "d.q_receipt_unconfirmed": "No answer from the person, « prefers not to say » or no account. A completed administrative step does not prove that help was received.",
+ "legal_basis_missing": "The dashboard cannot be used until your organisation has declared the legal basis of this processing (section « Legal basis of the organisation » below)."
 }

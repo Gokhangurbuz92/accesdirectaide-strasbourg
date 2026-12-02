@@ -200,11 +200,41 @@ describe('access re-check, reads and retention anchors', () => {
       expect(RETENTION_POLICY.decidedSteps[id]).toMatchObject({ decidedOn: '2026-12-02' });
       expect(RETENTION_POLICY.approvedSteps[id]).toBeUndefined();
       const step = PURGE_STEPS.find((s) => s.id === id);
-      expect(step).toMatchObject({ kind: 'delete', table: 'ProOrientationBasket', tables: ['ProOrientationBasket', 'LegalHold'] });
+      expect(step).toMatchObject({ kind: 'delete', table: 'ProOrientationBasket' });
+      expect(step.tables).toEqual(expect.arrayContaining(['ProOrientationBasket', 'LegalHold']));
       // even enabled, pinned and listed by the operator, the step does not execute without its approvedSteps record
       expect(stepWillExecute(RETENTION_POLICY, { GDPR_PURGE_ENABLED: 'true', GDPR_PURGE_POLICY_VERSION: RETENTION_POLICY.version, GDPR_PURGE_APPROVED_STEPS: id }, step)).toBe(false);
     }
     expect(executionGate(RETENTION_POLICY, {}).execute).toBe(false);
+  });
+});
+
+describe('linked selections: two years after the last contact with the accompanied person (default policy, dry run)', () => {
+  const step = PURGE_STEPS.find((x) => x.id === 'orientationBasketsLinkedLastContactDeleted');
+  const NOW = new Date('2026-12-02T00:00:00Z');
+  const pctx = { now: NOW, cutoff: (/** @type {string} */ k) => new Date(NOW.getTime() - RETENTION_POLICY.durations[k].days * 86_400_000) };
+  const recorder = () => { const calls = /** @type {Array<{ text: string, params: unknown[] }>} */ ([]); return { calls, async execute(/** @type {any} */ q) { const r = dialect.sqlToQuery(q); calls.push({ text: r.sql, params: r.params }); return { rows: [{ n: 2 }], rowCount: 2 }; } }; };
+  it('the retention key is 730 days (P8-SEL, decided 02/12/2026), the step is decided, not approved, and never executes without its approvedSteps record', () => {
+    expect(RETENTION_POLICY.durations.ORIENTATION_BASKET_LINKED_DAYS).toMatchObject({ days: 730, ecode: 'P8-SEL', decidedOn: '2026-12-02' });
+    expect(RETENTION_POLICY.durations.ORIENTATION_BASKET_LINKED_DAYS.anchor).toMatch(/ProCaseContact\.occurredAt with attendance HELD/);
+    expect(D0212_DECIDED_STEP_IDS).toContain('orientationBasketsLinkedLastContactDeleted');
+    expect(RETENTION_POLICY.approvedSteps.orientationBasketsLinkedLastContactDeleted).toBeUndefined();
+    expect(step).toMatchObject({ kind: 'delete', table: 'ProOrientationBasket', durationKey: 'ORIENTATION_BASKET_LINKED_DAYS', summaryKey: 'orientation_baskets_linked_last_contact_deleted', ecode: 'P8-SEL' });
+    expect(stepWillExecute(RETENTION_POLICY, { GDPR_PURGE_ENABLED: 'true', GDPR_PURGE_POLICY_VERSION: RETENTION_POLICY.version, GDPR_PURGE_APPROVED_STEPS: step.id }, step)).toBe(false);
+  });
+  it('targets only LINKED selections, anchored on the last HELD contact (else closing, else opening — never updatedAt), keeps held records, deletes only the selection', async () => {
+    const db = recorder();
+    expect(await step.count(db, pctx)).toBe(2);
+    const { text, params } = db.calls[0];
+    expect(text).toMatch(/^SELECT count\(\*\)::int AS n FROM "ProOrientationBasket" ob WHERE ob."caseId" IS NOT NULL/);
+    expect(text).toContain('GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = \'HELD\'), pc."closedAt", pc."openedAt") < $1');
+    expect(text).not.toMatch(/pc\."updatedAt"/);
+    expect(text).toContain('h."recordId" IN (ob.id, ob."structureId", ob."ownerProUserId", ob."caseId")');
+    expect(params[0]).toEqual(new Date('2024-12-02T00:00:00Z'));   // 730 days before NOW
+    const db2 = recorder();
+    await step.run(db2, pctx);
+    expect(db2.calls[0].text).toMatch(/^DELETE FROM "ProOrientationBasket" ob WHERE ob."caseId" IS NOT NULL/);
+    expect(db2.calls[0].text).not.toMatch(/DELETE FROM "ProCase"/);
   });
 });
 

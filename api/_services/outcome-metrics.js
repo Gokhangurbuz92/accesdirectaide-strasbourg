@@ -691,7 +691,7 @@ export async function absCsv(ctx, q = {}, deps = {}) {
 /**
  * The ABS export with its journal written BEFORE the file leaves (owner decision 02/12/2026: professional export audit records kept 365 days — the
  * AuditLog retention AUDIT_LOG_DAYS = 365 of api/_services/retention-policy.js already covers this row). The row says who, which period and how many
- * lines — never a figure. If the row cannot be written the export is refused (fail closed: 503 PILOTAGE_EXPORT_AUDIT_FAILED), never sent unjournalised.
+ * lines — never a figure — and only the HASH of the network address (data minimisation: the raw address is never stored next to it). If the row cannot be written the export is refused (fail closed: 503 PILOTAGE_EXPORT_AUDIT_FAILED), never sent unjournalised.
  * @param {{ userId: string, structureId: string, role: string }} ctx @param {{ period?: string }} q @param {string | null} ip
  * @param {{ db?: any, env?: Record<string, string | undefined>, now?: Date }} [deps]
  */
@@ -700,7 +700,7 @@ export async function exportAbs(ctx, q, ip, deps = {}) {
   if (!out.ok) return out;
   try {
     await (deps.db || defaultDb).insert(AuditLog).values({ action: 'PILOTAGE_ABS_EXPORTED', actor_id: ctx.userId, actor: ctx.userId, entity: 'ProUser',
-      details: { period: out.period.label, rows: out.rows, classification: out.classification, structureId: ctx.structureId }, ip: ip || null, ip_hash: ipHash(ip) });
+      details: { period: out.period.label, rows: out.rows, classification: out.classification, structureId: ctx.structureId }, ip: null, ip_hash: ipHash(ip) });
   } catch {
     return { ok: false, status: 503, code: 'PILOTAGE_EXPORT_AUDIT_FAILED', message: 'L’export n’a pas pu être journalisé : il n’est pas délivré. Réessayez plus tard.' };
   }

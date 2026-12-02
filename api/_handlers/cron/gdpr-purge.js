@@ -340,6 +340,16 @@ const basketInactiveSql = (ctx) => sql`ob.status = 'ACTIVE' AND ob."caseId" IS N
 const basketArchivedSql = (ctx) => sql`ob.status = 'ARCHIVED' AND ob."caseId" IS NULL AND ob."archivedAt" IS NOT NULL AND ob."archivedAt" < ${ctx.cutoff('ORIENTATION_BASKET_ARCHIVED_DAYS')}
     AND NOT ${heldSql(sql`ob.id`, sql`ob."structureId"`, sql`ob."ownerProUserId"`)}`;
 /**
+ * P8-SEL: a selection LINKED to a case whose last contact with the accompanied person is older than ORIENTATION_BASKET_LINKED_DAYS (two years, the default
+ * policy of the owner decision). Last contact = the latest contact that actually took place (ProCaseContact HELD), else the case's closing, else its opening —
+ * never ProCase.updatedAt (bumped by any internal edit). Not held: the selection, its organisation, its author or the case. Only the selection is deleted;
+ * the case is untouched. (alias ob)
+ * @param {PurgeContext} ctx
+ */
+const basketLinkedSql = (ctx) => sql`ob."caseId" IS NOT NULL AND EXISTS (SELECT 1 FROM "ProCase" pc WHERE pc.id = ob."caseId"
+    AND GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = 'HELD'), pc."closedAt", pc."openedAt") < ${ctx.cutoff('ORIENTATION_BASKET_LINKED_DAYS')})
+    AND NOT ${heldSql(sql`ob.id`, sql`ob."structureId"`, sql`ob."ownerProUserId"`, sql`ob."caseId"`)}`;
+/**
  * CR-01 B5b: a row (alias) whose appointment is anonymised — no personal data left on it (the negation of notAnonymised) — and not held (appointment, person,
  * organisation). The appointment is read through a sub-select on "ProAppointment" (the drizzle column references of notAnonymised name that table).
  * @param {PurgeContext} ctx @param {any} alias
@@ -620,6 +630,13 @@ export const PURGE_STEPS = [
         durationKey: 'ORIENTATION_BASKET_ARCHIVED_DAYS', tables: ['ProOrientationBasket', 'LegalHold'],
         count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketArchivedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
         run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketArchivedSql(ctx)}`)) },
+    // 18h. P8-SEL — a selection LINKED to a case, two years after the last contact with the accompanied person (default policy of the owner decision; an
+    //      organisation's shorter documented policy is not modelled yet). Decided, not approved: dry run until its approvedSteps record. On a database
+    //      without the casework tables (ProCaseContact) the count fails and is reported in count_errors.
+    { id: 'orientationBasketsLinkedLastContactDeleted', summaryKey: 'orientation_baskets_linked_last_contact_deleted', ecode: 'P8-SEL', kind: 'delete', table: 'ProOrientationBasket',
+        durationKey: 'ORIENTATION_BASKET_LINKED_DAYS', tables: ['ProOrientationBasket', 'ProCase', 'ProCaseContact', 'LegalHold'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`)) },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],

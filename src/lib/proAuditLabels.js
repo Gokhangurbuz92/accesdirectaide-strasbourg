@@ -67,6 +67,7 @@ export const proAuditActionNames = (t) => ({
     RDV_TIMEOFF_UPDATED: t('pro:audit_log.action.rdv_timeoff_updated', 'Absence modifiée'),
     PILOTAGE_ABS_EXPORTED: t('pro:audit_log.action.pilotage_abs_exported', 'Indicateurs exportés (analyse des besoins sociaux)'),
     REFERRAL_REPLY_WINDOW_DECLARED: t('pro:audit_log.action.referral_reply_window_declared', 'Délai de réponse aux orientations déclaré'),
+    LEGAL_BASIS_DECLARED: t('pro:audit_log.action.legal_basis_declared', 'Base juridique de la structure déclarée'),
     REGISTER_REQUESTED: t('pro:audit_log.action.register_requested', 'Demande d’inscription envoyée'),
     RESET_REQUESTED: t('pro:audit_log.action.reset_requested', 'Réinitialisation du mot de passe demandée'),
     RESET_SUCCESS: t('pro:audit_log.action.reset_success', 'Mot de passe réinitialisé'),

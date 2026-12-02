@@ -45,6 +45,14 @@ describe('capability registry', () => {
     }
     expect(readFileSync(resolve(process.cwd(), 'api/_utils/capabilities.js'), 'utf8')).toContain('CONTROL/r45/R45_HDS_FEATURE_MATRIX_FR.md');
   });
+  it('R12 (owner 02/12/2026): Sélections point to the P8-SEL annex and say mode C is HDS scope, refused until the protected HDS path; Pilotage points to R11-2-M', () => {
+    const sel = CAPABILITIES['pro.orientation_selections'];
+    expect(sel.aipdRef).toMatch(/^P8-SEL\b/);
+    expect(sel.hdsNote).toMatch(/mode C \(PROTECTED/);
+    expect(sel.hdsNote).toMatch(/HDS scope — refused until the protected HDS path/);
+    expect(CAPABILITIES['pro.case_management'].requiresHds).toBe(true);   // the protected path of mode C goes through it
+    expect(CAPABILITIES['pro.outcome_measurement'].aipdRef).toMatch(/^R11-2-M\b/);
+  });
   it('the AIPD § 2.1 split: only the first-opening processing is « in »; every excluded family is « out »', () => {
     const IN = ['citizen.account', 'citizen.booking', 'citizen.booking_message', 'citizen.push', 'pro.account', 'pro.structure_admin', 'pro.agenda', 'pro.platform_ops', 'calendar.outlook'];
     expect(Object.entries(CAPABILITIES).filter(([, c]) => c.aipd === 'in').map(([n]) => n).sort()).toEqual(IN.sort());

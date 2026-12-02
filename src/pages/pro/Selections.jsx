@@ -8,6 +8,8 @@ import { ITEM_KINDS, SENSITIVE_NEED_CODES } from '@/config/orientationNeeds';
 import { useOrientationLabels } from '@/lib/orientationNeedsI18n';
 import { formatDate, useT } from '@/i18n';
 import RecordText from '@/components/i18n/RecordText';
+import LegalBasisDeclaration from '@/components/pro/LegalBasisDeclaration';
+import { isLegalBasisRefusal } from '@/config/legalBasis';
 
 const day = (d, t) => (d ? formatDate(new Date(d), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: undefined }) : t('pro:selections.unknown_date', 'date inconnue'));
 const API = '/api/pro/selections';
@@ -27,6 +29,8 @@ function useProblemText() {
       SHARE_AT_HDS: t('pro:selections.err_share_hds', 'La transmission depuis les sélections n’est pas disponible lorsque les notes sont conservées chez l’hébergeur certifié pour les données de santé. Imprimez le récapitulatif ou rédigez la note depuis le dossier.'),
       FREE_TEXT_REQUIRES_PROTECTED: t('pro:selections.err_free_text', 'Dans une sélection non protégée, choisissez un motif dans la liste.'),
       LABEL_IDENTIFYING: t('pro:selections.err_label_identifying', 'Le nom de la sélection ne doit contenir ni adresse e-mail, ni numéro de téléphone, ni numéro de dossier.'),
+      LEGAL_BASIS_NOT_RECORDED: t('pro:selections.err_legal_basis', 'Les sélections restent inutilisables tant que votre structure n’a pas déclaré la base juridique de ce traitement (section « Base juridique de la structure »).'),
+      LEGAL_BASIS_ART9_NOT_RECORDED: t('pro:selections.err_legal_basis_art9', 'Les sélections protégées demandent d’abord que votre structure déclare la condition de l’article 9 du RGPD qui s’applique à son activité (section « Base juridique de la structure »).'),
     };
     return known[code] || e?.payload?.message || fallback;
   };
@@ -114,18 +118,19 @@ function SelectionList() {
   const problemText = useProblemText();
   const { modes } = useOrientationLabels();
   const [state, setState] = useState({ loading: true, error: '', baskets: [] });
+  const [legalBasisOpen, setLegalBasisOpen] = useState(false);
   const [archived, setArchived] = useState(false);
   const [form, setForm] = useState({ mode: 'INDIVIDUAL', label: '', needCodes: [] });
   const [problem, setProblem] = useState('');
   const load = useCallback(async () => {
     try { const out = await proRdvRequest(API, { query: { status: archived ? 'ARCHIVED' : 'ACTIVE' } }); setState({ loading: false, error: '', baskets: out.baskets || [] }); }
-    catch (e) { setState({ loading: false, error: problemText(e, t('pro:selections.load_list_error', 'Impossible de charger les sélections.')), baskets: [] }); }
+    catch (e) { setLegalBasisOpen(isLegalBasisRefusal(e)); setState({ loading: false, error: problemText(e, t('pro:selections.load_list_error', 'Impossible de charger les sélections.')), baskets: [] }); }
   }, [archived]);   // eslint-disable-line react-hooks/exhaustive-deps -- t only changes the message language
   useEffect(() => { load(); }, [load]);
   const create = async (e) => {
     e.preventDefault(); setProblem('');
     try { const out = await proRdvRequest(API, { method: 'POST', body: { action: 'create', ...form } }); navigate(`/pro/selections/${out.basket.id}`); }
-    catch (err) { setProblem(problemText(err, t('pro:selections.create_error', 'Création impossible.'))); }
+    catch (err) { if (isLegalBasisRefusal(err)) setLegalBasisOpen(true); setProblem(problemText(err, t('pro:selections.create_error', 'Création impossible.'))); }
   };
   const setMode = (mode) => setForm((f) => ({ ...f, mode, needCodes: mode === 'INDIVIDUAL' ? f.needCodes.filter((c) => !SENSITIVE_NEED_CODES.includes(c)) : f.needCodes }));
   const unprotected = form.mode !== 'PROTECTED';
@@ -134,6 +139,7 @@ function SelectionList() {
       <SEO title={t('pro:selections.title', 'Sélections d’orientation')} noindex />
       <h1 className="text-xl font-bold text-slate-900">{t('pro:selections.title', 'Sélections d’orientation')}</h1>
       <Notice />
+      <LegalBasisDeclaration capability="pro.orientation_selections" open={legalBasisOpen} onSaved={() => { setLegalBasisOpen(false); load(); }} />
       <form onSubmit={create} className="space-y-3 rounded-md border border-slate-200 bg-white p-4" data-testid="selection-create">
         <h2 className="font-semibold text-slate-900">{t('pro:selections.new', 'Nouvelle sélection')}</h2>
         <ModePicker value={form.mode} onChange={setMode} />
@@ -156,7 +162,7 @@ function SelectionList() {
         <ul className="space-y-2">
           {state.baskets.map((b) => (
             <li key={b.id} data-testid="selection-item" className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 bg-white p-3 text-sm">
-              <span><strong>{b.label}</strong> — {modes[b.mode] || b.mode} — {t('pro:selections.item_count', { count: b.itemCount, defaultValue_one: '{{count}} élément(s)', defaultValue_other: '{{count}} élément(s)' })}{b.caseId ? t('pro:selections.linked_case', ' — reliée à un dossier suivi') : ''}{b.sharedAt ? t('pro:selections.shared_on', ' — transmise le {{date}}', { date: day(b.sharedAt, t) }) : ''}{b.mine ? '' : t('pro:selections.team_member', ' — sélection d’un membre de l’équipe')}</span>
+              <span><strong>{b.locked ? t('pro:selections.locked_protected', 'Sélection protégée (fermée tant que la condition de l’article 9 n’est pas déclarée)') : b.label}</strong> — {modes[b.mode] || b.mode} — {t('pro:selections.item_count', { count: b.itemCount, defaultValue_one: '{{count}} élément(s)', defaultValue_other: '{{count}} élément(s)' })}{b.caseId ? t('pro:selections.linked_case', ' — reliée à un dossier suivi') : ''}{b.sharedAt ? t('pro:selections.shared_on', ' — transmise le {{date}}', { date: day(b.sharedAt, t) }) : ''}{b.mine ? '' : t('pro:selections.team_member', ' — sélection d’un membre de l’équipe')}</span>
               <Button asChild size="sm" variant="outline"><Link to={`/pro/selections/${encodeURIComponent(b.id)}`}>{t('pro:selections.open', 'Ouvrir')}</Link></Button>
             </li>
           ))}

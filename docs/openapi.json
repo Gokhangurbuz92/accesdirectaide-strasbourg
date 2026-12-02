@@ -1734,10 +1734,118 @@
             "description": "Session professionnelle absente ou expirée"
           },
           "403": {
-            "description": "Réservé aux responsables de la structure"
+            "description": "Réservé aux responsables de la structure, ou base juridique non déclarée par la structure (LEGAL_BASIS_NOT_RECORDED)"
           },
           "503": {
             "description": "Fonction non ouverte (pro.outcome_measurement)"
+          }
+        }
+      }
+    },
+    "/pro/legal-basis": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Base juridique de la structure : déclarations (Pilotage, Sélections)",
+        "description": "Les déclarations de base juridique de la structure, responsable du traitement (article 6, paragraphe 1, point e / c / f / b du RGPD ; référence de l’analyse d’intérêt légitime pour f ; condition de l’article 9 et sa référence pour les sélections protégées). Tout membre actif lit l’état ; canDeclare indique si l’appelant peut déclarer. Capacité pro.structure_admin.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "200": {
+            "description": "{ canDeclare, textVersion, capabilities, declarations[] }"
+          },
+          "403": {
+            "description": "Membre inactif"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Base juridique de la structure : enregistrer ou mettre à jour une déclaration",
+        "description": "Corps { capability: pro.outcome_measurement|pro.orientation_selections, legalBasis: e|c|f|b, liaReference? (obligatoire si f), art9Condition?: a|b|c|g|h, art9Reference? (obligatoire avec art9Condition), confirmTextVersion }. Administrateurs de la structure seulement ; journalisé (LEGAL_BASIS_DECLARED, codes seulement). Aucune validation par AccesDirectAide. Tant qu’aucune déclaration n’existe, pro/pilotage et pro/selections répondent 403 LEGAL_BASIS_NOT_RECORDED (et 403 LEGAL_BASIS_ART9_NOT_RECORDED pour une sélection protégée sans condition de l’article 9).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "capability",
+                  "legalBasis",
+                  "confirmTextVersion"
+                ],
+                "properties": {
+                  "capability": {
+                    "type": "string",
+                    "enum": [
+                      "pro.outcome_measurement",
+                      "pro.orientation_selections"
+                    ]
+                  },
+                  "legalBasis": {
+                    "type": "string",
+                    "enum": [
+                      "e",
+                      "c",
+                      "f",
+                      "b"
+                    ]
+                  },
+                  "liaReference": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "art9Condition": {
+                    "type": "string",
+                    "enum": [
+                      "a",
+                      "b",
+                      "c",
+                      "g",
+                      "h"
+                    ]
+                  },
+                  "art9Reference": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "confirmTextVersion": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "200": {
+            "description": "Déclaration mise à jour"
+          },
+          "201": {
+            "description": "Déclaration enregistrée"
+          },
+          "400": {
+            "description": "Champ invalide (LIA_REQUIRED, ART9_REFERENCE_REQUIRED, DECLARATION_NOT_CONFIRMED…)"
+          },
+          "403": {
+            "description": "Réservé aux administrateurs de la structure"
           }
         }
       }
@@ -7067,7 +7175,7 @@
             "description": "Session professionnelle absente ou expirée"
           },
           "403": {
-            "description": "Accès refusé (rôle, structure ou second facteur)"
+            "description": "Accès refusé (rôle, structure ou second facteur) ; Base juridique non déclarée par la structure (LEGAL_BASIS_NOT_RECORDED) ; sélection protégée sans condition de l’article 9 déclarée (LEGAL_BASIS_ART9_NOT_RECORDED)"
           }
         },
         "security": [
@@ -7101,7 +7209,7 @@
             "description": "Session professionnelle absente ou expirée"
           },
           "403": {
-            "description": "Accès refusé (rôle, structure ou second facteur)"
+            "description": "Accès refusé (rôle, structure ou second facteur) ; Base juridique non déclarée par la structure (LEGAL_BASIS_NOT_RECORDED) ; sélection protégée sans condition de l’article 9 déclarée (LEGAL_BASIS_ART9_NOT_RECORDED)"
           },
           "400": {
             "description": "Action invalide"

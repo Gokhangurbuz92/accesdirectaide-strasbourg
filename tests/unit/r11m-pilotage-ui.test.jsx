@@ -58,7 +58,7 @@ describe('R11-M Pilotage screen', () => {
     expect(await screen.findByText(/Mois en cours : les chiffres de moins de 5 personnes distinctes sont masqués/)).toBeTruthy();
     fireEvent.click(screen.getByTestId('pilotage-abs'));
     expect(await screen.findByText(/n’a pas pu être journalisé/)).toBeTruthy();
-    expect(proRdvRequest.mock.calls.find(([, o]) => o.query.format === 'abs')[1].query).toEqual({ format: 'abs', period: 'quarter' });
+    expect(proRdvRequest.mock.calls.find(([, o]) => o?.query?.format === 'abs')[1].query).toEqual({ format: 'abs', period: 'quarter' });
   });
   it('owner decision 02/12/2026: internal label, « non mesuré » with its reason (never 0), masked breakdown cells, the unknown / unconfirmed rows', async () => {
     proRdvRequest.mockImplementation(async (_p, o) => (o.query.view === 'caseload' ? own : structure(true)));
@@ -77,6 +77,21 @@ describe('R11-M Pilotage screen', () => {
     renderPage();
     expect(await screen.findByTestId('pilotage-scope')).toHaveTextContent('vos unités seulement');
     expect(screen.queryByTestId('pilotage-abs')).toBeNull();
+  });
+  it('R12: no legal basis declared yet — the page says so and opens the « Base juridique de la structure » form for an administrator (never « réservé aux responsables »)', async () => {
+    const refusal = () => Object.assign(new Error('403'), { status: 403, payload: { error: 'LEGAL_BASIS_NOT_RECORDED' } });
+    proRdvRequest.mockImplementation(async (p) => {
+      if (p === '/api/pro/legal-basis') return { canDeclare: true, textVersion: 'declaration-base-juridique-v1-2026-12-02', declarations: [] };
+      throw refusal();
+    });
+    renderPage();
+    expect(await screen.findByTestId('pilotage-denied')).toHaveTextContent('tant que votre structure n’a pas déclaré la base juridique');
+    expect(screen.getByTestId('pilotage-denied')).not.toHaveTextContent('réservé aux responsables');
+    expect(await screen.findByTestId('legal-basis-missing')).toBeTruthy();
+    expect(screen.getByTestId('legal-basis-section')).toHaveAttribute('open');
+    const form = screen.getByTestId('legal-basis-form');
+    expect(form).toHaveTextContent('point e)'); expect(form).toHaveTextContent('point f)');
+    expect(screen.getByRole('button', { name: 'Enregistrer la déclaration' })).toBeDisabled();
   });
   it('a member who is not a manager: own counts and the managers-only notice', async () => {
     proRdvRequest.mockImplementation(async (_p, o) => { if (o.query.view === 'caseload') return own; throw Object.assign(new Error('403'), { status: 403, payload: { code: 'PILOTAGE_MANAGERS_ONLY' } }); });

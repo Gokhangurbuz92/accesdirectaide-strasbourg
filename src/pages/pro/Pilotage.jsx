@@ -10,6 +10,8 @@ import { useCaseLabels } from '@/lib/caseLabelsI18n';
 import { refusalReasonText } from '@/lib/refusalReasons';
 import { usePilotageLabels } from '@/lib/pilotageLabels';
 import { isNotOpenRefusal } from '@/lib/proModules';
+import LegalBasisDeclaration from '@/components/pro/LegalBasisDeclaration';
+import { isLegalBasisRefusal } from '@/config/legalBasis';
 
 /**
  * R11-M — « Pilotage » (/pro/pilotage; directive 03 §13, directive 01 §9 PRO-07, addendum 02 §6). The member's own counts (every member) and, for the
@@ -85,17 +87,19 @@ export default function ProPilotage() {
   const { t } = useT('pilotage'); const P = usePilotageLabels(); const W = useCaseworkLabels();
   const [period, setPeriod] = useState('month');
   const [own, setOwn] = useState(null);
-  const [state, setState] = useState({ loading: true, data: null, denied: '', error: '' });
+  const [state, setState] = useState({ loading: true, data: null, denied: '', error: '', legalBasis: false });
   const [windowDays, setWindowDays] = useState(''); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     setState((s) => ({ ...s, loading: true }));
     proRdvRequest('/api/pro/pilotage', { query: { view: 'caseload' } }).then(setOwn).catch(() => setOwn(null));
     try {
       const data = await proRdvRequest('/api/pro/pilotage', { query: { view: 'structure', period } });
-      setState({ loading: false, data, denied: '', error: '' });
+      setState({ loading: false, data, denied: '', error: '', legalBasis: false });
       setWindowDays(data.replyWindow?.social?.declared ? String(data.replyWindow.social.days) : '');
     } catch (e) {
-      if (isNotOpenRefusal(e)) setState({ loading: false, data: null, denied: t('pilotage:not_open', 'Le pilotage n’est pas encore ouvert sur ce service.'), error: '' });
+      // R12 (owner decision 02/12/2026): the structure has not declared its legal basis yet — say so and show how to record it
+      if (isLegalBasisRefusal(e)) setState({ loading: false, data: null, denied: t('pilotage:legal_basis_missing', 'Le pilotage reste inutilisable tant que votre structure n’a pas déclaré la base juridique de ce traitement (section « Base juridique de la structure » ci-dessous).'), error: '', legalBasis: true });
+      else if (isNotOpenRefusal(e)) setState({ loading: false, data: null, denied: t('pilotage:not_open', 'Le pilotage n’est pas encore ouvert sur ce service.'), error: '' });
       else if (e?.status === 403) setState({ loading: false, data: null, denied: t('pilotage:managers_only', 'Le tableau de la structure est réservé aux responsables. Vos propres chiffres sont ci-dessus.'), error: '' });
       else setState({ loading: false, data: null, denied: '', error: t('pilotage:failed', 'Le pilotage n’a pas pu être chargé.') });
     }
@@ -144,6 +148,7 @@ export default function ProPilotage() {
       </section>
 
       {state.loading ? <p className="text-sm text-ada-ink-2" role="status">{t('pilotage:loading', 'Chargement…')}</p> : null}
+      <LegalBasisDeclaration capability="pro.outcome_measurement" open={state.legalBasis} onSaved={load} />
       {state.denied ? <p className="text-sm text-ada-ink-2" data-testid="pilotage-denied">{state.denied}</p> : null}
       {state.error ? <p className="rounded-md border border-ada-danger bg-ada-danger-soft p-3 text-sm text-ada-ink" role="alert">{state.error}</p> : null}
 
