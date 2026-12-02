@@ -1,7 +1,7 @@
 {
   "schema": "ada.metric-dictionary/1",
-  "version": "1.2.0",
-  "date": "2026-12-01",
+  "version": "1.3.0",
+  "date": "2026-12-02",
   "doc": "CONTROL/master/completion/RESEARCH_TO_IMPLEMENTATION_2026-12-01/METRIC_DICTIONARY_AND_DISCLOSURE.md",
   "units": [
     "PEOPLE",
@@ -97,7 +97,13 @@
     "crossOrganisationPeople": "NOT_COMPUTED (would need central linkage)",
     "territoryPublication": "Existing observatory mechanisms only; new measures DEFINED_NOT_PUBLISHED until the owner decides (D2-§6-04)",
     "platformLevel": "PLATFORM = the ADA administration’s own operating figures (editorial console, adminGate); internal like STRUCTURE, never published",
-    "demandSignals": "sig.* mirror the anonymous demand signals of api/lib/demand-signals.js (drizzle/0062), published only through the frozen quarterly grid of the public observatoire"
+    "demandSignals": "sig.* mirror the anonymous demand signals of api/lib/demand-signals.js (drizzle/0062), published only through the frozen quarterly grid of the public observatoire",
+    "smallCellUnit": "DISTINCT_PEOPLE (citizen account, else dossier / case; an item whose person cannot be told apart joins one shared unknown bucket)",
+    "disclosureControl": "Owner decision 02/12/2026: k distinct people per published cell (≥ 5, configurable, stricter where the risk requires), complementary suppression of breakdowns and linked totals, masked denominators mask what is counted over them, zero cells masked when they would reveal a masked complement, one time grain per export (complete calendar quarters), the running month protected like an export. The threshold alone is not proof of anonymisation.",
+    "classification": {
+      "STRUCTURE_JSON": "INTERNAL_RESTRICTED (restricted internal operational counts, not anonymous)",
+      "ABS_CSV": "ANONYMOUS_AGGREGATE (after the disclosure control above)"
+    }
   },
   "metrics": [
     {
@@ -2164,6 +2170,61 @@
         "OrgUnitMember"
       ],
       "isNot": "A suggestion, never a block nor a fault of a person."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.service_unknown",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "QUALITY",
+      "label": "Service rendu inconnu ou non confirmé",
+      "definition": "Episodes closed in the period with no effective SERVICE_DELIVERED observation, or only UNKNOWN ones (any source)",
+      "numerator": "Episodes closed in the period with no effective SERVICE_DELIVERED observation, or only UNKNOWN ones (any source)",
+      "denominator": "Episodes closed in the period",
+      "cohort": "Episodes of the caller’s structure (or of the unit manager’s units) closed in the period",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each closed episode once",
+      "unknownHandling": "Missing and UNKNOWN service observations are counted here, never as delivered nor as not delivered",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "OutcomeObservation"
+      ],
+      "isNot": "A completed démarche, an official answer, an accepted referral or a closure is never a service delivered."
+    },
+    {
+      "version": 1,
+      "status": "COMPUTED_INTERNAL",
+      "exclusions": "Synthetic LAB fixtures are never present in Production; nothing else excluded unless stated.",
+      "id": "q.receipt_unconfirmed",
+      "level": "STRUCTURE",
+      "unit": "EPISODES",
+      "dimension": "QUALITY",
+      "label": "Aide reçue non confirmée par la personne",
+      "definition": "Episodes closed in the period without the person’s own stated receipt answer (RECEIVED, PARTLY_RECEIVED or NOT_RECEIVED): no answer, prefer not to say, unknown, or no account to answer",
+      "numerator": "Episodes closed in the period without the person’s own stated receipt answer (RECEIVED, PARTLY_RECEIVED or NOT_RECEIVED): no answer, prefer not to say, unknown, or no account to answer",
+      "denominator": "Episodes closed in the period",
+      "cohort": "Episodes of the caller’s structure (or of the unit manager’s units) closed in the period",
+      "period": "Calendar period in Europe/Paris time, event timestamp in [from, to)",
+      "dedup": "Each closed episode once",
+      "unknownHandling": "No answer is « non confirmé », never « non reçue »",
+      "disclosure": {
+        "level": "STRUCTURE",
+        "minCell": 5
+      },
+      "owner": "Definition: ADA lead engineer (owner validation pending); use: structure administrator or unit manager",
+      "sources": [
+        "ProCaseEpisode",
+        "OutcomeObservation",
+        "SharedDiagnostic"
+      ],
+      "isNot": "A completed administrative step is never proof that the person received assistance."
     },
     {
       "version": 1,

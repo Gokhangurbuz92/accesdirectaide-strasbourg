@@ -22,14 +22,16 @@
  * person's answers are shown with eligible / respondents / non-respondents apart and only from 5 respondents; no ranking, no per-professional figure;
  * distributions (median from 5 values, p90 from 10) never give a duration to an unanswered item; no causal claim.
  */
+import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
+import { AuditLog } from '../../src/db/schema.js';
 import { activeMemberSql } from '../_utils/share-access.js';
 import { notGuestDecoySql } from '../_utils/rdv-guest-decoy.js';
 import { capabilityOpen } from '../_utils/capabilities.js';
 import { caseworkSchemaInstalled, referralChainSchema } from '../_utils/schema-features.js';
 import { definitionsOf, metricDef, metricDictionary } from '../lib/metric-dictionary.js';
-import { csvCell, distribution, disagree, effectiveObservations, respondentView, suppressBreakdown } from '../lib/outcome-observations.js';
+import { NOT_A_POSITION, csvCell, distribution, disagree, effectiveObservations, protectCells, respondentView } from '../lib/outcome-observations.js';
 
 export const PILOTAGE_VERSION = 'ada.pilotage/1';
 export const ABS_SCHEMA = 'ada.abs-structure.v1';
@@ -79,349 +81,632 @@ export function pilotagePeriod(kind = 'month', now = new Date()) {
   return { kind: 'month', label: `${sy}-${String(sm + 1).padStart(2, '0')}`, from: parisMonthStart(sy, sm), to: parisMonthStart(sy, sm + 1), complete: true };
 }
 
-/* ------------------------------------------------------------------------------------------------------------------------- access */
+/* ------------------------------------------------------------------------------------------------------------------------- access and scope */
 async function isMember(ctx, db) { return Boolean((await one(db, sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`)).ok); }
-async function isManager(ctx, db) {
-  if (!(await isMember(ctx, db))) return false;
+/** a structure administrator (the role helpers: STRUCTURE_ADMIN, or the platform's SUPERADMIN) — the only reader of structure-wide figures and the ABS export */
+export const isStructureAdmin = (ctx) => ['STRUCTURE_ADMIN', 'SUPERADMIN'].includes(String(ctx?.role || '').toUpperCase());
+async function isUnitManager(ctx, db) {
   // the role arrives normalised by requireProStructureContext (lower case); a service caller may pass the upper-case form
   return (await import('./rdv-allocation.js')).isAllocationManager({ ...ctx, role: String(ctx.role || '').toLowerCase() }, db);
 }
+/** the capability that serves each source family read by Pilotage: a closed one is « not measured here » — its SQL never runs, its rows are null */
+export const SOURCE_CAPABILITIES = Object.freeze({ cases: 'pro.case_management', referrals: 'pro.referrals', social: 'pro.referrals_social', agenda: 'pro.agenda',
+  allocation: 'rdv.allocation_v2', organisation: 'pro.workspace_v2' });
 /** which families this environment serves (a closed capability is « not measured here », never zero) */
 export function servedFamilies(envVars = process.env) {
-  return { cases: capabilityOpen('pro.case_management', envVars), referrals: capabilityOpen('pro.referrals', envVars), social: capabilityOpen('pro.referrals_social', envVars) };
+  return Object.fromEntries(Object.entries(SOURCE_CAPABILITIES).map(([f, cap]) => [f, capabilityOpen(cap, envVars)]));
+}
+const inList = (col, ids) => sql`${col} IN (${sql.join([...ids].map((x) => sql`${x}`), sql`, `)})`;
+/**
+ * SQL filters of the reader's scope: null = the whole structure (administrator); a unit manager reads only what their units' members hold — the cases
+ * assigned to them, their tasks, appointments, absences, documents and the referrals they proposed (pro-org.js managerScope, 90-day membership history).
+ */
+function scopeSql(scope) {
+  return {
+    member: (col) => (scope ? inList(col, scope.memberIds) : sql`TRUE`),
+    kase: (col) => (scope ? sql`EXISTS (SELECT 1 FROM "ProCase" sc WHERE sc.id = ${col} AND ${inList(sql`sc."assigneeProUserId"`, scope.memberIds)})` : sql`TRUE`),
+    unit: (col) => (scope ? (scope.unitIds.size ? inList(col, scope.unitIds) : sql`FALSE`) : sql`TRUE`),
+  };
 }
 
 /** one dashboard row: the value and what defines it (the dictionary id is checked) */
 const row = (id, section, value, extra = {}) => { metricDef(id); return { id, section, value: value === undefined ? null : value, ...extra }; };
+/** a row that is not measured: its source capability is closed (NOT_MEASURED), it has no meaning at the reader's unit scope (NOT_MEASURED_IN_SCOPE), or
+ * its source read hit the safety cap (TRUNCATED) — always null, never a zero */
+const off = (id, section, status = 'NOT_MEASURED') => row(id, section, null, { status });
+
+/* ------------------------------------------------------------------------------------------------------------------------- distinct people */
+// Owner decision 02/12/2026 §1: the disclosure threshold counts DISTINCT individuals, never events. Each counted item carries a person key computed
+// inside the processing boundary (the citizen account, else the dossier / case, else one shared « unknown » bucket — an item whose person cannot be
+// told apart never makes a cell look more diverse than it is). The keys stay in non-enumerable properties: they are never serialised.
+const UNKNOWN_PERSON = '?';
+const CASE_PERSON = (caseCol, ownerCol) => sql`coalesce(${ownerCol}, 'case:' || ${caseCol})`;
+const APPT_PERSON = sql`coalesce(a."citizenUserId", a."guestEmailHash", ${UNKNOWN_PERSON})`;
+/** @typedef {{ n: number, set: Set<string>, cells: Record<string, { n: number, set: Set<string> } | null> | null }} Tally */
+/** count items ({ p: person key, n?: weight, code? }) and the distinct people, in total and per code @returns {Tally} */
+export function tally(items = [], codeOf = null, codes = []) {
+  const t = { n: 0, set: new Set(), cells: codeOf ? Object.fromEntries(codes.map((c) => [c, { n: 0, set: new Set() }])) : null };
+  for (const x of items) {
+    const n = Number(x.n ?? 1); if (!(n > 0)) continue;
+    const p = String(x.p ?? UNKNOWN_PERSON);
+    t.n += n; t.set.add(p);
+    if (codeOf) { const c = String(codeOf(x)); const cell = t.cells[c] || (t.cells[c] = { n: 0, set: new Set() }); cell.n += n; cell.set.add(p); }
+  }
+  return t;
+}
+/** the union of tallies (null ones skipped; null when all are) */
+function mergeTallies(...list) {
+  const ts = list.filter(Boolean); if (!ts.length) return null;
+  const out = { n: 0, set: new Set(), cells: ts.some((t) => t.cells) ? {} : null };
+  for (const t of ts) {
+    out.n += t.n; for (const p of t.set) out.set.add(p);
+    for (const [c, v] of Object.entries(t.cells || {})) { const cell = out.cells[c] || (out.cells[c] = { n: 0, set: new Set() }); cell.n += v.n; for (const p of v.set) cell.set.add(p); }
+  }
+  return out;
+}
+/** the two referral families side by side (a closed family stays null in the breakdown) */
+function familyTally(pro, social) {
+  const t = mergeTallies(pro, social); if (!t) return null;
+  t.cells = { pro: pro ? { n: pro.n, set: pro.set } : null, social: social ? { n: social.n, set: social.set } : null };
+  return t;
+}
+const hide = (obj, key, value) => Object.defineProperty(obj, key, { value, enumerable: false, configurable: true, writable: true });
+/** a row from a tally (value = events, breakdown = events per code; the people stay hidden in _t / _d) */
+function trow(id, section, t, extra = {}, den = null) {
+  if (!t) return off(id, section, extra.status || 'NOT_MEASURED');
+  const r = row(id, section, t.n, { ...extra, ...(t.cells ? { breakdown: Object.fromEntries(Object.entries(t.cells).map(([c, v]) => [c, v ? v.n : null])) } : {}),
+    ...(den ? { denominator: den.n } : {}) });
+  hide(r, '_t', t); if (den) hide(r, '_d', den);
+  return r;
+}
 
 /* ------------------------------------------------------------------------------------------------------------------------- caseload (own) */
 export async function caseload(ctx, deps = {}) {
   const db = deps.db || defaultDb; const env = deps.env || process.env; const now = deps.now || new Date();
   if (!(await isMember(ctx, db))) return { ok: false, status: 403, code: 'forbidden', message: 'Accès refusé.' };
   const fam = servedFamilies(env); const cw = await caseworkSchemaInstalled(db);
-  const g = await one(db, sql`SELECT
-    (SELECT count(*)::int FROM "ProCase" WHERE "structureId" = ${ctx.structureId} AND "assigneeProUserId" = ${ctx.userId} AND status <> 'CLOSED') AS cases,
-    ${cw ? sql`(SELECT count(*)::int FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" WHERE c."structureId" = ${ctx.structureId} AND c."assigneeProUserId" = ${ctx.userId} AND e.status = 'PROPOSED')` : sql`NULL::int`} AS proposals,
-    ${cw ? sql`(SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${ctx.structureId} AND "assigneeProUserId" = ${ctx.userId} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING'))` : sql`NULL::int`} AS "tasksOpen",
-    ${cw ? sql`(SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${ctx.structureId} AND "assigneeProUserId" = ${ctx.userId} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND "dueAt" < ${now} AND ("snoozedUntil" IS NULL OR "snoozedUntil" < ${now}))` : sql`NULL::int`} AS "tasksOverdue",
-    ${fam.referrals ? sql`(SELECT count(*)::int FROM "Referral" WHERE "fromStructureId" = ${ctx.structureId} AND "createdByProUserId" = ${ctx.userId} AND status IN ('SENT', 'ACKNOWLEDGED'))` : sql`NULL::int`} AS "proAwaiting"`);
+  // a closed pro.case_management is never read here (ProCase, ProCaseEpisode, ProTask, the stalled list): the SQL does not run, the rows are « non mesuré »
+  const cases = fam.cases && cw;
+  const g = (cases || fam.referrals) ? await one(db, sql`SELECT
+    ${cases ? sql`(SELECT count(*)::int FROM "ProCase" WHERE "structureId" = ${ctx.structureId} AND "assigneeProUserId" = ${ctx.userId} AND status <> 'CLOSED')` : sql`NULL::int`} AS cases,
+    ${cases ? sql`(SELECT count(*)::int FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" WHERE c."structureId" = ${ctx.structureId} AND c."assigneeProUserId" = ${ctx.userId} AND e.status = 'PROPOSED')` : sql`NULL::int`} AS proposals,
+    ${cases ? sql`(SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${ctx.structureId} AND "assigneeProUserId" = ${ctx.userId} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING'))` : sql`NULL::int`} AS "tasksOpen",
+    ${cases ? sql`(SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${ctx.structureId} AND "assigneeProUserId" = ${ctx.userId} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND "dueAt" < ${now} AND ("snoozedUntil" IS NULL OR "snoozedUntil" < ${now}))` : sql`NULL::int`} AS "tasksOverdue",
+    ${fam.referrals ? sql`(SELECT count(*)::int FROM "Referral" WHERE "fromStructureId" = ${ctx.structureId} AND "createdByProUserId" = ${ctx.userId} AND status IN ('SENT', 'ACKNOWLEDGED'))` : sql`NULL::int`} AS "proAwaiting"`) : {};
   const social = fam.social && (await (await import('./social-referrals.js')).socialReferralsAvailable(db))
     ? Number((await one(db, sql`SELECT count(*)::int AS n FROM "SocialReferral" WHERE "fromStructureId" = ${ctx.structureId} AND "createdByProUserId" = ${ctx.userId} AND status = 'SENT'`)).n) : null;
-  const awaiting = g.proAwaiting === null && social === null ? null : Number(g.proAwaiting || 0) + Number(social || 0);
-  const stalled = cw ? (await (await import('./casework-tasks.js')).stalledSituations(ctx, db)).items?.length ?? null : null;
-  const rows = [row('caseload.assigned_live_cases', 'caseload', fam.cases ? g.cases : null), row('caseload.proposals_awaiting_person', 'caseload', fam.cases ? g.proposals : null),
-    row('caseload.tasks_open', 'caseload', g.tasksOpen), row('caseload.tasks_overdue', 'caseload', g.tasksOverdue), row('caseload.referrals_awaiting_answer', 'caseload', awaiting),
-    row('caseload.stalled_situations', 'caseload', stalled)];
-  return { ok: true, status: 200, version: PILOTAGE_VERSION, asOf: now.toISOString(), rows, definitions: definitionsOf(rows.map((r) => r.id)) };
+  const pa = g.proAwaiting === undefined ? null : g.proAwaiting;
+  const awaiting = pa === null && social === null ? null : Number(pa || 0) + Number(social || 0);
+  const stalled = cases ? (await (await import('./casework-tasks.js')).stalledSituations(ctx, db)).items?.length ?? null : null;
+  const v = (on, x) => (on && x !== null && x !== undefined ? Number(x) : null);
+  const rows = [cases ? row('caseload.assigned_live_cases', 'caseload', v(true, g.cases)) : off('caseload.assigned_live_cases', 'caseload'),
+    cases ? row('caseload.proposals_awaiting_person', 'caseload', v(true, g.proposals)) : off('caseload.proposals_awaiting_person', 'caseload'),
+    cases ? row('caseload.tasks_open', 'caseload', v(true, g.tasksOpen)) : off('caseload.tasks_open', 'caseload'),
+    cases ? row('caseload.tasks_overdue', 'caseload', v(true, g.tasksOverdue)) : off('caseload.tasks_overdue', 'caseload'),
+    awaiting === null ? off('caseload.referrals_awaiting_answer', 'caseload') : row('caseload.referrals_awaiting_answer', 'caseload', awaiting),
+    cases && stalled !== null ? row('caseload.stalled_situations', 'caseload', stalled) : off('caseload.stalled_situations', 'caseload')];
+  return { ok: true, status: 200, version: PILOTAGE_VERSION, classification: CLASSIFICATION.internal, asOf: now.toISOString(), rows, definitions: definitionsOf(rows.map((r) => r.id)),
+    withheldCapabilities: withheldOf(fam, ['cases', 'referrals', 'social']) };
 }
+/** the closed source capabilities among the given families */
+const withheldOf = (fam, keys = Object.keys(SOURCE_CAPABILITIES)) => keys.filter((f) => !fam[f]).map((f) => SOURCE_CAPABILITIES[f]);
 
 /* ------------------------------------------------------------------------------------------------------------------------- structure pilotage */
-/** referral funnel of one family and side, by event (one per referral and stage) */
-async function funnel(db, family, side, s, from, to) {
-  const pro = family === 'pro';
-  const T = pro ? sql`"Referral"` : sql`"SocialReferral"`; const E = pro ? sql`"ReferralEvent"` : sql`"SocialReferralEvent"`;
-  const mine = side === 'out' ? sql`r."fromStructureId" = ${s}` : sql`r."toStructureId" = ${s} AND r."sentAt" IS NOT NULL`;
-  const base = await one(db, sql`SELECT count(*) FILTER (WHERE r."createdAt" >= ${from} AND r."createdAt" < ${to})::int AS proposed,
-    count(*) FILTER (WHERE r."sentAt" >= ${from} AND r."sentAt" < ${to})::int AS sent FROM ${T} r WHERE ${mine}`);
+const REFERRAL_TABLES = (pro) => ({ T: pro ? sql`"Referral"` : sql`"SocialReferral"`, E: pro ? sql`"ReferralEvent"` : sql`"SocialReferralEvent"`,
+  J: pro ? sql`LEFT JOIN "SharedDiagnostic" d ON d.id = r."sharedDiagnosticId"` : sql``,
+  P: pro ? sql`coalesce(d."ownerCitizenId", 'dossier:' || r."sharedDiagnosticId")` : sql`coalesce(r."citizenId", 'sref:' || r.id)` });
+/** referral funnel of one family and side, by event (one per referral and stage), each with its distinct people */
+async function funnel(db, family, side, s, from, to, S) {
+  const { T, E, J, P } = REFERRAL_TABLES(family === 'pro');
+  const mine = side === 'out' ? sql`r."fromStructureId" = ${s} AND ${S.member(sql`r."createdByProUserId"`)}` : sql`r."toStructureId" = ${s} AND r."sentAt" IS NOT NULL`;
+  const inP = (col) => sql`(${col} >= ${from} AND ${col} < ${to})`;
+  const base = await all(db, sql`SELECT ${P} AS p, ${inP(sql`r."createdAt"`)} AS proposed, coalesce(${inP(sql`r."sentAt"`)}, false) AS sent FROM ${T} r ${J}
+    WHERE ${mine} AND (${inP(sql`r."createdAt"`)} OR coalesce(${inP(sql`r."sentAt"`)}, false))`);
   // the receiver's first reaction (an explicit acknowledgement, or an answer that implies reception) — one per referral, dated by its first event
-  const reacted = await one(db, sql`SELECT count(*)::int AS n FROM (SELECT e."referralId", min(e."createdAt") AS at FROM ${E} e JOIN ${T} r ON r.id = e."referralId"
+  const reacted = await all(db, sql`SELECT f.p FROM (SELECT e."referralId", min(e."createdAt") AS at, min(${P}) AS p FROM ${E} e JOIN ${T} r ON r.id = e."referralId" ${J}
     WHERE ${mine} AND e."actorType" = 'RECEIVER' AND e."toStatus" IN ('ACKNOWLEDGED', 'ACCEPTED', 'DECLINED', 'NEEDS_INFO') GROUP BY e."referralId") f WHERE f.at >= ${from} AND f.at < ${to}`);
-  const ev = await all(db, sql`SELECT e."toStatus" AS st, e."actorType" AS actor, r."responseCode" AS rc, count(DISTINCT r.id)::int AS n FROM ${E} e JOIN ${T} r ON r.id = e."referralId"
-    WHERE ${mine} AND e."createdAt" >= ${from} AND e."createdAt" < ${to} AND e."toStatus" IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'COMPLETED', 'CANCELLED', 'WITHDRAWN') GROUP BY 1, 2, 3`);
-  const sum = (f) => ev.filter(f).reduce((a, x) => a + Number(x.n), 0);
-  const declined = {}; for (const x of ev.filter((y) => y.st === 'DECLINED')) declined[x.rc || 'UNKNOWN'] = (declined[x.rc || 'UNKNOWN'] || 0) + Number(x.n);
-  return { proposed: Number(base.proposed), sent: Number(base.sent), acknowledged: Number(reacted.n), accepted: sum((x) => x.st === 'ACCEPTED'), declined,
-    expired: sum((x) => x.st === 'EXPIRED'), completed: sum((x) => x.st === 'COMPLETED'),
-    refusedOrWithdrawn: sum((x) => (x.st === 'CANCELLED' && x.actor === 'CITIZEN') || x.st === 'WITHDRAWN'), lapsed: sum((x) => x.st === 'CANCELLED' && x.actor === 'SYSTEM') };
+  const ev = await all(db, sql`SELECT DISTINCT r.id, e."toStatus" AS st, e."actorType" AS actor, r."responseCode" AS rc, ${P} AS p FROM ${E} e JOIN ${T} r ON r.id = e."referralId" ${J}
+    WHERE ${mine} AND e."createdAt" >= ${from} AND e."createdAt" < ${to} AND e."toStatus" IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'COMPLETED', 'CANCELLED', 'WITHDRAWN')`);
+  const of = (f) => tally(ev.filter(f));
+  return { proposed: tally(base.filter((x) => x.proposed)), sent: tally(base.filter((x) => x.sent)), acknowledged: tally(reacted),
+    accepted: of((x) => x.st === 'ACCEPTED'), declined: tally(ev.filter((x) => x.st === 'DECLINED'), (x) => x.rc || 'UNKNOWN'), expired: of((x) => x.st === 'EXPIRED'),
+    completed: of((x) => x.st === 'COMPLETED'), refusedOrWithdrawn: of((x) => (x.st === 'CANCELLED' && x.actor === 'CITIZEN') || x.st === 'WITHDRAWN'),
+    lapsed: of((x) => x.st === 'CANCELLED' && x.actor === 'SYSTEM') };
 }
 /** hours from sending to the receiver's first reaction, referrals sent in the period; unanswered counted apart */
-async function replyHours(db, family, s, from, to) {
-  const pro = family === 'pro';
-  const T = pro ? sql`"Referral"` : sql`"SocialReferral"`; const E = pro ? sql`"ReferralEvent"` : sql`"SocialReferralEvent"`;
-  const r = await all(db, sql`SELECT r.id, extract(epoch FROM (min(e."createdAt") - r."sentAt")) / 3600 AS h FROM ${T} r
+async function replyHours(db, family, s, from, to, S) {
+  const { T, E, J, P } = REFERRAL_TABLES(family === 'pro');
+  const r = await all(db, sql`SELECT r.id, min(${P}) AS p, extract(epoch FROM (min(e."createdAt") - r."sentAt")) / 3600 AS h FROM ${T} r ${J}
     LEFT JOIN ${E} e ON e."referralId" = r.id AND e."actorType" = 'RECEIVER' AND e."toStatus" IN ('ACKNOWLEDGED', 'ACCEPTED', 'DECLINED', 'NEEDS_INFO')
-    WHERE r."fromStructureId" = ${s} AND r."sentAt" >= ${from} AND r."sentAt" < ${to} GROUP BY r.id, r."sentAt"`);
-  return { answered: r.filter((x) => x.h !== null).map((x) => Number(x.h)), unanswered: r.filter((x) => x.h === null).length };
+    WHERE r."fromStructureId" = ${s} AND ${S.member(sql`r."createdByProUserId"`)} AND r."sentAt" >= ${from} AND r."sentAt" < ${to} GROUP BY r.id, r."sentAt"`);
+  const answered = r.filter((x) => x.h !== null);
+  return { answered: answered.map((x) => Number(x.h)), people: answered.map((x) => ({ p: x.p })), unanswered: r.filter((x) => x.h === null).length };
 }
-/** distinct referral chains among referrals sent in the period (a follow-up of a declined / expired referral is the same chain) */
-async function chains(db, fam, s, from, to) {
-  const roots = new Set();
+/** distinct referral chains among referrals sent in the period (a follow-up of a declined / expired referral is the same chain), with their people */
+async function chains(db, fam, s, from, to, S) {
+  const roots = new Map();
+  const walk = (list, prefix) => {
+    const prev = new Map(list.map((x) => [x.id, x.prev]));
+    for (const x of list.filter((y) => y.sentAt && new Date(y.sentAt) >= from && new Date(y.sentAt) < to)) {
+      let at = x.id; for (let i = 0; i < 50 && prev.get(at); i += 1) at = prev.get(at);
+      if (!roots.has(`${prefix}:${at}`)) roots.set(`${prefix}:${at}`, x.p);
+    }
+  };
   if (fam.referrals) {
     const chain = (await referralChainSchema(db)).chain === true;
-    const list = await all(db, sql`SELECT id, ${chain ? sql`"previousReferralId"` : sql`NULL::text`} AS prev, "sentAt" FROM "Referral" WHERE "fromStructureId" = ${s}`);
-    const prev = new Map(list.map((x) => [x.id, x.prev]));
-    for (const x of list.filter((y) => y.sentAt && new Date(y.sentAt) >= from && new Date(y.sentAt) < to)) { let at = x.id; for (let i = 0; i < 50 && prev.get(at); i += 1) at = prev.get(at); roots.add(`p:${at}`); }
+    walk(await all(db, sql`SELECT r.id, ${chain ? sql`r."previousReferralId"` : sql`NULL::text`} AS prev, r."sentAt", ${REFERRAL_TABLES(true).P} AS p FROM "Referral" r ${REFERRAL_TABLES(true).J}
+      WHERE r."fromStructureId" = ${s} AND ${S.member(sql`r."createdByProUserId"`)}`), 'p');
   }
   if (fam.social) {
-    const list = await all(db, sql`SELECT r.id, r."sentAt", (SELECT a.details->>'previousReferralId' FROM "AuditLog" a WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED' AND a.entity_id = r.id LIMIT 1) AS prev
-      FROM "SocialReferral" r WHERE r."fromStructureId" = ${s}`);
-    const prev = new Map(list.map((x) => [x.id, x.prev]));
-    for (const x of list.filter((y) => y.sentAt && new Date(y.sentAt) >= from && new Date(y.sentAt) < to)) { let at = x.id; for (let i = 0; i < 50 && prev.get(at); i += 1) at = prev.get(at); roots.add(`s:${at}`); }
+    walk(await all(db, sql`SELECT r.id, r."sentAt", ${REFERRAL_TABLES(false).P} AS p, (SELECT a.details->>'previousReferralId' FROM "AuditLog" a WHERE a.action = 'SOCIAL_REFERRAL_FOLLOW_UP_PROPOSED' AND a.entity_id = r.id LIMIT 1) AS prev
+      FROM "SocialReferral" r WHERE r."fromStructureId" = ${s} AND ${S.member(sql`r."createdByProUserId"`)}`), 's');
   }
-  return roots.size;
+  return tally([...roots.values()].map((p) => ({ p })));
 }
-const addFunnels = (a, b) => (!a ? b : !b ? a : { proposed: a.proposed + b.proposed, sent: a.sent + b.sent, acknowledged: a.acknowledged + b.acknowledged, accepted: a.accepted + b.accepted,
-  declined: Object.entries(b.declined).reduce((m, [k, v]) => ({ ...m, [k]: (m[k] || 0) + v }), { ...a.declined }), expired: a.expired + b.expired, completed: a.completed + b.completed,
-  refusedOrWithdrawn: a.refusedOrWithdrawn + b.refusedOrWithdrawn, lapsed: a.lapsed + b.lapsed });
+const addFunnels = (a, b) => {
+  if (!a || !b) return a || b;
+  return Object.fromEntries(Object.keys(a).map((k) => [k, mergeTallies(a[k], b[k])]));
+};
 
 /**
- * The organisation dashboard (directive 03 §13; directive 01 §9 « structure dashboard / rapport d'activité »). Administrators and unit managers only.
+ * The organisation dashboard (directive 03 §13; directive 01 §9 « structure dashboard / rapport d'activité »). Structure administrators read the whole
+ * structure; a unit manager reads the aggregates of their units' members and cases only (scope.memberIds, same suppression); anyone else 403.
+ * JSON classification INTERNAL_RESTRICTED: internal operational counts, not anonymous statistics (only the ABS CSV is ANONYMOUS_AGGREGATE).
  * @param {{ userId: string, structureId: string, role: string }} ctx @param {{ period?: string }} [q]
  * @param {{ db?: any, env?: Record<string, string | undefined>, now?: Date }} [deps]
  */
 export async function structurePilotage(ctx, q = {}, deps = {}) {
+  const p = await computeStructure(ctx, q, deps);
+  if (!p.ok) return p;
+  return protectStructureJson(p);
+}
+
+/** the raw figures (people kept hidden on the rows) — shared by the JSON view and the ABS export, which protect them differently */
+async function computeStructure(ctx, q = {}, deps = {}) {
   const db = deps.db || defaultDb; const env = deps.env || process.env; const now = deps.now || new Date();
-  if (!(await isManager(ctx, db))) return { ok: false, status: 403, code: 'PILOTAGE_MANAGERS_ONLY', message: 'Le pilotage est réservé aux responsables de la structure.' };
+  const admin = isStructureAdmin(ctx);
+  if (!(await isMember(ctx, db)) || (!admin && !(await isUnitManager(ctx, db)))) return { ok: false, status: 403, code: 'PILOTAGE_MANAGERS_ONLY', message: 'Le pilotage est réservé aux responsables de la structure.' };
+  const scope = admin ? null : await (await import('./pro-org.js')).managerScope(ctx, db, { now });
+  const S = scopeSql(scope); const unit = Boolean(scope);
   const kind = PERIODS.includes(q.period) ? q.period : 'month';
   const period = pilotagePeriod(kind, now);
   const { from, to } = period; const s = ctx.structureId; const k = K();
   const cw = await caseworkSchemaInstalled(db);
   const served = servedFamilies(env);
   const socialOn = served.social && (await (await import('./social-referrals.js')).socialReferralsAvailable(db));
-  const fam = { cases: served.cases && cw, referrals: served.referrals, social: socialOn };
-  const withheld = [!served.cases && 'pro.case_management', !served.referrals && 'pro.referrals', !served.social && 'pro.referrals_social'].filter(Boolean);
+  const fam = { cases: served.cases && cw, referrals: served.referrals, social: socialOn, agenda: served.agenda, allocation: served.agenda && served.allocation && cw,
+    organisation: served.organisation && cw };
+  const withheld = withheldOf(served);
   const out = [];
   const in14 = new Date(now.getTime() + 14 * day);
+  const NS = 'NOT_MEASURED_IN_SCOPE';
 
   // ── operations (current state)
   const o = fam.cases ? await one(db, sql`SELECT
-      (SELECT count(*)::int FROM "ProCaseEpisode" WHERE "structureId" = ${s} AND status = 'ACTIVE' AND kind IN ('FOLLOW_UP', 'ONGOING')) AS active,
-      (SELECT count(*)::int FROM "ProCaseEpisode" WHERE "structureId" = ${s} AND status = 'PAUSED') AS paused,
-      (SELECT count(*)::int FROM "ProCaseEpisode" WHERE "structureId" = ${s} AND status = 'PROPOSED') AS proposals,
+      (SELECT count(*)::int FROM "ProCaseEpisode" e WHERE e."structureId" = ${s} AND e.status = 'ACTIVE' AND e.kind IN ('FOLLOW_UP', 'ONGOING') AND ${S.kase(sql`e."caseId"`)}) AS active,
+      (SELECT count(*)::int FROM "ProCaseEpisode" e WHERE e."structureId" = ${s} AND e.status = 'PAUSED' AND ${S.kase(sql`e."caseId"`)}) AS paused,
+      (SELECT count(*)::int FROM "ProCaseEpisode" e WHERE e."structureId" = ${s} AND e.status = 'PROPOSED' AND ${S.kase(sql`e."caseId"`)}) AS proposals,
       (SELECT count(DISTINCT d."ownerCitizenId")::int FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
-        WHERE e."structureId" = ${s} AND e.status IN ('ACTIVE', 'PAUSED') AND e.kind IN ('FOLLOW_UP', 'ONGOING') AND d."ownerCitizenId" IS NOT NULL) AS people,
+        WHERE e."structureId" = ${s} AND e.status IN ('ACTIVE', 'PAUSED') AND e.kind IN ('FOLLOW_UP', 'ONGOING') AND d."ownerCitizenId" IS NOT NULL AND ${S.member(sql`c."assigneeProUserId"`)}) AS people,
       (SELECT count(DISTINCT c.id)::int FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
-        WHERE e."structureId" = ${s} AND e.status IN ('ACTIVE', 'PAUSED') AND e.kind IN ('FOLLOW_UP', 'ONGOING') AND d."ownerCitizenId" IS NULL) AS "withoutAccount",
+        WHERE e."structureId" = ${s} AND e.status IN ('ACTIVE', 'PAUSED') AND e.kind IN ('FOLLOW_UP', 'ONGOING') AND d."ownerCitizenId" IS NULL AND ${S.member(sql`c."assigneeProUserId"`)}) AS "withoutAccount",
       (SELECT count(*)::int FROM "ProCase" c WHERE c."structureId" = ${s} AND c.status <> 'CLOSED'
-        AND (c."assigneeProUserId" IS NULL OR NOT EXISTS (SELECT 1 FROM "ProUser" u WHERE u.id = c."assigneeProUserId" AND u.status = 'active'))) AS unassigned,
-      (SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${s} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING')) AS "tasksOpen",
-      (SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${s} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND "dueAt" < ${now} AND ("snoozedUntil" IS NULL OR "snoozedUntil" < ${now})) AS "tasksOverdue",
-      (SELECT count(*)::int FROM "ProCaseDocumentVersion" WHERE "structureId" = ${s} AND status = 'IN_REVIEW') AS "docsReview",
-      (SELECT count(*)::int FROM "AcknowledgementRequest" WHERE "structureId" = ${s} AND status = 'PENDING') AS "acksPending"`) : {};
+        AND ${unit ? sql`${S.member(sql`c."assigneeProUserId"`)} AND NOT EXISTS (SELECT 1 FROM "ProUser" u WHERE u.id = c."assigneeProUserId" AND u.status = 'active')`
+    : sql`(c."assigneeProUserId" IS NULL OR NOT EXISTS (SELECT 1 FROM "ProUser" u WHERE u.id = c."assigneeProUserId" AND u.status = 'active'))`}) AS unassigned,
+      (SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${s} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND ${S.member(sql`"assigneeProUserId"`)}) AS "tasksOpen",
+      (SELECT count(*)::int FROM "ProTask" WHERE "structureId" = ${s} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND "dueAt" < ${now} AND ("snoozedUntil" IS NULL OR "snoozedUntil" < ${now}) AND ${S.member(sql`"assigneeProUserId"`)}) AS "tasksOverdue",
+      (SELECT count(*)::int FROM "ProCaseDocumentVersion" WHERE "structureId" = ${s} AND status = 'IN_REVIEW' AND ${S.member(sql`"authorProUserId"`)}) AS "docsReview",
+      (SELECT count(*)::int FROM "AcknowledgementRequest" WHERE "structureId" = ${s} AND status = 'PENDING' AND ${S.kase(sql`"caseId"`)}) AS "acksPending"`) : {};
+  // a closed pro.agenda (appointments, requests, time off), rdv.allocation_v2 (waiting list, capacity) or pro.workspace_v2 (replacements) is never read
   const a = await one(db, sql`SELECT
-      (SELECT count(*)::int FROM "ProUser" WHERE "structureId" = ${s} AND status = 'active') AS staff,
-      (SELECT count(*)::int FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a.status IN ${PENDING_REQUEST_SQL} AND a."startAt" > ${now} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)}) AS "requestsPending",
-      (SELECT count(DISTINCT "proUserId")::int FROM "ProTimeOff" WHERE "structureId" = ${s} AND "proUserId" IS NOT NULL AND "startAt" >= ${now} AND "startAt" < ${in14}) AS absences,
-      (SELECT count(*)::int FROM "ProTimeOff" WHERE "structureId" = ${s} AND "proUserId" IS NULL AND "endAt" > ${now} AND "startAt" < ${in14}) AS closures
-      ${cw ? sql`, (SELECT count(*)::int FROM "ServiceWaitlistEntry" WHERE "structureId" = ${s} AND status IN ('OPEN', 'OFFERED')) AS waitlist,
-      (SELECT count(*)::int FROM "OrgUnitMember" WHERE "structureId" = ${s} AND "assignmentKind" IN ('TEMPORARY', 'REPLACEMENT') AND "validFrom" < ${in14} AND "validTo" > ${now}) AS replacements` : sql``}`);
-  const v = (x) => (fam.cases ? Number(x) : null);
-  out.push(row('ops.active_accompaniments', 'operations', v(o.active)), row('ops.paused_accompaniments', 'operations', v(o.paused)),
-    row('ops.proposals_awaiting_person', 'operations', v(o.proposals)),
-    row('ops.people_with_live_accompaniment', 'operations', v(o.people), { note: fam.cases ? { casesWithoutAccount: Number(o.withoutAccount) } : undefined }),
-    row('ops.active_professionals', 'operations', Number(a.staff)), row('ops.unassigned_live_cases', 'operations', served.cases ? v(o.unassigned) : null),
-    row('ops.tasks_open', 'operations', v(o.tasksOpen)), row('ops.tasks_overdue', 'operations', v(o.tasksOverdue)),
-    row('ops.requests_pending', 'operations', Number(a.requestsPending)), row('ops.waitlist_open', 'operations', cw ? Number(a.waitlist) : null),
-    row('ops.documents_in_review', 'operations', v(o.docsReview)), row('ops.acknowledgements_pending', 'operations', v(o.acksPending)),
-    row('ops.upcoming_replacements', 'operations', cw ? Number(a.replacements) : null), row('ops.upcoming_absences', 'operations', Number(a.absences), { note: { structureClosures: Number(a.closures) } }));
-  // capacity: the team total of the current Paris week (never per member here)
+      (SELECT count(*)::int FROM "ProUser" u WHERE u."structureId" = ${s} AND u.status = 'active' AND ${S.member(sql`u.id`)}) AS staff
+      ${fam.agenda ? sql`, (SELECT count(*)::int FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a.status IN ${PENDING_REQUEST_SQL} AND a."startAt" > ${now} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)} AND ${S.member(sql`a."createdByProUserId"`)}) AS "requestsPending",
+      (SELECT count(DISTINCT "proUserId")::int FROM "ProTimeOff" WHERE "structureId" = ${s} AND "proUserId" IS NOT NULL AND "startAt" >= ${now} AND "startAt" < ${in14} AND ${S.member(sql`"proUserId"`)}) AS absences,
+      (SELECT count(*)::int FROM "ProTimeOff" WHERE "structureId" = ${s} AND "proUserId" IS NULL AND "endAt" > ${now} AND "startAt" < ${in14}) AS closures` : sql``}
+      ${fam.allocation && !unit ? sql`, (SELECT count(*)::int FROM "ServiceWaitlistEntry" WHERE "structureId" = ${s} AND status IN ('OPEN', 'OFFERED')) AS waitlist` : sql``}
+      ${fam.organisation ? sql`, (SELECT count(*)::int FROM "OrgUnitMember" WHERE "structureId" = ${s} AND "assignmentKind" IN ('TEMPORARY', 'REPLACEMENT') AND "validFrom" < ${in14} AND "validTo" > ${now} AND ${S.unit(sql`"orgUnitId"`)}) AS replacements` : sql``}`);
+  const c = (id, x, extra) => (fam.cases ? row(id, 'operations', Number(x), extra) : off(id, 'operations'));
+  out.push(c('ops.active_accompaniments', o.active), c('ops.paused_accompaniments', o.paused), c('ops.proposals_awaiting_person', o.proposals),
+    c('ops.people_with_live_accompaniment', o.people, { note: fam.cases ? { casesWithoutAccount: Number(o.withoutAccount) } : undefined }),
+    row('ops.active_professionals', 'operations', Number(a.staff)), c('ops.unassigned_live_cases', o.unassigned),
+    c('ops.tasks_open', o.tasksOpen), c('ops.tasks_overdue', o.tasksOverdue),
+    fam.agenda ? row('ops.requests_pending', 'operations', Number(a.requestsPending)) : off('ops.requests_pending', 'operations'),
+    !fam.allocation ? off('ops.waitlist_open', 'operations') : unit ? off('ops.waitlist_open', 'operations', NS) : row('ops.waitlist_open', 'operations', Number(a.waitlist)),
+    c('ops.documents_in_review', o.docsReview), c('ops.acknowledgements_pending', o.acksPending),
+    fam.organisation ? row('ops.upcoming_replacements', 'operations', Number(a.replacements)) : off('ops.upcoming_replacements', 'operations'),
+    fam.agenda ? row('ops.upcoming_absences', 'operations', Number(a.absences), { note: { structureClosures: Number(a.closures) } }) : off('ops.upcoming_absences', 'operations'));
+  // capacity: the team total of the current Paris week (never per member here) — the administrator's whole team, a unit manager's units (fairnessView
+  // applies managerScope to a non-administrator); a closed pro.agenda or rdv.allocation_v2 is not read
   let capacity = null;
-  try {
-    const { fairnessView } = await import('./rdv-allocation.js'); const { readBookingConfig } = await import('./rdv-booking-config.js');
-    // the TEAM total (an aggregate, no label leaves here): computed structure-wide for the (already verified) manager too — R11-H AUD-123
-    const f = await fairnessView({ ...ctx, role: 'STRUCTURE_ADMIN' }, { config: await readBookingConfig(s, db), now }, db);
-    if (f.status === 200) {
-      const m = f.body.members;
-      capacity = { bookedMinutes: m.reduce((x, y) => x + Number(y.bookedMinutes || 0), 0), declaredMinutes: m.reduce((x, y) => x + Number(y.capacityMinutes || 0), 0),
-        membersWithoutDeclaredCapacity: m.filter((y) => !y.capacityMinutes).length, bookableMembers: m.length, week: f.body.week };
-    }
-  } catch { capacity = null; }
-  out.push(row('ops.capacity_week', 'operations', capacity ? capacity.bookedMinutes : null, { denominator: capacity ? capacity.declaredMinutes : null, note: capacity || undefined }));
-  // referrals waiting past the receiver's declared window, and the ones flagged for a human (both families)
+  if (fam.agenda && fam.allocation) {
+    try {
+      const { fairnessView } = await import('./rdv-allocation.js'); const { readBookingConfig } = await import('./rdv-booking-config.js');
+      const f = await fairnessView({ ...ctx, role: admin ? 'STRUCTURE_ADMIN' : String(ctx.role || '').toUpperCase() }, { config: await readBookingConfig(s, db), now }, db);
+      if (f.status === 200) {
+        const m = f.body.members;   // labels never leave here: only the team totals
+        capacity = { bookedMinutes: m.reduce((x, y) => x + Number(y.bookedMinutes || 0), 0), declaredMinutes: m.reduce((x, y) => x + Number(y.capacityMinutes || 0), 0),
+          membersWithoutDeclaredCapacity: m.filter((y) => !y.capacityMinutes).length, bookableMembers: m.length, week: f.body.week };
+      }
+    } catch { capacity = null; }
+  }
+  out.push(capacity ? row('ops.capacity_week', 'operations', capacity.bookedMinutes, { denominator: capacity.declaredMinutes, note: capacity }) : off('ops.capacity_week', 'operations'));
+  // referrals waiting past the receiver's declared window, and the ones flagged for a human (both families); the received side has no member: unit → not measured
   const ref = await one(db, sql`SELECT
-      ${fam.referrals ? sql`(SELECT count(*)::int FROM "Referral" WHERE "fromStructureId" = ${s} AND status IN ('SENT', 'ACKNOWLEDGED', 'NEEDS_INFO') AND "dueAt" < ${now})` : sql`NULL::int`} AS "proOut",
-      ${fam.referrals ? sql`(SELECT count(*)::int FROM "Referral" WHERE "toStructureId" = ${s} AND "sentAt" IS NOT NULL AND status IN ('SENT', 'ACKNOWLEDGED') AND "dueAt" < ${now})` : sql`NULL::int`} AS "proIn",
-      ${fam.social ? sql`(SELECT count(*)::int FROM "SocialReferral" WHERE "fromStructureId" = ${s} AND status = 'SENT' AND "dueAt" < ${now})` : sql`NULL::int`} AS "socOut",
-      ${fam.social ? sql`(SELECT count(*)::int FROM "SocialReferral" WHERE "toStructureId" = ${s} AND status = 'SENT' AND "dueAt" < ${now})` : sql`NULL::int`} AS "socIn"`);
+      ${fam.referrals ? sql`(SELECT count(*)::int FROM "Referral" WHERE "fromStructureId" = ${s} AND status IN ('SENT', 'ACKNOWLEDGED', 'NEEDS_INFO') AND "dueAt" < ${now} AND ${S.member(sql`"createdByProUserId"`)})` : sql`NULL::int`} AS "proOut",
+      ${fam.referrals && !unit ? sql`(SELECT count(*)::int FROM "Referral" WHERE "toStructureId" = ${s} AND "sentAt" IS NOT NULL AND status IN ('SENT', 'ACKNOWLEDGED') AND "dueAt" < ${now})` : sql`NULL::int`} AS "proIn",
+      ${fam.social ? sql`(SELECT count(*)::int FROM "SocialReferral" WHERE "fromStructureId" = ${s} AND status = 'SENT' AND "dueAt" < ${now} AND ${S.member(sql`"createdByProUserId"`)})` : sql`NULL::int`} AS "socOut",
+      ${fam.social && !unit ? sql`(SELECT count(*)::int FROM "SocialReferral" WHERE "toStructureId" = ${s} AND status = 'SENT' AND "dueAt" < ${now})` : sql`NULL::int`} AS "socIn"`);
   const both = (x, y) => (x === null && y === null ? null : Number(x || 0) + Number(y || 0));
   const { stalledReferralItems } = await import('./referral-lifecycle.js');
-  const stalled = (fam.referrals || fam.social) ? (await stalledReferralItems({ ...ctx, role: 'STRUCTURE_ADMIN' }, db, { now })).filter((x) => (x.family === 'pro' ? fam.referrals : fam.social)) : [];
-  out.push(row('ops.referrals_unanswered_sent', 'operations', both(ref.proOut, ref.socOut), { breakdown: { pro: ref.proOut, social: ref.socOut } }),
-    row('ops.referrals_unanswered_received', 'operations', both(ref.proIn, ref.socIn), { breakdown: { pro: ref.proIn, social: ref.socIn } }),
-    row('ops.referrals_follow_up_needed', 'operations', (fam.referrals || fam.social) ? stalled.filter((x) => x.why !== 'NO_ANSWER_IN_WINDOW').length : null));
+  const stalledAll = (fam.referrals || fam.social) ? (await stalledReferralItems({ ...ctx, role: 'STRUCTURE_ADMIN' }, db, { now })).filter((x) => (x.family === 'pro' ? fam.referrals : fam.social)) : [];
+  // R11-H (AUD-225): the LIST names members, so a unit manager only gets the items of their units' members (and the ones nobody in particular holds)
+  const stalled = stalledAll.filter((x) => !scope || (x.responsible?.kind === 'MEMBER' ? scope.memberIds.has(String(x.responsible.id))
+    : x.ownerProUserId ? scope.memberIds.has(String(x.ownerProUserId)) : true));
+  const unansweredRow = (id, x, y) => (x === null && y === null ? off(id, 'operations', (fam.referrals || fam.social) && unit ? NS : 'NOT_MEASURED')
+    : row(id, 'operations', both(x, y), { breakdown: { pro: x, social: y } }));
+  out.push(unansweredRow('ops.referrals_unanswered_sent', ref.proOut, ref.socOut), unansweredRow('ops.referrals_unanswered_received', ref.proIn, ref.socIn),
+    (fam.referrals || fam.social) ? row('ops.referrals_follow_up_needed', 'operations', stalled.filter((x) => x.why !== 'NO_ANSWER_IN_WINDOW').length) : off('ops.referrals_follow_up_needed', 'operations'));
 
-  // ── requests (addendum 02 §6) — the indicators of rdv-allocation-indicators.js, same definitions
-  const { allocationIndicators } = await import('./rdv-allocation-indicators.js');
-  const req = await allocationIndicators(s, period, db);
-  const rc = req.counts || {};
-  out.push(row('req.received', 'requests', req.available ? rc.requestsReceived ?? null : null), row('req.auto_allocated', 'requests', req.available ? rc.autoAllocated ?? null : null),
-    row('req.manual', 'requests', req.available ? rc.manuallyHandled ?? null : null), row('req.refused_by_reason', 'requests', req.available ? sumOf(rc.refusedByReason) : null, { breakdown: req.available ? rc.refusedByReason || {} : undefined }),
-    row('req.expired', 'requests', req.available ? rc.expired ?? null : null));
+  // ── requests (addendum 02 §6) — the indicators of rdv-allocation-indicators.js, same definitions; the people of the exported ones counted here
+  const REQ = ['req.received', 'req.auto_allocated', 'req.manual', 'req.refused_by_reason', 'req.expired'];
+  if (!fam.agenda || unit) out.push(...REQ.map((id) => off(id, 'requests', fam.agenda ? NS : 'NOT_MEASURED')));
+  else {
+    const { allocationIndicators } = await import('./rdv-allocation-indicators.js');
+    const req = await allocationIndicators(s, period, db);
+    const rc = req.counts || {};
+    if (!req.available) out.push(...REQ.map((id) => off(id, 'requests')));
+    else {
+      const inP = (col) => sql`(${col} >= ${from} AND ${col} < ${to})`;
+      const rq = await all(db, sql`SELECT ${APPT_PERSON} AS p, (a.status <> 'offered' AND ${inP(sql`a."createdAt"`)}) AS rec, (a.status = 'expired' AND ${inP(sql`a."startAt"`)}) AS exp
+        FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a."citizenUserId" IS NOT NULL AND (${inP(sql`a."createdAt"`)} OR ${inP(sql`a."startAt"`)})`);
+      const rf = fam.allocation ? await all(db, sql`SELECT r."reasonCode" AS rc, ${APPT_PERSON} AS p FROM "AppointmentRequestAction" r JOIN "ProAppointment" a ON a.id = r."appointmentId"
+        WHERE r."structureId" = ${s} AND r.kind = 'REFUSE' AND ${inP(sql`r."createdAt"`)}`) : null;
+      out.push(trow('req.received', 'requests', tally(rq.filter((x) => x.rec))),
+        fam.allocation ? row('req.auto_allocated', 'requests', rc.autoAllocated ?? null) : off('req.auto_allocated', 'requests'),
+        fam.allocation ? row('req.manual', 'requests', rc.manuallyHandled ?? null) : off('req.manual', 'requests'),
+        rf ? trow('req.refused_by_reason', 'requests', tally(rf, (x) => String(x.rc))) : off('req.refused_by_reason', 'requests'),
+        trow('req.expired', 'requests', tally(rq.filter((x) => x.exp))));
+    }
+  }
 
   // ── attendance (appointments of the period already past) and interventions held
-  const until = new Date(Math.min(to.getTime(), now.getTime()));
-  const at = await one(db, sql`SELECT count(*) FILTER (WHERE status IN ('booked', 'confirmed', 'locked', 'done', 'no_show'))::int AS past, count(*) FILTER (WHERE status = 'done')::int AS done,
-      count(*) FILTER (WHERE status = 'no_show')::int AS "noShow", count(*) FILTER (WHERE status = 'cancelled')::int AS cancelled
-    FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a."startAt" >= ${from} AND a."startAt" < ${until} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)}`);
-  const recorded = Number(at.done) + Number(at.noShow);
-  out.push(row('att.appointments_past', 'attendance', Number(at.past), { note: { cancelled: Number(at.cancelled) } }),
-    row('att.attended', 'attendance', Number(at.done), { denominator: Number(at.past) }), row('att.no_show', 'attendance', Number(at.noShow), { denominator: Number(at.past) }),
-    row('att.not_recorded', 'attendance', Number(at.past) - recorded, { denominator: Number(at.past) }),
-    row('att.attendance_rate', 'attendance', recorded >= k ? Math.round((1000 * Number(at.done)) / recorded) / 10 : null, { denominator: recorded, unit: 'PERCENT', withheldBelow: recorded < k ? k : undefined }));
+  if (fam.agenda) {
+    const until = new Date(Math.min(to.getTime(), now.getTime()));
+    const at = await all(db, sql`SELECT ${APPT_PERSON} AS p, count(*) FILTER (WHERE status IN ('booked', 'confirmed', 'locked', 'done', 'no_show'))::int AS past, count(*) FILTER (WHERE status = 'done')::int AS done,
+        count(*) FILTER (WHERE status = 'no_show')::int AS "noShow", count(*) FILTER (WHERE status = 'cancelled')::int AS cancelled
+      FROM "ProAppointment" a WHERE a."structureId" = ${s} AND a."startAt" >= ${from} AND a."startAt" < ${until} AND ${notGuestDecoySql(sql`a."beneficiaryName"`)}
+        AND ${S.member(sql`a."createdByProUserId"`)} GROUP BY 1`);
+    const past = tally(at.map((x) => ({ p: x.p, n: x.past }))); const done = tally(at.map((x) => ({ p: x.p, n: x.done })));
+    const noShow = tally(at.map((x) => ({ p: x.p, n: x.noShow }))); const notRec = tally(at.map((x) => ({ p: x.p, n: Number(x.past) - Number(x.done) - Number(x.noShow) })));
+    const recorded = mergeTallies(done, noShow);
+    const cancelled = at.reduce((m, x) => m + Number(x.cancelled), 0);
+    // the rate needs k distinct people among the recorded ones (a masked denominator masks the rate)
+    out.push(trow('att.appointments_past', 'attendance', past, { note: { cancelled } }), trow('att.attended', 'attendance', done, {}, past),
+      trow('att.no_show', 'attendance', noShow, {}, past), trow('att.not_recorded', 'attendance', notRec, {}, past),
+      row('att.attendance_rate', 'attendance', recorded.set.size >= k && recorded.n > 0 ? Math.round((1000 * done.n) / recorded.n) / 10 : null,
+        { denominator: recorded.n, unit: 'PERCENT', withheldBelow: recorded.set.size < k ? k : undefined }));
+  } else out.push(...['att.appointments_past', 'att.attended', 'att.no_show', 'att.not_recorded', 'att.attendance_rate'].map((id) => off(id, 'attendance')));
   if (fam.cases) {
-    const ch = await all(db, sql`SELECT channel, count(*)::int AS n FROM "ProCaseContact" WHERE "structureId" = ${s} AND attendance = 'HELD' AND "correctionOfContactId" IS NULL
-      AND "occurredAt" >= ${from} AND "occurredAt" < ${to} GROUP BY channel`);
-    out.push(row('att.interventions_held', 'attendance', ch.reduce((x, y) => x + Number(y.n), 0), { breakdown: Object.fromEntries(ch.map((x) => [x.channel, Number(x.n)])) }));
-  } else out.push(row('att.interventions_held', 'attendance', null));
+    const ch = await all(db, sql`SELECT x.channel, ${CASE_PERSON(sql`x."caseId"`, sql`d."ownerCitizenId"`)} AS p, count(*)::int AS n FROM "ProCaseContact" x
+      LEFT JOIN "ProCase" c ON c.id = x."caseId" LEFT JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+      WHERE x."structureId" = ${s} AND x.attendance = 'HELD' AND x."correctionOfContactId" IS NULL AND x."occurredAt" >= ${from} AND x."occurredAt" < ${to} AND ${S.kase(sql`x."caseId"`)} GROUP BY 1, 2`);
+    out.push(trow('att.interventions_held', 'attendance', tally(ch, (x) => x.channel)));
+  } else out.push(off('att.interventions_held', 'attendance'));
 
-  // ── referrals of the period (both families kept apart in the breakdown)
-  const fo = { pro: fam.referrals ? await funnel(db, 'pro', 'out', s, from, to) : null, social: fam.social ? await funnel(db, 'social', 'out', s, from, to) : null };
-  const fi = { pro: fam.referrals ? await funnel(db, 'pro', 'in', s, from, to) : null, social: fam.social ? await funnel(db, 'social', 'in', s, from, to) : null };
+  // ── referrals of the period (both families kept apart in the breakdown); the received side has no member: unit → not measured
+  const fo = { pro: fam.referrals ? await funnel(db, 'pro', 'out', s, from, to, S) : null, social: fam.social ? await funnel(db, 'social', 'out', s, from, to, S) : null };
+  const fi = unit ? { pro: null, social: null } : { pro: fam.referrals ? await funnel(db, 'pro', 'in', s, from, to, S) : null, social: fam.social ? await funnel(db, 'social', 'in', s, from, to, S) : null };
   const O = addFunnels(fo.pro, fo.social); const I = addFunnels(fi.pro, fi.social);
-  const fb = (f, key) => ({ pro: f.pro ? f.pro[key] : null, social: f.social ? f.social[key] : null });
-  const any = Boolean(O);
-  out.push(row('ref.out.proposed', 'referrals', any ? O.proposed : null, { breakdown: fb(fo, 'proposed') }), row('ref.out.sent', 'referrals', any ? O.sent : null, { breakdown: fb(fo, 'sent') }),
-    row('ref.out.acknowledged', 'referrals', any ? O.acknowledged : null, { breakdown: fb(fo, 'acknowledged') }), row('ref.out.accepted', 'referrals', any ? O.accepted : null, { breakdown: fb(fo, 'accepted') }),
-    row('ref.out.declined', 'referrals', any ? sumOf(O.declined) : null, { breakdown: any ? O.declined : undefined }), row('ref.out.expired', 'referrals', any ? O.expired : null, { breakdown: fb(fo, 'expired') }),
-    row('ref.out.completed_declared', 'referrals', any ? O.completed : null, { breakdown: fb(fo, 'completed') }),
-    row('ref.out.refused_or_withdrawn', 'referrals', any ? O.refusedOrWithdrawn : null, { note: any ? { lapsedWithoutAnswer: O.lapsed } : undefined }),
-    row('ref.out.chains', 'referrals', any ? await chains(db, fam, s, from, to) : null),
-    row('ref.in.received', 'referrals', I ? I.sent : null, { breakdown: fb(fi, 'sent') }), row('ref.in.accepted', 'referrals', I ? I.accepted : null),
-    row('ref.in.declined', 'referrals', I ? sumOf(I.declined) : null, { breakdown: I ? I.declined : undefined }), row('ref.in.expired', 'referrals', I ? I.expired : null));
-  const rh = { answered: [], unanswered: 0 };
-  for (const f of ['pro', 'social'].filter((x) => (x === 'pro' ? fam.referrals : fam.social))) { const r = await replyHours(db, f, s, from, to); rh.answered.push(...r.answered); rh.unanswered += r.unanswered; }
-  out.push(row('ref.reply_hours', 'referrals', any ? distribution(rh.answered, DIST_MIN()) : null, { note: any ? { unanswered: rh.unanswered } : undefined }));
+  const fb = (f, key) => familyTally(f.pro && f.pro[key], f.social && f.social[key]);
+  const inStatus = (fam.referrals || fam.social) && unit ? NS : 'NOT_MEASURED';
+  if (O) {
+    const ft = (id, key, extra) => { const r = trow(id, 'referrals', fb(fo, key), extra); hide(r, '_family', true); return r; };
+    out.push(ft('ref.out.proposed', 'proposed'), ft('ref.out.sent', 'sent'), ft('ref.out.acknowledged', 'acknowledged'), ft('ref.out.accepted', 'accepted'),
+      trow('ref.out.declined', 'referrals', O.declined), ft('ref.out.expired', 'expired'), ft('ref.out.completed_declared', 'completed'),
+      trow('ref.out.refused_or_withdrawn', 'referrals', O.refusedOrWithdrawn, { note: { lapsedWithoutAnswer: O.lapsed.n } }),
+      trow('ref.out.chains', 'referrals', await chains(db, fam, s, from, to, S)));
+  } else out.push(...['ref.out.proposed', 'ref.out.sent', 'ref.out.acknowledged', 'ref.out.accepted', 'ref.out.declined', 'ref.out.expired', 'ref.out.completed_declared',
+    'ref.out.refused_or_withdrawn', 'ref.out.chains'].map((id) => off(id, 'referrals')));
+  if (I) {
+    const r = trow('ref.in.received', 'referrals', fb(fi, 'sent')); hide(r, '_family', true);
+    out.push(r, trow('ref.in.accepted', 'referrals', I.accepted), trow('ref.in.declined', 'referrals', I.declined), trow('ref.in.expired', 'referrals', I.expired));
+  } else out.push(...['ref.in.received', 'ref.in.accepted', 'ref.in.declined', 'ref.in.expired'].map((id) => off(id, 'referrals', inStatus)));
+  if (O) {
+    const rh = { answered: [], people: [], unanswered: 0 };
+    for (const f of ['pro', 'social'].filter((x) => (x === 'pro' ? fam.referrals : fam.social))) {
+      const r = await replyHours(db, f, s, from, to, S); rh.answered.push(...r.answered); rh.people.push(...r.people); rh.unanswered += r.unanswered;
+    }
+    const r = row('ref.reply_hours', 'referrals', distribution(rh.answered, DIST_MIN()), { note: { unanswered: rh.unanswered } }); hide(r, '_t', tally(rh.people));
+    out.push(r);
+  } else out.push(off('ref.reply_hours', 'referrals'));
 
   // ── outcomes of the episodes closed in the period
-  if (fam.cases) out.push(...(await outcomeRows(db, s, from, to, k)));
-  else for (const id of ['out.episodes_closed', 'out.episodes_reopened', 'out.interruptions', 'out.goal_achievement_professional', 'out.goal_achievement_citizen', 'out.goal_disagreement',
-    'out.citizen_receipt', 'out.citizen_feedback', 'out.service_delivered', 'out.applications', 'out.official_responses', 'q.outcome_unknown']) out.push(row(id, id.startsWith('q.') ? 'quality' : 'outcomes', null));
+  if (fam.cases) out.push(...(await outcomeRows(db, s, from, to, k, S)));
+  else for (const id of OUTCOME_IDS) out.push(off(id, id.startsWith('q.') ? 'quality' : 'outcomes'));
 
   // ── quality (M11): suggestions, never a block
   const managers = await (await import('./referral-lifecycle.js')).backupManagers(db, s);
+  // « no next step » looks at the planned appointments too: with pro.agenda closed it is not measured (never computed from the tasks alone)
   const qa = fam.cases ? await one(db, sql`SELECT
-      (SELECT count(*)::int FROM "ProCaseEpisode" e WHERE e."structureId" = ${s} AND e.status = 'ACTIVE'
+      ${fam.agenda ? sql`(SELECT count(*)::int FROM "ProCaseEpisode" e WHERE e."structureId" = ${s} AND e.status = 'ACTIVE' AND ${S.kase(sql`e."caseId"`)}
         AND NOT EXISTS (SELECT 1 FROM "ProTask" t WHERE t."caseId" = e."caseId" AND t.status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND t."dueAt" > ${now})
-        AND NOT EXISTS (SELECT 1 FROM "ProCaseAppointmentLink" l JOIN "ProAppointment" a ON a.id = l."appointmentId" WHERE l."caseId" = e."caseId" AND a."startAt" > ${now} AND a.status NOT IN ('cancelled'))) AS "noNext",
-      (SELECT count(DISTINCT c.id)::int FROM "ProCase" c JOIN "ProTask" t ON t."caseId" = c.id WHERE c."structureId" = ${s} AND c.status = 'CLOSED' AND t.status IN ('OPEN', 'IN_PROGRESS', 'WAITING')) AS "closedOpen",
-      (SELECT count(*)::int FROM (SELECT DISTINCT ON ("caseId", "goalKey") status, "dueAt" FROM "ProCaseGoal" WHERE "structureId" = ${s} ORDER BY "caseId", "goalKey", version DESC) g
+        AND NOT EXISTS (SELECT 1 FROM "ProCaseAppointmentLink" l JOIN "ProAppointment" a ON a.id = l."appointmentId" WHERE l."caseId" = e."caseId" AND a."startAt" > ${now} AND a.status NOT IN ('cancelled')))` : sql`NULL::int`} AS "noNext",
+      (SELECT count(DISTINCT c.id)::int FROM "ProCase" c JOIN "ProTask" t ON t."caseId" = c.id WHERE c."structureId" = ${s} AND c.status = 'CLOSED' AND t.status IN ('OPEN', 'IN_PROGRESS', 'WAITING') AND ${S.member(sql`c."assigneeProUserId"`)}) AS "closedOpen",
+      (SELECT count(*)::int FROM (SELECT DISTINCT ON ("caseId", "goalKey") status, "dueAt" FROM "ProCaseGoal" WHERE "structureId" = ${s} AND ${S.kase(sql`"caseId"`)} ORDER BY "caseId", "goalKey", version DESC) g
         WHERE g.status = 'ACTIVE' AND g."dueAt" IS NULL) AS "goalsNoDue"`) : {};
-  out.push(row('q.live_without_next_step', 'quality', v(qa.noNext)), row('q.closed_with_open_tasks', 'quality', v(qa.closedOpen)), row('q.goals_without_due_date', 'quality', v(qa.goalsNoDue)),
+  const qrow = (id, x) => (fam.cases ? row(id, 'quality', Number(x)) : off(id, 'quality'));
+  out.push(fam.agenda ? qrow('q.live_without_next_step', qa.noNext) : off('q.live_without_next_step', 'quality'), qrow('q.closed_with_open_tasks', qa.closedOpen), qrow('q.goals_without_due_date', qa.goalsNoDue),
     row('q.backup_managers', 'quality', managers.length));
 
   const { replyWindowOf } = await import('./referral-lifecycle.js');
-  const scope = await (await import('./pro-org.js')).managerScope(ctx, db, { now });
-  return { ok: true, status: 200, version: PILOTAGE_VERSION, dictionaryVersion: metricDictionary().version, asOf: now.toISOString(),
+  return { ok: true, status: 200, version: PILOTAGE_VERSION, dictionaryVersion: metricDictionary().version, classification: CLASSIFICATION.internal, asOf: now.toISOString(),
     period: { kind: period.kind, label: period.label, from: from.toISOString(), to: to.toISOString(), timeZone: TIME_ZONE, complete: period.complete },
+    scope: unit ? 'UNITS' : 'STRUCTURE', absExport: !unit,
     rows: out, definitions: definitionsOf(out.map((r) => r.id)), withheldCapabilities: withheld, smallCell: k,
-    // R11-H (AUD-225): the counts stay the structure's aggregate; the LIST names members, so a unit manager only gets the items of their units' members
-    // (and the ones nobody in particular holds); the administrator gets them all
     stalledScope: scope ? 'UNITS' : 'STRUCTURE',
-    stalledReferrals: stalled.filter((x) => !scope || (x.responsible?.kind === 'MEMBER' ? scope.memberIds.has(String(x.responsible.id))
-      : x.ownerProUserId ? scope.memberIds.has(String(x.ownerProUserId)) : true)).map(({ responsible, ...x }) => ({ ...x, responsible: responsible.kind === 'MEMBER' ? { kind: 'MEMBER', label: responsible.label } : responsible })),
+    // CR-01 C1 / owner decision 02/12/2026: a member is labelled by their display name or « Membre xxxx », never by an e-mail address
+    stalledReferrals: stalled.map(({ responsible, ...x }) => ({ ...x, responsible: responsible.kind === 'MEMBER' ? { kind: 'MEMBER', label: safeLabel(responsible.label) } : responsible })),
     replyWindow: { pro: await replyWindowOf(db, s, 'pro'), social: await replyWindowOf(db, s, 'social') }, notCausal: NOT_CAUSAL };
 }
-const sumOf = (o) => Object.values(o || {}).reduce((a, b) => a + Number(b || 0), 0);
+/** a display label never carries an e-mail address (defence in depth: referral-lifecycle.js already labels « Membre xxxx ») */
+export const safeLabel = (label) => (/@/.test(String(label || '')) ? 'Membre' : String(label || 'Membre'));
 
-/** the outcome rows of one period (episodes closed in it; observations in it) */
-async function outcomeRows(db, s, from, to, k) {
+export const OUTCOME_IDS = Object.freeze(['out.episodes_closed', 'out.episodes_reopened', 'out.interruptions', 'out.goal_achievement_professional', 'out.goal_achievement_citizen',
+  'out.goal_disagreement', 'out.citizen_receipt', 'out.citizen_feedback', 'out.service_delivered', 'out.applications', 'out.official_responses', 'q.outcome_unknown',
+  'q.service_unknown', 'q.receipt_unconfirmed']);
+/** the person's own receipt answers that state something (the rest — no answer, prefer not to say, unknown, no account — is « non confirmé ») */
+export const RECEIPT_STATED = Object.freeze(['RECEIVED', 'PARTLY_RECEIVED', 'NOT_RECEIVED']);
+/** at most this many OutcomeObservation rows per read; reaching it makes the dependent rows « non mesuré » (TRUNCATED), never a partial count */
+export const OBS_CAP = 50000;
+
+/** the outcome rows of one period (episodes closed in it; observations dated in it) */
+async function outcomeRows(db, s, from, to, k, S) {
   const out = [];
   const closed = await all(db, sql`SELECT e.id, e.kind, e."closureReasonCode" AS reason, e."caseId", d."ownerCitizenId" AS owner FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId"
-    JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE e."structureId" = ${s} AND e."closedAt" >= ${from} AND e."closedAt" < ${to}`);
-  const byReason = {}; for (const e of closed) byReason[e.reason] = (byReason[e.reason] || 0) + 1;
-  const reopened = Number((await one(db, sql`SELECT count(*)::int AS n FROM "ProCaseEpisode" WHERE "structureId" = ${s} AND "previousEpisodeId" IS NOT NULL AND "openedAt" >= ${from} AND "openedAt" < ${to}`)).n);
-  out.push(row('out.episodes_closed', 'outcomes', closed.length, { breakdown: byReason }), row('out.episodes_reopened', 'outcomes', reopened),
-    row('out.interruptions', 'outcomes', closed.filter((e) => INTERRUPTION_REASONS.includes(e.reason)).length, { breakdown: Object.fromEntries(INTERRUPTION_REASONS.map((r) => [r, byReason[r] || 0])) }));
+    JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE e."structureId" = ${s} AND e."closedAt" >= ${from} AND e."closedAt" < ${to} AND ${S.kase(sql`e."caseId"`)}`);
+  const personOf = new Map(closed.map((e) => [e.id, e.owner || `case:${e.caseId}`]));
+  const closedT = tally(closed.map((e) => ({ p: personOf.get(e.id), code: e.reason })), (x) => x.code);
+  const reopened = await all(db, sql`SELECT ${CASE_PERSON(sql`e."caseId"`, sql`d."ownerCitizenId"`)} AS p FROM "ProCaseEpisode" e LEFT JOIN "ProCase" c ON c.id = e."caseId"
+    LEFT JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE e."structureId" = ${s} AND e."previousEpisodeId" IS NOT NULL AND e."openedAt" >= ${from} AND e."openedAt" < ${to} AND ${S.kase(sql`e."caseId"`)}`);
+  out.push(trow('out.episodes_closed', 'outcomes', closedT), trow('out.episodes_reopened', 'outcomes', tally(reopened)),
+    trow('out.interruptions', 'outcomes', tally(closed.filter((e) => INTERRUPTION_REASONS.includes(e.reason)).map((e) => ({ p: personOf.get(e.id), code: e.reason })), (x) => x.code, INTERRUPTION_REASONS)));
   const ids = closed.map((e) => e.id);
+  // every observation of the closed episodes (an answer may come after the closure); bounded by the episode set, ordered, capped — a cap reached is said
   const obs = ids.length ? await all(db, sql`SELECT id, "episodeId", "goalKey", dimension, "valueCode", source, "sourceRef", "observedAt", "correctionOfId" FROM "OutcomeObservation"
-    WHERE "structureId" = ${s} AND "episodeId" IN (${sql.join(ids.map((x) => sql`${x}`), sql`, `)}) LIMIT 50000`) : [];
+    WHERE "structureId" = ${s} AND "episodeId" IN (${sql.join(ids.map((x) => sql`${x}`), sql`, `)}) ORDER BY "observedAt", id LIMIT ${OBS_CAP + 1}`) : [];
+  const closedTruncated = obs.length > OBS_CAP;
   const eff = effectiveObservations(obs);
-  const goals = new Map();   // (episode|goal) → { pro, cit, owner }
+  const goals = new Map();   // (episode|goal) → { pro, cit, owner, p }
   const ownerOf = new Map(closed.map((e) => [e.id, e.owner]));
   for (const x of eff.filter((y) => y.dimension === 'GOAL_ACHIEVEMENT' && y.goalKey)) {
-    const key = `${x.episodeId}|${x.goalKey}`; const g = goals.get(key) || { owner: ownerOf.get(x.episodeId) };
+    const key = `${x.episodeId}|${x.goalKey}`; const g = goals.get(key) || { owner: ownerOf.get(x.episodeId), p: personOf.get(x.episodeId) };
     if (x.source === 'PROFESSIONAL') g.pro = x.valueCode; if (x.source === 'CITIZEN') g.cit = x.valueCode;
     goals.set(key, g);
   }
-  const count = (list) => list.reduce((m, x) => ({ ...m, [x]: (m[x] || 0) + 1 }), {});
   const G = [...goals.values()];
-  out.push(row('out.goal_achievement_professional', 'outcomes', G.filter((g) => g.pro).length, { breakdown: count(G.filter((g) => g.pro).map((g) => g.pro)), denominator: G.length }));
-  const eligibleGoals = G.filter((g) => g.owner);
-  out.push(row('out.goal_achievement_citizen', 'outcomes', null, { respondents: respondentView({ eligible: eligibleGoals.length, counts: count(eligibleGoals.filter((g) => g.cit).map((g) => g.cit)) }, { k, minRespondents: k }) }));
-  const both = G.filter((g) => g.pro && g.cit && !['UNKNOWN', 'PREFER_NOT_TO_SAY'].includes(g.pro) && !['UNKNOWN', 'PREFER_NOT_TO_SAY'].includes(g.cit));
-  const dis = both.filter((g) => disagree(g.pro, g.cit)).length;
-  out.push(row('out.goal_disagreement', 'outcomes', both.length >= k ? suppressBreakdown({ d: dis, a: both.length - dis }, k).cells.d : null, { denominator: both.length, withheldBelow: both.length < k ? k : undefined }));
-  // the person's own answers per closed episode (eligible: the dossier belongs to an account that can answer in Mon Espace)
-  const eligibleEp = closed.filter((e) => e.owner);
-  for (const [id, dim] of [['out.citizen_receipt', 'CITIZEN_REPORTED_RECEIPT'], ['out.citizen_feedback', 'CITIZEN_FEEDBACK']]) {
-    const ans = new Map(eff.filter((x) => x.dimension === dim && x.source === 'CITIZEN' && x.episodeId).map((x) => [x.episodeId, x.valueCode]));
-    out.push(row(id, 'outcomes', null, { respondents: respondentView({ eligible: eligibleEp.length, counts: count(eligibleEp.filter((e) => ans.has(e.id)).map((e) => ans.get(e.id))) }, { k, minRespondents: k }) }));
+  const setsBy = (list, codeOf) => { const m = {}; for (const x of list) (m[codeOf(x)] || (m[codeOf(x)] = new Set())).add(String(x.p)); return m; };
+  const countBy = (list, codeOf) => list.reduce((m, x) => ({ ...m, [codeOf(x)]: (m[codeOf(x)] || 0) + 1 }), {});
+  if (closedTruncated) {
+    for (const id of ['out.goal_achievement_professional', 'out.goal_achievement_citizen', 'out.goal_disagreement', 'out.citizen_receipt', 'out.citizen_feedback']) out.push(off(id, 'outcomes', 'TRUNCATED'));
+  } else {
+    const pro = G.filter((g) => g.pro);
+    out.push(trow('out.goal_achievement_professional', 'outcomes', tally(pro.map((g) => ({ p: g.p, code: g.pro })), (x) => x.code), {}, tally(G.map((g) => ({ p: g.p })))));
+    const eligibleGoals = G.filter((g) => g.owner); const citGoals = eligibleGoals.filter((g) => g.cit);
+    out.push(row('out.goal_achievement_citizen', 'outcomes', null, { respondents: respondentView({ eligible: eligibleGoals.length, counts: countBy(citGoals, (g) => g.cit), persons: setsBy(citGoals, (g) => g.cit) }, { k, minRespondents: k }) }));
+    const both = G.filter((g) => g.pro && g.cit && !NOT_A_POSITION.includes(g.pro) && !NOT_A_POSITION.includes(g.cit));
+    const dis = both.filter((g) => disagree(g.pro, g.cit));
+    const dCells = { d: { n: dis.length, set: new Set(dis.map((g) => String(g.p))) }, a: { n: both.length - dis.length, set: new Set(both.filter((g) => !disagree(g.pro, g.cit)).map((g) => String(g.p))) } };
+    const bothPeople = new Set(both.map((g) => String(g.p))).size;
+    const dv = bothPeople >= k ? protectCells(dCells, k).cells.d : null;
+    out.push(row('out.goal_disagreement', 'outcomes', dv, { denominator: both.length, withheldBelow: dv === null && both.length ? k : undefined }));
+    // the person's own answers per closed episode (eligible: the dossier belongs to an account that can answer in Mon Espace)
+    const eligibleEp = closed.filter((e) => e.owner);
+    for (const [id, dim] of [['out.citizen_receipt', 'CITIZEN_REPORTED_RECEIPT'], ['out.citizen_feedback', 'CITIZEN_FEEDBACK']]) {
+      const ans = new Map(eff.filter((x) => x.dimension === dim && x.source === 'CITIZEN' && x.episodeId).map((x) => [x.episodeId, x.valueCode]));
+      const answered = eligibleEp.filter((e) => ans.has(e.id)).map((e) => ({ p: personOf.get(e.id), code: ans.get(e.id) }));
+      const r = row(id, 'outcomes', null, { respondents: respondentView({ eligible: eligibleEp.length, counts: countBy(answered, (x) => x.code), persons: setsBy(answered, (x) => x.code) }, { k, minRespondents: k }) });
+      // for the ABS: the answers and the non-respondents as cells of one protected breakdown of the eligible people
+      const none = eligibleEp.filter((e) => !ans.has(e.id)).map((e) => ({ p: personOf.get(e.id), code: 'SANS_REPONSE' }));
+      hide(r, '_r', { eligible: tally(eligibleEp.map((e) => ({ p: personOf.get(e.id) }))), cells: tally([...answered, ...none], (x) => x.code).cells });
+      out.push(r);
+    }
   }
-  // observations dated in the period (not tied to a closure): service delivered, démarches, official responses
-  const inPeriod = effectiveObservations(await all(db, sql`SELECT id, "episodeId", "goalKey", dimension, "valueCode", source, "sourceRef", "observedAt", "correctionOfId", "caseId" FROM "OutcomeObservation"
-    WHERE "structureId" = ${s} AND dimension IN ('SERVICE_DELIVERED', 'APPLICATION', 'OFFICIAL_RESPONSE') AND "observedAt" < ${to} LIMIT 50000`)).filter((x) => new Date(x.observedAt) >= from);
-  const sd = inPeriod.filter((x) => x.dimension === 'SERVICE_DELIVERED');
-  out.push(row('out.service_delivered', 'outcomes', sd.length, { breakdown: count(sd.map((x) => `${x.valueCode}·${x.source}`)) }));
-  for (const [id, dim] of [['out.applications', 'APPLICATION'], ['out.official_responses', 'OFFICIAL_RESPONSE']]) {
-    const latest = new Map();
-    for (const x of inPeriod.filter((y) => y.dimension === dim)) { const key = `${x.caseId}|${x.sourceRef}`; const cur = latest.get(key); if (!cur || new Date(x.observedAt) > new Date(cur.observedAt)) latest.set(key, x); }
-    out.push(row(id, 'outcomes', latest.size, { breakdown: count([...latest.values()].map((x) => x.valueCode)) }));
+  // observations dated in the period (not tied to a closure): service delivered, démarches, official responses — only the rows of [from, to) that no
+  // row of the same source dated before `to` corrects (the same reading as effectiveObservations over the whole history, without loading it)
+  const inPeriodRaw = await all(db, sql`SELECT o.id, o."episodeId", o."goalKey", o.dimension, o."valueCode", o.source, o."sourceRef", o."observedAt", o."correctionOfId", o."caseId",
+      ${CASE_PERSON(sql`o."caseId"`, sql`d."ownerCitizenId"`)} AS p
+    FROM "OutcomeObservation" o LEFT JOIN "ProCase" c ON c.id = o."caseId" LEFT JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+    WHERE o."structureId" = ${s} AND o.dimension IN ('SERVICE_DELIVERED', 'APPLICATION', 'OFFICIAL_RESPONSE') AND o."observedAt" >= ${from} AND o."observedAt" < ${to}
+      AND NOT EXISTS (SELECT 1 FROM "OutcomeObservation" x WHERE x."correctionOfId" = o.id AND x.source = o.source AND x."observedAt" < ${to}) AND ${S.kase(sql`o."caseId"`)}
+    ORDER BY o."observedAt", o.id LIMIT ${OBS_CAP + 1}`);
+  if (inPeriodRaw.length > OBS_CAP) for (const id of ['out.service_delivered', 'out.applications', 'out.official_responses']) out.push(off(id, 'outcomes', 'TRUNCATED'));
+  else {
+    const inPeriod = effectiveObservations(inPeriodRaw);
+    const sd = inPeriod.filter((x) => x.dimension === 'SERVICE_DELIVERED');
+    out.push(trow('out.service_delivered', 'outcomes', tally(sd, (x) => `${x.valueCode}·${x.source}`)));
+    for (const [id, dim] of [['out.applications', 'APPLICATION'], ['out.official_responses', 'OFFICIAL_RESPONSE']]) {
+      const latest = new Map();
+      for (const x of inPeriod.filter((y) => y.dimension === dim)) { const key = `${x.caseId}|${x.sourceRef}`; const cur = latest.get(key); if (!cur || new Date(x.observedAt) > new Date(cur.observedAt)) latest.set(key, x); }
+      out.push(trow(id, 'outcomes', tally([...latest.values()], (x) => x.valueCode)));
+    }
   }
-  const pro = G.filter((g) => g.pro);
-  out.push(row('q.outcome_unknown', 'quality', pro.filter((g) => g.pro === 'UNKNOWN').length, { denominator: pro.length }));
+  if (closedTruncated) for (const id of ['q.outcome_unknown', 'q.service_unknown', 'q.receipt_unconfirmed']) out.push(off(id, 'quality', 'TRUNCATED'));
+  else {
+    const pro = G.filter((g) => g.pro);
+    out.push(trow('q.outcome_unknown', 'quality', tally(pro.filter((g) => g.pro === 'UNKNOWN').map((g) => ({ p: g.p }))), {}, tally(pro.map((g) => ({ p: g.p })))));
+    // owner decision 02/12/2026: « inconnu / non confirmé » shown next to what is known. A completed démarche, an official answer, an accepted referral or a
+    // closure never counts as a service delivered nor as help received: only SERVICE_DELIVERED observations and the person's own receipt answer do.
+    const delivered = new Map(); for (const x of eff.filter((y) => y.dimension === 'SERVICE_DELIVERED' && y.episodeId)) (delivered.get(x.episodeId) || delivered.set(x.episodeId, []).get(x.episodeId)).push(x.valueCode);
+    const receipt = new Map(eff.filter((x) => x.dimension === 'CITIZEN_REPORTED_RECEIPT' && x.source === 'CITIZEN' && x.episodeId).map((x) => [x.episodeId, x.valueCode]));
+    const base = tally(closed.map((e) => ({ p: personOf.get(e.id) })));
+    out.push(trow('q.service_unknown', 'quality', tally(closed.filter((e) => !(delivered.get(e.id) || []).some((v) => v !== 'UNKNOWN')).map((e) => ({ p: personOf.get(e.id) }))), {}, base),
+      trow('q.receipt_unconfirmed', 'quality', tally(closed.filter((e) => !RECEIPT_STATED.includes(receipt.get(e.id))).map((e) => ({ p: personOf.get(e.id) }))), {}, base));
+  }
   return out;
 }
 
+/* ------------------------------------------------------------------------------------------------------------------------- disclosure control */
+/**
+ * Totals that add up or overlap (owner decision 02/12/2026 « complementary suppression must cover linked totals »): for each group, the parts and the
+ * never-published rest (total minus the parts — e.g. referrals sent minus accepted, declined and expired = still pending) form one protected breakdown
+ * of the total. A masked part is never recovered by subtraction; when the complement runs out, the total is masked too.
+ */
+export const LINKED_TOTALS = Object.freeze([
+  { total: 'att.appointments_past', parts: ['att.attended', 'att.no_show', 'att.not_recorded'] },
+  { total: 'ref.out.sent', parts: ['ref.out.accepted', 'ref.out.declined', 'ref.out.expired'] },
+  { total: 'ref.out.sent', parts: ['ref.out.acknowledged'] },
+  { total: 'ref.out.sent', parts: ['ref.out.chains'] },
+  { total: 'ref.in.received', parts: ['ref.in.accepted', 'ref.in.declined', 'ref.in.expired'] },
+  { total: 'out.episodes_closed', parts: ['out.interruptions'] },
+  { total: 'req.received', parts: ['req.refused_by_reason'] },
+  { total: 'req.received', parts: ['req.expired'] },
+]);
+/** the ids of the period rows whose TOTAL must be withheld (k distinct people, linked totals, masked denominators) */
+export function maskedTotals(rows, k) {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const masked = new Set();
+  const small = (t) => t && t.n > 0 && t.set.size < k;
+  for (const r of rows) {
+    if (r.value === null || r.value === undefined || r.respondents) continue;
+    if (!r._t) { masked.add(r.id); continue; }   // no people known for this figure: never published in a protected output (fail closed)
+    if (small(r._t) || small(r._d)) masked.add(r.id);
+  }
+  for (let changed = true, guard = 0; changed && guard < 10; guard += 1) {
+    changed = false;
+    for (const g of LINKED_TOTALS) {
+      const tot = byId.get(g.total); if (!tot?._t || tot.value === null) continue;
+      const parts = g.parts.map((id) => byId.get(id)).filter((r) => r?._t && r.value !== null);
+      // a masked total masks its parts, zeros included (a masked denominator masks what is counted over it)
+      if (masked.has(g.total)) { for (const r of parts) if (!masked.has(r.id)) { masked.add(r.id); changed = true; } continue; }
+      const cells = Object.fromEntries(parts.map((r) => [r.id, r._t]));
+      const inParts = new Set(parts.flatMap((r) => [...r._t.set]));
+      cells['#rest'] = { n: Math.max(0, tot._t.n - parts.reduce((x, r) => x + r._t.n, 0)), set: new Set([...tot._t.set].filter((p) => !inParts.has(p))) };
+      const res = protectCells(cells, k, { forced: parts.filter((r) => masked.has(r.id)).map((r) => r.id) });
+      for (const id of res.masked) if (id !== '#rest' && !masked.has(id)) { masked.add(id); changed = true; }
+      if (res.totalMasked && !masked.has(g.total)) { masked.add(g.total); changed = true; }
+    }
+  }
+  return masked;
+}
+const PERIOD_SECTIONS = ['requests', 'attendance', 'referrals', 'outcomes'];
+/**
+ * The JSON view (INTERNAL_RESTRICTED: restricted internal operational counts, not anonymous statistics): totals of a COMPLETE period are the
+ * structure's (or the unit's) own counts; every breakdown is protected (k distinct people, complement, zeros). The running month (month_to_date) is
+ * protected like an export — totals included — since polling it twice would give the difference.
+ */
+function protectStructureJson(p) {
+  const k = p.smallCell;
+  const masked = p.period.complete ? new Set() : maskedTotals(p.rows.filter((r) => PERIOD_SECTIONS.includes(r.section)), k);
+  for (const r of p.rows) {
+    if (masked.has(r.id)) {
+      r.value = null; r.withheldBelow = k; if (r.breakdown) r.breakdown = Object.fromEntries(Object.keys(r.breakdown).map((c) => [c, null]));
+      if (r.denominator !== undefined) r.denominator = null;
+      continue;
+    }
+    if (!p.period.complete && r._d && r._d.n > 0 && r._d.set.size < k) r.denominator = null;
+    if (r.breakdown && r.value !== null) {
+      if (!r._t?.cells) {   // a breakdown without its people (current-state referral counts by family): only zero or k-sized events are shown
+        const cells = Object.fromEntries(Object.entries(r.breakdown).map(([c, n]) => [c, n === null ? null : { n: Number(n), set: new Set(Array.from({ length: Number(n) }, (_, i) => `${c}#${i}`)) }]));
+        const res = protectCells(cells, k);
+        r.breakdown = res.cells; if (res.masked.length) r.breakdownMasked = res.masked;
+        continue;
+      }
+      const res = protectCells(r._t.cells, k);
+      r.breakdown = res.cells; if (res.masked.length) r.breakdownMasked = res.masked;
+    }
+  }
+  return { ...p, protection: { smallCellDistinctPeople: k, complementary: true, runningPeriodProtected: !p.period.complete, note: THRESHOLD_NOTE } };
+}
+export const THRESHOLD_NOTE = 'Seuil de 5 personnes distinctes au minimum, avec masquage complémentaire : ce seuil seul ne prouve pas l’anonymat.';
+export const CLASSIFICATION = Object.freeze({ internal: 'INTERNAL_RESTRICTED', anonymous: 'ANONYMOUS_AGGREGATE' });
+
 /* ------------------------------------------------------------------------------------------------------------------------- ABS-compatible CSV */
-export const ABS_COLUMNS = Object.freeze(['schema', 'indicateur', 'version', 'unite', 'debut', 'fin', 'fuseau', 'detail', 'valeur', 'denominateur', 'statut']);
+export const ABS_COLUMNS = Object.freeze(['schema', 'indicateur', 'version', 'unite', 'debut', 'fin', 'fuseau', 'detail', 'valeur', 'denominateur', 'statut', 'classification']);
 /** the indicators exported (period figures only; the current-state operations and the internal quality list are not part of an ABS) */
 export const ABS_INDICATORS = Object.freeze(['req.received', 'req.refused_by_reason', 'att.appointments_past', 'att.attended', 'att.no_show', 'att.not_recorded', 'att.interventions_held',
   'ref.out.sent', 'ref.out.accepted', 'ref.out.declined', 'ref.out.expired', 'ref.out.chains', 'ref.in.received', 'ref.in.accepted', 'ref.in.declined', 'ref.reply_hours',
   'out.episodes_closed', 'out.interruptions', 'out.citizen_receipt', 'out.applications', 'out.official_responses']);
+/** differencing protection: ONE non-overlapping time grain — complete calendar quarters only (a month, a year or the running month would let quarter
+ * minus months, or year minus quarters, give back a masked cell) */
+export const ABS_PERIOD = 'quarter';
 /**
- * The ABS CSV of a COMPLETE period (month, quarter, year — never the running month). Every count below 5 is masked (« <5 »), with a complementary mask
- * in each breakdown; the person's answers only from 5 respondents; distributions only from 5 / 10 values. No name, no id, no text, no per-professional row.
+ * The ABS CSV of the last COMPLETE calendar quarter — structure administrators only (a unit manager never exports the whole structure). Classification
+ * ANONYMOUS_AGGREGATE (one column on every line): every published cell has at least k DISTINCT people (smallCell of the dictionary, ≥ 5), with the
+ * complement of linked totals, breakdowns and denominators; masked cells are empty with status MASQUE (never « <5 », which would tell primary from
+ * complementary masks); the person's answers only from k respondents; distributions only from 5 / 10 values. No name, no id, no text, no per-professional row.
  */
 export async function absCsv(ctx, q = {}, deps = {}) {
-  const kind = ['month', 'quarter', 'year'].includes(q.period) ? q.period : 'quarter';
-  const p = await structurePilotage(ctx, { period: kind }, deps);
+  if (!isStructureAdmin(ctx)) return { ok: false, status: 403, code: 'PILOTAGE_ABS_ADMINS_ONLY', message: 'L’export est réservé aux administrateurs de la structure.' };
+  if (q.period !== undefined && q.period !== ABS_PERIOD) return { ok: false, status: 400, code: 'ABS_QUARTER_ONLY', message: 'L’export ne porte que sur le dernier trimestre civil complet.' };
+  const p = await computeStructure(ctx, { period: ABS_PERIOD }, deps);
   if (!p.ok) return p;
   const k = p.smallCell; const lines = [ABS_COLUMNS];
   const put = (id, detail, value, denominator, status) => {
     const d = metricDef(id);
-    lines.push([ABS_SCHEMA, id, d.version, d.unit, p.period.from, p.period.to, TIME_ZONE, detail, value, denominator ?? '', status]);
+    lines.push([ABS_SCHEMA, id, d.version, d.unit, p.period.from, p.period.to, TIME_ZONE, detail, value, denominator ?? '', status, CLASSIFICATION.anonymous]);
   };
-  const masked = (n) => (n === null || n === undefined ? ['', 'NON_MESURE'] : n > 0 && n < k ? [`<${k}`, 'MASQUE'] : [n, 'PUBLIE']);
-  // AUD-118: rows that add up (or overlap) are masked TOGETHER, so a masked cell is never recovered by subtraction:
-  //   attended + no_show + not_recorded = appointments_past  → one small part masks the three parts;
-  //   the interruption reasons are a subset of the closure reasons → any masked closure cell withholds the interruption total and its breakdown.
-  const small = (n) => typeof n === 'number' && n > 0 && n < k;
   const rowOf = (id) => p.rows.find((x) => x.id === id);
-  const forced = new Set();
-  const parts = ['att.attended', 'att.no_show', 'att.not_recorded'];
-  if (parts.some((id) => small(rowOf(id)?.value))) parts.forEach((id) => forced.add(id));
-  const closedBreakdown = rowOf('out.episodes_closed')?.breakdown;
-  const closedHasMask = closedBreakdown && suppressBreakdown(Object.fromEntries(Object.entries(closedBreakdown).map(([c, n]) => [c, Number(n || 0)])), k).masked > 0;
+  const masked = maskedTotals(p.rows.filter((r) => ABS_INDICATORS.includes(r.id) || LINKED_TOTALS.some((g) => g.total === r.id || g.parts.includes(r.id))), k);
+  // the interruption reasons are cells of the closure breakdown: a masked closure cell withholds the interruption total and its breakdown
+  const closedRow = rowOf('out.episodes_closed');
+  if (closedRow?._t?.cells && protectCells(closedRow._t.cells, k).masked.length) masked.add('out.interruptions');
+  const smallDen = (r) => r._d && r._d.n > 0 && r._d.set.size < k;
   for (const id of ABS_INDICATORS) {
-    const r = p.rows.find((x) => x.id === id);
+    const r = rowOf(id);
     if (!r) continue;
-    if (forced.has(id) && r.value !== null && r.value !== undefined && r.value > 0) { put(id, 'total', '', '', 'MASQUE'); continue; }
-    if (id === 'out.interruptions' && closedHasMask) { put(id, 'total', '', '', 'MASQUE'); continue; }
     if (id === 'ref.reply_hours') {
       if (r.value === null) { put(id, 'mediane', '', '', 'NON_MESURE'); continue; }
-      put(id, 'n', ...masked(r.value.n).slice(0, 1), '', masked(r.value.n)[1]);
-      put(id, 'mediane', r.value.median ?? '', '', r.value.median === null ? 'TROP_PEU' : 'PUBLIE');
-      put(id, 'p90', r.value.p90 ?? '', '', r.value.p90 === null ? 'TROP_PEU' : 'PUBLIE');
+      const nMasked = !r._t || (r.value.n > 0 && r._t.set.size < k);
+      put(id, 'n', nMasked ? '' : r.value.n, '', nMasked ? 'MASQUE' : 'PUBLIE');
+      put(id, 'mediane', nMasked || r.value.median === null ? '' : r.value.median, '', nMasked ? 'MASQUE' : r.value.median === null ? 'TROP_PEU' : 'PUBLIE');
+      put(id, 'p90', nMasked || r.value.p90 === null ? '' : r.value.p90, '', nMasked ? 'MASQUE' : r.value.p90 === null ? 'TROP_PEU' : 'PUBLIE');
       continue;
     }
     if (r.respondents) {
-      const v = r.respondents;
-      put(id, 'eligibles', ...[masked(v.eligible)[0]], '', masked(v.eligible)[1]);
-      put(id, 'repondants', ...[masked(v.respondents)[0]], '', masked(v.respondents)[1]);
+      const v = r.respondents; const x = r._r;
+      if (!x) { put(id, 'eligibles', '', '', 'NON_MESURE'); continue; }
+      const eligMasked = x.eligible.n > 0 && x.eligible.set.size < k;
+      const res = eligMasked ? null : protectCells(x.cells, k);
+      if (eligMasked || res.totalMasked) { put(id, 'eligibles', '', '', 'MASQUE'); continue; }
+      put(id, 'eligibles', x.eligible.n, '', 'PUBLIE');
+      // eligible − respondents = non-respondents: the respondents are published only when the non-respondent cell is (or is empty)
+      const hidden = res.cells.SANS_REPONSE === null;
+      put(id, 'repondants', hidden ? '' : v.respondents, '', hidden ? 'MASQUE' : 'PUBLIE');
       if (v.withheld) { put(id, 'reponses', '', '', 'TROP_PEU_DE_REPONDANTS'); continue; }
-      for (const [code, n] of Object.entries(v.cells)) put(id, code, n === null ? `<${k}` : n, v.respondents, n === null ? 'MASQUE' : 'PUBLIE');
+      for (const [code, n] of Object.entries(res.cells)) if (code !== 'SANS_REPONSE') put(id, code, n === null ? '' : n, n === null || hidden ? '' : v.respondents, n === null ? 'MASQUE' : 'PUBLIE');
       continue;
     }
-    const [val, status] = masked(r.value);
-    put(id, 'total', val, r.denominator === undefined || r.denominator === null ? '' : masked(r.denominator)[0], status);
-    if (r.breakdown && r.value !== null && !('pro' in r.breakdown && 'social' in r.breakdown)) {
-      const { cells } = suppressBreakdown(Object.fromEntries(Object.entries(r.breakdown).map(([c, n]) => [c, Number(n || 0)])), k);
-      for (const [code, n] of Object.entries(cells)) put(id, code, n === null ? `<${k}` : n, '', n === null ? 'MASQUE' : 'PUBLIE');
+    if (r.value === null || r.value === undefined) { put(id, 'total', '', '', 'NON_MESURE'); continue; }
+    if (masked.has(id) || smallDen(r)) { put(id, 'total', '', '', 'MASQUE'); continue; }
+    put(id, 'total', r.value, r.denominator === undefined || r.denominator === null ? '' : r.denominator, 'PUBLIE');
+    if (r._t?.cells && !r._family) {
+      const res = protectCells(r._t.cells, k);
+      for (const [code, n] of Object.entries(res.cells)) put(id, code, n === null ? '' : n, '', n === null ? 'MASQUE' : 'PUBLIE');
     }
   }
   const csv = `\uFEFF${lines.map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`;
-  return { ok: true, status: 200, csv, period: p.period, rows: lines.length - 1 };
+  return { ok: true, status: 200, csv, period: p.period, rows: lines.length - 1, classification: CLASSIFICATION.anonymous };
 }
+
+/**
+ * The ABS export with its journal written BEFORE the file leaves (owner decision 02/12/2026: professional export audit records kept 365 days — the
+ * AuditLog retention AUDIT_LOG_DAYS = 365 of api/_services/retention-policy.js already covers this row). The row says who, which period and how many
+ * lines — never a figure. If the row cannot be written the export is refused (fail closed: 503 PILOTAGE_EXPORT_AUDIT_FAILED), never sent unjournalised.
+ * @param {{ userId: string, structureId: string, role: string }} ctx @param {{ period?: string }} q @param {string | null} ip
+ * @param {{ db?: any, env?: Record<string, string | undefined>, now?: Date }} [deps]
+ */
+export async function exportAbs(ctx, q, ip, deps = {}) {
+  const out = await absCsv(ctx, q, deps);
+  if (!out.ok) return out;
+  try {
+    await (deps.db || defaultDb).insert(AuditLog).values({ action: 'PILOTAGE_ABS_EXPORTED', actor_id: ctx.userId, actor: ctx.userId, entity: 'ProUser',
+      details: { period: out.period.label, rows: out.rows, classification: out.classification, structureId: ctx.structureId }, ip: ip || null, ip_hash: ipHash(ip) });
+  } catch {
+    return { ok: false, status: 503, code: 'PILOTAGE_EXPORT_AUDIT_FAILED', message: 'L’export n’a pas pu être journalisé : il n’est pas délivré. Réessayez plus tard.' };
+  }
+  return out;
+}
+const ipHash = (ip) => (ip ? crypto.createHash('sha256').update(String(ip)).digest('hex').substring(0, 16) : 'unknown');
 
 /* ------------------------------------------------------------------------------------------------------------------------- territory (owner-gated) */
 export const TERRITORY_MEASURES = Object.freeze(['accepted', 'expired', 'socialSent', 'socialNoCapacity']);

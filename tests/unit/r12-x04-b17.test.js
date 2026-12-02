@@ -187,7 +187,7 @@ describe('R12 B17 — one dictionary: every indicator defined, demand signals mi
     for (const id of Object.values(RECEPTION_METRICS)) expect(metricDef(id).level, id).toBe('STRUCTURE');
     for (const id of ['evt.accessibility_needs', 'evt.fill_rate', 'evt.attendance_rate']) expect(metricDef(id).disclosure.minCell).toBe(5);
     expect(validateMetricDictionary(metricDictionary())).toEqual([]);
-    expect(metricDictionary().version).toBe('1.2.0');
+    expect(metricDictionary().version).toBe('1.3.0');
   });
   it('every anonymous demand signal of drizzle/0062 is mirrored as sig.<signal>, published only through its frozen grid, never a count of people', () => {
     const signals = Object.values(FAMILIES).flat();
