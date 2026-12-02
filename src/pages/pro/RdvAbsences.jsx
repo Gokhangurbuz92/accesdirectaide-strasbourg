@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { proRdvClient } from '@/api/pro-rdv-client';
 import { formatDate, useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
+import { memberLabel } from '@/lib/memberLabel';
 import { parisWallValue, parisWallToIso } from '@/lib/parisCalendar';
 
 // R47: the fields are Paris wall time (as every time of the agenda), not the device's time zone
@@ -149,7 +150,7 @@ export default function ProRdvAbsences() {
                 <select id="timeoff-target" data-testid="pro-timeoff-target" className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm" value={target} onChange={(event) => setTarget(event.target.value)}>
                   <option value="structure">{t('pro:rdv_absences.target_structure', 'Toute la structure (fermeture : plus de créneaux en ligne)')}</option>
                   <option value="self">{t('pro:rdv_absences.target_self', 'Moi-même')}</option>
-                  {members.map((m) => <option key={m.id} value={m.id}>{m.email}</option>)}
+                  {members.map((m) => <option key={m.id} value={m.id}>{memberLabel(m, t)}</option>)}
                 </select>
               </div>
             ) : null}
@@ -230,7 +231,7 @@ export default function ProRdvAbsences() {
                     </p>
                     <p className="text-slate-600" {...(item.reason ? fr : {})}>{item.reason || (item.reasonWithheld ? t('pro:rdv_absences.reason_withheld', 'Motif non affiché (réservé à la personne concernée et aux responsables du planning)') : t('pro:rdv_absences.no_reason', 'Sans raison précisée'))}</p>
                     <p className="text-xs text-slate-700" data-testid="pro-timeoff-owner">
-                      {item.scope === 'structure' ? t('pro:rdv_absences.owner_structure', 'Fermeture de toute la structure') : item.mine ? t('pro:rdv_absences.owner_mine', 'Mon absence') : t('pro:rdv_absences.owner_member', 'Absence de {{who}}', { who: item.memberEmail || t('pro:rdv_absences.a_member', 'un membre') })}
+                      {item.scope === 'structure' ? t('pro:rdv_absences.owner_structure', 'Fermeture de toute la structure') : item.mine ? t('pro:rdv_absences.owner_mine', 'Mon absence') : t('pro:rdv_absences.owner_member', 'Absence de {{who}}', { who: item.memberLabel || t('pro:rdv_absences.a_member', 'un membre') })}
                     </p>
                   </div>
                   {item.canEdit === false ? null : <div className="flex gap-2">

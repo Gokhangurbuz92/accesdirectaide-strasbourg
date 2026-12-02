@@ -6,10 +6,11 @@ import { proRdvClient } from '@/api/pro-rdv-client';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
+import { memberLabel } from '@/lib/memberLabel';
 // R11 phase D: the v2 allocation settings (opt-in), shown once team allocation is on
 import AllocationSettingsPanel from '@/components/rdv/AllocationSettingsPanel.jsx';
 
-/** @typedef {{ id: string, email: string, role: string, verified: boolean, displayName: string | null, jobTitle: string | null }} Member */
+/** @typedef {{ id: string, label?: string, role: string, verified: boolean, displayName: string | null, jobTitle: string | null }} Member */
 /** @typedef {{ bookable: boolean, selectable: boolean, serviceIds: string[] }} MemberConfig */
 /** @typedef {{ confirmation: 'DIRECT' | 'APPROVAL', serviceConfirmation: Record<string, 'DIRECT' | 'APPROVAL'>, team: { enabled: boolean, members: Record<string, MemberConfig> }, members: Member[], services: Array<{ id: string, name: string }> }} BookingView */
 
@@ -100,13 +101,13 @@ export default function BookingConfigPanel({ canEdit }) {
               return (
                 <tr key={m.id} className="border-t border-slate-200">
                   <td className="py-2">
-                    <span dir="ltr" {...(m.displayName ? fr : {})}>{m.displayName || m.email}</span>
+                    <span dir="auto" {...(m.displayName ? fr : {})}>{memberLabel(m, t)}</span>
                     {blocked ? <span className="block text-xs text-ada-warning">{t('pro:booking_config.needs_mfa', 'Connexion à double facteur non activée : ne peut pas recevoir de rendez-vous en ligne.')}</span> : null}
                     {!m.displayName ? <span className="block text-xs text-slate-600">{t('pro:booking_config.needs_name', 'Sans nom public : jamais affiché aux personnes (adresse e-mail jamais montrée).')}</span> : null}
                   </td>
-                  <td className="py-2"><input type="checkbox" aria-label={t('pro:booking_config.bookable_for', 'Reçoit des rendez-vous : {{who}}', { who: m.displayName || m.email })} disabled={!canEdit || blocked || state === 'saving'}
+                  <td className="py-2"><input type="checkbox" aria-label={t('pro:booking_config.bookable_for', 'Reçoit des rendez-vous : {{who}}', { who: memberLabel(m, t) })} disabled={!canEdit || blocked || state === 'saving'}
                     checked={cfg.bookable} onChange={(e) => save(memberPatch(m.id, { bookable: e.target.checked }))} /></td>
-                  <td className="py-2"><input type="checkbox" aria-label={t('pro:booking_config.selectable_for', 'Choisissable publiquement : {{who}}', { who: m.displayName || m.email })} disabled={!canEdit || blocked || !cfg.bookable || !m.displayName || state === 'saving'}
+                  <td className="py-2"><input type="checkbox" aria-label={t('pro:booking_config.selectable_for', 'Choisissable publiquement : {{who}}', { who: memberLabel(m, t) })} disabled={!canEdit || blocked || !cfg.bookable || !m.displayName || state === 'saving'}
                     checked={cfg.selectable} onChange={(e) => save(memberPatch(m.id, { selectable: e.target.checked }))} /></td>
                 </tr>
               );

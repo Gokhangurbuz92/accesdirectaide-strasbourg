@@ -7,6 +7,7 @@ import { useT, formatDateTime } from '@/i18n';
 import { labelOf, useCaseworkLabels } from '@/lib/caseworkLabels';
 import { postWithNarrative } from '@/lib/caseworkNarrative';
 import { isNotOpenRefusal } from '@/lib/proModules';
+import { memberLabel } from '@/lib/memberLabel';
 
 /**
  * R11 phase B — « Suite de l'entretien » on an appointment (directive 01 §3, PRO-01). The professional records the meeting and picks ONE explicit next step;
@@ -111,7 +112,7 @@ export default function CaseIntakePanel({ appointmentId }) {
         <label className="block space-y-1 text-sm"><span className="font-medium text-ada-ink">{t('casework:intake.in_charge', 'Personne en charge (facultatif)')}</span>
           <select className={field} value={form.personInChargeId} onChange={set('personInChargeId')}>
             <option value="">{t('casework:intake.in_charge_none', 'Personne (à attribuer)')}</option>
-            {d.members.map((m) => <option key={m.id} value={m.id}>{m.email}</option>)}
+            {d.members.map((m) => <option key={m.id} value={m.id}>{memberLabel(m, t)}</option>)}
           </select></label>
       </div>
       <Button type="submit" disabled={busy} data-testid="intake-submit">{busy ? t('casework:common.saving', 'Enregistrement…') : t('casework:intake.submit', 'Enregistrer l’entretien')}</Button>

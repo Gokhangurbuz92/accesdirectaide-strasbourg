@@ -32,12 +32,12 @@ describe('R24 absences and opening hours (owner decision R18.5)', () => {
   beforeEach(() => globalThis.localStorage.setItem('pro_token', 'qa-token'));
   it('a member records their own absence and sees a colleague\'s without edit buttons', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url, o) => {
-      if (String(url).startsWith('/api/pro/timeoff') && (!o || !o.method || o.method === 'GET')) return json(200, { items: [ITEM({ scope: 'member', memberEmail: 'anna@example.test', mine: false, canEdit: false })], canManageOthers: false, members: [] });
+      if (String(url).startsWith('/api/pro/timeoff') && (!o || !o.method || o.method === 'GET')) return json(200, { items: [ITEM({ scope: 'member', memberLabel: 'Anna Keller', mine: false, canEdit: false })], canManageOthers: false, members: [] });
       if (String(url).startsWith('/api/pro/timeoff')) return json(201, { ok: true, item: ITEM({ id: 'a2' }), overlappingAppointments: [] });
       return json(404, {});
     }));
     mount(createElement(ProRdvAbsences));
-    expect(await screen.findByText('Absence de anna@example.test')).toBeInTheDocument();
+    expect(await screen.findByText('Absence de Anna Keller')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Modifier/ })).toBeNull(); expect(screen.queryByRole('button', { name: /Supprimer/ })).toBeNull();
     expect(screen.queryByTestId('pro-timeoff-target'), 'no choice for an ordinary member').toBeNull();
     expect(screen.getByTestId('pro-timeoff-scope-help')).toHaveTextContent('votre propre absence');
@@ -51,7 +51,7 @@ describe('R24 absences and opening hours (owner decision R18.5)', () => {
   it('a schedule manager chooses whom the absence concerns; a refusal is said', async () => {
     let status = 201;
     vi.stubGlobal('fetch', vi.fn(async (url, o) => {
-      if (String(url).startsWith('/api/pro/timeoff') && (!o || !o.method || o.method === 'GET')) return json(200, { items: [ITEM({ scope: 'structure', mine: false, canEdit: true })], canManageOthers: true, members: [{ id: 'u-anna', email: 'anna@example.test' }] });
+      if (String(url).startsWith('/api/pro/timeoff') && (!o || !o.method || o.method === 'GET')) return json(200, { items: [ITEM({ scope: 'structure', mine: false, canEdit: true })], canManageOthers: true, members: [{ id: 'u-anna', label: 'Anna Keller' }, { id: 'u-0042', label: 'Membre 0042' }] });
       if (String(url).startsWith('/api/pro/timeoff')) return status === 201 ? json(201, { ok: true, item: ITEM({ id: 'a3' }), overlappingAppointments: [] }) : json(403, { error: 'x' });
       return json(404, {});
     }));
@@ -59,7 +59,7 @@ describe('R24 absences and opening hours (owner decision R18.5)', () => {
     expect(await screen.findByText('Fermeture de toute la structure')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Supprimer/ })).toBeInTheDocument();
     const target = screen.getByLabelText('Concerne');
-    expect([...target.querySelectorAll('option')].map((x) => x.textContent)).toEqual(['Toute la structure (fermeture : plus de créneaux en ligne)', 'Moi-même', 'anna@example.test']);
+    expect([...target.querySelectorAll('option')].map((x) => x.textContent)).toEqual(['Toute la structure (fermeture : plus de créneaux en ligne)', 'Moi-même', 'Anna Keller', 'Membre 0042']);
     fireEvent.change(target, { target: { value: 'u-anna' } });
     fireEvent.change(screen.getByLabelText('Début'), { target: { value: '2026-11-12T09:00' } });
     fireEvent.change(screen.getByLabelText('Fin', { exact: true }), { target: { value: '2026-11-12T12:00' } });

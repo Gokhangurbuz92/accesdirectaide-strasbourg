@@ -2189,6 +2189,7 @@
  "organizations.members.intro": "يدير مسؤول الهيكل فريقه. يمكن لـ ADA تعطيل حساب عند وقوع حادث (إذا لم يعد يحمل أي ملف أو اقتراح أو موعد أو دور شخص مرجعي) وحذف حساب معطّل مسبقًا بناءً على طلب الشخص. يُحفظ السبب المذكور أعلاه في السجل.",
  "organizations.members.none": "لا يوجد حساب ADA Pro لهذا الهيكل.",
  "organizations.members.erased": "حساب محذوف",
+ "organizations.members.login_address": "عنوان تسجيل الدخول:",
  "organizations.members.active": "نشط",
  "organizations.members.disabled": "معطّل",
  "organizations.members.done_disabled": "تم تعطيل الحساب: انتهت جلساته.",

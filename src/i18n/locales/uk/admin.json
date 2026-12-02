@@ -2180,6 +2180,7 @@
  "organizations.members.intro": "Адміністратор організації керує командою. ADA може вимкнути обліковий запис у разі інциденту (якщо за ним більше немає справ, пропозицій, зустрічей чи ролі контактної особи) і видалити вже вимкнений обліковий запис на прохання особи. Причину, вказану вище, зберігають у журналі.",
  "organizations.members.none": "Для цієї організації немає облікових записів ADA Pro.",
  "organizations.members.erased": "Видалений обліковий запис",
+ "organizations.members.login_address": "адреса для входу:",
  "organizations.members.active": "активний",
  "organizations.members.disabled": "вимкнений",
  "organizations.members.done_disabled": "Обліковий запис вимкнено: його сеанси завершено.",

@@ -8,6 +8,7 @@ import PropTypes from 'prop-types';
 import { proRdvClient } from '@/api/pro-rdv-client';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n';
+import { memberLabel } from '@/lib/memberLabel';
 
 const RESOURCE_KINDS = ['ROOM', 'INTERPRETER', 'EQUIPMENT', 'VEHICLE', 'OTHER'];
 
@@ -35,7 +36,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
     setBusy(true); setMessage(''); setProblem('');
     try { const out = await proRdvClient.settings.updateBooking(/** @type {any} */ (patch)); onSaved(out?.booking); setMessage(t('pro:booking_config.saved', 'Règles enregistrées.')); }
     catch (/** @type {any} */ e) {
-      const who = Array.isArray(e?.payload?.members) ? e.payload.members.map((/** @type {any} */ m) => view.members.find((/** @type {any} */ x) => x.id === m)?.displayName || view.members.find((/** @type {any} */ x) => x.id === m)?.email || m).join(', ') : '';
+      const who = Array.isArray(e?.payload?.members) ? e.payload.members.map((/** @type {any} */ m) => memberLabel(view.members.find((/** @type {any} */ x) => x.id === m) || { id: m }, t)).join(', ') : '';
       setProblem(`${e?.payload?.error || t('pro:booking_config.error', 'Les règles de prise de rendez-vous n’ont pas pu être chargées ou enregistrées.')}${who ? ` (${who})` : ''}`);
     } finally { setBusy(false); }
   };
@@ -78,7 +79,7 @@ export default function AllocationSettingsPanel({ view, canEdit, onSaved }) {
             <tbody>
               {view.members.filter((/** @type {any} */ m) => view.team.members[m.id]?.bookable).map((/** @type {any} */ m) => {
                 const cfg = view.team.members[m.id];
-                const who = m.displayName || m.email;
+                const who = memberLabel(m, t);
                 return (
                   <tr key={m.id} className="border-t border-ada-line align-top">
                     <td className="py-1" dir="auto">{who}{view.scopeToConfirm?.includes(m.id) ? <span className="block text-ada-warning">{t('pro:allocation_settings.unconfirmed', 'Services à confirmer')}</span> : null}</td>

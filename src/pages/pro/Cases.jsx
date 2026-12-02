@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import SEO from '@/components/SEO';
 import { noteAuthor } from '@/lib/pro-case-notes';
+import { memberLabel } from '@/lib/memberLabel';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { proRdvRequest } from '@/api/pro-rdv-client';
@@ -117,14 +118,14 @@ function CaseDetail({ id }) {
       <div aria-live="polite" role="status" data-testid="pro-case-status-msg">{busy ? <span className="sr-only">{t('common:form.status.saving', 'Enregistrement en cours…')}</span> : null}{message ? <p className="rounded-md border border-ada-success/40 bg-ada-success-soft p-3 text-ada-success">{message}</p> : null}</div>
       {problem ? <p role="alert" data-testid="pro-case-problem" className="rounded-md border border-ada-danger/40 bg-ada-danger-soft p-3 text-ada-danger">{problem}</p> : null}
       <Card><CardHeader><CardTitle className="text-lg">{t('pro:cases.card_followup', 'Suivi')}</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-        <p>{t('pro:cases.followed_by_label', 'Suivi par :')} <strong data-testid="pro-case-assignee">{c.assignee ? c.assignee.email : t('pro:cases.nobody_assigned', 'personne (à attribuer)')}</strong></p>
+        <p>{t('pro:cases.followed_by_label', 'Suivi par :')} <strong data-testid="pro-case-assignee">{c.assignee ? (c.assignee.active === false ? t('pro:cases.inactive_account', 'compte inactif') : memberLabel(c.assignee, t)) : t('pro:cases.nobody_assigned', 'personne (à attribuer)')}</strong></p>
         <div className="flex flex-wrap items-end gap-2">
           {!c.assignee && !closed ? <Button type="button" size="sm" disabled={busy} data-testid="pro-case-take" onClick={() => run({ action: 'assign', userId: me.id }, t('pro:cases.assigned_to_me', 'Le dossier vous est attribué.'))}>{t('pro:cases.take', 'Me l’attribuer')}</Button> : null}
           {(data.canAssignOthers || mine) && !closed ? (
             <label className="min-w-0 max-w-full text-sm">{t('pro:cases.assign_to', 'Attribuer à')}{' '}
               <select data-testid="pro-case-assign" className="max-w-full rounded-md border border-ada-line-strong p-1" disabled={busy} value="" onChange={(e) => e.target.value && run({ action: 'assign', userId: e.target.value === '__none' ? null : e.target.value }, t('pro:cases.assignment_changed', 'Attribution modifiée.'))}>
                 <option value="">{t('pro:cases.choose', 'Choisir…')}</option>
-                {data.members.filter((m) => !c.assignee || m.id !== c.assignee.id).map((m) => <option key={m.id} value={m.id}>{m.email}</option>)}
+                {data.members.filter((m) => !c.assignee || m.id !== c.assignee.id).map((m) => <option key={m.id} value={m.id}>{memberLabel(m, t)}</option>)}
                 {data.canAssignOthers && c.assignee ? <option value="__none">{t('pro:cases.unassign', 'Remettre dans la file')}</option> : null}
               </select>
             </label>
@@ -180,7 +181,7 @@ function CaseDetail({ id }) {
             <div className="space-y-1"><label htmlFor="case-note-body" className="block text-sm">{t('pro:cases.note', 'Note')}</label><textarea id="case-note-body" data-testid="pro-note-body" aria-required="true" maxLength={4000} className="w-full rounded-md border border-ada-line-strong p-2" value={note.body} {...fieldA11y('case-note-body', noteErr.errors)} onChange={(e) => { setNote({ ...note, body: e.target.value }); noteErr.clear('case-note-body'); }} /><FieldError field="case-note-body" errors={noteErr.errors} /></div>
             {note.visibility === 'INTERNAL' && data.members.length > 1 ? (
               <fieldset className="text-sm"><legend>{t('pro:cases.mention', 'Mentionner (notification sans le contenu)')}</legend>
-                {data.members.filter((m) => m.id !== me.id).map((m) => <label key={m.id} className="me-3 inline-flex items-center gap-1"><input type="checkbox" checked={note.mentions.includes(m.id)} onChange={(e) => setNote({ ...note, mentions: e.target.checked ? [...note.mentions, m.id] : note.mentions.filter((x) => x !== m.id) })} />{m.email}</label>)}
+                {data.members.filter((m) => m.id !== me.id).map((m) => <label key={m.id} className="me-3 inline-flex items-center gap-1"><input type="checkbox" checked={note.mentions.includes(m.id)} onChange={(e) => setNote({ ...note, mentions: e.target.checked ? [...note.mentions, m.id] : note.mentions.filter((x) => x !== m.id) })} />{memberLabel(m, t)}</label>)}
               </fieldset>
             ) : null}
             <Button type="submit" size="sm" disabled={busy} data-testid="pro-note-add">{t('pro:cases.add_note', 'Ajouter la note')}</Button>
