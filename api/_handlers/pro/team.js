@@ -1,8 +1,9 @@
 import logger from '../../_utils/logger.js';
 // @ts-nocheck
 import { db } from '../../../src/db/index.js';
-import { ProUser, Invitation } from '../../../src/db/schema.js';
-import { eq, desc, isNull, sql, and } from 'drizzle-orm';
+import { ProUser, Invitation, ProProfile } from '../../../src/db/schema.js';
+import { eq, desc, isNull, sql, and, inArray } from 'drizzle-orm';
+import { memberDisplayLabel } from '../../_utils/member-label.js';
 import { logProAudit } from '../../_utils/auth.js';
 import { AUTH_ROLE, requireProRole, requireProStructureContext } from '../../_utils/auth.js';
 import { createNotification } from './notifications.js';
@@ -48,6 +49,12 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
                 db.select({ count: sql`count(*)` }).from(ProUser).where(eq(ProUser.structureId, structureId))
             ]);
             const total = Number(totalRes[0].count);
+            // 02/12/2026: each member carries their label (display name, else « Membre xxxx »); the screens never name a member by the login e-mail,
+            // which stays in `email` for the administrator's account management only (shown as « Adresse de connexion »)
+            const profiles = users.length ? await db.select({ proUserId: ProProfile.proUserId, displayName: ProProfile.displayName }).from(ProProfile)
+                .where(inArray(ProProfile.proUserId, users.map((u) => u.id))).catch(() => []) : [];
+            const names = new Map(profiles.map((p) => [p.proUserId, p.displayName]));
+            const labelled = users.map((u) => ({ ...u, displayName: names.get(u.id) || null, label: memberDisplayLabel({ id: u.id, displayName: names.get(u.id) }) }));
 
             const invitations = await db.query.Invitation.findMany({
                 where: and(eq(Invitation.structureId, structureId), isNull(Invitation.used_at)),
@@ -65,7 +72,7 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
             const revoked = await invitationsWithRevokedSender(db, invitations.map((i) => i.id));
 
             return res.status(200).json({
-                users,
+                users: labelled,
                 invitations: invitations.map((i) => ({ ...i, senderRevoked: revoked.has(i.id) })),
                 pagination: {
                     page,

@@ -21,6 +21,7 @@ import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { AuditLog } from '../../src/db/schema.js';
+import { MEMBER_LABEL_SQL } from '../_utils/member-label.js';
 
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
 const MEMBER_ROLES = sql`upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN')`;
@@ -29,9 +30,11 @@ const isErased = (email) => /^closed-.*@closed\.invalid$/.test(String(email || '
 
 /** the accounts of one organization (no secret, no hash) — for the administrator's card @param {string} structureId */
 export async function listMembers(structureId, db = defaultDb) {
-  const rows = (await db.execute(sql`SELECT u.id, u.email, u.role, u.status, u.mfa_enabled AS "mfaEnabled", u."createdAt" FROM "ProUser" u
-    WHERE u."structureId" = ${String(structureId || '')} AND ${MEMBER_ROLES} ORDER BY u."createdAt", u.id LIMIT 500`)).rows;
-  return { ok: true, members: rows.map((r) => ({ id: r.id, email: isErased(r.email) ? null : r.email, role: String(r.role).toUpperCase(), status: r.status,
+  // 02/12/2026: the member is named by `label` (display name, else « Membre xxxx »); the platform team keeps the sign-in address as account data
+  // (an erasure request or a self-registration is checked against it), shown apart and explicitly labelled « Adresse de connexion »
+  const rows = (await db.execute(sql`SELECT u.id, u.email, u.role, u.status, u.mfa_enabled AS "mfaEnabled", u."createdAt", ${MEMBER_LABEL_SQL} AS label FROM "ProUser" u
+    LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${String(structureId || '')} AND ${MEMBER_ROLES} ORDER BY u."createdAt", u.id LIMIT 500`)).rows;
+  return { ok: true, members: rows.map((r) => ({ id: r.id, ...(isErased(r.email) ? { label: null, email: null } : { label: String(r.label || ''), email: r.email }), role: String(r.role).toUpperCase(), status: r.status,
     mfaEnabled: r.mfaEnabled === true, erased: isErased(r.email), createdAt: r.createdAt })) };
 }
 

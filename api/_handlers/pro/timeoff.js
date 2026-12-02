@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { db } from '../../../src/db/index.js';
-import { ProAppointment, ProTimeOff, ProUser } from '../../../src/db/schema.js';
+import { ProAppointment, ProProfile, ProTimeOff, ProUser } from '../../../src/db/schema.js';
+import { memberDisplayLabel } from '../../_utils/member-label.js';
 import { eq, and, gt, lt, asc } from 'drizzle-orm';
 import { logProAudit, requireProStructureContext } from '../../_utils/auth.js';
 import { clientIp } from '../../_utils/client-ip.js';
@@ -25,9 +26,9 @@ function toDate(value) {
  * @param {any} item
  * @param {{ userId: string }} [proCtx]
  * @param {boolean} [manager]
- * @param {Map<string, string>} [emails]
+ * @param {Map<string, string>} [labels] the members' labels (display name or « Membre xxxx », never the login e-mail)
  */
-function serialize(item, proCtx, manager = false, emails = new Map()) {
+function serialize(item, proCtx, manager = false, labels = new Map()) {
   const mine = !!proCtx && item.proUserId === proCtx.userId;
   return {
     id: item.id,
@@ -35,7 +36,7 @@ function serialize(item, proCtx, manager = false, emails = new Map()) {
     // R24 (owner decision R18.5): a member's own absence, or a closure of the whole structure (proUserId null)
     scope: item.proUserId ? 'member' : 'structure',
     proUserId: item.proUserId || null,
-    memberEmail: item.proUserId ? (emails.get(item.proUserId) || null) : null,
+    memberLabel: item.proUserId ? (labels.get(item.proUserId) || null) : null,
     mine,
     canEdit: manager || mine,
     startAt: item.startAt,
@@ -85,11 +86,11 @@ async function handler(req, res) {
     });
     const manager = await canManageSchedule(proCtx);
     const everyone = await structureMembers(proCtx.structureId, false);   // a departed member's past absence keeps its name
-    const members = everyone.filter((m) => m.status === 'active').map(({ id, email }) => ({ id, email }));
-    const emails = new Map(everyone.map((m) => [m.id, m.email]));
+    const members = everyone.filter((m) => m.status === 'active').map(({ id, label }) => ({ id, label }));
+    const labels = new Map(everyone.map((m) => [m.id, m.label]));
     // R24: the team sees everyone's absences (it is the team's agenda); a schedule manager also gets the members they may record an absence for
     return res.status(200).json({
-      items: items.map((i) => serialize(i, proCtx, manager, emails)), total: items.length,
+      items: items.map((i) => serialize(i, proCtx, manager, labels)), total: items.length,
       canManageOthers: manager, members: manager ? members.filter((m) => m.id !== proCtx.userId) : [],   // « Moi-même » is its own choice
     });
   }
@@ -211,7 +212,10 @@ async function overlappingOf(structureId, startAt, endAt, proUserId = null) {
 async function structureMembers(structureId, activeOnly) {
   const conds = [eq(ProUser.structureId, structureId)];
   if (activeOnly) conds.push(eq(ProUser.status, 'active'));
-  return db.select({ id: ProUser.id, email: ProUser.email, status: ProUser.status }).from(ProUser).where(and(...conds)).orderBy(asc(ProUser.email));
+  // 02/12/2026: labelled by display name or « Membre xxxx » — the login e-mail never leaves for a label
+  const rows = await db.select({ id: ProUser.id, status: ProUser.status, displayName: ProProfile.displayName }).from(ProUser)
+    .leftJoin(ProProfile, eq(ProProfile.proUserId, ProUser.id)).where(and(...conds)).orderBy(asc(ProUser.createdAt), asc(ProUser.id));
+  return rows.map((r) => ({ id: r.id, status: r.status, label: memberDisplayLabel(r) }));
 }
 
 export default withProRdvHandler('pro.timeoff', handler);

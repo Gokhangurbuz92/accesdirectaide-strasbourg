@@ -14,7 +14,7 @@ import { waitUntil } from '@vercel/functions';
 /**
  * One reset link per account (stored hashed, single use, 1 hour), sent by e-mail and audited. R40: run AFTER the answer (waitUntil) so the response time
  * does not tell whether the address has an account.
- * @param {Array<{ id: string, email: string, status: string, structureId: string, nom: string | null }>} users @param {string | null} ip
+ * @param {Array<{ id: string, email: string, status: string, structureId: string, nom: string | null, displayName?: string | null }>} users @param {string | null} ip
  */
 async function sendResetLinks(users, ip) {
     for (const user of users) {
@@ -27,7 +27,9 @@ async function sendResetLinks(users, ip) {
 
         const baseUrl = env.runtime.appBaseUrl || 'http://localhost:3000';
         const resetLink = `${baseUrl}/pro/reset-password?token=${encodeURIComponent(token)}`;
-        const t = templates.resetPassword(user.email.split('@')[0], resetLink, '1 heure');   // the professional link lives 1 hour (KV ex 3600)
+        // 02/12/2026: the greeting uses the display name, else a neutral « Madame, Monsieur » — never the local part of the login e-mail
+        const greeting = typeof user.displayName === 'string' && user.displayName.trim() ? user.displayName.trim().slice(0, 80) : 'Madame, Monsieur';
+        const t = templates.resetPassword(greeting, resetLink, '1 heure');   // the professional link lives 1 hour (KV ex 3600)
         const org = users.length > 1 ? ` — compte de l'organisation « ${String(user.nom || 'Organisation').replace(/[\r\n]+/g, ' ')} »` : '';
         // R42: a neutral subject (no organisation name: the subject line is seen in notifications and inbox lists); the organisation is named in the body only
         await sendMail({ to: user.email, subject: t.subject, text: `Lien de réinitialisation (valable 1 heure)${org} : ${resetLink}`, html: t.html, category: 'password_reset' });
@@ -62,8 +64,8 @@ export default async function handler(req, res) {
         const normalized = String(email).trim().toLowerCase();
         // PKG-11 / PRO-11: every ACTIVE account of that e-mail (one per organization) gets its OWN link, named after its organization — the first row used to
         // be the only one, so the person could never reset the account of their other organization (and could reset the wrong one)
-        const users = /** @type {Array<{ id: string, email: string, status: string, structureId: string, nom: string | null }>} */ ((await db.execute(sql`SELECT u.id, u.email, u.status, u."structureId", s.nom
-          FROM "ProUser" u LEFT JOIN "Structure" s ON s.id = u."structureId" WHERE lower(u.email) = ${normalized} AND u.status IN ('active', 'pending') ORDER BY u."createdAt" LIMIT 5`)).rows);
+        const users = /** @type {Array<{ id: string, email: string, status: string, structureId: string, nom: string | null, displayName: string | null }>} */ ((await db.execute(sql`SELECT u.id, u.email, u.status, u."structureId", s.nom, p."displayName" AS "displayName"
+          FROM "ProUser" u LEFT JOIN "Structure" s ON s.id = u."structureId" LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE lower(u.email) = ${normalized} AND u.status IN ('active', 'pending') ORDER BY u."createdAt" LIMIT 5`)).rows);
 
         // Same answer whether or not an account exists (no enumeration); a disabled account never receives a reset link. R40: the links are sent after
         // the answer, so an existing account does not make the request slower

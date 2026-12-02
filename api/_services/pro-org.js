@@ -18,6 +18,7 @@ import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { AUTH_ROLE, logProAudit } from '../_utils/auth.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
+import { memberDisplayLabel } from '../_utils/member-label.js';
 import { readBookingConfig, unconfirmedServiceScopes, writeBookingConfig, allocationV2 } from './rdv-booking-config.js';
 import { evaluateTeamV2, isAllocationManager } from './rdv-allocation.js';
 import { libraryFunction, libraryResponsibility, occupationLibrary, orgTemplate, orgTemplates } from '../lib/pro-workspace-library.js';
@@ -105,17 +106,13 @@ async function orgSettings(structureId, database) {
 
 /** active members of the structure that the organisation configures @param {string} structureId @param {Runner} database */
 async function activeMembers(structureId, database) {
-  return rowsOf(await database.execute(sql`SELECT u.id, u.email, upper(u.role) AS role, u.mfa_enabled AS mfa, u."canManageSchedule" AS "scheduleManager", p."displayName" AS "displayName"
+  return rowsOf(await database.execute(sql`SELECT u.id, upper(u.role) AS role, u.mfa_enabled AS mfa, u."canManageSchedule" AS "scheduleManager", p."displayName" AS "displayName"
     FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id
     WHERE u."structureId" = ${structureId} AND u.status = 'active' AND upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN') ORDER BY u."createdAt", u.id`));
 }
 
-/** a member label: the administrator sees the e-mail address (as on the team screen); a unit manager sees the display name or a neutral handle */
-function memberLabel(/** @type {any} */ m, /** @type {boolean} */ admin) {
-  const name = typeof m.displayName === 'string' && m.displayName.trim() ? m.displayName.trim().slice(0, 80) : null;
-  if (admin) return name ? `${name} (${m.email})` : String(m.email);
-  return name || `Membre ${String(m.id).slice(-4)}`;
-}
+/** a member label, for the administrator and a unit manager alike: the display name or « Membre xxxx » — never the login e-mail (owner rule 02/12/2026) */
+const memberLabel = (/** @type {any} */ m) => memberDisplayLabel(m);
 
 /**
  * The organisation as the administrator (or a unit manager) sees it.
@@ -131,7 +128,7 @@ export async function organisationView(proCtx, { now = new Date() } = {}, databa
     FROM "OrgUnitMember" WHERE "structureId" = ${sid} AND ("validTo" IS NULL OR "validTo" > ${new Date(now.getTime() - 90 * 86_400_000)}) ORDER BY "validFrom", id`));
   const functions = rowsOf(await database.execute(sql`SELECT id, "proUserId", "functionCode", "libraryVersion", "isPrimary", "confirmedAt", "validFrom", "validTo"
     FROM "ProUserFunction" WHERE "structureId" = ${sid} AND ("validTo" IS NULL OR "validTo" > ${now}) ORDER BY "isPrimary" DESC, "createdAt", id`));
-  const members = (await activeMembers(sid, database)).map((m) => ({ id: m.id, label: memberLabel(m, admin), role: m.role, mfa: m.mfa === true }));
+  const members = (await activeMembers(sid, database)).map((m) => ({ id: m.id, label: memberLabel(m), role: m.role, mfa: m.mfa === true }));
   const settings = await orgSettings(sid, database);
   const authorities = await structureAuthorities(sid, database);
   const at = now.getTime();
