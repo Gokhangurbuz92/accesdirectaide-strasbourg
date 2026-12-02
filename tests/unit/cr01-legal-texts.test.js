@@ -126,7 +126,8 @@ describe('CR-01 — the texts say what the product does', () => {
 
 describe('CR-01 — retention policy and purge steps', () => {
   it('a new approved version; four decided steps, none approved (each needs its dry run read and a verified backup)', () => {
-    expect(RETENTION_POLICY).toMatchObject({ version: 'cr01-2026-12-01-a7-365d', approvedPolicyVersion: 'cr01-2026-12-01-a7-365d', supersedes: 'g14-r3-2026-11-24-a7-365d' });
+    // P8-SEL (owner 02/12/2026): cr01-2026-12-01-a7-365d (which superseded g14-r3-2026-11-24-a7-365d) was never deployed — d0212 supersedes it, CR-01 decisions unchanged
+    expect(RETENTION_POLICY).toMatchObject({ version: 'd0212-2026-12-02-a7-365d', approvedPolicyVersion: 'd0212-2026-12-02-a7-365d', supersedes: 'cr01-2026-12-01-a7-365d' });
     expect([...CR01_DECIDED_STEP_IDS]).toEqual(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted', 'receptionCountersPruned']);
     for (const id of CR01_DECIDED_STEP_IDS) { expect(RETENTION_POLICY.decidedSteps[id]?.decidedOn, id).toBe('2026-12-01'); expect(RETENTION_POLICY.approvedSteps[id], id).toBeUndefined(); }
   });

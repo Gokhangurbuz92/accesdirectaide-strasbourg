@@ -13,7 +13,7 @@ vi.mock('../../src/db/index.js', () => ({ db: {} }));
 vi.mock('../../api/_services/retention.js', () => ({ retentionReport: async () => ({ items: [] }) }));
 
 import {
-  RETENTION_POLICY, POLICY_STATUS_PROPOSED, isPolicyApproved, executionGate, approvedStepsFromEnv, policyDays, R3_DECIDED_STEP_IDS, R3_DECISION, CR01_DECIDED_STEP_IDS, CR01_DECISION,
+  RETENTION_POLICY, POLICY_STATUS_PROPOSED, isPolicyApproved, executionGate, approvedStepsFromEnv, policyDays, R3_DECIDED_STEP_IDS, R3_DECISION, CR01_DECIDED_STEP_IDS, CR01_DECISION, D0212_DECIDED_STEP_IDS, D0212_DECISION,
 } from '../../api/_services/retention-policy.js';
 import { RETENTION, PURGE_STEPS, runGdprPurge, anonymisationSet } from '../../api/_handlers/cron/gdpr-purge.js';
 import { approvedTestPolicy, approvalEnv, executableStepIds, TEST_POLICY_VERSION, proposedTestPolicy } from '../helpers/gdpr-purge-approval.js';
@@ -66,18 +66,20 @@ describe('R44 retention policy object', () => {
     // G14: a new version (expansion durations), approved together with step 6c in one move; the earlier version is named in « supersedes »
     // G14 (23/11/2026): one more decided duration (MODERATION_CASE_CLOSED_DAYS) → g14-expansion-2 (g14-expansion-1 was never deployed)
     // R3 (owner 24/11/2026): the eleven release-3 durations decided → g14-r3-2026-11-24-a7-365d (GDPR_PURGE_POLICY_VERSION re-pinned before the R3 deploy)
-    // CR-01 (owner 01/12/2026): four durations decided → cr01-2026-12-01-a7-365d (GDPR_PURGE_POLICY_VERSION re-pinned in the release that ships it)
-    expect(RETENTION_POLICY).toMatchObject({ status: 'APPROVED', version: 'cr01-2026-12-01-a7-365d', approvedPolicyVersion: 'cr01-2026-12-01-a7-365d',
-      supersedes: 'g14-r3-2026-11-24-a7-365d', approvedChoices: { A7: 365 } });
+    // CR-01 (owner 01/12/2026): four durations decided → cr01-2026-12-01-a7-365d (never deployed)
+    // P8-SEL (owner 02/12/2026, D-2026-12-02-01): two selection durations decided → d0212-2026-12-02-a7-365d (GDPR_PURGE_POLICY_VERSION re-pinned in the release that ships it)
+    expect(RETENTION_POLICY).toMatchObject({ status: 'APPROVED', version: 'd0212-2026-12-02-a7-365d', approvedPolicyVersion: 'd0212-2026-12-02-a7-365d',
+      supersedes: 'cr01-2026-12-01-a7-365d', approvedChoices: { A7: 365 } });
     // G14: 25 steps DECIDED (durations) — none of them APPROVED for execution (no dry run read, no backup verified yet); X03 steps wait for their AIPD
     // + 2 steps decided on 23/11/2026 (moderation decisions / appeals and sanctions, 1 year after the case is closed) + G14-PS social referrals (proposal)
     // + 11 release-3 steps decided by the owner on 24/11/2026 (none approved: each needs its dry run read and a verified backup)
-    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(43);   // + 4 CR-01 steps (01/12/2026)
+    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(45);   // + 4 CR-01 steps (01/12/2026) + 2 P8-SEL steps (02/12/2026)
     for (const [id, d] of Object.entries(RETENTION_POLICY.decidedSteps)) {
       // G14-PS: the social referral step, decided by the owner on 23/11/2026 (12 months after closure); no duration is pending any more
       if (id === 'socialReferralsClosedDeleted') { expect(d).toMatchObject({ decidedOn: '2026-11-23', decision: expect.stringMatching(/^décision du responsable 23\/11\/2026/) }); expect(d.condition).toBeUndefined(); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS).toMatchObject({ days: 365, decidedOn: '2026-11-23' }); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS.pendingApproval).toBeUndefined(); continue; }
       if (R3_DECIDED_STEP_IDS.includes(id)) { expect(d, id).toEqual({ decidedOn: '2026-11-24', decision: R3_DECISION }); continue; }   // Release 3 owner approval 24/11/2026
       if (CR01_DECIDED_STEP_IDS.includes(id)) { expect(d, id).toEqual({ decidedOn: '2026-12-01', decision: CR01_DECISION }); continue; }   // CR-01 owner approval 01/12/2026
+      if (D0212_DECIDED_STEP_IDS.includes(id)) { expect(d, id).toEqual({ decidedOn: '2026-12-02', decision: D0212_DECISION }); continue; }   // P8-SEL owner decision 02/12/2026 (D-2026-12-02-01)
       if (id.startsWith('moderation')) { expect(d.decidedOn, id).toBe('2026-11-23'); expect(d.decision, id).toMatch(/^décision du responsable 23\/11\/2026/); expect(d.condition, id).toBeUndefined(); continue; }
       expect(d.decidedOn, id).toBe('2026-11-22');
       expect(d.decision, id).toMatch(/^décision du responsable 22\/11\/2026, formulaire G14, question \d+$/);

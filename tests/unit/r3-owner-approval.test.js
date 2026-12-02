@@ -113,11 +113,12 @@ describe('R3 owner approval — retention', () => {
     expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS]);
   });
   it('a new policy version; Production must pin GDPR_PURGE_POLICY_VERSION to it, the previous pin is a dry run', () => {
-    expect(RETENTION_POLICY.version).toBe('cr01-2026-12-01-a7-365d');   // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
+    expect(RETENTION_POLICY.version).toBe('d0212-2026-12-02-a7-365d');   // P8-SEL (owner 02/12/2026): a new version for the two selection durations; earlier durations unchanged
+      // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
     expect(RETENTION_POLICY.approvedPolicyVersion).toBe(RETENTION_POLICY.version);
     const env = { GDPR_PURGE_ENABLED: 'true', GDPR_PURGE_APPROVED_STEPS: 'unverifiedAccountsDeleted' };
     expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'g14-r3-2026-11-24-a7-365d' }).reason).toBe('POLICY_VERSION_NOT_PINNED');   // CR-01: the release-3 pin is now a dry run
-    expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'cr01-2026-12-01-a7-365d' }).execute).toBe(true);
+    expect(executionGate(RETENTION_POLICY, { ...env, GDPR_PURGE_POLICY_VERSION: 'd0212-2026-12-02-a7-365d' }).execute).toBe(true);
   });
 });
 

@@ -333,6 +333,12 @@ export const endedPartnerAgreementsWhere = (before) => and(eq(PartnerAgreement.s
 /** CR-01 B5a: a closed waiting-list entry past WAITLIST_ENTRY_ENDED_DAYS, not held, its person not protected (alias w) @param {PurgeContext} ctx */
 const waitlistEndedSql = (ctx) => sql`w.status IN ('ACCEPTED', 'DECLINED', 'EXPIRED', 'CANCELLED') AND w."closedAt" IS NOT NULL
     AND w."closedAt" < ${ctx.cutoff('WAITLIST_ENTRY_ENDED_DAYS')} AND NOT ${heldSql(sql`w.id`, sql`w."citizenUserId"`)} AND NOT ${personProtectedSql(sql`w."citizenUserId"`)}`;
+/** P8-SEL: an ACTIVE independent selection unused for ORIENTATION_BASKET_ACTIVE_DAYS, not held (selection, organisation, author) (alias ob) @param {PurgeContext} ctx */
+const basketInactiveSql = (ctx) => sql`ob.status = 'ACTIVE' AND ob."caseId" IS NULL AND ob."lastUsedAt" IS NOT NULL AND ob."lastUsedAt" < ${ctx.cutoff('ORIENTATION_BASKET_ACTIVE_DAYS')}
+    AND NOT ${heldSql(sql`ob.id`, sql`ob."structureId"`, sql`ob."ownerProUserId"`)}`;
+/** P8-SEL: an ARCHIVED independent selection archived for ORIENTATION_BASKET_ARCHIVED_DAYS, not held (alias ob) @param {PurgeContext} ctx */
+const basketArchivedSql = (ctx) => sql`ob.status = 'ARCHIVED' AND ob."caseId" IS NULL AND ob."archivedAt" IS NOT NULL AND ob."archivedAt" < ${ctx.cutoff('ORIENTATION_BASKET_ARCHIVED_DAYS')}
+    AND NOT ${heldSql(sql`ob.id`, sql`ob."structureId"`, sql`ob."ownerProUserId"`)}`;
 /**
  * CR-01 B5b: a row (alias) whose appointment is anonymised — no personal data left on it (the negation of notAnonymised) — and not held (appointment, person,
  * organisation). The appointment is read through a sub-select on "ProAppointment" (the drizzle column references of notAnonymised name that table).
@@ -601,6 +607,19 @@ export const PURGE_STEPS = [
                 SELECT COALESCE(sum(n), 0)::int AS n FROM u`);
             return Number(res?.rows?.[0]?.n ?? 0);
         } },
+
+    // 18f–18g. P8-SEL (décision du responsable 02/12/2026, D-2026-12-02-01) — an independent orientation selection (not linked to a case): 365 days after its
+    //      last substantive use while ACTIVE, 90 days after its archiving once ARCHIVED. A linked selection follows its case (0071 ON DELETE CASCADE; access
+    //      withdrawal shreds it). Kept under a legal hold on the selection, its organisation or its author. Decided, not approved: dry run until its
+    //      approvedSteps record. On a database without 0071 the count fails (no lastUsedAt / archivedAt) and is reported in count_errors.
+    { id: 'orientationBasketsInactiveDeleted', summaryKey: 'orientation_baskets_inactive_deleted', ecode: 'P8-SEL', kind: 'delete', table: 'ProOrientationBasket',
+        durationKey: 'ORIENTATION_BASKET_ACTIVE_DAYS', tables: ['ProOrientationBasket', 'LegalHold'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketInactiveSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketInactiveSql(ctx)}`)) },
+    { id: 'orientationBasketsArchivedDeleted', summaryKey: 'orientation_baskets_archived_deleted', ecode: 'P8-SEL', kind: 'delete', table: 'ProOrientationBasket',
+        durationKey: 'ORIENTATION_BASKET_ARCHIVED_DAYS', tables: ['ProOrientationBasket', 'LegalHold'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketArchivedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketArchivedSql(ctx)}`)) },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],

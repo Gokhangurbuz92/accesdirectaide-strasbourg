@@ -115,7 +115,8 @@ describe('G14-R3 durations and purge steps — decided by the owner 24/11/2026, 
     expect(D.DELEGATION_ENDED_DAYS).toMatchObject({ days: 365, ecode: 'C23', decidedOn: '2026-11-24', basis: R3_DECISION });
     expect(D.GUARDIAN_LINK_REVOKED_DAYS).toMatchObject({ days: 30, ecode: 'C05', decidedOn: '2026-11-24', basis: R3_DECISION });
     for (const k of ['DELEGATION_INVITATION_EXPIRED_DAYS', 'DELEGATION_ENDED_DAYS', 'GUARDIAN_LINK_REVOKED_DAYS']) expect(D[k].pendingApproval, k).toBeUndefined();
-    expect(RETENTION_POLICY.version).toBe('cr01-2026-12-01-a7-365d');   // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
+    expect(RETENTION_POLICY.version).toBe('d0212-2026-12-02-a7-365d');   // P8-SEL (owner 02/12/2026): a new version for the two selection durations; earlier durations unchanged
+      // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged
     for (const id of ids) { expect(RETENTION_POLICY.decidedSteps[id], id).toMatchObject({ decidedOn: '2026-11-24' }); expect(RETENTION_POLICY.approvedSteps[id], id).toBeUndefined(); }
   });
   it('the steps exist; refused without an approval record, accepted with a complete one', () => {
