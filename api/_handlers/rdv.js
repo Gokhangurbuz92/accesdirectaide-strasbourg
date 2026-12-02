@@ -1247,6 +1247,13 @@ async function createAppointment(req, res) {
     visioCitizenConsentAt: mode === 'VIDEO' ? new Date() : null,
   };
   const replay = () => loadAppointmentWithRelations(null, { citizenUserId: auth.user.id, idempotencyKey });
+  // 02/12/2026 (PR #1 CI, rdv-cross-process test 3): the idempotency pre-check runs BEFORE the slot is re-read; when this citizen's first click commits in
+  // between, the slot reads busy for the retry. Before answering « no longer available », look up this citizen's own booking under the same key (replay).
+  const slotGone = async () => {
+    const existing = await replay();
+    if (existing) return res.status(200).json(createConfirmedAppointmentPayload(existing, { citizenUserId: auth.user.id }).payload);
+    return res.status(409).json({ error: 'Slot no longer available' });
+  };
 
   let outcome;
   if (choice.kind === 'NONE') {
@@ -1285,9 +1292,7 @@ async function createAppointment(req, res) {
     });
 
     const slotExists = availableSlots.some((slot) => slot.startAt === startAt.toISOString() && slot.endAt === endAt.toISOString());
-    if (!slotExists) {
-      return res.status(409).json({ error: 'Slot no longer available' });
-    }
+    if (!slotExists) return slotGone();
 
     // R38: the locked part (advisory lock, replay, overlap + closure re-checks, insert) is the shared bookSlot() below
     try {
@@ -1302,7 +1307,7 @@ async function createAppointment(req, res) {
     const { slots } = await team.teamSlots({ structure, service, mode, range: { from: dayStart, to: dayEnd }, candidates: choice.candidates, config });
     const slot = slots.find((s) => s.startAt === startAt.toISOString() && s.endAt === endAt.toISOString());
     const free = slot ? await team.calendarFree(choice.candidates.filter((c) => slot.pros.includes(c.id)), service, startAt, endAt) : [];
-    if (!free.length) return res.status(409).json({ error: 'Slot no longer available' });
+    if (!free.length) return slotGone();
     try {
       outcome = v2
         ? await bookTeamSlotV2({ structure, service, mode, startAt, endAt, replay, values, candidates: free, choiceKind: choice.kind === 'ANY' ? 'ANY' : String(body.professional) === team.PREVIOUS ? 'PREVIOUS' : 'ONE',
@@ -1318,12 +1323,8 @@ async function createAppointment(req, res) {
   if (outcome.kind === 'replay') {
     return res.status(200).json(createConfirmedAppointmentPayload(outcome.appointment, { citizenUserId: auth.user.id }).payload);
   }
-  if (outcome.kind === 'duplicate') {
-    const existing = await replay();
-    if (existing) return res.status(200).json(createConfirmedAppointmentPayload(existing, { citizenUserId: auth.user.id }).payload);
-    return res.status(409).json({ error: 'Slot no longer available' });
-  }
-  if (outcome.kind === 'conflict') return res.status(409).json({ error: 'Slot no longer available' });
+  if (outcome.kind === 'duplicate') return slotGone();
+  if (outcome.kind === 'conflict') return slotGone();
   if (outcome.kind !== 'created') return res.status(500).json({ error: 'Internal Server Error' });
 
   // R45 (ENG-LR-2): the art. 9 consent of a sensitive-service booking, one ConsentLog row; without its proof the booking is not kept (fail closed, before any notice)

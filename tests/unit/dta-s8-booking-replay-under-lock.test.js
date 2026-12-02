@@ -33,3 +33,17 @@ describe('booking transaction order', () => {
     expect(create.indexOf("if (outcome.kind === 'replay')")).toBeLessThan(create.indexOf('await sendAppointmentConfirmationEmail'));
   });
 });
+
+describe('02/12/2026 (PR #1 CI): a same-key retry that loses the race to its own first click is a replay, never a 409', () => {
+  // The idempotency pre-check runs before the slot is re-read. When the first click commits in between, the slot reads busy for the second click:
+  // it must look up its own booking (same citizen + same key) before answering « Slot no longer available ».
+  it('every « Slot no longer available » of the citizen booking goes through slotGone(), which replays first', () => {
+    const create = src.slice(at('async function createAppointment'), at('export function withLoadedRelations'));
+    expect(create.indexOf('const slotGone = async () =>')).toBeGreaterThan(-1);
+    const def = create.slice(create.indexOf('const slotGone = async () =>'));
+    expect(def.slice(0, 400)).toMatch(/const existing = await replay\(\);\s*if \(existing\) return res\.status\(200\)/);
+    const body = create.slice(create.indexOf('const slotGone = async () =>') + 400);
+    expect(body).not.toMatch(/res\.status\(409\)\.json\(\{ error: 'Slot no longer available' \}\)/);
+    expect((body.match(/return slotGone\(\)/g) || []).length).toBeGreaterThanOrEqual(4);
+  });
+});
