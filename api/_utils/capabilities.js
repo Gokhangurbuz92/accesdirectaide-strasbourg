@@ -74,7 +74,13 @@ export const CAPABILITIES = Object.freeze({
   'diagnostic.questionnaire': { description: 'the questionnaire / rights estimate computation itself', aipd: 'out', requiresHds: false, hdsNote: `${M} row 11 / § 5.1: no while health answers are not stored`, surface: 'diagnostic', aipdRef: 'AIPD § 2.1 « questionnaire / estimation »' },
   'pro.case_management': { description: 'ProCase follow-up, notes, history, members (R03–R11)', aipd: 'out', requiresHds: true, hdsDependsOnStructure: true, hdsNote: `${M} row 9: yes / probable for an ESSMS (L312-1); not under L1111-8 for a non-ESSMS — unknown category fails closed`, surface: 'pro', aipdRef: 'P9' },
   'pro.referrals': { description: 'referrals between organisations (R09 R10 E06)', aipd: 'out', requiresHds: true, hdsNote: `${M} row 10: yes / probable — closed until HDS`, surface: 'pro', aipdRef: 'P8' },
-  'pro.orientation_selections': { description: 'orientation baskets of an organisation (R18)', aipd: 'out', requiresHds: false, hdsNote: `not a matrix row; selections of public catalogue records: no`, surface: 'pro', aipdRef: 'P8' },
+  // R12 P8-SEL (owner decision 02/12/2026 D-2026-12-02-01, « Sélections » Decision 2): modes A (RESOURCE) and B (INDIVIDUAL) hold public catalogue
+  // references and structured codes only — ordinary infrastructure. Mode C (PROTECTED: health / disability / special category, or linked to a dossier) is
+  // HDS scope: it works only through the protected path, which needs pro.case_management (requiresHds) — refused until that HDS path exists
+  // (api/_services/orientation-basket.js protectedPath). requiresHds stays false here so that A and B are not held back by the protected mode.
+  'pro.orientation_selections': { description: 'orientation selections of an organisation (R18; P8-SEL modes RESOURCE / INDIVIDUAL / PROTECTED)', aipd: 'out', requiresHds: false,
+    hdsNote: 'not a matrix row; modes A/B (resource collections, ordinary unlinked preparation): public catalogue references and codes only, no HDS; mode C (PROTECTED: health, disability, special category or linked to a dossier): HDS scope — refused until the protected HDS path (pro.case_management, requiresHds) exists',
+    surface: 'pro', aipdRef: 'P8-SEL (AIPD annex to sign)' },
   // FA-D7: the signed adapter to a partner organization's OWN tool (ada.partner-referral/1): referral states out, the receiver's answers in — no partner exists
   'partner.referral_adapter': { description: 'partner referral adapter: signed referral events to a connected organization’s own tool and its signed answers (api/_services/partner-adapter.js); needs a partner agreement and ADA_PARTNER_ADAPTERS',
     aipd: 'out', requiresHds: true, hdsNote: `${M} row 10 (referrals): yes / probable — closed until HDS`, surface: 'pro', aipdRef: 'P8' },
@@ -176,7 +182,7 @@ export const CAPABILITIES = Object.freeze({
   // per-professional figure. A new statistical processing: outside the AIPD until its line is signed. Territory measures are NOT served by any route
   // (DEFINED_NOT_PUBLISHED, owner decision D2-§6-04). docs/adr/R11-outcomes-metrics-referral-lifecycle.md.
   'pro.outcome_measurement': { description: 'organisation pilotage and outcome measurement: aggregate indicators of the organisation’s own casework, referrals, appointments and outcome observations; own caseload counts; ABS-compatible aggregate CSV',
-    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: aggregates and codes only (no narrative, no document); the underlying case facts keep their own gates', surface: 'pro', aipdRef: 'R11-M (AIPD line to sign)' },
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: aggregates and codes only (no narrative, no document); the underlying case facts keep their own gates', surface: 'pro', aipdRef: 'R11-2-M (AIPD line to sign)' },
   // R11-X (owner programme 01/12/2026, directive 03 M01, M02, M03, §7.8, §7.9, §18 — docs/adr/R11-crosscutting-mechanisms.md). Four NEW processings, each
   // outside the AIPD until its own line is signed, each closed in Production and Preview (the LAB runs them: enforcement off). §7.5 / §7.6 (synthesis
   // meetings, supervision) are case work and stay under pro.case_management (unchanged, closed).
