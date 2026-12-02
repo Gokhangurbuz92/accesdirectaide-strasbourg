@@ -45,7 +45,7 @@ async function handler(req, res) {
     return res.status(200).json({
       profile: { memberId, displayName: member.displayName, jobTitle: member.jobTitle },
       canManageOthers: isAdmin(proCtx),
-      ...(isAdmin(proCtx) ? { members: members.map((m) => ({ id: m.id, email: m.email, displayName: m.displayName, jobTitle: m.jobTitle })) } : {}),
+      ...(isAdmin(proCtx) ? { members: members.map((m) => ({ id: m.id, displayName: m.displayName, jobTitle: m.jobTitle })) } : {}),
     });
   }
 

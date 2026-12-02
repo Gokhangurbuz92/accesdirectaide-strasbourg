@@ -11,7 +11,7 @@
  * character, no e-mail address; no web address either. A name must start with a letter or a digit.
  */
 import crypto from 'node:crypto';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { ProProfile, ProUser } from '../../src/db/schema.js';
 
@@ -52,12 +52,28 @@ export function validatePublicProfile(body) {
 
 /** the active members of a structure with their public name (never another structure's) @param {string} structureId @param {typeof defaultDb} [database] */
 export async function membersWithProfiles(structureId, database = defaultDb) {
-  const users = await database.select({ id: ProUser.id, email: ProUser.email, role: ProUser.role }).from(ProUser)
-    .where(and(eq(ProUser.structureId, structureId), eq(ProUser.status, 'active'))).orderBy(asc(ProUser.email));
+  // 02/12/2026: no login e-mail here — a member is named by their display name or « Membre xxxx » (api/_utils/member-label.js)
+  const users = await database.select({ id: ProUser.id, role: ProUser.role }).from(ProUser)
+    .where(and(eq(ProUser.structureId, structureId), eq(ProUser.status, 'active'))).orderBy(asc(ProUser.createdAt), asc(ProUser.id));
   const profiles = users.length ? await database.select({ proUserId: ProProfile.proUserId, displayName: ProProfile.displayName, jobTitle: ProProfile.jobTitle }).from(ProProfile)
     .where(inArray(ProProfile.proUserId, users.map((u) => u.id))) : [];
   const byId = new Map(profiles.map((p) => [p.proUserId, p]));
-  return users.map((u) => ({ id: u.id, email: u.email, role: u.role, displayName: byId.get(u.id)?.displayName || null, jobTitle: byId.get(u.id)?.jobTitle || null }));
+  return users.map((u) => ({ id: u.id, role: u.role, displayName: byId.get(u.id)?.displayName || null, jobTitle: byId.get(u.id)?.jobTitle || null }));
+}
+
+/**
+ * 02/12/2026 — the name printed under « Préparé par » on a dossier recap: the professional's display name, else their structure's name, else null
+ * (the caller then prints a neutral « Agent ADA »). Never the login e-mail or its local part.
+ * @param {string} proUserId @param {string} structureId @param {typeof defaultDb} [database] @returns {Promise<string | null>}
+ */
+export async function professionalSignatureName(proUserId, structureId, database = defaultDb) {
+  const r = await database.execute(sql`SELECT p."displayName" AS name, s.nom AS structure FROM "Structure" s
+    LEFT JOIN "ProProfile" p ON p."proUserId" = ${String(proUserId || '')} WHERE s.id = ${String(structureId || '')} LIMIT 1`);
+  const row = (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : [])[0];
+  const name = typeof row?.name === 'string' ? row.name.trim() : '';
+  if (name) return name.slice(0, 80);
+  const structure = typeof row?.structure === 'string' ? row.structure.trim() : '';
+  return structure ? structure.slice(0, 120) : null;
 }
 
 /**

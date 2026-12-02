@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
 
-const S = vi.hoisted(() => ({ resolve: null, audit: [], ctx: { userId: 'u1', structureId: 'S1' }, anonymous: false, resolveCalls: [] }));
+const S = vi.hoisted(() => ({ resolve: null, audit: [], ctx: { userId: 'u1', structureId: 'S1' }, anonymous: false, resolveCalls: [], signature: async () => 'Marie Durand' }));
 vi.mock('../../src/db/index.js', () => ({ db: {} }));
 vi.mock('../../api/_utils/logger.js', () => { const m = () => {}; return { default: { info: m, warn: m, error: m, debug: m } }; });
 vi.mock('../../api/_utils/auth.js', () => ({
@@ -17,6 +17,7 @@ vi.mock('../../api/_utils/auth.js', () => ({
   requireProStructureContext: () => S.ctx,
   logProAudit: async (...a) => { S.audit.push(a); },
 }));
+vi.mock('../../api/_services/pro-public-profile.js', () => ({ professionalSignatureName: async (id, sid) => S.signature(id, sid) }));
 vi.mock('../../api/_utils/share-access.js', async (orig) => {
   const actual = await orig();
   return { ...actual, resolveDossierForStructure: async (id, ctx) => { S.resolveCalls.push([id, ctx]); return S.resolve(id, ctx); } };
@@ -36,7 +37,7 @@ const RESULTS = {
 };
 const NOT_FOUND = { status: 'not_found' };
 
-beforeEach(() => { S.audit.length = 0; S.resolveCalls.length = 0; S.anonymous = false; S.ctx = { userId: 'u1', structureId: 'S1' }; S.resolve = async () => ({ status: 'ok', shared: shared(RESULTS), grant: { purposes: 'PURP-06' } }); });
+beforeEach(() => { S.signature = async () => 'Marie Durand'; S.audit.length = 0; S.resolveCalls.length = 0; S.anonymous = false; S.ctx = { userId: 'u1', structureId: 'S1' }; S.resolve = async () => ({ status: 'ok', shared: shared(RESULTS), grant: { purposes: 'PURP-06' } }); });
 
 describe('authorized organization (valid active grant)', () => {
   it('200, the response shape and certification fields are unchanged', async () => {
@@ -45,10 +46,20 @@ describe('authorized organization (valid active grant)', () => {
     const a = r.body.attestation;
     const certHash = crypto.createHash('sha256').update(`sd1:${CREATED.toISOString()}`).digest('hex').slice(0, 12).toUpperCase();
     expect(r.body.ok).toBe(true);
-    expect(a).toMatchObject({ reference: `ADA-${certHash}`, certHash, usagerToken: 'SD1', professional: { name: 'agent', role: 'PRO', structure: 'S1' } });
+    expect(a).toMatchObject({ reference: `ADA-${certHash}`, certHash, usagerToken: 'SD1', professional: { name: 'Marie Durand', role: 'PRO', structure: 'S1' } });
     // G overlay v1: no verification portal exists, so no verifyUrl; the response says it is unsigned and fingerprints exactly the content returned
     expect(a.verifyUrl).toBeUndefined(); expect(a).toMatchObject({ kind: 'RECAP_NON_SIGNE', signed: false }); expect(a.fingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(a.results.assessment.items[0].code).toBe('rsa');
+  });
+  it('02/12/2026: « Préparé par » is the display name (else the structure name, else « Agent ADA »), never the login e-mail or its local part', async () => {
+    S.signature = async (id, sid) => (id === 'u1' && sid === 'S1' ? 'Centre social Neudorf' : null);
+    expect((await call()).body.attestation.professional.name).toBe('Centre social Neudorf');
+    S.signature = async () => null;
+    let r = await call();
+    expect(r.body.attestation.professional.name).toBe('Agent ADA'); expect(JSON.stringify(r.body)).not.toMatch(/agent@example|"agent"/);
+    S.signature = async () => { throw new Error('db down'); };
+    r = await call();
+    expect(r.statusCode).toBe(200); expect(r.body.attestation.professional.name).toBe('Agent ADA');
   });
   it('the access is decided by the SHARED helper with the caller\'s organization context', async () => {
     await call();
