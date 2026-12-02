@@ -32,7 +32,7 @@ describe.skipIf(!hasDatabase)('R42 F7 — orientation basket ↔ case link honou
     // the referral that gave s1 its grant on d-ref: sent, due 20 days ago (expiry = due + 14 days), not yet swept by the timeout job
     await db.execute(sql`INSERT INTO "Referral" (id, "sharedDiagnosticId", "fromStructureId", "toStructureId", status, "reasonCode", "citizenDecisionAt", "grantId", "dueAt", "updatedAt")
       VALUES (${id('ref')}, ${id('d-ref')}, ${id('s0')}, ${id('s1')}, 'SENT', 'HOUSING', NOW() - interval '25 days', ${id('g-ref')}, NOW() - interval '20 days', NOW())`);
-    const created = await basket.createBasket(ctx, { label: 'Synthétique', needCodes: ['LOGEMENT'] });
+    const created = await basket.createBasket(ctx, { mode: 'PROTECTED', label: 'Synthétique', needCodes: ['LOGEMENT'] });
     basketId = created.basket.id;
   }, 60000);
 
@@ -63,12 +63,19 @@ describe.skipIf(!hasDatabase)('R42 F7 — orientation basket ↔ case link honou
     await db.execute(sql`UPDATE "Referral" SET "dueAt" = NOW() - interval '1 day' WHERE id = ${id('ref')}`);
     expect((await basket.linkCase(basketId, ctx, id('c-ref'))).ok).toBe(true);
     await db.execute(sql`UPDATE "Referral" SET "dueAt" = NOW() - interval '20 days' WHERE id = ${id('ref')}`);
+    // R12 P8-SEL: once the referral lapses, the selection linked to that case is no longer readable (and the sweep shreds it)
+    expect((await basket.getBasket(basketId, ctx)).status).toBe(404);
+    await db.execute(sql`UPDATE "Referral" SET "dueAt" = NOW() - interval '1 day' WHERE id = ${id('ref')}`);
+    expect((await basket.linkCase(basketId, ctx, id('c-ok'))).ok).toBe(true);
+    await db.execute(sql`UPDATE "Referral" SET "dueAt" = NOW() - interval '20 days' WHERE id = ${id('ref')}`);
   });
 
   it('a case on a dossier under an active art. 18 restriction is not linkable; it is again once the restriction ends', async () => {
     await db.execute(sql`INSERT INTO "DSRRequest" (id, "subjectType", "subjectId", "requestType", status, "executionMode") VALUES (${id('dsr')}, 'CITIZEN_USER', ${id('cit')}, 'RESTRICT', 'ACTIVE', 'SELF_SERVICE')`);
-    expect((await basket.linkCase(basketId, ctx, id('c-restr'))).code).toBe('CASE_NOT_AVAILABLE');
-    expect((await basket.linkCase(basketId, ctx, id('c-ok'))).code).toBe('CASE_NOT_AVAILABLE');   // same owner: every dossier of the person is closed
+    // R12 P8-SEL: the selection is linked to c-ok, a dossier of the same person: it is unreadable during the restriction (kept, not shredded)
+    expect((await basket.linkCase(basketId, ctx, id('c-restr'))).code).toBe('not_found');
+    expect((await basket.getBasket(basketId, ctx)).status).toBe(404);
+    expect((await db.execute(sql`SELECT 1 FROM "ProOrientationBasket" WHERE id = ${basketId}`)).rows).toHaveLength(1);
     await db.execute(sql`UPDATE "DSRRequest" SET status = 'COMPLETED', "completedAt" = NOW() WHERE id = ${id('dsr')}`);
     expect((await basket.linkCase(basketId, ctx, id('c-restr'))).ok).toBe(true);
   });

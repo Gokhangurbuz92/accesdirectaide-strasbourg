@@ -3,6 +3,7 @@
  *   R18 — orientation baskets: verified records only, sealed label, author/administrator access, organization isolation, item withdrawn from the catalogue,
  *         case link under the case's own rules, summary sent as a citizen-visible case note, refusal once the person revokes the grant;
  *   P27 — funding dossiers: validated prefill, warnings, honesty refusals, compare-and-set, status chain, versions, export;
+ *   R12 P8-SEL — modes (0071 columns), retention anchors, duplicate share refused, read refused after access loss, shred / cascade / departure / closure;
  *   Q14 — pilot sessions: consent CHECK in the database, suppression below K, withdrawal of consent, technical indicators equal to direct counts.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -56,13 +57,37 @@ describe.skipIf(!hasDatabase)('R31 — orientation baskets, funding dossiers, pi
 
   let basketId;
   it('R18: a selection is created with its needs; its label is sealed in the database', async () => {
-    const out = await basket.createBasket(ctxA, { label: 'Jeune sans logement, premier entretien', needCodes: ['LOGEMENT', 'NOT_A_NEED'] });
+    const out = await basket.createBasket(ctxA, { mode: 'PROTECTED', label: 'Jeune sans logement, premier entretien', needCodes: ['LOGEMENT', 'NOT_A_NEED'] });
     expect(out.ok).toBe(true);
     basketId = out.basket.id;
     expect(out.basket.needCodes).toEqual(['LOGEMENT']);
-    const [raw] = (await db.execute(sql`SELECT "privateEncrypted" FROM "ProOrientationBasket" WHERE id = ${basketId}`)).rows;
+    expect(out.basket.mode).toBe('PROTECTED');
+    const [raw] = (await db.execute(sql`SELECT "privateEncrypted", mode, "lastUsedAt" FROM "ProOrientationBasket" WHERE id = ${basketId}`)).rows;
     expect(raw.privateEncrypted).not.toContain('logement');
     expect(raw.privateEncrypted.startsWith('v2:')).toBe(true);
+    expect(raw.mode).toBe('PROTECTED');
+    expect(raw.lastUsedAt).not.toBeNull();
+  });
+
+  it('R12 P8-SEL: the database refuses an unknown mode and a RESOURCE collection linked to a case (0071 CHECKs)', async () => {
+    const ins = (mode, caseId) => db.execute(sql`INSERT INTO "ProOrientationBasket" (id, "structureId", "ownerProUserId", "needCodes", items, "privateEncrypted", mode, "caseId", "updatedAt")
+      VALUES (${id(`chk-${mode}`)}, ${id('s1')}, ${id('pro-a')}, '{}'::text[], '[]'::jsonb, 'x', ${mode}, ${caseId}, now())`);
+    await expect(ins('OTHER', null)).rejects.toThrow();
+    await expect(ins('RESOURCE', id('case'))).rejects.toThrow();
+  });
+
+  it('R12 P8-SEL: an ordinary preparation refuses a sensitive need; a read never renews lastUsedAt', async () => {
+    expect((await basket.createBasket(ctxA, { mode: 'INDIVIDUAL', label: 'Préparation', needCodes: ['SANTE'] })).code).toBe('SENSITIVE_REQUIRES_PROTECTED');
+    const ind = await basket.createBasket(ctxA, { mode: 'INDIVIDUAL', label: 'Préparation logement', needCodes: ['LOGEMENT'] });
+    expect(ind.ok).toBe(true);
+    await db.execute(sql`UPDATE "ProOrientationBasket" SET "lastUsedAt" = now() - interval '10 days' WHERE id = ${ind.basket.id}`);
+    const before = (await db.execute(sql`SELECT "lastUsedAt"::text AS t FROM "ProOrientationBasket" WHERE id = ${ind.basket.id}`)).rows[0].t;
+    expect((await basket.getBasket(ind.basket.id, ctxA)).ok).toBe(true);
+    expect((await db.execute(sql`SELECT "lastUsedAt"::text AS t FROM "ProOrientationBasket" WHERE id = ${ind.basket.id}`)).rows[0].t).toBe(before);
+    expect((await basket.confirmNeed(ind.basket.id, ctxA)).ok).toBe(true);
+    expect((await db.execute(sql`SELECT "lastUsedAt"::text AS t FROM "ProOrientationBasket" WHERE id = ${ind.basket.id}`)).rows[0].t).not.toBe(before);
+    expect((await basket.linkCase(ind.basket.id, ctxA, id('case'))).code).toBe('LINK_REQUIRES_PROTECTED');
+    expect((await basket.deleteBasket(ind.basket.id, ctxA)).ok).toBe(true);
   });
 
   it('R18: the search reads only verified records, accents ignored', async () => {
@@ -114,6 +139,9 @@ describe.skipIf(!hasDatabase)('R31 — orientation baskets, funding dossiers, pi
     expect(body).not.toContain('Jeune sans logement');   // the working label stays with the professional
     expect(body).not.toContain('Loyer impayé');          // and so do the professional's reasons
     expect(body).toContain('En lien avec votre besoin « Logement, hébergement »');
+    // R12 P8-SEL: unchanged since → no second note
+    expect((await basket.shareToCase(basketId, ctxA)).code).toBe('ALREADY_SHARED');
+    expect((await db.select().from(schema.ProCaseNote).where(eq(schema.ProCaseNote.caseId, id('case')))).length).toBe(1);
   });
 
   it('R18: once the person revokes the grant, nothing more is sent; a withdrawn record is said and left out', async () => {
@@ -124,6 +152,10 @@ describe.skipIf(!hasDatabase)('R31 — orientation baskets, funding dossiers, pi
     expect(basket.summaryText(b)).not.toContain('paiement du loyer');
     await db.update(schema.SharedDossierGrant).set({ revokedAt: new Date() }).where(eq(schema.SharedDossierGrant.id, id('grant')));
     expect((await basket.shareToCase(basketId, ctxA)).ok).toBe(false);
+    // R12 P8-SEL: the linked selection is no longer readable at all (access re-checked at execution time)
+    expect((await basket.getBasket(basketId, ctxA)).status).toBe(404);
+    expect((await basket.listBaskets(ctxA)).baskets.map((x) => x.id)).not.toContain(basketId);
+    await db.update(schema.SharedDossierGrant).set({ revokedAt: null }).where(eq(schema.SharedDossierGrant.id, id('grant')));
     await db.update(schema.Aide).set({ statut: 'publie' }).where(eq(schema.Aide.id, id('aide-loyer')));
   });
 
@@ -133,8 +165,35 @@ describe.skipIf(!hasDatabase)('R31 — orientation baskets, funding dossiers, pi
     expect((await basket.updateItem(basketId, ctxA, { key, followUp: 'FAIT' })).basket.items[1].followUpLabel).toBe('Démarche faite');
     expect((await basket.updateItem(basketId, ctxA, { key, followUp: 'NOPE' })).code).toBe('INVALID_FOLLOW_UP');
     expect((await basket.removeItem(basketId, ctxA, key)).basket.items).toHaveLength(1);
-    expect((await basket.updateBasket(basketId, ctxA, { status: 'ARCHIVED' })).basket.status).toBe('ARCHIVED');
+    const arch = (await basket.updateBasket(basketId, ctxA, { status: 'ARCHIVED' })).basket;
+    expect(arch.status).toBe('ARCHIVED');
+    expect(arch.archivedAt).not.toBeNull();
     expect((await basket.addItem(basketId, ctxA, { kind: 'demarche', refId: id('dem') })).code).toBe('ARCHIVED');
+  });
+
+  it('R12 P8-SEL: withdrawal of access shreds the linked selection; case deletion cascades; departure and closure end the rest', async () => {
+    const { shredUnreachableLinkedBaskets, endSelectionsForDeparture, endSelectionsForClosedOrganization } = await import('../../api/_services/orientation-basket-lifecycle.js');
+    const exists = async (bid) => (await db.execute(sql`SELECT 1 FROM "ProOrientationBasket" WHERE id = ${bid}`)).rows.length > 0;
+    // withdrawal: the person revokes → the linked selection goes (row and sealed label)
+    await db.update(schema.SharedDossierGrant).set({ revokedAt: new Date() }).where(eq(schema.SharedDossierGrant.id, id('grant')));
+    expect(await shredUnreachableLinkedBaskets(db, { dossierId: id('dossier') })).toBeGreaterThanOrEqual(1);
+    expect(await exists(basketId)).toBe(false);
+    await db.update(schema.SharedDossierGrant).set({ revokedAt: null }).where(eq(schema.SharedDossierGrant.id, id('grant')));
+    // cascade: a linked selection follows its case
+    await db.insert(schema.ProCase).values({ id: id('case2'), sharedDiagnosticId: id('dossier'), structureId: id('s1'), status: 'IN_PROGRESS', assigneeProUserId: id('pro-a') });
+    const p = (await basket.createBasket(ctxA, { mode: 'PROTECTED', label: 'Suivi', needCodes: [] })).basket.id;
+    expect((await basket.linkCase(p, ctxA, id('case2'))).ok).toBe(true);
+    await db.delete(schema.ProCase).where(eq(schema.ProCase.id, id('case2')));
+    expect(await exists(p)).toBe(false);
+    // departure: individual and unlinked protected go, a resource collection stays
+    const ind = (await basket.createBasket(ctxB, { mode: 'INDIVIDUAL', label: 'Préparation', needCodes: [] })).basket.id;
+    const res = (await basket.createBasket(ctxB, { mode: 'RESOURCE', label: 'Ressources logement', needCodes: [] })).basket.id;
+    expect(await endSelectionsForDeparture(db, id('pro-b'), id('s1'))).toBe(1);
+    expect(await exists(ind)).toBe(false);
+    expect(await exists(res)).toBe(true);
+    // closure: everything of the organisation goes
+    expect(await endSelectionsForClosedOrganization(db, id('s1'))).toBeGreaterThanOrEqual(1);
+    expect(await exists(res)).toBe(false);
   });
 
   const BY = 'r31-test@example.test';

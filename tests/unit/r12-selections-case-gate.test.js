@@ -9,10 +9,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const svc = vi.hoisted(() => ({
   linkCase: vi.fn(async () => ({ ok: true, status: 200, linked: true })), shareToCase: vi.fn(async () => ({ ok: true, status: 200, shared: true })),
   listBaskets: vi.fn(async () => ({ ok: true, status: 200, baskets: [] })),
+  searchCatalogue: vi.fn(async () => ({ ok: true, status: 200, results: [] })),
 }));
 const dbExecute = vi.hoisted(() => vi.fn(async () => ({ rows: [{ nom: 'Structure test' }] })));
 vi.mock('../../api/_services/orientation-basket.js', () => ({
-  addItem: vi.fn(), createBasket: vi.fn(), getBasket: vi.fn(), removeItem: vi.fn(), searchCatalogue: vi.fn(), updateBasket: vi.fn(), updateItem: vi.fn(),
+  addItem: vi.fn(), createBasket: vi.fn(), getBasket: vi.fn(), removeItem: vi.fn(), searchCatalogue: svc.searchCatalogue, updateBasket: vi.fn(), updateItem: vi.fn(),
+  confirmNeed: vi.fn(), deleteBasket: vi.fn(),
   linkCase: svc.linkCase, shareToCase: svc.shareToCase, listBaskets: svc.listBaskets,
 }));
 vi.mock('../../src/db/index.js', () => ({ db: { execute: dbExecute } }));
@@ -23,7 +25,7 @@ vi.mock('../../api/_utils/site-origin.js', () => ({ getCanonicalOrigin: () => 'h
 const { default: handler } = await import('../../api/_handlers/pro/orientation-baskets.js');
 const mkRes = () => ({ statusCode: 200, headers: {}, body: undefined, headersSent: false,
   setHeader(k, v) { this.headers[k] = v; }, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; this.headersSent = true; return this; } });
-const call = async (body, method = 'POST') => { const res = mkRes(); await handler({ method, url: '/api/pro/selections', headers: {}, query: {}, body }, res); return res; };
+const call = async (body, method = 'POST', query = {}) => { const res = mkRes(); await handler({ method, url: '/api/pro/selections', headers: {}, query, body }, res); return res; };
 
 beforeEach(() => { vi.clearAllMocks(); });
 afterEach(() => { vi.unstubAllEnvs(); });
@@ -56,5 +58,18 @@ describe('LAB (no production switch): both actions reach the service', () => {
     expect((await call({ action: 'link_case', id: 'b1', caseId: 'c1' })).statusCode).toBe(200);
     expect((await call({ action: 'share', id: 'b1' })).statusCode).toBe(200);
     expect(svc.linkCase).toHaveBeenCalled(); expect(svc.shareToCase).toHaveBeenCalled();
+  });
+});
+
+describe('R12 P8-SEL: catalogue keywords never travel in a URL', () => {
+  it('a GET carrying ?q= is refused (SEARCH_BY_POST) and the search is not run', async () => {
+    const res = await call(undefined, 'GET', { q: 'diabète' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toMatchObject({ error: 'SEARCH_BY_POST' });
+    expect(svc.searchCatalogue).not.toHaveBeenCalled();
+  });
+  it('POST { action: search } runs it with the body’s keywords', async () => {
+    expect((await call({ action: 'search', q: 'loyer', kinds: ['aide'], needCodes: ['LOGEMENT'] })).statusCode).toBe(200);
+    expect(svc.searchCatalogue).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ q: 'loyer' }));
   });
 });
