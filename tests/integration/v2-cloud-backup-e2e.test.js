@@ -212,7 +212,11 @@ run('V2 C7 cloud backup (LAB, fake bucket)', () => {
       const r2 = await node('cloud-restore-verify.mjs', ['--key', firstDump, '--confirm-target', target(db2), '--expect-migrations', String(migrations)], verifierEnv(db2));
       expect(r2.out.code).toBe('LEDGER_SIGNATURE_INVALID');
       // a REAL signed dump copied under a newer name is refused (the signature binds the object name, so an old backup cannot pose as the newest)
-      const real = s3.objects.get(firstDump); const renamed = forgedDump.replace('.dump.enc', '.dump.enc').replace(/(\d{8}T\d{6})Z/, (m, t) => `${t.slice(0, -1)}${(Number(t.at(-1)) + 1) % 10}Z`);
+      const real = s3.objects.get(firstDump); // 02/12/2026 CI flake: bumping only the last digit wrapped 9 → 0 and could land on the REAL dump's own name (then its signature is valid);
+      // the new name is a later second that no object uses
+      let renamed = forgedDump; for (let k = 1; renamed === forgedDump || s3.objects.has(renamed) || renamed === firstDump; k += 1)
+        renamed = forgedDump.replace(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/, (m, y, mo, d, h, mi, se) =>
+          `${new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +se + k)).toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`);
       for (const k of forged) s3.objects.delete(k);
       s3.objects.set(renamed, real);
       const db3 = await freshDb();
