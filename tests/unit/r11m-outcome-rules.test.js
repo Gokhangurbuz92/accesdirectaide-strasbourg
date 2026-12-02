@@ -53,7 +53,7 @@ describe('R11-M distributions, suppression and respondents', () => {
     expect(O.distribution([1, NaN, -2, 3, 4, 5, 6])).toMatchObject({ n: 5 });
   });
   it('small cells masked, with a complementary mask when only one is masked; totals are sums of published cells', () => {
-    expect(O.suppressBreakdown({ A: 12, B: 3, C: 7 })).toEqual({ cells: { A: 12, B: null, C: null }, masked: 2, publishedTotal: 12 });
+    expect(O.suppressBreakdown({ A: 12, B: 3, C: 7 })).toEqual({ cells: { A: 12, B: null, C: null }, masked: 2, publishedTotal: 12, totalMasked: false });
     expect(O.suppressBreakdown({ A: 12, B: 3, C: 2 })).toMatchObject({ cells: { A: 12, B: null, C: null }, masked: 2 });
     expect(O.suppressBreakdown({ A: 12, B: 0, C: 7 })).toMatchObject({ cells: { A: 12, B: 0, C: 7 }, masked: 0 });
   });
@@ -68,6 +68,59 @@ describe('R11-M distributions, suppression and respondents', () => {
   it('CSV cells never run as a formula and keep their separators', () => {
     for (const bad of ['=HYPERLINK("x")', '+1', '-2', '@SUM(A1)', '\tx', '\rx']) expect(O.csvCell(bad).replace(/^"/, '')).toMatch(/^'/);
     expect(O.csvCell('a,b')).toBe('"a,b"'); expect(O.csvCell('a"b')).toBe('"a""b"'); expect(O.csvCell(null)).toBe('');
+  });
+});
+
+describe('Owner decision 02/12/2026 — disclosure control (k distinct people, complement, zeros, denominators, linked totals)', () => {
+  const people = (...ids) => new Set(ids);
+  it('k counts DISTINCT people, never events: 9 events of 2 people are masked; the threshold stays configurable (≥ 5)', () => {
+    const r = O.protectCells({ A: { n: 9, set: people('p1', 'p2') }, B: { n: 6, set: people('p3', 'p4', 'p5', 'p6', 'p7', 'p8') }, C: { n: 7, set: people('p9', 'q1', 'q2', 'q3', 'q4', 'q5', 'q6') } }, 5);
+    expect(r.cells.A).toBeNull();
+    expect(r.masked).toHaveLength(2);   // the complement: the smallest published cell (B) goes with it
+    expect(r.cells).toEqual({ A: null, B: null, C: 7 });
+    expect(O.protectCells({ A: { n: 6, set: people('a', 'b', 'c', 'd', 'e', 'f') } }, 7).cells.A).toBeNull();   // a stricter k applies as configured
+  });
+  it('complement: the masked cells together must cover k distinct people, else more are masked; when none is left the total is masked too (zeros included)', () => {
+    expect(O.suppressBreakdown({ A: 12, B: 2, C: 2 })).toMatchObject({ cells: { A: null, B: null, C: null }, totalMasked: false });   // B + C = 4 < 5: A goes too
+    const z = O.protectCells({ A: { n: 3, set: people('a', 'b', 'c') }, Z: { n: 0, set: people() } }, 5);
+    expect(z).toEqual({ cells: { A: null, Z: null }, masked: ['A', 'Z'], totalMasked: true });   // a zero next to the only masked cell would give it back
+    const shared = O.protectCells({ A: { n: 4, set: people('x', 'y') }, B: { n: 4, set: people('x', 'y') }, C: { n: 9, set: people('1', '2', '3', '4', '5', '6') } }, 5);
+    expect(shared.cells).toEqual({ A: null, B: null, C: null });   // A ∪ B is still two people: C has to go as well
+    expect(O.protectCells({ A: { n: 7, set: people('a', 'b', 'c', 'd', 'e') }, F: null }, 5)).toEqual({ cells: { A: 7, F: null }, masked: [], totalMasked: false });   // a family not measured stays aside
+  });
+  it('the person’s answers count distinct respondents: 6 answers of 2 people are withheld', () => {
+    expect(O.respondentView({ eligible: 9, counts: { RECEIVED: 6 }, persons: { RECEIVED: people('a', 'b') } })).toMatchObject({ respondents: 6, withheld: true, cells: null });
+    const v = O.respondentView({ eligible: 12, counts: { RECEIVED: 6, NOT_RECEIVED: 1 }, persons: { RECEIVED: people('a', 'b', 'c', 'd', 'e', 'f'), NOT_RECEIVED: people('g') } });
+    expect(v).toMatchObject({ withheld: false, cells: { RECEIVED: null, NOT_RECEIVED: null } });   // one small cell takes the other with it
+    expect(O.respondentView({ eligible: 9, counts: { RECEIVED: 4, NOT_RECEIVED: 2 }, persons: { RECEIVED: people('a', 'b', 'c', 'd'), NOT_RECEIVED: people('a', 'b') } })).toMatchObject({ withheld: true });
+  });
+  const r = (id, n, ids, extra = {}) => { const x = { id, value: n, ...extra }; Object.defineProperty(x, '_t', { value: { n, set: new Set(ids), cells: null }, enumerable: false }); return x; };
+  it('linked totals: sent = accepted + declined + expired + still pending — a small pending rest masks a part, the parts are never all published', () => {
+    const P = (n, from = 0) => Array.from({ length: n }, (_, i) => `p${from + i}`);
+    const rows = [r('ref.out.sent', 12, P(12)), r('ref.out.accepted', 6, P(6)), r('ref.out.declined', 5, P(5, 6)), r('ref.out.expired', 0, [])];
+    const m = M.maskedTotals(rows, 5);
+    expect(m.has('ref.out.sent')).toBe(false);
+    expect(m.has('ref.out.accepted') || m.has('ref.out.declined')).toBe(true);   // the one pending referral (12 − 6 − 5) cannot be derived
+    expect(JSON.stringify(rows)).not.toMatch(/p0|"_t"/);   // the people never serialise
+    const big = [r('ref.out.sent', 12, P(12)), r('ref.out.accepted', 7, P(7)), r('ref.out.declined', 5, P(5, 7))];
+    expect([...M.maskedTotals(big, 5)]).toEqual([]);
+  });
+  it('a masked total masks its parts and what is counted over it (zeros included); a figure without known people is never published', () => {
+    const rows = [r('att.appointments_past', 7, ['?']), r('att.attended', 4, ['?']), r('att.no_show', 0, []), r('att.not_recorded', 3, ['?'])];
+    expect([...M.maskedTotals(rows, 5)].sort()).toEqual(['att.appointments_past', 'att.attended', 'att.no_show', 'att.not_recorded']);
+    expect([...M.maskedTotals([{ id: 'req.auto_allocated', value: 9 }], 5)]).toEqual(['req.auto_allocated']);
+  });
+  it('tallies count events and distinct people per code; an unknown person joins one shared bucket', () => {
+    const t = M.tally([{ p: 'a', code: 'X' }, { p: 'a', code: 'X' }, { p: null, code: 'Y' }, { p: undefined, code: 'Y', n: 3 }], (x) => x.code, ['Z']);
+    expect(t.n).toBe(6); expect(t.set.size).toBe(2);
+    expect(Object.fromEntries(Object.entries(t.cells).map(([c, v]) => [c, [v.n, v.set.size]]))).toEqual({ Z: [0, 0], X: [2, 1], Y: [4, 1] });
+  });
+  it('differencing: one time grain for the export (complete calendar quarters), the dictionary threshold ≥ 5 and its note', () => {
+    expect(M.ABS_PERIOD).toBe('quarter');
+    expect(M.ABS_COLUMNS.at(-1)).toBe('classification');
+    expect(M.CLASSIFICATION).toEqual({ internal: 'INTERNAL_RESTRICTED', anonymous: 'ANONYMOUS_AGGREGATE' });
+    expect(M.THRESHOLD_NOTE).toMatch(/ne prouve pas l’anonymat/);
+    expect(M.safeLabel('jean.dupont@example.org')).toBe('Membre'); expect(M.safeLabel('Camille')).toBe('Camille');
   });
 });
 
