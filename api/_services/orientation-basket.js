@@ -406,7 +406,7 @@ export async function updateItem(id, ctx, input, db = defaultDb, env = process.e
   if (input?.reasonCode !== undefined) {
     const code = input.reasonCode ? String(input.reasonCode) : null;
     if (code && !REASON_CODES[code]) return bad('INVALID_REASON', 'Motif inconnu.');
-    next = next.map((i) => { if (i.key !== it.key) return i; const { reasonCode: _old, ...rest } = i; return code ? { ...rest, reasonCode: code } : rest; });
+    next = next.map((i) => { if (i.key !== it.key) return i; const rest = { ...i }; delete rest.reasonCode; return code ? { ...rest, reasonCode: code } : rest; });
   }
   if (next !== items) patch.items = itemsJson(next);
   if (input?.reason !== undefined) {
@@ -425,7 +425,7 @@ export async function removeItem(id, ctx, key, db = defaultDb, env = process.env
   if (!gate.ok) return gate.refusal;
   const items = Array.isArray(row.items) ? row.items : [];
   if (!items.some((i) => i.key === key)) return bad('ITEM_NOT_FOUND', 'Élément introuvable dans la sélection.', 404);
-  const priv = openPriv(row); const { [key]: _gone, ...reasons } = priv.reasons || {};
+  const priv = openPriv(row); const reasons = { ...(priv.reasons || {}) }; delete reasons[key];
   const patch = { items: itemsJson(items.filter((i) => i.key !== key)) };
   if (gate.narrative !== 'hds' && priv.reasons?.[key] !== undefined) patch.privateEncrypted = sealPriv(modeOf(row), row.id, { ...priv, reasons });
   return write(row, patch, ctx, db, 'SELECTION_ITEM_REMOVED');

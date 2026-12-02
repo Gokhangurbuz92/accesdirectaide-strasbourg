@@ -10,7 +10,7 @@
 
 /**
  * @param {MemberLike | null | undefined} member
- * @param {((key: string, fallback: string, values?: Record<string, unknown>) => string) | null} [t] the i18n function (French when absent)
+ * @param {((...args: any[]) => unknown) | null} [t] the i18n function, i18next's `t` included (French when absent)
  * @returns {string}
  */
 export function memberLabel(member, t = null) {
@@ -19,7 +19,7 @@ export function memberLabel(member, t = null) {
   const given = typeof member?.label === 'string' ? member.label.trim() : '';
   if (given && !given.includes('@')) return given.slice(0, 80);
   const ref = String(member?.id ?? '').slice(-4);
-  return t ? t('pro:member_label.neutral', 'Membre {{ref}}', { ref }) : `Membre ${ref}`;
+  return t ? String(t('pro:member_label.neutral', 'Membre {{ref}}', { ref })) : `Membre ${ref}`;
 }
 
 /** the first character for an avatar badge (never from the e-mail) @param {MemberLike | null | undefined} member @param {Parameters<typeof memberLabel>[1]} [t] */

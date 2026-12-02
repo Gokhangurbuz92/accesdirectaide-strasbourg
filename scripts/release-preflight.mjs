@@ -102,6 +102,7 @@ export const R11_LEGAL_TEXTS = Object.freeze({
  * D-2026-12-02-01 (owner decision 02/12/2026) — Pilotage and Sélections d'orientation are described only from notice-confidentialite v19-2026-12-02 (P38, P44,
  * § 4), cgu-professionnel v14-2026-12-02 (§ 3) and conditions-structures v11-2026-12-02 (§ 3, roles and legal basis). Opening either under an older text FAILs.
  */
+/** @type {Readonly<Record<string, Array<'notice' | 'pro' | 'structures'>>>} */
 export const D0212_LEGAL_TEXTS = Object.freeze({ 'pro.outcome_measurement': ['notice', 'pro', 'structures'], 'pro.orientation_selections': ['notice', 'pro', 'structures'] });
 /** @param {Record<string, string | undefined>} env @param {{ get: (k: string) => string }} ctx @returns {Array<[string, 'PASS' | 'WARN' | 'FAIL', string]>} */
 export function d0212LegalChecks(env, { get }) {
