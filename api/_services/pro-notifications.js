@@ -62,8 +62,10 @@ export const CATALOGUE = Object.freeze({
   team_role_change: ev('team', 'Votre rôle a changé'),
   structure_proposal_decided: ev('structure', 'Proposition de modification traitée'),
   NEW_AIDE: ev('content', 'Nouvelle aide dans la veille', false),
+  // R12 P8-SEL (owner decision 02/12/2026): a discreet in-app reminder before a selection's 365-day expiry — never its label, a need or a record
+  selection_expiring: ev('referrals', 'Une sélection arrive à expiration', false),
 });
-const METADATA_KEYS = new Set(['caseId', 'referralId', 'appointmentId', 'conversationId', 'proposalId', 'aideId', 'startAt', 'previousRole', 'newRole', 'count', 'changedBy', 'kind']);
+const METADATA_KEYS = new Set(['caseId', 'referralId', 'appointmentId', 'conversationId', 'proposalId', 'aideId', 'startAt', 'previousRole', 'newRole', 'count', 'changedBy', 'kind', 'basketId']);
 export function safeMetadata(m) {
   if (!m || typeof m !== 'object') return null;
   const out = {};
@@ -85,6 +87,7 @@ export function notificationPath(type, metadata) {
   if (id(m.proposalId) || type === 'structure_proposal_decided') return '/pro/structure';
   if (type === 'team_role_change') return '/pro/team';
   if (type === 'social_referral_update') return '/pro/orientations-sociales';   // G14-PS
+  if (type === 'selection_expiring') return id(m.basketId) ? `/pro/selections/${id(m.basketId)}` : '/pro/selections';   // R12 P8-SEL
   if (type === 'case_handover' || type === 'case_change_requested') return '/pro/taches?list=manager';
   return '/pro/dashboard';
 }

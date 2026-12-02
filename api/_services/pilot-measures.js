@@ -42,9 +42,9 @@ export const ENVIRONMENTS = { PRODUCTION: 'Site public', LAB: 'Espace de test' }
 
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const PII = [/[^\s@]+@[^\s@]+\.[^\s@]+/, /(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}/, /\b\d{13,15}\b/];
+export const PII = [/[^\s@]+@[^\s@]+\.[^\s@]+/, /(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}/, /\b\d{13,15}\b/];
 // words that describe a person's health or disability, not the site (the closed lists already say what was observed on screen)
-const HEALTH = /(?<![\p{L}\d])(handicap\p{L}*|malvoyant\p{L}*|non[- ]voyant\p{L}*|aveugles?|malentendant\p{L}*|sourde?s?|dyslexi\p{L}*|dyspraxi\p{L}*|autis\p{L}*|trisomi\p{L}*|épilep\p{L}*|maladies?|malades?|enceinte|dépressi\p{L}*|psychiatri\p{L}*|diabèt\p{L}*|cancers?|vih|séropositi\p{L}*|alzheimer|parkinson|aah|invalidité)(?![\p{L}\d])/iu;
+export const HEALTH = /(?<![\p{L}\d])(handicap\p{L}*|malvoyant\p{L}*|non[- ]voyant\p{L}*|aveugles?|malentendant\p{L}*|sourde?s?|dyslexi\p{L}*|dyspraxi\p{L}*|autis\p{L}*|trisomi\p{L}*|épilep\p{L}*|maladies?|malades?|enceinte|dépressi\p{L}*|psychiatri\p{L}*|diabèt\p{L}*|cancers?|vih|séropositi\p{L}*|alzheimer|parkinson|aah|invalidité)(?![\p{L}\d])/iu;
 // a value of these fields can reveal a disability: recorded only with the separate explicit consent of art. 9(2)(a)
 export const NEEDS_EXPLICIT_CONSENT = (row) => (row.assistiveTech && row.assistiveTech !== 'AUCUNE') || (row.accessibilityIssues || []).includes('LECTEUR_ECRAN');
 /** the day of a session (Paris calendar), kept at noon UTC: the time of day is not stored */

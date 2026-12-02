@@ -28,7 +28,7 @@ import { SharedDiagnostic, SharedDossierMessage } from '../../src/db/schema.js';
 import { isSealedJson } from '../../src/db/sealed-json.js';
 import { SITUATION_SEAL } from '../lib/situation-codec.js';
 import crypto from 'node:crypto';
-import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, openBuffer, openText, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
+import { currentKeyId, isPrimaryKeyId, keyIdOf, needsRewrap, openBuffer, openText, purposeOfSealed, rewrapBuffer, rewrapText } from '../lib/data-keys.js';
 import { bufferKeyIndex, isV1Text, reencryptBuffer, reencryptV1, v1KeyIndex } from '../lib/crypto.js';
 import { storage as defaultStorage } from '../lib/storage.js';
 import { protectedStore as defaultProtectedStore } from '../lib/protected-store/index.js';
@@ -62,8 +62,13 @@ export async function rewrapMessages({ apply = false, batch = 200 } = {}) {
 
 /**
  * @typedef {import('../lib/data-keys.js').Purpose} Purpose
- * @typedef {{ table: string, idCol: string, col: string, purpose: Purpose, ctx: (row: any) => string, select: string, appendOnly?: boolean }} TextColumn
+ * @typedef {{ table: string, idCol: string, col: string, purpose: Purpose, purposeOf?: (row: any) => Purpose, ctx: (row: any) => string, select: string, appendOnly?: boolean }} TextColumn
  */
+/**
+ * R12 P8-SEL: an orientation basket's value is sealed « orientation-basket » (RESOURCE / INDIVIDUAL, or a PROTECTED basket backfilled by 0071 until its next
+ * write) or « case-note » (PROTECTED): the envelope says which (api/lib/data-keys.ts purposeOfSealed), so the re-wrap keeps it. @param {string} value @returns {Purpose}
+ */
+const basketPurpose = (value) => (purposeOfSealed(value) === 'case-note' ? 'case-note' : 'orientation-basket');
 /** @type {TextColumn[]} */
 const TEXT_COLUMNS = [
   { table: 'SharedDossierMessage', idCol: 'id', col: 'body', purpose: 'dossier-message', ctx: (r) => `thread:${r.threadId}`, select: '"threadId"' },
@@ -83,8 +88,9 @@ const TEXT_COLUMNS = [
   { table: 'EmailChangeRequest', idCol: 'id', col: 'newEmailEncrypted', purpose: 'email-change', ctx: (r) => `email-change:${r.id}`, select: '1 AS one' },
   // R11 / N04: a browser's web push subscription (its push-service address and keys)
   { table: 'PushSubscription', idCol: 'id', col: 'subscriptionEncrypted', purpose: 'push-subscription', ctx: (r) => `push:${r.userId}:${r.id}`, select: '"userId"' },
-  // R18 (R31): the label and reasons of a professional's orientation basket
-  { table: 'ProOrientationBasket', idCol: 'id', col: 'privateEncrypted', purpose: 'orientation-basket', ctx: (r) => `basket:${r.id}`, select: '1 AS one' },
+  // R18 (R31): the label and reasons of a professional's orientation basket. R12 P8-SEL (0071): a PROTECTED basket is sealed by the protected-record
+  // mechanism (purpose « case-note », same context): the purpose is read from each value's envelope (basketPurpose)
+  { table: 'ProOrientationBasket', idCol: 'id', col: 'privateEncrypted', purpose: 'orientation-basket', purposeOf: (r) => basketPurpose(r.v), ctx: (r) => `basket:${r.id}`, select: '1 AS one' },
 ];
 /**
  * M2 add-on / B01: the history of the referral texts (drizzle/0048). Added ONLY when the database has the table (api/_utils/schema-features.js), so the
@@ -216,7 +222,7 @@ export async function rewrapAll({ apply = false, batch = 200, db = defaultDb, st
         if (!apply) continue;
         if (interrupted()) return { ...s, interrupted: true };
         try {
-          const next = legacy ? reencryptV1(r.v) : rewrapText(r.v, { purpose: c.purpose, context: c.ctx(r) });
+          const next = legacy ? reencryptV1(r.v) : rewrapText(r.v, { purpose: c.purposeOf ? c.purposeOf(r) : c.purpose, context: c.ctx(r) });
           const updated = c.appendOnly && !legacy
             ? await rewrapAppendOnlySealed(db, c, r.id, r.v, next, c.ctx(r))
             : (await db.execute(sql`UPDATE ${q(c.table)} SET ${q(c.col)} = ${next} WHERE ${q(c.idCol)} = ${r.id} AND ${q(c.col)} = ${r.v} RETURNING ${q(c.idCol)}`)).rows.length > 0;
