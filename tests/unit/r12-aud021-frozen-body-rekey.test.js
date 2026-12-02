@@ -46,8 +46,8 @@ describe('migration 0070 (trigger swap only)', () => {
     expect(down).toMatch(/DROP FUNCTION IF EXISTS "ada_document_version_freeze_rekey"\(\)/);
     expect(down).toMatch(/DROP TRIGGER IF EXISTS/);
     const journal = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8')).entries;
-    expect(journal.at(-1)).toMatchObject({ idx: 70, when: 1795120000000, tag: '0070_r12_frozen_body_rekey' });
-    expect(journal.at(-1).when).toBeGreaterThan(journal[69].when);
+    expect(journal[70]).toMatchObject({ idx: 70, when: 1795120000000, tag: '0070_r12_frozen_body_rekey' });   // 0071 (R12 P8-SEL) follows it
+    expect(journal[70].when).toBeGreaterThan(journal[69].when);
     expect(down).toContain('DELETE FROM drizzle.__drizzle_migrations WHERE created_at = 1795120000000;');
     const snap = JSON.parse(fs.readFileSync('drizzle/meta/0070_snapshot.json', 'utf8'));
     const prev = JSON.parse(fs.readFileSync('drizzle/meta/0069_snapshot.json', 'utf8'));
