@@ -101,13 +101,15 @@ describe('the ABS export: administrators only, one quarter, journalised before i
     expect(out).toMatchObject({ ok: false, status: 503, code: 'PILOTAGE_EXPORT_AUDIT_FAILED' });
     expect(out.csv).toBeUndefined();
   });
-  it('the journal row (who, which quarter, how many lines — never a figure, the IP hashed) is written, then the file is returned with its classification', async () => {
+  it('the journal row (who, which quarter, how many lines — never a figure; only the hash of the IP, never the raw address) is written, then the file is returned with its classification', async () => {
     const db = fakeDb();
     const out = await M.exportAbs(ADMIN, { period: 'quarter' }, '203.0.113.9', { db, env: {}, now: NOW });
     expect(out.ok).toBe(true);
     expect(db.inserts).toHaveLength(1);
     expect(db.inserts[0]).toMatchObject({ action: 'PILOTAGE_ABS_EXPORTED', actor_id: 'me', details: { period: '2026-T3', rows: out.rows, classification: 'ANONYMOUS_AGGREGATE', structureId: 's1' } });
     expect(db.inserts[0].ip_hash).toMatch(/^[0-9a-f]{16}$/);
+    expect(db.inserts[0].ip).toBeNull();
+    expect(JSON.stringify(db.inserts[0])).not.toContain('203.0.113.9');
     const lines = out.csv.replace(/^\uFEFF/, '').trim().split('\r\n');
     expect(lines[0].split(',').at(-1)).toBe('classification');
     for (const l of lines.slice(1)) expect(l.endsWith(',ANONYMOUS_AGGREGATE')).toBe(true);
