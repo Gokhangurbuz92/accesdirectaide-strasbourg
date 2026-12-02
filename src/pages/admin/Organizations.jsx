@@ -7,6 +7,7 @@ import VerificationPanel from '@/components/admin/VerificationPanel';
 import { publicReason } from '@/components/admin/reviewValue.js';
 import i18n, { useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
+import { memberLabel } from '@/lib/memberLabel';
 import { ErrorSummary, FieldError } from '@/components/forms/FieldErrors';
 import { useFormErrors } from '@/components/forms/useFormErrors';
 import { fieldA11y, minLengthMessage, requiredMessage } from '@/lib/fieldErrors';
@@ -119,7 +120,8 @@ function MembersPanel({ orgId, siret, activeMembers = 0, busy, reasonOk, reason,
           <ul className="space-y-1">
             {state.members.map((m) => (
               <li key={m.id} className="flex flex-wrap items-center gap-2" data-testid="admin-org-member">
-                <span>{m.erased ? t('admin:organizations.members.erased', 'Compte effacé') : m.email}</span>
+                <span dir="auto" data-testid="admin-org-member-label">{m.erased ? t('admin:organizations.members.erased', 'Compte effacé') : memberLabel(m, t)}</span>
+                {!m.erased && m.email ? <span className="text-slate-700" data-testid="admin-org-member-login">({t('admin:organizations.members.login_address', 'adresse de connexion :')} <span dir="ltr" className="break-all">{m.email}</span>)</span> : null}
                 <span className="text-slate-700">— {ROLE_LABEL()[m.role] || m.role} · {m.status === 'active' ? t('admin:organizations.members.active', 'actif') : m.status === 'pending_verification' ? t('admin:organizations.members.pending_verification', 'inscription à vérifier') : t('admin:organizations.members.disabled', 'désactivé')}</span>
                 {m.status === 'active' ? <Button size="sm" variant="outline" className="border-red-300 text-red-800" disabled={busy} data-testid="admin-org-member-disable"
                   onClick={() => act('DISABLE_PRO_ACCOUNT', m.id, t('admin:organizations.members.done_disabled', 'Compte désactivé : ses sessions sont terminées.'))}>{t('admin:organizations.members.disable', 'Désactiver ce compte')}</Button> : null}

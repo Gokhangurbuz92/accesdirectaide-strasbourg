@@ -9,6 +9,7 @@ import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { flagsOf, requestGuestSchema, settingsTable } from '../../_utils/schema-features.js';
 import { RESOURCE_KINDS, MEMBER_MODES, asConfirmation, parseBookingConfig, parseCapacity, readBookingConfig, unconfirmedServiceScopes, writeBookingConfig } from '../../_services/rdv-booking-config.js';
 import { sql } from 'drizzle-orm';
+import { MEMBER_LABEL_SQL } from '../../_utils/member-label.js';
 
 const BOOKING_MODES = new Set(['IN_PERSON', 'VIDEO', 'BOTH']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -262,8 +263,9 @@ async function handler(req, res) {
  */
 async function bookingView(structureId) {
   const config = await readBookingConfig(structureId);
-  const members = await db.execute(sql`SELECT u.id, u.email, u.role, u.mfa_enabled AS "mfaEnabled", p."displayName" AS "displayName", p."jobTitle" AS "jobTitle"
-    FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${structureId} AND u.status = 'active' ORDER BY u.email`);
+  // 02/12/2026: no login e-mail in the member list — the screens name a member by display name or « Membre xxxx » (label)
+  const members = await db.execute(sql`SELECT u.id, u.role, u.mfa_enabled AS "mfaEnabled", p."displayName" AS "displayName", p."jobTitle" AS "jobTitle", ${MEMBER_LABEL_SQL} AS label
+    FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id WHERE u."structureId" = ${structureId} AND u.status = 'active' ORDER BY u."createdAt", u.id`);
   const services = await db.execute(sql`SELECT id, name FROM "ProRdvService" WHERE "structureId" = ${structureId} ORDER BY name`);
   // R11 phase D: the v2 settings, whether they can be used here, and the members whose empty service list would need an explicit confirmation
   const { caseworkSchemaInstalled } = await import('../../_utils/schema-features.js');
@@ -278,7 +280,7 @@ async function bookingView(structureId) {
     publicChoice: config.publicChoice,
     scopeToConfirm: unconfirmedServiceScopes(config),
     team: config.team,
-    members: members.rows.map((m) => ({ id: String(m.id), email: String(m.email), role: String(m.role), verified: m.mfaEnabled === true,
+    members: members.rows.map((m) => ({ id: String(m.id), label: String(m.label), role: String(m.role), verified: m.mfaEnabled === true,
       displayName: typeof m.displayName === 'string' ? m.displayName : null, jobTitle: typeof m.jobTitle === 'string' ? m.jobTitle : null })),
     services: services.rows.map((r) => ({ id: String(r.id), name: String(r.name) })),
   };

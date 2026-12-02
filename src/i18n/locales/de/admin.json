@@ -2170,6 +2170,7 @@
  "organizations.members.intro": "Die Administration der Einrichtung verwaltet ihr Team. ADA kann ein Konto bei einem Vorfall deaktivieren (wenn es keine Fallakte, keinen Vorschlag, keinen Termin und keine Ansprechpartnerrolle mehr hat) und ein bereits deaktiviertes Konto auf Wunsch der Person löschen. Der obige Grund wird im Protokoll aufbewahrt.",
  "organizations.members.none": "Kein ADA-Pro-Konto für diese Einrichtung.",
  "organizations.members.erased": "Gelöschtes Konto",
+ "organizations.members.login_address": "Anmeldeadresse:",
  "organizations.members.active": "aktiv",
  "organizations.members.disabled": "deaktiviert",
  "organizations.members.done_disabled": "Konto deaktiviert: Seine Sitzungen sind beendet.",

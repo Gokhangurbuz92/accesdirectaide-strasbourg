@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { buildProAuthHeaders, getProToken, proRdvClient } from '@/api/pro-rdv-client';
 import { formatDate, useT } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
+import { memberLabel } from '@/lib/memberLabel';
 // R44: the refusal carries an optional fixed reason (API contract), and the team sees whether the person was told
 import RefusalPanel from '@/components/rdv/RefusalPanel.jsx';
 // R11 phase D: a structure on the v2 allocation handles requests with the full set of actions, sees « why this professional » and its exception queue
@@ -108,7 +109,7 @@ export default function ProAppointments() {
       if (alloc.v2) {
         try {
           const settings = await proRdvClient.settings.get();
-          setMembers((settings?.booking?.members || []).filter((m) => m.verified).map((m) => ({ id: m.id, label: m.displayName || m.email })));
+          setMembers((settings?.booking?.members || []).filter((m) => m.verified).map((m) => ({ id: m.id, label: memberLabel(m, t) })));
         } catch { setMembers([]); }
       }
       const items = [firstPage, ...rest].flatMap((r) => (Array.isArray(r?.items) ? r.items : []));

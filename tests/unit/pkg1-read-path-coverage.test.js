@@ -92,6 +92,7 @@ const REVIEWED_NOT_PUBLIC = {
   'api/_services/platform-invitation.js': 'Release A / G-1: reads only id / nom / statut / verification_status of the ONE organization a second-factor SUPERADMIN names for its first administrator\'s invitation (eligibility check); never public',
   'api/_handlers/pro/auth/proconnect.js': 'R46 / N09: reads only the nom of the organizations of the identified person\'s own active accounts, so that they choose one; never public',
   'api/_handlers/pro/auth/login.js': 'PRO-11: reads only id / nom of the organizations whose account matched the password (the person\'s own), so that they choose one; never public',
+  'api/_services/pro-public-profile.js': '02/12/2026: professionalSignatureName reads the nom of the caller\'s OWN structure for « Préparé par » on a recap the caller is already authorized to print (pro auth + dossier grant); never public',
   'api/_handlers/pro/auth/forgot-password.js': 'PRO-11: reads only the nom of the organizations of the address\'s own accounts, for the reset e-mail sent to that address; never public',
   'api/_services/org-stats.js': 'organization statistics: own organization, or k-anonymous aggregates over VERIFIED organizations (no organization named); never public',
   'api/_services/structure-proposals.js': 'Espace Structure: the organization\'s OWN record (members only) and the ADA MFA review queue; never public',

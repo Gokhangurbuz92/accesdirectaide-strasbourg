@@ -22,6 +22,7 @@ import { activeAppointmentWhere } from '../../_utils/rdv-active.js';
 import { notGuestDecoy } from '../../_utils/rdv-guest-decoy.js';
 import { requestGuestSchema } from '../../_utils/schema-features.js';
 import { canManageSchedule, SCHEDULE_MANAGERS_ONLY } from '../../_utils/schedule-permissions.js';
+import { memberDisplayLabel } from '../../_utils/member-label.js';
 import { allowedBy, memberWindows, readMemberHours, validateMemberHours, writeMemberHours } from '../../_services/rdv-member-hours.js';
 
 const NOT_FOUND = Object.freeze({ error: 'Membre introuvable dans cette structure.', code: 'MEMBER_NOT_FOUND' });
@@ -29,11 +30,12 @@ const HORIZON_DAYS = 180;
 
 /** @param {string} structureId */
 async function activeMembers(structureId) {
-  const rows = await db.select({ id: ProUser.id, email: ProUser.email }).from(ProUser)
-    .where(and(eq(ProUser.structureId, structureId), eq(ProUser.status, 'active'))).orderBy(asc(ProUser.email));
+  const rows = await db.select({ id: ProUser.id }).from(ProUser)
+    .where(and(eq(ProUser.structureId, structureId), eq(ProUser.status, 'active'))).orderBy(asc(ProUser.createdAt), asc(ProUser.id));
   const profiles = rows.length ? await db.select({ proUserId: ProProfile.proUserId, displayName: ProProfile.displayName }).from(ProProfile).where(inArray(ProProfile.proUserId, rows.map((r) => r.id))) : [];
   const names = new Map(profiles.map((p) => [p.proUserId, p.displayName || '']));
-  return rows.map((r) => ({ id: r.id, label: (names.get(r.id) || '').trim() || r.email }));
+  // 02/12/2026: the display name, else « Membre xxxx » — never the login e-mail
+  return rows.map((r) => ({ id: r.id, label: memberDisplayLabel({ id: r.id, displayName: names.get(r.id) }) }));
 }
 
 /**

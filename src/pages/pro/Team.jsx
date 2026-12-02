@@ -46,6 +46,7 @@ import { ErrorSummary, FieldError } from '@/components/forms/FieldErrors';
 import { useFormErrors } from '@/components/forms/useFormErrors';
 import { emailMessage, fieldA11y, looksLikeEmail, requiredMessage } from '@/lib/fieldErrors';
 import PublicProfileForm from '@/components/pro/PublicProfileForm';
+import { memberInitial, memberLabel } from '@/lib/memberLabel';
 /**
  * ProTeam — Page enrichie de gestion d'équipe
  *
@@ -75,6 +76,9 @@ export default function ProTeam() {
     // R47: the members' public display names (the administrator sets a member's name; GET /api/pro/profile lists them)
     const [publicNames, setPublicNames] = useState(/** @type {Record<string, { displayName: string | null, jobTitle: string | null }>} */ ({}));
     const [editingName, setEditingName] = useState(/** @type {string | null} */ (null));
+
+    // owner rule 02/12/2026: a member is named by display name, else « Membre xxxx » — never by the login e-mail (shown apart, as « Adresse de connexion »)
+    const who = (/** @type {any} */ m) => (m ? memberLabel({ ...m, displayName: publicNames[m.id]?.displayName ?? m.displayName }, t) : '');
 
     const token = typeof window !== 'undefined' ? localStorage.getItem('pro_token') : null;
     const headers = { Authorization: `Bearer ${token}` };
@@ -206,7 +210,7 @@ export default function ProTeam() {
         }
     };
 
-    const handleMfaInvitation = async (/** @type {{ id: string, email: string }} */ member, /** @type {boolean} */ lostDevice) => {
+    const handleMfaInvitation = async (/** @type {{ id: string, displayName?: string | null }} */ member, /** @type {boolean} */ lostDevice) => {
         setMfaInvitingId(member.id);
         try {
             const res = await fetch('/api/pro/mfa-invitation', {
@@ -216,8 +220,8 @@ export default function ProTeam() {
             });
             const out = await res.json().catch(() => ({}));
             if (res.ok) {
-                if (['PROVIDER_ACCEPTED', 'TEST_RECORDED'].includes(out?.mailStatus)) toast.success(t('pro:team.mfa_invite_sent', 'Invitation à la double authentification transmise à {{email}}', { email: member.email }));
-                else toast.warning(t('pro:team.mfa_invite_not_mailed', 'Invitation créée pour {{email}}, mais l’e-mail n’a pas pu être envoyé.', { email: member.email }));
+                if (['PROVIDER_ACCEPTED', 'TEST_RECORDED'].includes(out?.mailStatus)) toast.success(t('pro:team.mfa_invite_sent', 'Invitation à la double authentification transmise à {{name}}', { name: who(member) }));
+                else toast.warning(t('pro:team.mfa_invite_not_mailed', 'Invitation créée pour {{name}}, mais l’e-mail n’a pas pu être envoyé.', { name: who(member) }));
                 setConfirmMfaReset(null);
                 fetchTeam();
             } else {
@@ -366,15 +370,20 @@ export default function ProTeam() {
                             <CardContent className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4">
                                 <div className="flex items-center gap-4 min-w-0">
                                     <div className="relative w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-sm font-bold text-slate-700 shrink-0">
-                                        {(u.email || '?')[0].toUpperCase()}
+                                        {memberInitial({ ...u, displayName: publicNames[u.id]?.displayName ?? u.displayName }, t)}
                                         {u.status === 'active' && (
                                             <div className="absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <p className="font-medium text-slate-900 text-sm truncate">
-                                            {u.email}
+                                        <p className="font-medium text-slate-900 text-sm truncate" dir="auto" data-testid={`team-member-label-${u.id}`}>
+                                            {who(u)}
                                         </p>
+                                        {u.email ? (
+                                            <p className="text-xs text-slate-700 break-all" data-testid={`team-login-address-${u.id}`}>
+                                                {t('pro:team.login_address', 'Adresse de connexion :')} <span dir="ltr">{u.email}</span>
+                                            </p>
+                                        ) : null}
                                         {u.status === 'active' ? (
                                             <p className="text-xs text-slate-700" data-testid={`team-public-name-value-${u.id}`}>
                                                 {publicNames[u.id]?.displayName
@@ -411,12 +420,12 @@ export default function ProTeam() {
                                     {/* Actions */}
                                     {u.id !== user?.id && u.status === 'active' && (u.role === 'PRO' || u.role === 'STRUCTURE_ADMIN') && (
                                         <label className="flex items-center gap-1 text-xs text-slate-700">
-                                            <span className="sr-only">{t('pro:team.role_of', 'Rôle de {{email}}', { email: u.email })}</span>
+                                            <span className="sr-only">{t('pro:team.role_of', 'Rôle de {{name}}', { name: who(u) })}</span>
                                             <select
                                                 className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
                                                 value={u.role}
                                                 disabled={changingId === u.id}
-                                                onChange={(e) => patchMember(u, { role: e.target.value }, t('pro:team.role_changed', 'Rôle de {{email}} modifié.', { email: u.email }))}
+                                                onChange={(e) => patchMember(u, { role: e.target.value }, t('pro:team.role_changed', 'Rôle de {{name}} modifié.', { name: who(u) }))}
                                                 data-testid={`team-role-${u.id}`}
                                             >
                                                 <option value="PRO">{t('pro:team.role_pro', 'Professionnel')}</option>
@@ -431,15 +440,15 @@ export default function ProTeam() {
                                                 type="checkbox"
                                                 checked={u.canManageSchedule === true}
                                                 disabled={changingId === u.id}
-                                                onChange={(e) => patchMember(u, { canManageSchedule: e.target.checked }, e.target.checked ? t('pro:team.schedule_on', '{{email}} gère désormais le planning.', { email: u.email }) : t('pro:team.schedule_off', '{{email}} ne gère plus le planning.', { email: u.email }))}
+                                                onChange={(e) => patchMember(u, { canManageSchedule: e.target.checked }, e.target.checked ? t('pro:team.schedule_on', '{{name}} gère désormais le planning.', { name: who(u) }) : t('pro:team.schedule_off', '{{name}} ne gère plus le planning.', { name: who(u) }))}
                                                 data-testid={`team-schedule-${u.id}`}
                                             />
-                                            <span>{t('pro:team.manages_schedule', 'Gère le planning')}<span className="sr-only">{t('pro:team.manages_schedule_sr', ' (horaires et absences de l’équipe) : {{email}}', { email: u.email })}</span></span>
+                                            <span>{t('pro:team.manages_schedule', 'Gère le planning')}<span className="sr-only">{t('pro:team.manages_schedule_sr', ' (horaires et absences de l’équipe) : {{name}}', { name: who(u) })}</span></span>
                                         </label>
                                     )}
                                     {u.status === 'active' && (
                                         <Button variant="outline" size="sm" aria-expanded={editingName === u.id} aria-controls={`team-public-name-panel-${u.id}`} onClick={() => setEditingName(editingName === u.id ? null : u.id)} data-testid={`team-public-name-${u.id}`}>
-                                            {t('pro:team.public_name_edit_r47', 'Nom public')}<span className="sr-only">{t('pro:team.public_name_edit_sr_r47', ' : modifier le nom public de {{email}}', { email: u.email })}</span>
+                                            {t('pro:team.public_name_edit_r47', 'Nom public')}<span className="sr-only">{t('pro:team.public_name_edit_sr_r47', ' : modifier le nom public de {{name}}', { name: who(u) })}</span>
                                         </Button>
                                     )}
                                     {/* R42-A08: the second factor is enrolled only through an invitation sent by another administrator */}
@@ -447,17 +456,17 @@ export default function ProTeam() {
                                         u.mfa_enabled ? (
                                             <Button variant="outline" size="sm" onClick={() => setConfirmMfaReset(u)} disabled={mfaInvitingId === u.id} data-testid={`team-mfa-reset-${u.id}`}>
                                                 <ShieldCheck className="me-1 h-3.5 w-3.5" aria-hidden="true" />
-                                                {t('pro:team.mfa_lost_device', 'Appareil perdu')}<span className="sr-only">{t('pro:team.mfa_lost_device_sr', ' : réinitialiser la double authentification de {{email}}', { email: u.email })}</span>
+                                                {t('pro:team.mfa_lost_device', 'Appareil perdu')}<span className="sr-only">{t('pro:team.mfa_lost_device_sr', ' : réinitialiser la double authentification de {{name}}', { name: who(u) })}</span>
                                             </Button>
                                         ) : (
                                             <Button variant="outline" size="sm" onClick={() => handleMfaInvitation(u, false)} disabled={mfaInvitingId === u.id} data-testid={`team-mfa-invite-${u.id}`}>
                                                 {mfaInvitingId === u.id ? <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <ShieldCheck className="me-1 h-3.5 w-3.5" aria-hidden="true" />}
-                                                {t('pro:team.mfa_invite', 'Inviter à la double authentification')}<span className="sr-only">{t('pro:team.mfa_invite_sr', ' : {{email}}', { email: u.email })}</span>
+                                                {t('pro:team.mfa_invite', 'Inviter à la double authentification')}<span className="sr-only">{t('pro:team.mfa_invite_sr', ' : {{name}}', { name: who(u) })}</span>
                                             </Button>
                                         )
                                     )}
                                     {u.id !== user?.id && u.status === 'disabled' && (
-                                        <Button variant="outline" size="sm" onClick={() => patchMember(u, { reactivate: true }, t('pro:team.reactivated', '{{email}} est de nouveau actif.', { email: u.email }))} disabled={changingId === u.id} data-testid={`team-reactivate-${u.id}`}>
+                                        <Button variant="outline" size="sm" onClick={() => patchMember(u, { reactivate: true }, t('pro:team.reactivated', '{{name}} est de nouveau actif.', { name: who(u) }))} disabled={changingId === u.id} data-testid={`team-reactivate-${u.id}`}>
                                             {t('pro:team.reactivate', 'Réactiver')}
                                         </Button>
                                     )}
@@ -482,7 +491,7 @@ export default function ProTeam() {
                             {editingName === u.id ? (
                                 <div id={`team-public-name-panel-${u.id}`} className="border-t border-slate-200 p-4" data-testid={`team-public-name-panel-${u.id}`}>
                                     <PublicProfileForm memberId={u.id} idPrefix={`team-profile-${u.id}`} initial={publicNames[u.id] || { displayName: null, jobTitle: null }}
-                                        label={t('pro:team.public_name_form_r47', 'Nom public de {{email}}', { email: u.email })}
+                                        label={t('pro:team.public_name_form_r47', 'Nom public de {{name}}', { name: who(u) })}
                                         onSaved={(p) => setPublicNames((cur) => ({ ...cur, [u.id]: { displayName: p.displayName, jobTitle: p.jobTitle } }))} />
                                 </div>
                             ) : null}
@@ -636,7 +645,7 @@ export default function ProTeam() {
                         </DialogTitle>
                     </DialogHeader>
                     <p className="text-sm text-slate-700">
-                        {t('pro:team.mfa_reset_text', 'Vérifiez d’abord l’identité de {{email}} par un moyen sûr (en personne ou en rappelant un numéro connu de la structure). Son authentificateur actuel cessera de fonctionner, toutes ses sessions prendront fin et une nouvelle invitation, valable 72 heures, lui sera envoyée.', { email: confirmMfaReset?.email })}
+                        {t('pro:team.mfa_reset_text', 'Vérifiez d’abord l’identité de {{name}} par un moyen sûr (en personne ou en rappelant un numéro connu de la structure). Son authentificateur actuel cessera de fonctionner, toutes ses sessions prendront fin et une nouvelle invitation, valable 72 heures, lui sera envoyée.', { name: who(confirmMfaReset) })}
                     </p>
                     <DialogFooter className="gap-2">
                         <Button variant="outline" onClick={() => setConfirmMfaReset(null)}>
@@ -658,13 +667,13 @@ export default function ProTeam() {
                         </DialogTitle>
                     </DialogHeader>
                     <p className="text-sm text-slate-600">
-                        <Trans i18n={i18n} i18nKey="pro:team.disable_confirm_text" defaults="Le compte de <0>{{email}}</0> sera désactivé. Il ne pourra plus accéder à l'Espace Pro et ses sessions ouvertes prennent fin." values={{ email: confirmDisable?.email }} components={[<strong key="0" />]} />
+                        <Trans i18n={i18n} i18nKey="pro:team.disable_confirm_text" defaults="Le compte de <0>{{name}}</0> sera désactivé. Il ne pourra plus accéder à l'Espace Pro et ses sessions ouvertes prennent fin." values={{ name: who(confirmDisable) }} components={[<strong key="0" />]} />
                     </p>
                     <label className="block space-y-1 text-sm text-slate-700">
                         <span>{t('casework:team.successor_label', 'Ses rendez-vous à venir et ses propositions d’orientation en attente vont à :')}</span>
                         <select className="w-full rounded border border-slate-300 bg-white px-2 py-1.5" value={successorId} onChange={(e) => setSuccessorId(e.target.value)} data-testid="team-successor">
                             <option value="">{t('pro:team.successor_queue', 'la file de l’équipe (non attribués)')}</option>
-                            {data.users.filter((m) => m.status === 'active' && m.id !== confirmDisable?.id).map((m) => <option key={m.id} value={m.id}>{m.email}</option>)}
+                            {data.users.filter((m) => m.status === 'active' && m.id !== confirmDisable?.id).map((m) => <option key={m.id} value={m.id}>{who(m)}</option>)}
                         </select>
                     </label>
                     <p className="text-sm text-slate-700" data-testid="team-handover-note">{t('casework:team.handover_note', 'Ses dossiers ne sont pas transférés automatiquement : son accès prend fin, et une tâche de reprise est créée pour chaque dossier ouvert. Vous les réattribuez ensuite, et la personne accompagnée choisit à nouveau son contact.')}</p>

@@ -7,6 +7,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { TONES } from '@/design/categoryTone';
 import { useT } from '@/i18n';
+import { memberLabel } from '@/lib/memberLabel';
 
 /**
  * R5 — « Membres qui ont une clé » on /pro/partages-chiffres (structure administrator only): each member holding a personal key at the HDS service, whether
@@ -14,7 +15,7 @@ import { useT } from '@/i18n';
  * the professional ticket) behind a confirmation that states the effect and recommends « Changer la clé » afterwards.
  * `members` comes from GET /v1/pro/keys (administrators); an HDS service deployed before R5 does not send it — then every member of the team list is offered
  * (the withdrawal of a member without a key removes nothing).
- * @param {{ members?: Array<{ memberRef: string, hasAccess: boolean }> | null, self: string, team: Array<{ id: string, email?: string, status?: string }> | null,
+ * @param {{ members?: Array<{ memberRef: string, hasAccess: boolean }> | null, self: string, team: Array<{ id: string, displayName?: string | null, label?: string, status?: string }> | null,
  *   busy: boolean, onRemove: (memberRef: string) => void }} props
  */
 export default function OrgKeyMembers({ members, self, team, busy, onRemove }) {
@@ -23,7 +24,8 @@ export default function OrgKeyMembers({ members, self, team, busy, onRemove }) {
   const byId = new Map((team || []).map((u) => [String(u.id), u]));
   /** @type {Array<{ memberRef: string, hasAccess: boolean | null }>} */
   const rows = (Array.isArray(members) ? members : (team || []).map((u) => ({ memberRef: String(u.id), hasAccess: null }))).filter((m) => m.memberRef !== self);
-  const label = (/** @type {string} */ ref) => byId.get(ref)?.email || t('pro:hds.member_unknown', 'Compte supprimé ou inconnu');
+  // owner rule 02/12/2026: the member's display name or « Membre xxxx », never the login e-mail
+  const label = (/** @type {string} */ ref) => (byId.has(ref) ? memberLabel(byId.get(ref), t) : t('pro:hds.member_unknown', 'Compte supprimé ou inconnu'));
   return (
     <div className="space-y-2" data-testid="pro-hds-members">
       <h3 className="font-semibold text-slate-900">{t('pro:hds.members_title', 'Membres qui ont une clé personnelle')}</h3>
@@ -35,7 +37,7 @@ export default function OrgKeyMembers({ members, self, team, busy, onRemove }) {
             return (
               <li key={m.memberRef} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2 text-sm" data-testid="pro-hds-member">
                 <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  <span className="break-all text-slate-900">{label(m.memberRef)}</span>
+                  <span className="text-slate-900" dir="auto">{label(m.memberRef)}</span>
                   {disabled ? <ToneChip tone={TONES.red}>{t('pro:hds.member_disabled', 'Compte désactivé')}</ToneChip> : null}
                   {m.hasAccess === true ? <ToneChip tone={TONES.emerald}>{t('pro:hds.member_has_access', 'Peut ouvrir les dossiers')}</ToneChip> : null}
                   {m.hasAccess === false ? <ToneChip tone={TONES.amber}>{t('pro:hds.member_no_access', 'Accès pas encore donné')}</ToneChip> : null}

@@ -74,17 +74,18 @@ describe('« Retirer l’accès » (administrator)', () => {
     render(createElement(OrgKeyMembers, {
       members: [{ memberRef: ADMIN, hasAccess: true }, { memberRef: ACTIVE, hasAccess: true }, { memberRef: GONE, hasAccess: false }, { memberRef: 'u-erased', hasAccess: true }],
       self: ADMIN, busy: false, onRemove,
-      team: [{ id: ADMIN, email: 'admin@example.test', status: 'active' }, { id: ACTIVE, email: 'active@example.test', status: 'active' }, { id: GONE, email: 'gone@example.test', status: 'disabled' }],
+      team: [{ id: ADMIN, email: 'admin@example.test', status: 'active' }, { id: ACTIVE, email: 'active@example.test', displayName: 'Awa Diallo', status: 'active' }, { id: GONE, email: 'gone@example.test', status: 'disabled' }],
     }));
     const rows = screen.getAllByTestId('pro-hds-member');
     expect(rows).toHaveLength(3);   // never myself
-    expect(rows[0]).toHaveTextContent('active@example.test'); expect(rows[0]).toHaveTextContent('Peut ouvrir les dossiers'); expect(rows[0]).not.toHaveTextContent('Compte désactivé');
-    expect(rows[1]).toHaveTextContent('gone@example.test'); expect(rows[1]).toHaveTextContent('Compte désactivé'); expect(rows[1]).toHaveTextContent('Accès pas encore donné');
+    expect(rows[0]).toHaveTextContent('Awa Diallo'); expect(rows[0]).toHaveTextContent('Peut ouvrir les dossiers'); expect(rows[0]).not.toHaveTextContent('Compte désactivé');
+    expect(rows[1]).toHaveTextContent('Membre bled');   // owner rule 02/12/2026: no display name → « Membre » + last 4 of the id, never the e-mail
+    for (const r of rows) expect(r.textContent).not.toMatch(/@example\.test/); expect(rows[1]).toHaveTextContent('Compte désactivé'); expect(rows[1]).toHaveTextContent('Accès pas encore donné');
     expect(rows[2]).toHaveTextContent('Compte supprimé ou inconnu');
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Retirer l’accès' }));
     expect(onRemove).not.toHaveBeenCalled();
     const dialog = screen.getByRole('alertdialog');
-    expect(dialog).toHaveTextContent('Retirer l’accès de gone@example.test ?');
+    expect(dialog).toHaveTextContent('Retirer l’accès de Membre bled ?');
     expect(dialog).toHaveTextContent(/ne pourra plus ouvrir les dossiers partagés avec la clé de la structure/);
     expect(dialog).toHaveTextContent(/changez ensuite la clé de la structure avec « Changer la clé de la structure »/);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Annuler' }));
@@ -96,7 +97,7 @@ describe('« Retirer l’accès » (administrator)', () => {
 
   it('an HDS service deployed before R5 (no `members`): every other member of the team is offered; buttons are disabled while busy', () => {
     render(createElement(OrgKeyMembers, { members: undefined, self: ADMIN, busy: true, onRemove: vi.fn(),
-      team: [{ id: ADMIN, email: 'admin@example.test', status: 'active' }, { id: ACTIVE, email: 'active@example.test', status: 'active' }] }));
+      team: [{ id: ADMIN, email: 'admin@example.test', status: 'active' }, { id: ACTIVE, email: 'active@example.test', displayName: 'Awa Diallo', status: 'active' }] }));
     const rows = screen.getAllByTestId('pro-hds-member');
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByRole('button', { name: 'Retirer l’accès' })).toBeDisabled();

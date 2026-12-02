@@ -91,9 +91,10 @@ describe('A11 / A12 NotificationCenter', () => {
 });
 
 describe('A25 note author', () => {
-  const members = [{ id: 'u1', email: 'alice@example.test' }, { id: 'u2', email: 'bob@example.test' }];
+  const members = [{ id: 'u1', label: 'Alice Martin' }, { id: 'u2bcd', label: 'Membre bcd2', email: 'bob@example.test' }];
   it('resolves the author against the active members; a member who left is « compte inactif », never an id', () => {
-    expect(noteAuthor('u2', members, tFr)).toBe('bob@example.test');
+    expect(noteAuthor('u1', members, tFr)).toBe('Alice Martin');
+    expect(noteAuthor('u2bcd', members, tFr), 'owner rule 02/12/2026: never the login e-mail').toBe('Membre bcd2');
     expect(noteAuthor('u-gone', members, tFr)).toBe('compte inactif');
     expect(noteAuthor(null, members, tFr)).toBe('compte inactif');
   });

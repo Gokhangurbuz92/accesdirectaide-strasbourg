@@ -2170,6 +2170,7 @@
  "organizations.members.intro": "The organisation administrator manages the team. ADA can disable an account after an incident (if it no longer holds any case, proposal, appointment or contact-person role) and erase an account that is already disabled at the person’s request. The reason above is kept in the log.",
  "organizations.members.none": "No ADA Pro account for this organisation.",
  "organizations.members.erased": "Erased account",
+ "organizations.members.login_address": "sign-in address:",
  "organizations.members.active": "active",
  "organizations.members.disabled": "disabled",
  "organizations.members.done_disabled": "Account disabled: its sessions have ended.",

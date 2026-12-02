@@ -23,6 +23,7 @@ import { CASE_ANCHOR_SUBJECT, activeMemberSql, caseAccessSql, referralGrantLapse
 import { restrictedDossierSql } from './processing-restriction.js';
 import { CONSENTED_KINDS, KEY, NEXT_STEPS, bad, caseEvent, dateOf, insertEpisode, observe, one, publicEpisode, rows, syncCaseStatus } from './casework.js';
 import { narrativeColumn, narrativeState } from './casework-narrative.js';
+import { MEMBER_LABEL_SQL } from '../_utils/member-label.js';
 
 export const CHANNELS = Object.freeze(['IN_PERSON', 'PHONE', 'VIDEO', 'EMAIL', 'MESSAGE', 'HOME_VISIT', 'LETTER', 'OTHER']);
 export const ATTENDANCE = Object.freeze(['HELD', 'NO_SHOW', 'CANCELLED_BY_PERSON', 'CANCELLED_BY_STRUCTURE']);
@@ -56,7 +57,9 @@ export async function intakeState(appointmentId, ctx, db = defaultDb) {
   const link = await one(db, sql`SELECT l."caseId", l."episodeId", e.kind, e.status, e."nextStepCode", e."citizenDecision" FROM "ProCaseAppointmentLink" l LEFT JOIN "ProCaseEpisode" e ON e.id = l."episodeId"
     WHERE l."appointmentId" = ${a.id} AND l."structureId" = ${ctx.structureId} AND l."linkKind" = 'INTAKE' ORDER BY l."createdAt" LIMIT 1`);
   const candidates = a.citizenUserId ? (await candidatesOf(a.citizenUserId, ctx, db)).map((r) => ({ id: r.canOpen ? r.id : null, anchor: r.anchor, status: r.status, openedAt: r.openedAt, followedByColleague: !r.canOpen })) : [];
-  const members = (await rows(db, sql`SELECT id, email FROM "ProUser" WHERE "structureId" = ${ctx.structureId} AND status = 'active' AND upper(role) IN ('PRO', 'STRUCTURE_ADMIN') ORDER BY email LIMIT 200`));
+  // 02/12/2026: the « person in charge » choices are labelled by display name or « Membre xxxx », never by login e-mail
+  const members = (await rows(db, sql`SELECT u.id, ${MEMBER_LABEL_SQL} AS label FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id
+    WHERE u."structureId" = ${ctx.structureId} AND u.status = 'active' AND upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN') ORDER BY label, u.id LIMIT 200`));
   return { ok: true, status: 200, appointment: { id: a.id, startAt: a.startAt, status: a.status, hasAccount: Boolean(a.citizenUserId) },
     intake: link ? { caseId: link.caseId, episode: link.kind ? { id: link.episodeId, kind: link.kind, status: link.status, nextStepCode: link.nextStepCode, citizenDecision: link.citizenDecision } : null } : null,
     candidates, members, narrative: narrativeState().mode,

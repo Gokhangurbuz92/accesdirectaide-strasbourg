@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import { clientIp } from '../../_utils/client-ip.js';
 import { withCapability } from '../../_utils/capabilities.js';
 import { withProRateLimit } from '../../_utils/pro-rate-limit.js';
+import { professionalSignatureName } from '../../_services/pro-public-profile.js';
 /**
  * Attestation Data API (Pro-only)
  *
@@ -65,9 +66,9 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
         delete results._files;
         delete results._consent;
 
-        // Agent info from auth context
+        // Agent info: the professional's display name, else the structure's name (02/12/2026: never the login e-mail or its local part)
         const user = req.user || {};
-        const proName = user.email ? user.email.split('@')[0] : 'Agent ADA';
+        const proName = (await professionalSignatureName(userId, structureId).catch(() => null)) || 'Agent ADA';
 
         await logProAudit('ATTESTATION_VIEWED', userId, structureId, { shareId }, clientIp(req));
 

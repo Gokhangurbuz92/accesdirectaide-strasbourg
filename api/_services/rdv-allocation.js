@@ -21,12 +21,13 @@ import { AUTH_ROLE } from '../_utils/auth.js';
 import { capabilityOpen } from '../_utils/capabilities.js';
 import { CODES, RULE_VERSION, capacityState, insideWindows, parisDay, parisWeek, staticEligibility, weeklyMinutes } from '../lib/rdv-allocation-rules.js';
 import { allocationV2, serviceScopeRefusal } from './rdv-booking-config.js';
+import { NEUTRAL_MEMBER_LABEL_SQL } from '../_utils/member-label.js';
 import { readMemberHours } from './rdv-member-hours.js';
 
 /** @typedef {import('./rdv-booking-config.js').BookingConfig} BookingConfig */
 /** @typedef {{ start: Date, end: Date }} Interval */
-/** CR-01 C1 (décision du responsable 01/12/2026): the label of a member without a display name — « Membre » and the last four characters of the account id, never the e-mail */
-export const NEUTRAL_MEMBER_LABEL_SQL = sql`'Membre ' || right(u.id, 4)`;
+/** CR-01 C1 (décision du responsable 01/12/2026): the label of a member without a display name — shared helper, never the e-mail */
+export { NEUTRAL_MEMBER_LABEL_SQL };
 /** @typedef {{ id: string, email: string, displayName: string | null, jobTitle: string | null, selectable: boolean, windows?: Interval[] | null }} Candidate */
 /** @typedef {any} Runner the pool or a transaction */
 

@@ -98,7 +98,8 @@ describe('AUD-123 / AUD-225 — a unit manager sees their units, the administrat
     expect(org.match(/await managerScope\(proCtx, database, \{ now \}\)/g)).toHaveLength(2);
     expect(read('api/_services/rdv-allocation.js')).toMatch(/managerScope\(proCtx, database, \{ now \}\)[\s\S]{0,300}NEUTRAL_MEMBER_LABEL_SQL/);
     // CR-01 C1 (01/12/2026): a member without a display name is never labelled by the sign-in address, whoever reads (manager or administrator)
-    expect(read('api/_services/rdv-allocation.js')).toContain("export const NEUTRAL_MEMBER_LABEL_SQL = sql`'Membre ' || right(u.id, 4)`;");
+    expect(read('api/_utils/member-label.js')).toContain("export const NEUTRAL_MEMBER_LABEL_SQL = sql`'Membre ' || right(u.id, 4)`;");   // 02/12/2026: one shared server helper
+    expect(read('api/_services/rdv-allocation.js')).toContain("import { NEUTRAL_MEMBER_LABEL_SQL } from '../_utils/member-label.js';");
     expect(read('api/_services/rdv-allocation.js')).not.toMatch(/u\.email\) AS label|sql`u\.email`/);
     expect(read('api/_services/outcome-metrics.js')).toMatch(/stalledScope: scope \? 'UNITS' : 'STRUCTURE'/);
     expect(read('api/_services/referral-lifecycle.js')).toMatch(/enumerable: false/);

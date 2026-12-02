@@ -26,6 +26,7 @@ import { NotYetOpenBadge } from '@/components/pro/NotYetOpen';
 import { ToneBar, ToneIcon } from '@/components/ui/Tone';
 import { sectionTone } from '@/design/categoryTone';
 import { cn } from '@/lib/utils';
+import { memberInitial, memberLabel } from '@/lib/memberLabel';
 import InstallApp from '@/components/pwa/InstallApp';
 import ProDesk from '@/components/casework/ProDesk';
 
@@ -443,14 +444,14 @@ export default function ProDashboard() {
                                     >
                                         <div className="flex items-center gap-3">
                                             <div className="relative w-8 h-8 bg-slate-100 rounded-lg flex items-center justify-center text-xs font-bold text-slate-700">
-                                                {(m.email || '?')[0].toUpperCase()}
+                                                {memberInitial(m, t)}
                                                 {m.status === 'active' && (
                                                     <div className="absolute -bottom-0.5 -end-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full" />
                                                 )}
                                             </div>
                                             <div>
-                                                <p className="text-xs font-medium text-slate-800 truncate max-w-[140px]">
-                                                    {m.email}
+                                                <p className="text-xs font-medium text-slate-800 truncate max-w-[140px]" dir="auto">
+                                                    {memberLabel(m, t)}
                                                 </p>
                                                 <p className="text-[10px] text-slate-600">{proRole(m.role)}</p>
                                             </div>

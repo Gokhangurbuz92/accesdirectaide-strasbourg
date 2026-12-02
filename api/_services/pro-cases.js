@@ -16,6 +16,7 @@ import { activeMemberSql, caseRecordAccessSql, referralGrantLapsedSql } from '..
 import { CLOSURE_OF_LEGACY, caseKindOf, episodesOf, insertEpisode, recordClosureOutcomes } from './casework.js';
 import { handoverTasksForDeparture } from './casework-tasks.js';
 import { syncQueue } from './pro-case-queue.js';
+import { MEMBER_LABEL_SQL } from '../_utils/member-label.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';   // R11: the code runs before 0066 is applied (Production): every 0066 read is guarded
 import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, narrativeState } from './casework-narrative.js';
 import { restrictedDossierSql } from './processing-restriction.js';
@@ -95,11 +96,14 @@ export async function getCase(id, ctx, db = defaultDb, env = process.env) {
   // M12: an addendum names the note it completes (ProCaseEvent fromValue = that note's id, toValue ADDENDUM:<id of the addendum>)
   const addenda = new Map(events.filter((e) => /^ADDENDUM:/.test(String(e.toValue || ''))).map((e) => [String(e.toValue).slice(9), e.fromValue]));
   const kind = caseKindOf((await caseworkSchemaInstalled(db)) ? await episodesOf(c.id, db) : []);
-  const members = (await db.execute(sql`SELECT id, email, role FROM "ProUser" WHERE "structureId" = ${ctx.structureId} AND status = 'active' AND upper(role) IN ('PRO', 'STRUCTURE_ADMIN') ORDER BY email`)).rows;
-  const assignee = members.find((m) => m.id === c.assigneeProUserId) || (c.assigneeProUserId ? { id: c.assigneeProUserId, email: '(compte inactif)' } : null);
+  // 02/12/2026: members are named by their display name or « Membre xxxx » (MEMBER_LABEL_SQL), never by their login e-mail
+  const members = (await db.execute(sql`SELECT u.id, u.role, ${MEMBER_LABEL_SQL} AS label FROM "ProUser" u LEFT JOIN "ProProfile" p ON p."proUserId" = u.id
+    WHERE u."structureId" = ${ctx.structureId} AND u.status = 'active' AND upper(u.role) IN ('PRO', 'STRUCTURE_ADMIN') ORDER BY label, u.id`)).rows;
+  const found = members.find((m) => m.id === c.assigneeProUserId);
+  const assignee = found ? { id: found.id, label: found.label, active: true } : c.assigneeProUserId ? { id: c.assigneeProUserId, label: null, active: false } : null;
   return { ok: true, status: 200, narrative: mode, case: { id: c.id, dossierId: c.sharedDiagnosticId, status: c.status, outcome: c.outcome, outcomeCitizenSummary: mode === 'hds' ? null : openCaseSummary(c.id, c.outcomeCitizenSummary), openedAt: c.openedAt, closedAt: c.closedAt, assignee, kind },
     notes: notes.map((n) => ({ id: n.id, visibility: n.visibility, body: proProtectedRecords.openCaseNote(c.id, n.bodyEncrypted), authorId: n.authorProUserId, mentions: n.mentions, at: n.createdAt, addendumOf: addenda.get(n.id) || null })),
-    events, members: members.map((m) => ({ id: m.id, email: m.email, role: m.role })), canAssignOthers: isAdmin(ctx),
+    events, members: members.map((m) => ({ id: m.id, label: m.label, role: m.role })), canAssignOthers: isAdmin(ctx),
     // M2 / G5: the contact person the PERSON agreed to (a name and an organization) — shown because the caller already holds access; the record itself opens nothing
     referent: await referentForCase(c.sharedDiagnosticId, ctx, db) };
 }

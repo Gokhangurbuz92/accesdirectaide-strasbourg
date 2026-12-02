@@ -2170,6 +2170,7 @@
  "organizations.members.intro": "Kuruluş yöneticisi ekibini yönetir. ADA bir olay durumunda bir hesabı devre dışı bırakabilir (artık dosya, öneri, randevu veya referans kişi rolü yoksa) ve zaten devre dışı olan bir hesabı kişinin talebi üzerine silebilir. Yukarıdaki gerekçe kayıtta saklanır.",
  "organizations.members.none": "Bu kuruluş için ADA Pro hesabı yok.",
  "organizations.members.erased": "Silinmiş hesap",
+ "organizations.members.login_address": "giriş adresi:",
  "organizations.members.active": "etkin",
  "organizations.members.disabled": "devre dışı",
  "organizations.members.done_disabled": "Hesap devre dışı bırakıldı: oturumları sona erdi.",
