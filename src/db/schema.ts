@@ -3367,6 +3367,9 @@ export const AiOutputReview = pgTable('AiOutputReview', {
  * items: [{ key, kind: 'aide'|'demarche'|'structure', refId, followUp, addedAt }] — references and codes only; the label and the professional's reasons are in
  * privateEncrypted (sealed JSON, purpose orientation-basket, context basket:<id>). A basket holds no dossier data; a linked case is reached only through the
  * case's own grant and access rule (api/_services/orientation-basket.js).
+ * R12 (0071, owner decision 02/12/2026): mode RESOURCE | INDIVIDUAL | PROTECTED (chosen at creation, immutable; a PROTECTED basket's private JSON is sealed by
+ * the protected-record mechanism, purpose case-note, context basket:<id>); lastUsedAt = last substantive use (365-day anchor); archivedAt (90-day anchor).
+ * The case foreign key cascades: a linked basket goes with its case.
  */
 export const ProOrientationBasket = pgTable('ProOrientationBasket', {
 	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -3379,11 +3382,16 @@ export const ProOrientationBasket = pgTable('ProOrientationBasket', {
 	status: text('status').notNull().default('ACTIVE'),
 	sharedAt: timestamp('sharedAt', { precision: 3 }),
 	createdAt: timestamp('createdAt', { precision: 3 }).notNull().defaultNow(),
-	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull()
+	updatedAt: timestamp('updatedAt', { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).$onUpdate(() => new Date()).notNull(),
+	mode: text('mode').notNull().default('INDIVIDUAL'),
+	lastUsedAt: timestamp('lastUsedAt', { precision: 3 }),
+	archivedAt: timestamp('archivedAt', { precision: 3 })
 }, (t) => ({
+	'ProOrientationBasket_mode_check': check('ProOrientationBasket_mode_check', sql`${t.mode} IN ('RESOURCE', 'INDIVIDUAL', 'PROTECTED')`),
+	'ProOrientationBasket_resource_case_check': check('ProOrientationBasket_resource_case_check', sql`${t.mode} <> 'RESOURCE' OR ${t.caseId} IS NULL`),
 	'ProOrientationBasket_structure_fkey': foreignKey({ name: 'ProOrientationBasket_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
 	'ProOrientationBasket_owner_fkey': foreignKey({ name: 'ProOrientationBasket_owner_fkey', columns: [t.ownerProUserId], foreignColumns: [ProUser.id] }).onDelete('set null').onUpdate('cascade'),
-	'ProOrientationBasket_case_fkey': foreignKey({ name: 'ProOrientationBasket_case_fkey', columns: [t.caseId], foreignColumns: [ProCase.id] }).onDelete('set null').onUpdate('cascade'),
+	'ProOrientationBasket_case_fkey': foreignKey({ name: 'ProOrientationBasket_case_fkey', columns: [t.caseId], foreignColumns: [ProCase.id] }).onDelete('cascade').onUpdate('cascade'),
 	'ProOrientationBasket_owner_idx': index('ProOrientationBasket_owner_idx').on(t.structureId, t.ownerProUserId, t.status)
 }));
 

@@ -13,6 +13,7 @@
  *
  * Interface (what a certified implementation must provide): sealCaseNote(caseId, text) → stored value; openCaseNote(caseId, stored) → text | null; state();
  * R11: sealRequestText / openRequestText (appointment request actions, context « rdv-request:<appointmentId> »).
+ * R12 P8-SEL: sealSelection / openSelection (PROTECTED orientation selections, context « basket:<basketId> »).
  */
 import { openText, sealText } from '../lib/data-keys.js';
 import { hdsAttestation } from '../_utils/capabilities.js';
@@ -58,6 +59,12 @@ export function createProProtectedRecords(deps = {}) {
     sealRequestText(appointmentId, text) { guard(); return sealText(text, { purpose: 'case-note', context: `rdv-request:${appointmentId}` }); },
     /** @param {string} appointmentId @param {string | null} stored */
     openRequestText(appointmentId, stored) { guard(); return openText(String(stored || ''), { purpose: 'case-note', context: `rdv-request:${appointmentId}` }); },
+    // R12 P8-SEL (owner decision 02/12/2026): the private JSON (working label, free-text reasons) of a PROTECTED orientation selection — same driver, same
+    // production lock, purpose « case-note », context « basket:<basketId> » (api/_services/orientation-basket.js)
+    /** @param {string} basketId @param {string} text */
+    sealSelection(basketId, text) { guard(); return sealText(text, { purpose: 'case-note', context: `basket:${basketId}` }); },
+    /** @param {string} basketId @param {string | null} stored */
+    openSelection(basketId, stored) { guard(); return openText(String(stored || ''), { purpose: 'case-note', context: `basket:${basketId}` }); },
   };
 }
 

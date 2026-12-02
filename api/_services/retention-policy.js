@@ -113,6 +113,17 @@ export const CR01_DECISION = 'décision du responsable 01/12/2026, CR-01 (D-2026
 export const CR01_DECIDED_ON = '2026-12-01';
 export const CR01_DECIDED_STEP_IDS = Object.freeze(['ownershipRecoveryCasesDeleted', 'waitlistEntriesEndedDeleted', 'appointmentAllocationRecordsDeleted', 'receptionCountersPruned']);
 const CR01_DECIDED_STEPS = Object.fromEntries(CR01_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: CR01_DECIDED_ON, decision: CR01_DECISION }]));
+/**
+ * P8-SEL (02/12/2026): the controller decided the retention of the orientation selections (« Sélections d'orientation », pro.orientation_selections) —
+ * OWNER_DECISION_2026-12-02_PILOTAGE_SELECTIONS.md § 2 Decision 3, register D-2026-12-02-01: an independent active selection is deleted 365 days after its
+ * last substantive use, update or documented confirmation of continuing need (a passive display never renews it); an archived one 90 days after its
+ * archiving. A linked selection has no fixed duration: it follows the case (deleted with it — 0071 ON DELETE CASCADE — or when the organisation loses access
+ * to it). Decided is not approved: each step still needs its approvedSteps record (dry run read, backup verified) and GDPR_PURGE_APPROVED_STEPS.
+ */
+export const D0212_DECISION = 'décision du responsable 02/12/2026, Sélections d’orientation (D-2026-12-02-01, décision 3) (pas une obligation légale)';
+export const D0212_DECIDED_ON = '2026-12-02';
+export const D0212_DECIDED_STEP_IDS = Object.freeze(['orientationBasketsInactiveDeleted', 'orientationBasketsArchivedDeleted']);
+const D0212_DECIDED_STEPS = Object.fromEntries(D0212_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: D0212_DECIDED_ON, decision: D0212_DECISION }]));
 
 /** @type {RetentionPolicy} */
 export const RETENTION_POLICY = deepFreeze({
@@ -136,10 +147,14 @@ export const RETENTION_POLICY = deepFreeze({
   // cr01-2026-12-01-a7-365d. The deployment must re-pin GDPR_PURGE_POLICY_VERSION to it in the release that ships it (owner env step), otherwise every run is a
   // dry run (POLICY_VERSION_NOT_PINNED, fail-closed; release-preflight retention.unverified_accounts_7d FAILs). Every other duration unchanged; A7 = 365.
   // Same CR-01 version (not yet deployed): B5e-1 reception counters 400 days enforced by the daily step receptionCountersPruned (RECEPTION_COUNTER_DAYS).
-  version: 'cr01-2026-12-01-a7-365d',
-  supersedes: 'g14-r3-2026-11-24-a7-365d',
+  // P8-SEL (décision du responsable 02/12/2026, D-2026-12-02-01, décision 3): the two orientation-selection durations (365 days after the last substantive
+  // use, 90 days after archiving) → a NEW version d0212-2026-12-02-a7-365d (cr01-2026-12-01-a7-365d was never deployed: named in `supersedes`, its decisions
+  // unchanged). The deployment must re-pin GDPR_PURGE_POLICY_VERSION to it in the release that ships it, otherwise every run is a dry run
+  // (POLICY_VERSION_NOT_PINNED, fail-closed). Every other duration unchanged; A7 = 365.
+  version: 'd0212-2026-12-02-a7-365d',
+  supersedes: 'cr01-2026-12-01-a7-365d',
   status: POLICY_STATUS_APPROVED,
-  approvedPolicyVersion: 'cr01-2026-12-01-a7-365d',
+  approvedPolicyVersion: 'd0212-2026-12-02-a7-365d',
   approvedChoices: { A7: 365 },
   // approvedSteps: one entry per step the controller approved (D4: step by step) — { [stepId]: { approvedOn, dryRunReviewedOn, backupVerified,
   //   sharedControllerBasis? } }. C3 step 6c ONLY (V2 stage 6B): unverified accounts deleted after 7 days. Dry run opened in Production 14/11/2026
@@ -193,7 +208,7 @@ export const RETENTION_POLICY = deepFreeze({
   // per-step approval above: D4 still requires, for each step, a dry-run report READ and a VERIFIED backup before it executes, and neither exists yet for
   // these steps (engineering never invents them). `decidedSteps` records the decision per step; the controller adds the step to `approvedSteps` after
   // reading its dry run. X03 steps carry a condition: the dedicated X03 AIPD must be signed first (question 27).
-  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS },
+  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS, ...D0212_DECIDED_STEPS },
   source: 'R43_DOSSIER_RGPD_ACTIVATION_FR.md § 3.1 — [PROPOSITION — À VALIDER RT]; R44_DECISIONS_RGPD_D1_D6_FR_v2.md annexe A (A7 au choix du responsable); G14_KARAR_FORMU_GENISLETME_TR.md (décision du responsable 22/11/2026, questions 14–28, 32)',
   ownerChoices: {
     A7: { durationKey: 'APPOINTMENT_CONFIRMED_DAYS', options: [365, 730], label: 'rendez-vous confirmés, tenus, absences : 1 an ou 2 ans après startAt (D4 v2, annexe A, ligne A7)' },
@@ -236,6 +251,13 @@ export const RETENTION_POLICY = deepFreeze({
     SUPPORT_TICKET_THREAD_DAYS: { days: 365, anchor: 'SupportRequest.closedAt (last effective closure; a reopened ticket has no closedAt and is never purged) — SupportMessage rows go with the request', basis: CR01_DECISION, ecode: 'E9b', decidedOn: CR01_DECIDED_ON },
     // CR-01 B5e-1 (08 § 3, « Compteurs accueil : 400 j », décision du responsable 01/12/2026) — the anonymous reception counters: a counter day is kept 400 days
     // (reception.js RETENTION_DAYS, applied on every write) and removed by the daily step receptionCountersPruned (« Cron ile uygulanır »). Decided, not approved.
+    // P8-SEL (D-2026-12-02-01, décision 3) — DECIDED 02/12/2026 (decided, not approved steps): an independent (unlinked) orientation selection
+    //   ORIENTATION_BASKET_ACTIVE   365 days after ProOrientationBasket.lastUsedAt (renewed only by a substantive action or an explicit « confirm_need »;
+    //                               a read never renews it); a discreet in-app reminder 30 days before (selection_expiring)
+    //   ORIENTATION_BASKET_ARCHIVED 90 days after ProOrientationBasket.archivedAt (set on archiving, cleared on reopening)
+    //   a LINKED selection (caseId) has no duration of its own: it follows the case (ON DELETE CASCADE, and access withdrawal shreds it)
+    ORIENTATION_BASKET_ACTIVE_DAYS: { days: 365, anchor: 'ProOrientationBasket.lastUsedAt of an ACTIVE selection not linked to a case (last substantive use or confirmation of need; a read never renews it)', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
+    ORIENTATION_BASKET_ARCHIVED_DAYS: { days: 90, anchor: 'ProOrientationBasket.archivedAt of an ARCHIVED selection not linked to a case', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     RECEPTION_COUNTER_DAYS: { days: 400, anchor: 'the Paris day of the visits (key of Structure.settings_json.receptionCounts): a day older than 400 calendar days is removed', basis: CR01_DECISION, ecode: 'C7', decidedOn: CR01_DECIDED_ON },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },

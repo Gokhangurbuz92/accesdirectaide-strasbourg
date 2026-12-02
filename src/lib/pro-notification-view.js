@@ -24,6 +24,7 @@ export function notificationPath(notif) {
   if (id(m.proposalId) || type === 'structure_proposal_decided') return '/pro/structure';
   if (type === 'team_role_change') return '/pro/team';
   if (type === 'social_referral_update') return '/pro/orientations-sociales';   // G14-PS
+  if (type === 'selection_expiring') return id(m.basketId) ? `/pro/selections/${id(m.basketId)}` : '/pro/selections';   // R12 P8-SEL
   if (type === 'case_handover' || type === 'case_change_requested') return '/pro/taches?list=manager';   // R11 phase B (AUD-006, M14): manager tasks
   return '/pro/dashboard';
 }
@@ -66,6 +67,7 @@ export function notificationTitles(t) {
     team_role_change: t('pro:notifications.types.team_role_change', 'Votre rôle a changé'),
     structure_proposal_decided: t('pro:notifications.types.structure_proposal_decided', 'Proposition de modification traitée'),
     NEW_AIDE: t('pro:notifications.types.NEW_AIDE', 'Nouvelle aide dans la veille'),
+    selection_expiring: t('pro:notifications.types.selection_expiring', 'Une sélection arrive à expiration'),
   };
 }
 
@@ -75,6 +77,7 @@ export function notificationBodies(t) {
     case_assigned: t('pro:notifications.bodies.case_assigned', 'Un dossier vous a été attribué dans votre file.'),
     case_mention: t('pro:notifications.bodies.case_mention', 'Un membre de votre équipe vous a mentionné·e dans une note.'),
     message_received: t('pro:notifications.bodies.message_received', 'Une personne vous a écrit au sujet d’un rendez-vous.'),
+    selection_expiring: t('pro:notifications.bodies.selection_expiring', 'Une de vos sélections n’a pas été utilisée depuis longtemps : elle sera supprimée dans 30 jours environ, sauf si vous confirmez qu’elle reste utile.'),
     'structure_proposal_decided:ACCEPTED': t('pro:notifications.bodies.proposal_accepted', 'Votre proposition de modification a été acceptée.'),
     'structure_proposal_decided:REJECTED': t('pro:notifications.bodies.proposal_rejected', 'Votre proposition de modification a été refusée. Le motif est indiqué dans « Ma structure ».'),
   };

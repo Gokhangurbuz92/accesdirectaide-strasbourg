@@ -498,6 +498,13 @@
       "when": 1795120000000,
       "tag": "0070_r12_frozen_body_rekey",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795130000000,
+      "tag": "0071_r12_basket_mode",
+      "breakpoints": true
     }
   ]
 }

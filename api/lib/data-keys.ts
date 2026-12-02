@@ -111,6 +111,13 @@ export function openText(sealed: string, { purpose, context }: SealOptions): str
   return gcmOpen(dek, fromB64u(payload), aad('data', purpose, context)).toString('utf8');
 }
 
+/** The purpose a v2 value was sealed for (read from its envelope, nothing decrypted), or null for a legacy / malformed value. R12 P8-SEL. */
+export function purposeOfSealed(sealed: string): Purpose | null {
+  if (typeof sealed !== 'string' || !sealed.startsWith('v2:')) return null;
+  const parts = sealed.split(':');
+  return parts.length === 5 ? CODE_PURPOSE[parts[2] as string] || null : null;
+}
+
 /** True when a v2 value is wrapped by a key that is no longer the primary (candidate for rewrapText). */
 export function needsRewrap(sealed: string): boolean {
   if (!sealed.startsWith('v2:')) return false;
