@@ -231,5 +231,19 @@
  "m.req_wl_accepted": "Waiting-list offers accepted",
  "d.req_wl_accepted": "Accepted is not attended.",
  "m.req_median": "Median time to first action (hours)",
- "d.req_median": "Not computed below 5 requests. Not an individual measure."
+ "d.req_median": "Not computed below 5 requests. Not an individual measure.",
+ "value.not_in_scope": "Not measured at the scale of your units",
+ "value.truncated": "Not measured: too much data to read at once",
+ "value.not_measured_unavailable": "Not measured here — function unavailable",
+ "value.masked_people": "masked (fewer than {{k}} people, or to protect another cell)",
+ "abs.audit_failed": "The export could not be logged, so it is not delivered. Please try again later.",
+ "classification.internal": "Internal use of the organisation — figures are not anonymous",
+ "abs.button_quarter": "Export the last complete quarter for the social needs analysis (CSV)",
+ "abs.anonymous": "The export contains aggregate statistics only: each published cell counts at least {{k}} distinct people, with complementary masking. This threshold alone does not prove anonymity.",
+ "scope.units": "Figures for the members and case files of your units only. The whole-organisation dashboard and the export are reserved for administrators.",
+ "running_protected": "Current month: figures for fewer than {{k}} distinct people are masked.",
+ "m.q_service_unknown": "Service delivered unknown or unconfirmed",
+ "d.q_service_unknown": "Closed support episodes with no observed service delivered, or only « unknown ». A completed procedure or an official answer is not a service delivered.",
+ "m.q_receipt_unconfirmed": "Help received not confirmed by the person",
+ "d.q_receipt_unconfirmed": "No answer from the person, « prefers not to say » or no account. A completed administrative step does not prove that help was received."
 }

@@ -92,6 +92,8 @@ export function usePilotageLabels() {
       'q.closed_with_open_tasks': [t('pilotage:m.q_closed_tasks', 'Dossiers clôturés avec des tâches ouvertes'), t('pilotage:d.q_closed_tasks', 'À ranger.')],
       'q.goals_without_due_date': [t('pilotage:m.q_goals', 'Objectifs en cours sans échéance'), t('pilotage:d.q_goals', 'Une échéance aide à faire le point.')],
       'q.outcome_unknown': [t('pilotage:m.q_unknown', 'Résultats inconnus à la clôture'), t('pilotage:d.q_unknown', 'Part de l’inconnu : elle est montrée, jamais cachée.')],
+      'q.service_unknown': [t('pilotage:m.q_service_unknown', 'Service rendu inconnu ou non confirmé'), t('pilotage:d.q_service_unknown', 'Accompagnements clôturés sans service rendu observé, ou seulement « inconnu ». Une démarche faite ou une réponse officielle n’est pas un service rendu.')],
+      'q.receipt_unconfirmed': [t('pilotage:m.q_receipt_unconfirmed', 'Aide reçue non confirmée par la personne'), t('pilotage:d.q_receipt_unconfirmed', 'Sans réponse de la personne, « préfère ne pas répondre » ou sans compte. Une étape administrative terminée ne prouve pas que l’aide a été reçue.')],
       'q.backup_managers': [t('pilotage:m.q_backup', 'Responsables disponibles en relais'), t('pilotage:d.q_backup', 'Administrateurs et responsables d’unité actifs qui reprennent une situation bloquée.')],
     },
     codes: {

@@ -40,7 +40,11 @@ function Value({ r, k }) {
   }
   if (r.value === null || r.value === undefined) {
     if (r.respondents) return null;
-    return <span className="text-ada-ink-2">{r.withheldBelow ? t('pilotage:value.too_few_k', 'Trop peu pour afficher (moins de {{k}})', { k: r.withheldBelow || k }) : t('pilotage:value.not_measured', 'Non mesuré ici')}</span>;
+    // owner decision 02/12/2026: a closed source, a figure outside the unit's scope or a read that hit its cap is « non mesuré », never a zero
+    const why = r.status === 'NOT_MEASURED_IN_SCOPE' ? t('pilotage:value.not_in_scope', 'Non mesuré à l’échelle de vos unités')
+      : r.status === 'TRUNCATED' ? t('pilotage:value.truncated', 'Non mesuré : trop de données à lire en une fois')
+        : t('pilotage:value.not_measured_unavailable', 'Non mesuré ici — fonction indisponible');
+    return <span className="text-ada-ink-2" data-testid={`pilotage-nm-${r.id}`}>{r.withheldBelow ? t('pilotage:value.too_few_k', 'Trop peu pour afficher (moins de {{k}})', { k: r.withheldBelow || k }) : why}</span>;
   }
   return <span className="text-2xl font-semibold text-ada-ink" data-testid={`pilotage-value-${r.id}`}>{r.value}</span>;
 }
@@ -60,14 +64,15 @@ function Respondents({ v, k }) {
 function MetricCard({ r, k }) {
   const { t } = useT('pilotage'); const P = usePilotageLabels(); const code = useCodeLabel();
   const [label, def] = P.metrics[r.id] || [r.id, ''];
-  const bd = r.breakdown && typeof r.breakdown === 'object' ? Object.entries(r.breakdown).filter(([, n]) => n !== null && n !== undefined) : [];
+  const maskedCodes = new Set(r.breakdownMasked || []);
+  const bd = r.breakdown && typeof r.breakdown === 'object' ? Object.entries(r.breakdown).filter(([c, n]) => (n !== null && n !== undefined) || maskedCodes.has(c)) : [];
   return (
     <li className="space-y-1 rounded-md border border-ada-line bg-ada-surface p-3" data-testid={`pilotage-metric-${r.id}`}>
       <p className="text-sm font-medium text-ada-ink">{label}</p>
       <Value r={r} k={k} />
       {r.denominator !== undefined && r.denominator !== null && typeof r.value === 'number' ? <p className="text-xs text-ada-ink-2">{t('pilotage:value.of', 'sur {{n}}', { n: r.denominator })}</p> : null}
       {r.respondents ? <Respondents v={r.respondents} k={k} /> : null}
-      {bd.length ? <ul className="text-xs text-ada-ink-2">{bd.map(([c, n]) => <li key={c}>{code(c)} : {n}</li>)}</ul> : null}
+      {bd.length ? <ul className="text-xs text-ada-ink-2">{bd.map(([c, n]) => <li key={c}>{code(c)} : {n === null || n === undefined ? t('pilotage:value.masked_people', 'masqué (moins de {{k}} personnes, ou pour protéger une autre case)', { k }) : n}</li>)}</ul> : null}
       {r.note?.unanswered !== undefined ? <p className="text-xs text-ada-ink-2">{t('pilotage:note.unanswered', 'Sans réponse à ce jour : {{n}} (aucune durée ne leur est donnée)', { n: r.note.unanswered })}</p> : null}
       {r.note?.casesWithoutAccount ? <p className="text-xs text-ada-ink-2">{t('pilotage:note.without_account', 'Et {{n}} dossier(s) sans compte, comptés à part.', { n: r.note.casesWithoutAccount })}</p> : null}
       {r.note?.membersWithoutDeclaredCapacity ? <p className="text-xs text-ada-ink-2">{t('pilotage:note.no_capacity', '{{n}} membre(s) sans capacité déclarée.', { n: r.note.membersWithoutDeclaredCapacity })}</p> : null}
@@ -109,11 +114,15 @@ export default function ProPilotage() {
   const exportAbs = async () => {
     setMsg('');
     try {
-      const csv = await proRdvRequest('/api/pro/pilotage', { query: { format: 'abs', period } });
+      // one time grain only (differencing protection): always the last complete calendar quarter, whatever period is on screen
+      const csv = await proRdvRequest('/api/pro/pilotage', { query: { format: 'abs', period: 'quarter' } });
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      const a = document.createElement('a'); a.href = url; a.download = `indicateurs-abs-${state.data?.period?.label || period}.csv`; document.body.appendChild(a); a.click(); a.remove();
+      const a = document.createElement('a'); a.href = url; a.download = 'indicateurs-abs-trimestre.csv'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch { setMsg(t('pilotage:abs.failed', 'Export impossible. Réessayez.')); }
+    } catch (e) {
+      setMsg(e?.payload?.error === 'PILOTAGE_EXPORT_AUDIT_FAILED' || e?.payload?.code === 'PILOTAGE_EXPORT_AUDIT_FAILED'
+        ? t('pilotage:abs.audit_failed', 'L’export n’a pas pu être journalisé : il n’est pas délivré. Réessayez plus tard.') : t('pilotage:abs.failed', 'Export impossible. Réessayez.'));
+    }
   };
 
   const d = state.data; const k = d?.smallCell || 5;
@@ -123,6 +132,7 @@ export default function ProPilotage() {
       <header className="space-y-2">
         <h1 className="text-2xl font-semibold text-ada-ink">{t('pilotage:title', 'Pilotage de la structure')}</h1>
         <p className="text-sm text-ada-ink-2">{t('pilotage:intro', 'Des chiffres enregistrés, avec leur définition, leur dénominateur et la part d’inconnu. Aucun classement, aucun chiffre par professionnel. Une clôture, une orientation acceptée, un rendez-vous ou un silence ne disent jamais qu’un besoin est résolu.')}</p>
+        <p className="rounded-md border border-ada-line bg-ada-surface p-2 text-sm font-medium text-ada-ink" data-testid="pilotage-classification">{t('pilotage:classification.internal', 'Usage interne de la structure — chiffres non anonymes')}</p>
         <p className="text-sm"><Link className="underline" to="/pro/reports">{t('pilotage:impact_link', 'Le rapport d’impact agrégé reste disponible ici.')}</Link></p>
       </header>
 
@@ -145,9 +155,11 @@ export default function ProPilotage() {
             </select>
           </label>
           <p className="text-sm text-ada-ink-2" data-testid="pilotage-period">{t('pilotage:period_line', '{{label}} — du {{from}} au {{to}} (heure de Paris)', { label: d.period.label, from: formatDate(d.period.from), to: formatDate(new Date(new Date(d.period.to).getTime() - 1)) })}</p>
-          <Button size="sm" variant="outline" disabled={!d.period.complete} onClick={exportAbs} data-testid="pilotage-abs">{t('pilotage:abs.button', 'Exporter pour l’analyse des besoins sociaux (CSV)')}</Button>
+          {d.absExport ? <Button size="sm" variant="outline" onClick={exportAbs} data-testid="pilotage-abs">{t('pilotage:abs.button_quarter', 'Exporter le dernier trimestre complet pour l’analyse des besoins sociaux (CSV)')}</Button> : null}
         </div>
-        {!d.period.complete ? <p className="text-xs text-ada-ink-2">{t('pilotage:abs.complete_only', 'L’export ne porte que sur une période complète.')}</p> : null}
+        {d.absExport ? <p className="text-xs text-ada-ink-2">{t('pilotage:abs.anonymous', 'L’export ne contient que des statistiques agrégées : chaque case publiée compte au moins {{k}} personnes distinctes, avec un masquage complémentaire. Ce seuil seul ne prouve pas l’anonymat.', { k })}</p> : null}
+        {d.scope === 'UNITS' ? <p className="text-sm text-ada-ink-2" data-testid="pilotage-scope">{t('pilotage:scope.units', 'Chiffres des membres et des dossiers de vos unités seulement. Le tableau de toute la structure et l’export sont réservés aux administrateurs.')}</p> : null}
+        {!d.period.complete ? <p className="text-xs text-ada-ink-2">{t('pilotage:running_protected', 'Mois en cours : les chiffres de moins de {{k}} personnes distinctes sont masqués.', { k })}</p> : null}
         {d.withheldCapabilities?.length ? <p className="text-sm text-ada-ink-2">{t('pilotage:withheld', 'Certaines fonctions ne sont pas ouvertes ici : leurs chiffres sont « non mesurés », jamais zéro.')}</p> : null}
 
         {SECTIONS.map((sec) => (

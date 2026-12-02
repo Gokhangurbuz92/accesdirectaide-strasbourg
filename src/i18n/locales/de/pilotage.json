@@ -231,5 +231,19 @@
  "m.req_wl_accepted": "Angenommene Angebote der Warteliste",
  "d.req_wl_accepted": "Angenommen heißt nicht wahrgenommen.",
  "m.req_median": "Mediane Zeit bis zur ersten Aktion (Stunden)",
- "d.req_median": "Unter 5 Anfragen nicht berechnet. Keine individuelle Messung."
+ "d.req_median": "Unter 5 Anfragen nicht berechnet. Keine individuelle Messung.",
+ "value.not_in_scope": "Auf Ebene Ihrer Einheiten nicht gemessen",
+ "value.truncated": "Nicht gemessen: zu viele Daten auf einmal",
+ "value.not_measured_unavailable": "Hier nicht gemessen — Funktion nicht verfügbar",
+ "value.masked_people": "ausgeblendet (weniger als {{k}} Personen oder zum Schutz eines anderen Feldes)",
+ "abs.audit_failed": "Der Export konnte nicht protokolliert werden und wird daher nicht ausgeliefert. Bitte versuchen Sie es später erneut.",
+ "classification.internal": "Interne Nutzung der Einrichtung — Zahlen sind nicht anonym",
+ "abs.button_quarter": "Letztes vollständiges Quartal für die Sozialbedarfsanalyse exportieren (CSV)",
+ "abs.anonymous": "Der Export enthält nur aggregierte Statistiken: Jedes veröffentlichte Feld umfasst mindestens {{k}} verschiedene Personen, mit ergänzender Ausblendung. Dieser Schwellenwert allein beweist keine Anonymität.",
+ "scope.units": "Nur Zahlen der Mitglieder und Akten Ihrer Einheiten. Die Übersicht der gesamten Einrichtung und der Export sind Administratoren vorbehalten.",
+ "running_protected": "Laufender Monat: Zahlen mit weniger als {{k}} verschiedenen Personen sind ausgeblendet.",
+ "m.q_service_unknown": "Erbrachte Leistung unbekannt oder nicht bestätigt",
+ "d.q_service_unknown": "Abgeschlossene Begleitungen ohne beobachtete erbrachte Leistung oder nur « unbekannt ». Ein erledigter Antrag oder eine behördliche Antwort ist keine erbrachte Leistung.",
+ "m.q_receipt_unconfirmed": "Erhaltene Hilfe nicht von der Person bestätigt",
+ "d.q_receipt_unconfirmed": "Keine Antwort der Person, « möchte nicht antworten » oder kein Konto. Ein abgeschlossener Verwaltungsschritt beweist nicht, dass Hilfe erhalten wurde."
 }
