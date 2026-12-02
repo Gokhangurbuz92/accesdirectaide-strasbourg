@@ -416,6 +416,7 @@ function PagesContent() {
                             transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeInOut' }}
                             className="w-full h-full min-h-screen"
                         >
+                            <Suspense fallback={<PageLoader />}>
                             <Routes location={location}>
                                 <Route path="/admin" element={<AdminLayout />}>
                                     <Route index element={<Navigate to="dashboard" replace />} />
@@ -491,6 +492,7 @@ function PagesContent() {
                                 {/* R37: an unknown /admin page was blank (no catch-all in this block); the friendly 404, outside the guarded layout */}
                                 <Route path="*" element={<ServiceError code={404} />} />
                             </Routes>
+                            </Suspense>
                         </m.div>
                     </AnimatePresence>
                 </LazyMotion>
@@ -512,6 +514,7 @@ function PagesContent() {
                             transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, ease: 'easeInOut' }}
                             className="w-full h-full min-h-screen"
                         >
+                            <Suspense fallback={<PageLoader />}>
                             <Routes location={location}>
                                 <Route path="/pro/guide-public" element={<ProGuide publicView />} />
                                 <Route path="/pro" element={<ProLayout />}>
@@ -579,6 +582,7 @@ function PagesContent() {
                                 {/* R37: an unknown /pro page was blank (no catch-all in this block) */}
                                 <Route path="*" element={<ServiceError code={404} />} />
                             </Routes>
+                            </Suspense>
                         </m.div>
                     </AnimatePresence>
                 </LazyMotion>
@@ -600,6 +604,7 @@ function PagesContent() {
                             transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.3, ease: 'easeOut' }}
                             className="w-full h-full"
                         >
+                            <Suspense fallback={<PageLoader />}>
                             <Routes location={location}>
                                 <Route path="/" element={<Home />} />
                                 <Route path="/login" element={<Login />} />
@@ -779,6 +784,7 @@ function PagesContent() {
 
                                 <Route path="*" element={<ServiceError code={404} />} />
                             </Routes>
+                            </Suspense>
                         </m.div>
                     </AnimatePresence>
                 </LazyMotion>
