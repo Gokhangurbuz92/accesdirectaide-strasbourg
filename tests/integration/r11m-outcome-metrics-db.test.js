@@ -37,7 +37,7 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
   beforeAll(async () => {
     ({ db } = await import('../../src/db/index.js'));
     OM = await import('../../api/_services/outcome-metrics.js'); auth = await import('../../api/_utils/auth.js');
-    H = { pilotage: (await import('../../api/_handlers/pro/pilotage.js')).default };
+    H = { pilotage: (await import('../../api/_handlers/pro/pilotage.js')).default, legalBasis: (await import('../../api/_handlers/pro/legal-basis.js')).default };
     const { GUEST_DECOY_NAME } = await import('../../api/_utils/rdv-guest-decoy.js');
     const x = (q) => db.execute(q);
     for (const s of Object.values(S)) await x(sql`INSERT INTO "Structure" (id, nom, slug, type_structure, adresse, ville, code_postal, accessibilite_pmr, services, publics_accueillis, categories_aidees, statut, verification_status, "updatedAt", "createdAt")
@@ -341,6 +341,17 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
   it('the route: query allowlist, managers only, ABS administrators and quarter only, CSV headers (capability open in the LAB)', async () => {
     const tok = (uid, st, role) => auth.signProToken({ id: uid, email: `${uid}@example.test`, structureId: st, role });
     const get = async (uid, st, role, query) => { const r = mk(); await H.pilotage({ method: 'GET', url: '/api/pro/pilotage', query, headers: { host: 'localhost', authorization: `Bearer ${tok(uid, st, role)}` } }, r); return r; };
+    // R12 (owner decision 02/12/2026, D-2026-12-02-01): no Pilotage before the structure's own legal-basis declaration — refused for every view and the export
+    for (const query of [{ view: 'structure', period: 'quarter' }, { view: 'caseload' }, { format: 'abs', period: 'quarter' }]) {
+      const r = await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', query);
+      expect([r.statusCode, r.body?.error], JSON.stringify(query)).toEqual([403, 'LEGAL_BASIS_NOT_RECORDED']);
+    }
+    // the structure administrator records it through the route (member cannot; no ADA approval)
+    const { LEGAL_BASIS_TEXT_VERSION } = await import('../../src/config/legalBasis.js');
+    const declare = async (uid, role) => { const r = mk(); await H.legalBasis({ method: 'POST', url: '/api/pro/legal-basis', body: { capability: 'pro.outcome_measurement', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION }, headers: { host: 'localhost', authorization: `Bearer ${tok(uid, S.M, role)}` } }, r); return r; };
+    expect((await declare(U.mPro, 'PRO')).statusCode, 'a member cannot declare').toBe(403);
+    const d = await declare(U.mAdm, 'STRUCTURE_ADMIN');
+    expect(d.statusCode, JSON.stringify(d.body)).toBe(201);
     expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { view: 'structure', period: 'quarter' })).statusCode).toBe(200);
     expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { view: 'structure', caseId: 'x' })).statusCode).toBe(400);
     expect((await get(U.mPro, S.M, 'PRO', { view: 'structure' })).statusCode).toBe(403);

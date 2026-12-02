@@ -32,8 +32,8 @@ describe.skipIf(!hasDatabase)('R12 P8-SEL — linked selections, two years after
       await db.insert(schema.SharedDiagnostic).values({ id: id(`d-${k}`), ownerCitizenId: id('cit'), expiresAt: new Date(Date.now() + 30 * DAY), situation: { synthetic: true }, results: {}, viewCount: 0 });
       await db.insert(schema.ProCase).values({ id: id(`c-${k}`), sharedDiagnosticId: id(`d-${k}`), structureId: id('s1'), status: k === 'closed' ? 'CLOSED' : 'IN_PROGRESS',
         assigneeProUserId: id('pro'), openedAt: ago(1100), closedAt: k === 'closed' ? ago(100) : null });
-      await db.execute(sql`INSERT INTO "ProOrientationBasket" (id, "structureId", "ownerProUserId", "needCodes", items, mode, "caseId", "lastUsedAt", "createdAt", "updatedAt")
-        VALUES (${id(`b-${k}`)}, ${id('s1')}, ${id('pro')}, ARRAY['LOGEMENT']::text[], '[]'::jsonb, 'PROTECTED', ${id(`c-${k}`)}, ${ago(900)}, ${ago(1000)}, ${ago(900)})`);
+      await db.execute(sql`INSERT INTO "ProOrientationBasket" (id, "structureId", "ownerProUserId", "needCodes", items, "privateEncrypted", mode, "caseId", "lastUsedAt", "createdAt", "updatedAt")
+        VALUES (${id(`b-${k}`)}, ${id('s1')}, ${id('pro')}, ARRAY['LOGEMENT']::text[], '[]'::jsonb, 'synthetic-sealed-not-opened', 'PROTECTED', ${id(`c-${k}`)}, ${ago(900)}, ${ago(1000)}, ${ago(900)})`);
     }
     const contact = (k, days, attendance = 'HELD') => db.execute(sql`INSERT INTO "ProCaseContact" (id, "structureId", "caseId", channel, "purposeCode", attendance, "occurredAt")
       VALUES (${id(`cc-${k}-${days}-${attendance}`)}, ${id('s1')}, ${id(`c-${k}`)}, 'PHONE', 'FOLLOW_UP', ${attendance}, ${ago(days)})`);
@@ -41,9 +41,10 @@ describe.skipIf(!hasDatabase)('R12 P8-SEL — linked selections, two years after
     await contact('recent', 30); await contact('old', 10, 'NO_SHOW');
     await db.execute(sql`UPDATE "ProCase" SET "updatedAt" = NOW() WHERE id = ${id('c-touched')}`);
     await db.execute(sql`INSERT INTO "LegalHold" (id, "dataCategory", "recordId", "reasonCode", "createdBy", status) VALUES (${id('hold')}, 'ProCase', ${id('c-held')}, 'LITIGATION', 'test', 'ACTIVE')`);
+    // ("privateEncrypted" is NOT NULL since 0042: an opaque synthetic value — the step counts rows and never opens it)
     // an independent (unlinked) selection, unused for 900 days: another step's business, never this one's
-    await db.execute(sql`INSERT INTO "ProOrientationBasket" (id, "structureId", "ownerProUserId", "needCodes", items, mode, "lastUsedAt", "createdAt", "updatedAt")
-      VALUES (${id('b-free')}, ${id('s1')}, ${id('pro')}, ARRAY['LOGEMENT']::text[], '[]'::jsonb, 'INDIVIDUAL', ${ago(900)}, ${ago(1000)}, ${ago(900)})`);
+    await db.execute(sql`INSERT INTO "ProOrientationBasket" (id, "structureId", "ownerProUserId", "needCodes", items, "privateEncrypted", mode, "lastUsedAt", "createdAt", "updatedAt")
+      VALUES (${id('b-free')}, ${id('s1')}, ${id('pro')}, ARRAY['LOGEMENT']::text[], '[]'::jsonb, 'synthetic-sealed-not-opened', 'INDIVIDUAL', ${ago(900)}, ${ago(1000)}, ${ago(900)})`);
   }, 60000);
 
   afterAll(async () => {
