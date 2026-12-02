@@ -13,6 +13,9 @@
 # R40: translation strings whose key names contain « token » / « access » words (no secret value): reviewed 2026-11-03 (line 134 since V2, 08/11/2026: five keys added above; line 132 since R11-W8, 01/12/2026: two keys removed above)
 src/i18n/locales/de/legal.json:generic-api-key:132
 src/i18n/locales/en/legal.json:generic-api-key:132
+# the same reviewed strings at their former line 134 in the commits before R11-W8 (still reachable from every release commit; scanned by release-guard --log-opts)
+src/i18n/locales/de/legal.json:generic-api-key:134
+src/i18n/locales/en/legal.json:generic-api-key:134
 src/i18n/locales/en/admin.json:generic-api-key:551
 src/i18n/locales/en/admin.json:generic-api-key:640
 # the same two reviewed strings (« emergency access », « Access requests to examine ») after the duplicate-register keys moved them (12/11/2026)
