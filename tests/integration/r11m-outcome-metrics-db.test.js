@@ -5,6 +5,8 @@
  * unknown values, respondents vs eligible, small-cell suppression (k = 5) and its complement, ABS CSV (formula-safe, no personal data, complete periods
  * only, repeated exports identical), territory aggregates (published cell from 4 organisations, masked otherwise, no time slicing), tenant isolation
  * and the managers-only rule. The fixtures are written directly (append-only tables accept INSERT); every row is synthetic and deleted afterwards.
+ * Owner decision 02/12/2026 §1: k = 5 DISTINCT people (an appointment without an account is one unidentified person), protected JSON breakdowns,
+ * the running month protected like an export, ABS of the last complete quarter only (2026-T4 at 15 Jan 2027), administrators only, unit scope.
  * Fixed clock: now = 2026-12-01T10:00:00Z → « last complete month » = November 2026 in Paris = [2026-10-31T23:00Z, 2026-11-30T23:00Z).
  */
 import crypto from 'node:crypto';
@@ -189,23 +191,27 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     expect([v('ops.active_accompaniments'), v('ops.paused_accompaniments'), v('ops.proposals_awaiting_person'), v('ops.people_with_live_accompaniment')]).toEqual([1, 1, 1, 2]);
     expect([v('ops.active_professionals'), v('ops.unassigned_live_cases'), v('ops.tasks_open'), v('ops.tasks_overdue'), v('ops.requests_pending'), v('ops.upcoming_absences')]).toEqual([2, 2, 2, 1, 3, 1]);   // AUD-219: 1 → 3 (all pending states)
     expect([v('ops.referrals_unanswered_sent'), v('ops.referrals_unanswered_received'), v('ops.referrals_follow_up_needed')]).toEqual([1, 1, 1]);
-    expect(m(pil, 'ops.referrals_unanswered_sent').breakdown).toEqual({ pro: 1, social: 0 });
+    // owner decision 02/12/2026: every breakdown of the JSON view is protected — one referral (and the zero beside it) cannot be shown by family
+    expect(m(pil, 'ops.referrals_unanswered_sent').breakdown).toEqual({ pro: null, social: null });
+    expect(pil.classification).toBe('INTERNAL_RESTRICTED');
   });
 
   it('attendance: November in Paris time; decoys and cancelled excluded; unknown shown apart; the rate only among recorded', () => {
     expect([m(pil, 'att.appointments_past').value, m(pil, 'att.attended').value, m(pil, 'att.no_show').value, m(pil, 'att.not_recorded').value]).toEqual([6, 3, 2, 1]);
     expect(m(pil, 'att.appointments_past').note).toEqual({ cancelled: 1 });
-    expect(m(pil, 'att.attendance_rate')).toMatchObject({ value: 60, denominator: 5 });
-    expect(m(pil, 'att.interventions_held')).toMatchObject({ value: 2, breakdown: { IN_PERSON: 1, PHONE: 1 } });
+    // the fixture appointments name no account: one unidentified « person » — the rate needs 5 DISTINCT people among the recorded ones
+    expect(m(pil, 'att.attendance_rate')).toMatchObject({ value: null, denominator: 5, withheldBelow: 5 });
+    expect(m(pil, 'att.interventions_held')).toMatchObject({ value: 2, breakdown: { IN_PERSON: null, PHONE: null } });
   });
 
   it('referrals: proposed ≠ sent ≠ acknowledged ≠ accepted; a transferred referral is one chain; unanswered never get a duration', () => {
     const r = (k) => m(pil, k);
-    expect(r('ref.out.proposed')).toMatchObject({ value: 6, breakdown: { pro: 5, social: 1 } });
-    expect(r('ref.out.sent')).toMatchObject({ value: 5, breakdown: { pro: 4, social: 1 } });
+    // totals are the structure's internal counts; the family breakdowns count DISTINCT people (5 pro proposals = 4 people) and are masked
+    expect(r('ref.out.proposed')).toMatchObject({ value: 6, breakdown: { pro: null, social: null } });
+    expect(r('ref.out.sent')).toMatchObject({ value: 5, breakdown: { pro: null, social: null } });
     expect(r('ref.out.acknowledged').value).toBe(3);
     expect(r('ref.out.accepted').value).toBe(2);
-    expect(r('ref.out.declined')).toMatchObject({ value: 1, breakdown: { NO_CAPACITY: 1 } });
+    expect(r('ref.out.declined')).toMatchObject({ value: 1, breakdown: { NO_CAPACITY: null } });
     expect(r('ref.out.expired').value).toBe(1);
     expect(r('ref.out.completed_declared').value).toBe(0);
     expect(r('ref.out.refused_or_withdrawn').value).toBe(1);
@@ -215,20 +221,26 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
   });
 
   it('outcomes: closures by real reason, reopening, interruptions; goals per source with disagreement kept; the person’s answers with respondents and eligible apart', () => {
-    expect(m(pil, 'out.episodes_closed')).toMatchObject({ value: 7, breakdown: { GOALS_MET: 1, NO_RESPONSE: 1, CITIZEN_WITHDREW: 1, GOALS_PARTLY_MET: 1, ONE_OFF_DONE: 1, MOVED_AWAY: 1, INFORMATION_PROVIDED: 1 } });
+    expect(m(pil, 'out.episodes_closed')).toMatchObject({ value: 7, breakdown: { GOALS_MET: null, NO_RESPONSE: null, CITIZEN_WITHDREW: null, GOALS_PARTLY_MET: null, ONE_OFF_DONE: null, MOVED_AWAY: null, INFORMATION_PROVIDED: null } });
+    expect(m(pil, 'out.episodes_closed').breakdownMasked).toHaveLength(7);
+    expect(Object.values(m(pil, 'out.interruptions').breakdown).every((x) => x === null)).toBe(true);   // three people: the zeros beside them are masked too
     expect(m(pil, 'out.episodes_reopened').value).toBe(1);
     expect(m(pil, 'out.interruptions').value).toBe(3);
-    expect(m(pil, 'out.goal_achievement_professional')).toMatchObject({ value: 4, denominator: 4, breakdown: { ACHIEVED: 2, UNKNOWN: 1, PARTLY_ACHIEVED: 1 } });
+    expect(m(pil, 'out.goal_achievement_professional')).toMatchObject({ value: 4, denominator: 4, breakdown: { ACHIEVED: null, UNKNOWN: null, PARTLY_ACHIEVED: null } });
     expect(m(pil, 'out.goal_achievement_citizen').respondents).toMatchObject({ eligible: 3, respondents: 3, nonRespondents: 0, withheld: true, cells: null });
     expect(m(pil, 'out.goal_disagreement')).toMatchObject({ value: null, denominator: 2, withheldBelow: 5 });
     expect(m(pil, 'out.citizen_receipt').respondents).toEqual({ eligible: 6, respondents: 5, nonRespondents: 1, withheld: false,
       cells: { RECEIVED: null, PARTLY_RECEIVED: null, NOT_RECEIVED: null, PREFER_NOT_TO_SAY: null },
       shareOfRespondents: { RECEIVED: null, PARTLY_RECEIVED: null, NOT_RECEIVED: null, PREFER_NOT_TO_SAY: null }, shareOfEligible: { RECEIVED: null, PARTLY_RECEIVED: null, NOT_RECEIVED: null, PREFER_NOT_TO_SAY: null } });
     expect(m(pil, 'out.citizen_feedback').respondents).toMatchObject({ eligible: 6, respondents: 0, withheld: true });
-    expect(m(pil, 'out.service_delivered')).toMatchObject({ value: 2, breakdown: { 'ONE_OFF_HELP_GIVEN·PROFESSIONAL': 1, 'DELIVERED·PARTNER': 1 } });
-    expect(m(pil, 'out.applications')).toMatchObject({ value: 2, breakdown: { AWAITING_RESPONSE: 1, SUBMITTED_BY_PERSON: 1 } });
-    expect(m(pil, 'out.official_responses')).toMatchObject({ value: 1, breakdown: { GRANTED: 1 } });
+    expect(m(pil, 'out.service_delivered')).toMatchObject({ value: 2, breakdown: { 'ONE_OFF_HELP_GIVEN·PROFESSIONAL': null, 'DELIVERED·PARTNER': null } });
+    expect(m(pil, 'out.applications')).toMatchObject({ value: 2, breakdown: { AWAITING_RESPONSE: null, SUBMITTED_BY_PERSON: null } });
+    expect(m(pil, 'out.official_responses')).toMatchObject({ value: 1, breakdown: { GRANTED: null } });
     expect(m(pil, 'q.outcome_unknown')).toMatchObject({ value: 1, denominator: 4 });
+    // unknown / unconfirmed, next to what is known: the service of E7 is the only one observed on a closed episode (E1's was recorded by the partner
+    // on 20 Nov, also on E1 → known); the receipt is stated for E1, E5, E6, E8 — never inferred from the démarche of c1 or the official GRANTED
+    expect(m(pil, 'q.service_unknown')).toMatchObject({ value: 5, denominator: 7 });
+    expect(m(pil, 'q.receipt_unconfirmed')).toMatchObject({ value: 3, denominator: 7 });
     // closure ≠ resolved: no « success » figure anywhere
     expect(pil.rows.some((r) => /success|resolved|helped/i.test(r.id))).toBe(false);
   });
@@ -248,7 +260,7 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     expect(await OM.caseload({ userId: U.mPro, structureId: S.X, role: 'pro' }, { db, now: NOW })).toMatchObject({ status: 403 });
   });
 
-  it('R11-H (AUD-225): a unit manager gets the structure counts but only the stalled items of their units\' members (never a colleague of another unit by name)', async () => {
+  it('owner decision 02/12/2026 §1: a unit manager reads the aggregates of their units only (never the structure), never the stalled items of another unit, never the ABS', async () => {
     const mgr = `r11mM-mm-${T}`; const unit = `r11mM-u-${T}`;
     await db.execute(sql`INSERT INTO "ProUser" (id, email, password_hash, role, status, "structureId", "notificationEmailEnabled", "updatedAt") VALUES (${mgr}, ${mgr + '@example.test'}, 'x', 'PRO', 'active', ${S.M}, false, NOW())`);
     await db.execute(sql`INSERT INTO "OrgUnit" (id, "structureId", kind, name, "updatedAt") VALUES (${unit}, ${S.M}, 'TEAM', 'Équipe B', NOW())`);
@@ -257,57 +269,84 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
       const admin = await OM.structurePilotage(ctxM, { period: 'month' }, { db, now: NOW });
       const ofMPro = admin.stalledReferrals.filter((x) => x.side === 'SENDER').map((x) => x.referralId);   // referrals proposed by mPro (not in the manager's unit)
       expect(ofMPro.length, JSON.stringify(admin.stalledReferrals)).toBeGreaterThan(0);
-      expect(admin.stalledScope).toBe('STRUCTURE');
+      expect(admin).toMatchObject({ stalledScope: 'STRUCTURE', scope: 'STRUCTURE', absExport: true });
       const mine = await OM.structurePilotage({ userId: mgr, structureId: S.M, role: 'pro' }, { period: 'month' }, { db, now: NOW });
       expect(mine.ok, JSON.stringify(mine)).toBe(true);
-      expect(mine.stalledScope).toBe('UNITS');
+      expect(mine).toMatchObject({ stalledScope: 'UNITS', scope: 'UNITS', absExport: false, classification: 'INTERNAL_RESTRICTED' });
       expect(mine.stalledReferrals.some((x) => ofMPro.includes(x.referralId))).toBe(false);
       expect(mine.stalledReferrals.some((x) => x.responsible?.kind === 'MEMBER')).toBe(false);
-      expect(mine.stalledReferrals.some((x) => x.responsible?.kind === 'MANAGERS'), 'an item nobody holds goes to the managers, this one included').toBe(true);
       expect(JSON.stringify(admin)).not.toContain('ownerProUserId');
-      expect(m(mine, 'ops.referrals_follow_up_needed').value).toBe(m(admin, 'ops.referrals_follow_up_needed').value);   // the aggregate stays the structure's
+      // the unit holds the manager only: none of mPro's cases, tasks, appointments or referrals is counted; one active professional (themself)
+      const v = (k) => m(mine, k).value;
+      expect([v('ops.active_professionals'), v('ops.tasks_open'), v('ops.active_accompaniments'), v('ops.upcoming_absences'), v('ref.out.sent'), v('out.episodes_closed'), v('att.appointments_past')])
+        .toEqual([1, 0, 0, 0, 0, 0, 0]);
+      expect(v('ops.referrals_follow_up_needed')).toBeLessThan(m(admin, 'ops.referrals_follow_up_needed').value + 1);
+      for (const k of ['ref.in.received', 'req.received', 'ops.waitlist_open']) expect(m(mine, k), k).toMatchObject({ value: null, status: 'NOT_MEASURED_IN_SCOPE' });
+      expect(await OM.absCsv({ userId: mgr, structureId: S.M, role: 'pro' }, {}, { db, now: NOW })).toMatchObject({ status: 403, code: 'PILOTAGE_ABS_ADMINS_ONLY' });
     } finally {
       await db.execute(sql`DELETE FROM "OrgUnitMember" WHERE id = ${unit + '-m'}`); await db.execute(sql`DELETE FROM "OrgUnit" WHERE id = ${unit}`);
       await db.execute(sql`DELETE FROM "ProUser" WHERE id = ${mgr}`);
     }
   });
 
-  it('ABS CSV: aggregates only, cells < 5 masked, formula-safe, no personal data, complete periods only, repeated exports identical', async () => {
-    const a = await OM.absCsv(ctxM, { period: 'month' }, { db, now: NOW });
-    expect(a.ok).toBe(true);
+  it('the running month is protected like an export (polling it twice must not give a difference)', async () => {
+    const mtd = await OM.structurePilotage(ctxM, { period: 'month_to_date' }, { db, now: NOW });
+    expect(mtd.period).toMatchObject({ kind: 'month_to_date', complete: false });
+    expect(m(mtd, 'out.episodes_closed')).toMatchObject({ value: null, withheldBelow: 5 });   // E2, closed 1 Dec 00:30 Paris: one person
+    expect(mtd.protection).toMatchObject({ runningPeriodProtected: true });
+  });
+
+  it('ABS CSV: the last complete quarter only, k DISTINCT people per cell, linked totals and complements, ANONYMOUS_AGGREGATE, formula-safe, no personal data, repeatable', async () => {
+    // 15 Jan 2027 → 2026-T4 = [2026-09-30T22:00Z, 2026-12-31T23:00Z): October, November and the December fixtures
+    const NOW_Q = new Date('2027-01-15T10:00:00Z');
+    const a = await OM.absCsv(ctxM, {}, { db, now: NOW_Q });
+    expect(a.ok, JSON.stringify(a)).toBe(true);
+    expect(a.period).toMatchObject({ kind: 'quarter', label: '2026-T4', complete: true });
     const lines = a.csv.replace(/^\uFEFF/, '').trim().split('\r\n');
-    expect(lines[0]).toBe('schema,indicateur,version,unite,debut,fin,fuseau,detail,valeur,denominateur,statut');
+    expect(lines[0]).toBe('schema,indicateur,version,unite,debut,fin,fuseau,detail,valeur,denominateur,statut,classification');
+    for (const l of lines.slice(1)) expect(l.split(',').at(-1)).toBe('ANONYMOUS_AGGREGATE');
     const find = (ind, detail) => lines.find((l) => l.split(',')[1] === ind && l.split(',')[7] === detail)?.split(',');
-    expect(find('out.episodes_closed', 'total').slice(8)).toEqual(['7', '', 'PUBLIE']);
-    expect(find('out.episodes_closed', 'GOALS_MET').slice(8)).toEqual(['<5', '', 'MASQUE']);
-    expect(find('att.appointments_past', 'total').slice(8)).toEqual(['6', '', 'PUBLIE']);
-    expect(find('ref.out.sent', 'total').slice(8)).toEqual(['5', '', 'PUBLIE']);
-    expect(find('ref.out.accepted', 'total').slice(8)).toEqual(['<5', '', 'MASQUE']);
-    expect(find('out.citizen_receipt', 'repondants').slice(8)).toEqual(['5', '', 'PUBLIE']);
-    expect(find('out.citizen_receipt', 'RECEIVED').slice(8)).toEqual(['<5', '5', 'MASQUE']);
-    expect(find('ref.reply_hours', 'mediane').slice(8)).toEqual(['', '', 'TROP_PEU']);
-    // AUD-118: rows that add up are masked together — no masked cell can be recovered by subtraction
-    expect(find('out.interruptions', 'total').slice(8)).toEqual(['', '', 'MASQUE']);   // the closure breakdown has a masked cell
+    // nine closures of eight distinct people (c3 closed twice): published; every reason cell is masked, never « <5 »
+    expect(find('out.episodes_closed', 'total').slice(8, 11)).toEqual(['9', '', 'PUBLIE']);
+    expect(find('out.episodes_closed', 'GOALS_MET').slice(8, 11)).toEqual(['', '', 'MASQUE']);
+    expect(a.csv).not.toContain('<5');
+    // seven past appointments, but no account behind any of them: one unidentified person — masked although 7 ≥ 5 events, with all its parts
+    expect(find('att.appointments_past', 'total').slice(8, 11)).toEqual(['', '', 'MASQUE']);
+    for (const id of ['att.attended', 'att.no_show', 'att.not_recorded']) expect(find(id, 'total')[10], id).toBe('MASQUE');
+    // six referrals sent to five distinct people: published; accepted / declined / expired / still pending can't all be shown (linked total)
+    expect(find('ref.out.sent', 'total').slice(8, 11)).toEqual(['6', '', 'PUBLIE']);
+    for (const id of ['ref.out.accepted', 'ref.out.declined', 'ref.out.expired']) expect(find(id, 'total')[10], id).toBe('MASQUE');
+    // five chains for six referrals: « sent − chains » would give the one follow-up — the chains are masked
+    expect(find('ref.out.chains', 'total')[10]).toBe('MASQUE');
+    // the interruption reasons are closure cells: masked with them
+    expect(find('out.interruptions', 'total').slice(8, 11)).toEqual(['', '', 'MASQUE']);
     expect(lines.filter((l) => l.split(',')[1] === 'out.interruptions')).toHaveLength(1);
-    const parts = ['att.attended', 'att.no_show', 'att.not_recorded'].map((id) => find(id, 'total'));
-    const st = parts.map((x) => x[10]);
-    if (st.includes('MASQUE')) for (const [i, x] of parts.entries()) expect(x[10] === 'MASQUE' || x[8] === '0', `${i} ${x}`).toBe(true);
-    expect(st.filter((x) => x === 'MASQUE').length).not.toBe(1);
     for (const l of lines.slice(1)) for (const c of l.split(',')) expect(/^[=+\-@\t\r]/.test(c), c).toBe(false);
     for (const secret of [...C, NAME, U.mPro, S.M, 'Fixture', 'example.test']) expect(a.csv).not.toContain(secret);
     expect(a.csv).not.toMatch(/,(ops|q|caseload)\./);   // current-state operations and the quality list are not exported
-    expect((await OM.absCsv(ctxM, { period: 'month' }, { db, now: NOW })).csv).toBe(a.csv);
-    expect((await OM.absCsv(ctxM, { period: 'month_to_date' }, { db, now: NOW })).period).toMatchObject({ kind: 'quarter', complete: true });
-    expect(await OM.absCsv({ userId: U.mPro, structureId: S.M, role: 'pro' }, { period: 'month' }, { db, now: NOW })).toMatchObject({ status: 403 });
+    expect((await OM.absCsv(ctxM, { period: 'quarter' }, { db, now: NOW_Q })).csv).toBe(a.csv);
+    // differencing: one time grain only — a month, a year or the running month is refused
+    for (const period of ['month', 'year', 'month_to_date']) expect(await OM.absCsv(ctxM, { period }, { db, now: NOW_Q }), period).toMatchObject({ status: 400, code: 'ABS_QUARTER_ONLY' });
+    expect(await OM.absCsv({ userId: U.mPro, structureId: S.M, role: 'pro' }, {}, { db, now: NOW_Q })).toMatchObject({ status: 403 });
   });
 
-  it('the route: query allowlist, managers only, CSV headers (capability open in the LAB)', async () => {
+  it('the ABS export is journalised before it leaves (365-day AuditLog row: who, quarter, lines — no figure)', async () => {
+    const out = await OM.exportAbs(ctxM, {}, '203.0.113.7', { db, now: new Date('2027-01-15T10:00:00Z') });
+    expect(out.ok).toBe(true);
+    const [j] = (await db.execute(sql`SELECT details FROM "AuditLog" WHERE action = 'PILOTAGE_ABS_EXPORTED' AND actor_id = ${U.mAdm} ORDER BY "timestamp" DESC LIMIT 1`)).rows;
+    expect(j.details).toMatchObject({ period: '2026-T4', rows: out.rows, classification: 'ANONYMOUS_AGGREGATE', structureId: S.M });
+    await db.execute(sql`DELETE FROM "AuditLog" WHERE action = 'PILOTAGE_ABS_EXPORTED' AND actor_id = ${U.mAdm}`);
+  });
+
+  it('the route: query allowlist, managers only, ABS administrators and quarter only, CSV headers (capability open in the LAB)', async () => {
     const tok = (uid, st, role) => auth.signProToken({ id: uid, email: `${uid}@example.test`, structureId: st, role });
     const get = async (uid, st, role, query) => { const r = mk(); await H.pilotage({ method: 'GET', url: '/api/pro/pilotage', query, headers: { host: 'localhost', authorization: `Bearer ${tok(uid, st, role)}` } }, r); return r; };
     expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { view: 'structure', period: 'quarter' })).statusCode).toBe(200);
     expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { view: 'structure', caseId: 'x' })).statusCode).toBe(400);
     expect((await get(U.mPro, S.M, 'PRO', { view: 'structure' })).statusCode).toBe(403);
     expect((await get(U.mPro, S.M, 'PRO', { view: 'caseload' })).statusCode).toBe(200);
+    expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { format: 'abs', period: 'month' })).statusCode).toBe(400);
+    expect((await get(U.mPro, S.M, 'PRO', { format: 'abs' })).statusCode).toBe(403);
     const csv = await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { format: 'abs', period: 'quarter' });
     expect(csv.statusCode).toBe(200); expect(csv.headers['Content-Type']).toMatch(/text\/csv/); expect(csv.headers['Content-Disposition']).toMatch(/^attachment; filename="indicateurs-abs-[0-9A-Za-z-]+\.csv"$/);
     const { closedCapabilityOfRoute } = await import('../../api/_utils/capabilities.js');

@@ -41,6 +41,32 @@ outside the AIPD (closed wherever enforcement is on). Territory measures are not
 8. **UI**: `/pro/pilotage` (module `pilotage`), definitions inline, six languages (`pilotage` namespace), RTL-safe logical spacing; « Impact »
    (`/pro/reports`) is unchanged and linked.
 
+9. **Owner decision 02/12/2026 §1 (R11-2-M / T47) — implementation.**
+   - *Roles and scope.* The structure view and the ABS export belong to structure administrators (`STRUCTURE_ADMIN` / `SUPERADMIN`). A unit manager
+     gets the same rows computed over their units only (`managerScope`: cases assigned to, tasks / appointments / absences / documents / referrals of
+     their units' members); figures without a member (received referrals, appointment requests, the waiting list) are `NOT_MEASURED_IN_SCOPE`.
+     Superseded: the R11-H rule « counts stay the structure's aggregate for a unit manager ».
+   - *Closed sources.* `servedFamilies` = `pro.case_management`, `pro.referrals`, `pro.referrals_social`, `pro.agenda`, `rdv.allocation_v2`,
+     `pro.workspace_v2`. A closed one is never read (its SQL does not run, caseload included) and its rows are `null` with `status: NOT_MEASURED`;
+     it is listed in `withheldCapabilities`; the screen says « Non mesuré ici — fonction indisponible », never 0.
+   - *Classification.* JSON views: `INTERNAL_RESTRICTED` (restricted internal operational counts, not anonymous; label « Usage interne de la
+     structure — chiffres non anonymes »). ABS CSV: `ANONYMOUS_AGGREGATE` (column `classification` on every line).
+   - *Disclosure control* (`protectCells`, `maskedTotals`): k = `rules.smallCell` (≥ 5, configurable) DISTINCT people per published cell — person key =
+     citizen account, else dossier / case, else one shared unknown bucket (an appointment without an account is not told apart); complement until two
+     masked cells cover k people; exhaustion masks zeros and the total; linked totals (attendance parts, sent = accepted + declined + expired + pending,
+     acknowledged, chains, received, closures ⊇ interruptions, requests) protected with their never-published rest; a masked denominator masks what is
+     counted over it; masked cells are empty (`MASQUE`), never « <5 ». JSON: every breakdown protected; totals of a complete period stay internal;
+     the running month is protected like an export. Differencing: ONE time grain for the ABS — the last complete calendar quarter only (month, year,
+     running month refused: `ABS_QUARTER_ONLY`). The threshold alone is not proof of anonymity.
+   - *Export journal.* `exportAbs` writes the AuditLog row (`PILOTAGE_ABS_EXPORTED`: actor, quarter, line count, classification, hashed IP — no figure)
+     BEFORE returning the file; if the write fails the export is refused (503 `PILOTAGE_EXPORT_AUDIT_FAILED`). Retention: AuditLog `AUDIT_LOG_DAYS` = 365.
+   - *Observation reads.* Closed-episode observations: bounded by the episode set, ordered, capped at `OBS_CAP`; period observations: `observedAt` in
+     [from, to) and not corrected by a same-source row before `to` (same reading as before, without loading history). A cap reached → `TRUNCATED`
+     (« non mesuré »), never a partial count.
+   - *Categories.* New `q.service_unknown` and `q.receipt_unconfirmed` (dictionary 1.3.0) beside `q.outcome_unknown`. A completed démarche, an official
+     answer, an accepted referral or a closure is never « service delivered » nor « help received » (unit test).
+   - *Labels.* A stalled item names a member by display name or « Membre xxxx »; an e-mail-shaped label is replaced (`safeLabel`).
+
 ## Consequences and residual risks
 
 - Structure-level operational counts are exact (internal management); a manager of a very small organisation can still relate a count to a person
@@ -48,10 +74,13 @@ outside the AIPD (closed wherever enforcement is on). Territory measures are not
 - Repeated reads of a complete period are identical (event-time counting); erasure can lower counts later (deletion), as for live observatory quarters.
 - The social follow-up link lives in AuditLog (no migration allowed); a dedicated column is the clean form (deferred).
 - `pro.outcome_measurement` needs its AIPD line before opening; the territory measures need disclosure review + freezing + owner decision.
+- Residual (02/12/2026): a past quarter can still change when an observation is recorded late with a past date, so two exports of the same
+  quarter taken at different times could be compared; the export journal makes this detectable, not impossible. Cross-family person keys for people
+  without an account (dossier vs case vs social referral) may count one person twice.
 - Not done here: real-partner validation (D1-§11C-05), voluntary time-motion study (D1-§11C-04 protocol only), browser E2E of `/pro/pilotage`.
 
 ## Tests
 
-`tests/unit/r11m-metric-dictionary.test.js`, `tests/unit/r11m-outcome-rules.test.js`; real PostgreSQL: `tests/integration/r11m-referral-lifecycle-db.test.js`
+`tests/unit/r11m-metric-dictionary.test.js`, `tests/unit/r11m-outcome-rules.test.js`, `tests/unit/r12-pilotage-capabilities-audit.test.js` (closed sources, fail-closed journal, roles, categories, running month), `tests/unit/r11m-pilotage-ui.test.jsx`; real PostgreSQL: `tests/integration/r11m-referral-lifecycle-db.test.js`
 (scenario 4 both paths, timers, departure, institution aggregate-only), `tests/integration/r11m-outcome-metrics-db.test.js` (scenario 7 exact counts,
 Paris boundaries, suppression, ABS CSV, territory publication/collusion, tenant isolation, managers-only route).
