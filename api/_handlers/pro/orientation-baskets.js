@@ -5,7 +5,7 @@ import { requireProStructureContext } from '../../_utils/auth.js';
 import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { getCanonicalOrigin } from '../../_utils/site-origin.js';
 import { addItem, createBasket, getBasket, linkCase, listBaskets, removeItem, searchCatalogue, shareToCase, updateBasket, updateItem } from '../../_services/orientation-basket.js';
-import { withCapability } from '../../_utils/capabilities.js';
+import { closedCapabilityOfRoute, sendCapabilityRefusal, withCapability } from '../../_utils/capabilities.js';
 
 /**
  * R18 (R31) — « Sélections d'orientation » of the caller's organization (rules in api/_services/orientation-basket.js).
@@ -27,6 +27,12 @@ async function handler(req, res) {
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const b = req.body || {};
+  // 02/12/2026 (R12): linking to a followed case and sharing into it read the case and write a note the person sees: case work, so they need the case
+  // record capability too (the same predicate as the router uses for pro/cases), checked before any database access. Unlinking stays allowed.
+  if ((b.action === 'link_case' && b.caseId) || b.action === 'share') {
+    const closed = closedCapabilityOfRoute('pro/cases');
+    if (closed) return sendCapabilityRefusal(res, closed);
+  }
   switch (b.action) {
     case 'create': return send(await createBasket(ctx, b));
     case 'update': return send(await updateBasket(b.id, ctx, b));
