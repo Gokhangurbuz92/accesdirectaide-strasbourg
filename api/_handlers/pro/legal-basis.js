@@ -19,7 +19,7 @@ async function handler(req, res) {
   if (!ctx) return undefined;
   const send = (out) => (out.ok === false
     ? res.status(out.status || 400).json({ error: out.code, message: out.message, ...(out.field ? { field: out.field } : {}) })
-    : res.status(out.status || 200).json((({ ok, status, previous, ...b }) => b)(out)));
+    : res.status(out.status || 200).json(Object.fromEntries(Object.entries(out).filter(([k]) => !['ok', 'status', 'previous'].includes(k)))));
   if (req.method === 'GET') return send(await listDeclarations(ctx));
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const out = await recordDeclaration(ctx, req.body || {});
