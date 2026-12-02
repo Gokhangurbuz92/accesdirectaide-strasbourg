@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { rollbacksAfter } from './migration-rollbacks.js';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import * as schema from '../../src/db/schema.js';
 import { loadMigrations, physicalDrift, readCatalogue } from '../../scripts/db-migrate-guard.mjs';
@@ -32,8 +33,8 @@ describe.skipIf(!hasDatabase)('migration 0068: up → refused → down → code 
     OR (table_name = 'AcademyItem' AND column_name IN ('audience', 'sources', 'attendance'))`))[0].n;
   const checkDef = async (name) => (await q(`SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint WHERE conname = $1`, [name]))[0]?.d || '';
   const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
-  // R12 B12 / AUD-021: 0069 and 0070 follow 0068 — their rollbacks run first (drizzle would otherwise skip a forgotten 0068 behind the newer 0069)
-  const down = async () => { await pool.query(fs.readFileSync('drizzle/rollback/0070_down.sql', 'utf8')); await pool.query(fs.readFileSync('drizzle/rollback/0069_down.sql', 'utf8')); return pool.query(fs.readFileSync(DOWN, 'utf8')); };
+  // R12 B12 / AUD-021 / P8-SEL: 0069, 0070, 0071 (and any later one) follow 0068 — their rollbacks run first (drizzle would otherwise skip a forgotten 0068 behind the newer 0069)
+  const down = async () => { for (const f of rollbacksAfter(68)) await pool.query(fs.readFileSync(f, 'utf8')); return pool.query(fs.readFileSync(DOWN, 'utf8')); };
   const drift = async () => {
     const m = loadMigrations('drizzle');
     const whens = new Set((await q('SELECT created_at::text AS w FROM drizzle.__drizzle_migrations')).map((r) => r.w));

@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { rollbacksAfter } from './migration-rollbacks.js';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import * as schema from '../../src/db/schema.js';
 
@@ -31,7 +32,7 @@ describe.skipIf(!hasDatabase)('migration 0056: up → down → code without it �
   const journalRow = async () => (await q('SELECT count(*)::int AS n FROM drizzle.__drizzle_migrations WHERE created_at = $1', [when]))[0].n;
   const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
   // drizzle re-applies only what is later than the NEWEST recorded migration: the later 0057 (X03) is rolled back first, then 0056
-  const down = async () => { for (const f of ['drizzle/rollback/0070_down.sql', 'drizzle/rollback/0069_down.sql', 'drizzle/rollback/0068_down.sql', 'drizzle/rollback/0067_down.sql', 'drizzle/rollback/0066_down.sql', 'drizzle/rollback/0065_down.sql', 'drizzle/rollback/0064_down.sql', 'drizzle/rollback/0063_down.sql', 'drizzle/rollback/0062_down.sql', 'drizzle/rollback/0061_down.sql', 'drizzle/rollback/0060_down.sql', 'drizzle/rollback/0059_down.sql', 'drizzle/rollback/0058_down.sql', 'drizzle/rollback/0057_down.sql', 'drizzle/rollback/0056_down.sql'].filter((x) => fs.existsSync(x))) await pool.query(fs.readFileSync(f, 'utf8')); };
+  const down = async () => { for (const f of [...rollbacksAfter(56), 'drizzle/rollback/0056_down.sql']) await pool.query(fs.readFileSync(f, 'utf8')); };
   const insert = (id, over = {}) => {
     const v = { status: 'draft', title: 'Agent d’accueil', contractType: 'CDI', city: 'Strasbourg', postalCode: '67000', description: DESC, accommodations: ['FLEXIBLE_HOURS'],
       applyMethod: 'url', applyTarget: 'https://employeur.example.test/x', publishedAt: null, moderatedBy: null, ...over };

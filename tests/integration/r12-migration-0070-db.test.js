@@ -16,6 +16,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { rollbacksAfter } from './migration-rollbacks.js';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { loadMigrations, physicalDrift, readCatalogue } from '../../scripts/db-migrate-guard.mjs';
 
@@ -55,7 +56,8 @@ describe.skipIf(!hasDatabase)('migration 0070: up → trigger → rotation → d
   const keyOf = async (id) => (await q(`SELECT "bodyStorageKey" AS k FROM "ProCaseDocumentVersion" WHERE id = $1`, [id]))[0].k;
   const rowOf = async (id) => (await q(`SELECT row_to_json(v)::text AS j FROM "ProCaseDocumentVersion" v WHERE id = $1`, [id]))[0].j;
   const up = () => migrate(drizzle(pool), { migrationsFolder: 'drizzle' });
-  const down = () => pool.query(fs.readFileSync(DOWN, 'utf8'));
+  // R12 P8-SEL: 0071 follows 0070 — the later rollbacks run first (drizzle would otherwise skip a forgotten 0070 behind the newer 0071)
+  const down = async () => { for (const f of rollbacksAfter(70)) await pool.query(fs.readFileSync(f, 'utf8')); return pool.query(fs.readFileSync(DOWN, 'utf8')); };
   const drift = async () => {
     const m = loadMigrations('drizzle');
     const whens = new Set((await q('SELECT created_at::text AS w FROM drizzle.__drizzle_migrations')).map((r) => r.w));
