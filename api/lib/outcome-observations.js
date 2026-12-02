@@ -91,35 +91,67 @@ export function distribution(values, min = { median: 5, p90: 10 }) {
   return { n: xs.length, median: xs.length >= min.median ? r1(quantile(xs, 0.5)) : null, p90: xs.length >= min.p90 ? r1(quantile(xs, 0.9)) : null };
 }
 
+/** @typedef {{ n: number, set: Set<string> }} Cell  a count and the DISTINCT people behind it (person keys never leave the server) */
+
 /**
- * Small-cell suppression of one breakdown (code → count): a cell below k is null; if exactly one cell is masked, the smallest published one is masked
- * too (a known total minus the published cells would give it back). Zero cells are published as zero only when `zeroIsSafe` (an absence is not a
- * person). Returns { cells, masked, publishedTotal } — the total is the sum of PUBLISHED cells only.
- * @param {Record<string, number>} counts @param {number} [k] @param {{ zeroIsSafe?: boolean }} [opts]
+ * Disclosure control of one breakdown whose total is known to the reader (owner decision 02/12/2026 §1 « Statistical protection »):
+ *   primary      a cell with a positive count and fewer than k DISTINCT people is masked (k counts people, never events);
+ *   complement   while fewer than two cells are masked, or the masked cells together cover fewer than k distinct people (their sum is the known total
+ *                minus the published cells), the smallest published positive cell is masked too;
+ *   exhaustion   when no published positive cell is left, every cell — zeros included — is masked and `totalMasked` is set: the caller must then
+ *                withhold the total as well (a zero next to a masked cell would otherwise give that cell back).
+ * A null cell (a family not measured here) is left aside. Returns the published cells (null = masked), the masked codes and `totalMasked`.
+ * The threshold alone is not proof of anonymity: it is the first of several rules (complement, denominators, one time grain, no running period).
+ * `forced` lists cells already masked elsewhere (e.g. by another linked group): they start masked and count in the union.
+ * @param {Record<string, Cell | null>} cells @param {number} [k] @param {{ zeroIsSafe?: boolean, forced?: Iterable<string> }} [opts]
+ * @returns {{ cells: Record<string, number | null>, masked: string[], totalMasked: boolean }}
  */
-export function suppressBreakdown(counts, k = 5, { zeroIsSafe = true } = {}) {
-  /** @type {Record<string, number | null>} */ const cells = {};
-  for (const [code, n] of Object.entries(counts)) cells[code] = (n === 0 && zeroIsSafe) || n >= k ? n : null;
-  const masked = () => Object.values(cells).filter((v) => v === null).length;
-  if (masked() === 1) {
-    let at = null;
-    for (const [code, v] of Object.entries(cells)) if (v !== null && v > 0 && (at === null || v < /** @type {number} */ (cells[at]))) at = code;
-    if (at !== null) cells[at] = null;
+export function protectCells(cells, k = 5, { zeroIsSafe = true, forced = [] } = {}) {
+  const entries = /** @type {Array<[string, Cell]>} */ (Object.entries(cells).filter(([, v]) => v));
+  const masked = new Set([...forced].filter((c) => cells[c]));
+  for (const [c, v] of entries) if ((v.n > 0 && v.set.size < k) || (v.n === 0 && !zeroIsSafe)) masked.add(c);
+  const union = () => { const u = new Set(); for (const c of masked) for (const p of /** @type {Cell} */ (cells[c]).set) u.add(p); return u.size; };
+  let totalMasked = false;
+  while ([...masked].some((c) => /** @type {Cell} */ (cells[c]).n > 0) && (masked.size < 2 || union() < k)) {
+    const next = entries.filter(([c, v]) => !masked.has(c) && v.n > 0).sort((a, b) => a[1].n - b[1].n || (a[0] < b[0] ? -1 : 1))[0];
+    if (!next) { totalMasked = true; for (const [c] of entries) masked.add(c); break; }
+    masked.add(next[0]);
   }
-  return { cells, masked: masked(), publishedTotal: Object.values(cells).reduce((/** @type {number} */ a, v) => a + (v ?? 0), 0) };
+  /** @type {Record<string, number | null>} */ const out = {};
+  for (const [c, v] of Object.entries(cells)) out[c] = !v || masked.has(c) ? null : v.n;
+  return { cells: out, masked: [...masked], totalMasked };
+}
+
+/** a cell whose people are unknown: each counted item is taken as a distinct person (only for pure counts; the pilotage always passes real people) */
+const syntheticCell = (/** @type {string} */ code, /** @type {number} */ n) => ({ n, set: new Set(Array.from({ length: Math.max(0, n) }, (_, i) => `${code}#${i}`)) });
+
+/**
+ * Small-cell suppression of one breakdown (code → count) with the complement of protectCells. `persons` (code → Set of person keys) gives the distinct
+ * people of each cell; without it each item counts as one person. Returns { cells, masked, publishedTotal, totalMasked } — publishedTotal is the sum of
+ * PUBLISHED cells only.
+ * @param {Record<string, number>} counts @param {number} [k] @param {{ zeroIsSafe?: boolean, persons?: Record<string, Set<string>> | null }} [opts]
+ */
+export function suppressBreakdown(counts, k = 5, { zeroIsSafe = true, persons = null } = {}) {
+  const cells = Object.fromEntries(Object.entries(counts).map(([c, n]) => [c, persons?.[c] instanceof Set ? { n, set: persons[c] } : syntheticCell(c, n)]));
+  const r = protectCells(cells, k, { zeroIsSafe });
+  return { cells: r.cells, masked: r.masked.length, publishedTotal: Object.values(r.cells).reduce((/** @type {number} */ a, v) => a + (v ?? 0), 0), totalMasked: r.totalMasked };
 }
 
 /**
  * The person's own answers (receipt, goal, feedback): eligible, respondents and non-respondents ALWAYS apart; the distribution only from `minRespondents`
- * respondents (below: withheld entirely, never a share of one or two people), its cells suppressed below k. Shares are given among respondents AND
- * among the eligible, separately (D1-§9-11); a non-respondent is « sans réponse », never « non reçu ».
- * @param {{ eligible: number, counts: Record<string, number> }} input @param {{ k?: number, minRespondents?: number }} [opts]
+ * DISTINCT respondents (below: withheld entirely, never a share of one or two people), its cells protected by protectCells (k distinct people, complement);
+ * if the complement exhausts the cells the distribution is withheld. Shares are given among respondents AND among the eligible, separately (D1-§9-11);
+ * a non-respondent is « sans réponse », never « non reçu ».
+ * @param {{ eligible: number, counts: Record<string, number>, persons?: Record<string, Set<string>> | null }} input @param {{ k?: number, minRespondents?: number }} [opts]
  */
-export function respondentView({ eligible, counts }, { k = 5, minRespondents = 5 } = {}) {
+export function respondentView({ eligible, counts, persons = null }, { k = 5, minRespondents = 5 } = {}) {
   const respondents = Object.values(counts).reduce((a, b) => a + b, 0);
   const base = { eligible, respondents, nonRespondents: Math.max(0, eligible - respondents) };
-  if (respondents < minRespondents) return { ...base, withheld: true, cells: null, shareOfRespondents: null, shareOfEligible: null };
-  const { cells } = suppressBreakdown(counts, k);
+  const people = persons ? new Set(Object.values(persons).flatMap((s) => [...s])).size : respondents;
+  const none = { ...base, withheld: true, cells: null, shareOfRespondents: null, shareOfEligible: null };
+  if (people < minRespondents) return none;
+  const { cells, totalMasked } = suppressBreakdown(counts, k, { persons });
+  if (totalMasked) return none;
   const pct = (/** @type {number | null} */ n, /** @type {number} */ d) => (n === null || !d ? null : Math.round((1000 * n) / d) / 10);
   return { ...base, withheld: false, cells,
     shareOfRespondents: Object.fromEntries(Object.entries(cells).map(([c, n]) => [c, pct(n, respondents)])),

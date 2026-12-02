@@ -231,5 +231,19 @@
  "m.req_wl_accepted": "Kabul edilen bekleme listesi teklifleri",
  "d.req_wl_accepted": "Kabul edilmiş, gerçekleşmiş demek değildir.",
  "m.req_median": "İlk işleme kadar medyan süre (saat)",
- "d.req_median": "5 talebin altında hesaplanmaz. Bireysel bir ölçü değildir."
+ "d.req_median": "5 talebin altında hesaplanmaz. Bireysel bir ölçü değildir.",
+ "value.not_in_scope": "Birimleriniz düzeyinde ölçülmedi",
+ "value.truncated": "Ölçülmedi: tek seferde okunacak veri çok fazla",
+ "value.not_measured_unavailable": "Burada ölçülmedi — işlev kullanılamıyor",
+ "value.masked_people": "gizlendi ({{k}} kişiden az veya başka bir hücreyi korumak için)",
+ "abs.audit_failed": "Dışa aktarma kayda geçirilemedi, bu nedenle verilmiyor. Lütfen daha sonra tekrar deneyin.",
+ "classification.internal": "Kurum içi kullanım — rakamlar anonim değildir",
+ "abs.button_quarter": "Son tamamlanmış çeyreği sosyal ihtiyaç analizi için dışa aktar (CSV)",
+ "abs.anonymous": "Dışa aktarma yalnızca toplu istatistik içerir: yayımlanan her hücre en az {{k}} farklı kişiyi kapsar ve tamamlayıcı gizleme uygulanır. Bu eşik tek başına anonimliği kanıtlamaz.",
+ "scope.units": "Yalnızca birimlerinizin üyelerine ve dosyalarına ait rakamlar. Tüm kurumun tablosu ve dışa aktarma yöneticilere ayrılmıştır.",
+ "running_protected": "İçinde bulunulan ay: {{k}} farklı kişiden az olan rakamlar gizlenir.",
+ "m.q_service_unknown": "Verilen hizmet bilinmiyor veya doğrulanmadı",
+ "d.q_service_unknown": "Gözlemlenen bir hizmet olmadan ya da yalnızca « bilinmiyor » ile kapanan destekler. Tamamlanmış bir işlem veya resmi yanıt verilen hizmet değildir.",
+ "m.q_receipt_unconfirmed": "Alınan yardım kişi tarafından doğrulanmadı",
+ "d.q_receipt_unconfirmed": "Kişiden yanıt yok, « yanıt vermemeyi tercih ediyor » veya hesabı yok. Tamamlanmış bir idari adım yardımın alındığını kanıtlamaz."
 }

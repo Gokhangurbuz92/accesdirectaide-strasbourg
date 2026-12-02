@@ -3,16 +3,20 @@
  * R11-M — « Pilotage » of an organisation (directive 03 §13; directive 01 §9 PRO-07; addendum 02 §6). Capability pro.outcome_measurement (outside the
  * AIPD: a new measurement processing, closed until its line is signed) on top of pro.structure_admin. Rules: api/_services/outcome-metrics.js.
  *   GET ?view=caseload                         the caller's own counts (any active member; never a colleague's)
- *   GET ?view=structure&period=month|quarter|year|month_to_date   the organisation dashboard (administrators and unit managers)
- *   GET ?format=abs&period=month|quarter|year  the ABS-compatible CSV of a complete period (managers; export budget; journalised without content)
+ *   GET ?view=structure&period=month|quarter|year|month_to_date   the dashboard: structure administrators read the structure, a unit manager the
+ *                                              aggregates of their units' members and cases (same suppression); classification INTERNAL_RESTRICTED
+ *   GET ?format=abs[&period=quarter]           the ABS-compatible CSV of the last complete calendar quarter (one time grain: differencing protection) —
+ *                                              structure administrators only; ANONYMOUS_AGGREGATE (k distinct people, complementary suppression); export
+ *                                              budget; journalised BEFORE the file leaves, refused (503) if the journal cannot be written — AuditLog
+ *                                              rows are kept AUDIT_LOG_DAYS = 365 days (api/_services/retention-policy.js)
  * The aggregate « Impact » report (pro/reports) is unchanged: this is not a second copy of it.
  */
-import { logProAudit, requireProStructureContext } from '../../_utils/auth.js';
+import { requireProStructureContext } from '../../_utils/auth.js';
 import { clientIp } from '../../_utils/client-ip.js';
 import { checkRateLimit, getRateLimitStatus } from '../../_utils/rateLimit.js';
 import { withCapability } from '../../_utils/capabilities.js';
 import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
-import { absCsv, caseload, structurePilotage } from '../../_services/outcome-metrics.js';
+import { caseload, exportAbs, structurePilotage } from '../../_services/outcome-metrics.js';
 
 const QUERY = ['view', 'period', 'format'];
 
@@ -28,9 +32,9 @@ async function handler(req, res) {
   if (String(q.format || '') === 'abs') {
     const limit = await checkRateLimit('PRO_EXPORT', `pro:${ctx.userId}`);
     if (!limit.allowed) return res.status(getRateLimitStatus(limit)).json({ ...(limit.error || { error: 'Too Many Requests' }), code: 'PRO_RATE_LIMITED', scope: 'PRO_EXPORT' });
-    const out = await absCsv(ctx, { period: String(q.period || 'quarter') });
+    // fail closed: the journal row is written before anything is sent; without it the export is refused (exportAbs → 503 PILOTAGE_EXPORT_AUDIT_FAILED)
+    const out = await exportAbs(ctx, { period: q.period === undefined ? undefined : String(q.period) }, clientIp(req));
     if (!out.ok) return send(out);
-    await logProAudit('PILOTAGE_ABS_EXPORTED', ctx.userId, ctx.structureId, { period: out.period.label, rows: out.rows }, clientIp(req));
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="indicateurs-abs-${out.period.label.replace(/[^0-9A-Za-z-]/g, '')}.csv"`);
     return res.status(200).send(out.csv);
