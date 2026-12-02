@@ -73,7 +73,7 @@ describe('R44 retention policy object', () => {
     // G14: 25 steps DECIDED (durations) — none of them APPROVED for execution (no dry run read, no backup verified yet); X03 steps wait for their AIPD
     // + 2 steps decided on 23/11/2026 (moderation decisions / appeals and sanctions, 1 year after the case is closed) + G14-PS social referrals (proposal)
     // + 11 release-3 steps decided by the owner on 24/11/2026 (none approved: each needs its dry run read and a verified backup)
-    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(45);   // + 4 CR-01 steps (01/12/2026) + 2 P8-SEL steps (02/12/2026)
+    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(46);   // + 4 CR-01 steps (01/12/2026) + 3 P8-SEL steps (02/12/2026: inactive, archived, linked 2 years after last contact)
     for (const [id, d] of Object.entries(RETENTION_POLICY.decidedSteps)) {
       // G14-PS: the social referral step, decided by the owner on 23/11/2026 (12 months after closure); no duration is pending any more
       if (id === 'socialReferralsClosedDeleted') { expect(d).toMatchObject({ decidedOn: '2026-11-23', decision: expect.stringMatching(/^décision du responsable 23\/11\/2026/) }); expect(d.condition).toBeUndefined(); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS).toMatchObject({ days: 365, decidedOn: '2026-11-23' }); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS.pendingApproval).toBeUndefined(); continue; }

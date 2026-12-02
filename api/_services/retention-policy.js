@@ -117,12 +117,13 @@ const CR01_DECIDED_STEPS = Object.fromEntries(CR01_DECIDED_STEP_IDS.map((id) => 
  * P8-SEL (02/12/2026): the controller decided the retention of the orientation selections (« Sélections d'orientation », pro.orientation_selections) —
  * OWNER_DECISION_2026-12-02_PILOTAGE_SELECTIONS.md § 2 Decision 3, register D-2026-12-02-01: an independent active selection is deleted 365 days after its
  * last substantive use, update or documented confirmation of continuing need (a passive display never renews it); an archived one 90 days after its
- * archiving. A linked selection has no fixed duration: it follows the case (deleted with it — 0071 ON DELETE CASCADE — or when the organisation loses access
- * to it). Decided is not approved: each step still needs its approvedSteps record (dry run read, backup verified) and GDPR_PURGE_APPROVED_STEPS.
+ * archiving. A linked selection follows the case (deleted with it — 0071 ON DELETE CASCADE — or when the organisation loses access to it) and, by
+ * default, is deleted two years after the last contact with the accompanied person (ORIENTATION_BASKET_LINKED_DAYS, « the default proposed policy is two
+ * years after the last contact », unless the organisation's documented policy or a specific rule sets a shorter period). Decided is not approved: each step still needs its approvedSteps record (dry run read, backup verified) and GDPR_PURGE_APPROVED_STEPS.
  */
 export const D0212_DECISION = 'décision du responsable 02/12/2026, Sélections d’orientation (D-2026-12-02-01, décision 3) (pas une obligation légale)';
 export const D0212_DECIDED_ON = '2026-12-02';
-export const D0212_DECIDED_STEP_IDS = Object.freeze(['orientationBasketsInactiveDeleted', 'orientationBasketsArchivedDeleted']);
+export const D0212_DECIDED_STEP_IDS = Object.freeze(['orientationBasketsInactiveDeleted', 'orientationBasketsArchivedDeleted', 'orientationBasketsLinkedLastContactDeleted']);
 const D0212_DECIDED_STEPS = Object.fromEntries(D0212_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: D0212_DECIDED_ON, decision: D0212_DECISION }]));
 
 /** @type {RetentionPolicy} */
@@ -255,9 +256,13 @@ export const RETENTION_POLICY = deepFreeze({
     //   ORIENTATION_BASKET_ACTIVE   365 days after ProOrientationBasket.lastUsedAt (renewed only by a substantive action or an explicit « confirm_need »;
     //                               a read never renews it); a discreet in-app reminder 30 days before (selection_expiring)
     //   ORIENTATION_BASKET_ARCHIVED 90 days after ProOrientationBasket.archivedAt (set on archiving, cleared on reopening)
-    //   a LINKED selection (caseId) has no duration of its own: it follows the case (ON DELETE CASCADE, and access withdrawal shreds it)
+    //   a LINKED selection (caseId) follows the case (ON DELETE CASCADE, and access withdrawal shreds it) and, by default,
+    //   ORIENTATION_BASKET_LINKED   730 days (two years) after the LAST CONTACT with the accompanied person: the latest contact that actually took place
+    //                               (ProCaseContact.occurredAt, attendance HELD — the « dernier contact » of the caseload view), else the case's closing date,
+    //                               else its opening; never ProCase.updatedAt (any internal edit bumps it: it is not a contact with the person)
     ORIENTATION_BASKET_ACTIVE_DAYS: { days: 365, anchor: 'ProOrientationBasket.lastUsedAt of an ACTIVE selection not linked to a case (last substantive use or confirmation of need; a read never renews it)', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     ORIENTATION_BASKET_ARCHIVED_DAYS: { days: 90, anchor: 'ProOrientationBasket.archivedAt of an ARCHIVED selection not linked to a case', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
+    ORIENTATION_BASKET_LINKED_DAYS: { days: 730, anchor: 'last contact with the accompanied person of the linked case: GREATEST(max ProCaseContact.occurredAt with attendance HELD, ProCase.closedAt, ProCase.openedAt) — default policy, unless the organisation documents a shorter one', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     RECEPTION_COUNTER_DAYS: { days: 400, anchor: 'the Paris day of the visits (key of Structure.settings_json.receptionCounts): a day older than 400 calendar days is removed', basis: CR01_DECISION, ecode: 'C7', decidedOn: CR01_DECIDED_ON },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },
