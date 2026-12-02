@@ -17,6 +17,7 @@ import { checkRateLimit, getRateLimitStatus } from '../../_utils/rateLimit.js';
 import { withCapability } from '../../_utils/capabilities.js';
 import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { caseload, exportAbs, structurePilotage } from '../../_services/outcome-metrics.js';
+import { requireLegalBasis } from '../../_services/legal-basis.js';
 
 const QUERY = ['view', 'period', 'format'];
 
@@ -28,6 +29,10 @@ async function handler(req, res) {
   const q = req.query || {};
   const extra = Object.keys(q).filter((k) => !QUERY.includes(k));
   if (extra.length) return res.status(400).json({ error: 'FIELD_NOT_ALLOWED', fields: extra });
+  // R12 (owner decision 02/12/2026): the structure (controller) must have recorded its legal basis for this processing before any real use — every view
+  // and the export are refused until then (403 LEGAL_BASIS_NOT_RECORDED, before any figure is read)
+  const basis = await requireLegalBasis(ctx, 'pro.outcome_measurement');
+  if (!basis.ok) return res.status(basis.status).json({ error: basis.code, message: basis.message, capability: basis.capability });
   const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message }) : res.status(out.status || 200).json(Object.fromEntries(Object.entries(out).filter(([k]) => k !== 'ok' && k !== 'status'))));
   if (String(q.format || '') === 'abs') {
     const limit = await checkRateLimit('PRO_EXPORT', `pro:${ctx.userId}`);

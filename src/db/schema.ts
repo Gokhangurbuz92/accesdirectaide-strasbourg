@@ -3396,6 +3396,33 @@ export const ProOrientationBasket = pgTable('ProOrientationBasket', {
 }));
 
 /**
+ * R12 (0071; owner decision 02/12/2026 D-2026-12-02-01) — the controller's declaration of its legal basis, one per structure and capability
+ * (src/config/legalBasis.js): GDPR art. 6(1) point e / c / f / b (f needs the reference of the documented balancing test), and the art. 9(2) condition with
+ * its reference, required before PROTECTED selections. Recorded and updated by a structure administrator (the controller's representative), never
+ * approved by ADA; every change is journalised (AuditLog LEGAL_BASIS_DECLARED). Pilotage and Sélections refuse real use until it exists
+ * (api/_services/legal-basis.js). declaredByProUserId has no foreign key: the accountability record outlives the account of its author.
+ */
+export const StructureLegalBasis = pgTable('StructureLegalBasis', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	capability: text('capability').notNull(),
+	legalBasis: text('legalBasis').notNull(),
+	liaReference: text('liaReference'),
+	art9Condition: text('art9Condition'),
+	art9Reference: text('art9Reference'),
+	declaredByProUserId: text('declaredByProUserId').notNull(),
+	declaredAt: timestamp('declaredAt', { precision: 3 }).notNull().defaultNow(),
+	textVersion: text('textVersion').notNull()
+}, (t) => ({
+	'StructureLegalBasis_capability_check': check('StructureLegalBasis_capability_check', sql`${t.capability} IN ('pro.outcome_measurement', 'pro.orientation_selections')`),
+	'StructureLegalBasis_basis_check': check('StructureLegalBasis_basis_check', sql`${t.legalBasis} IN ('e', 'c', 'f', 'b')`),
+	'StructureLegalBasis_lia_check': check('StructureLegalBasis_lia_check', sql`${t.legalBasis} <> 'f' OR length(btrim(COALESCE(${t.liaReference}, ''))) >= 3`),
+	'StructureLegalBasis_art9_check': check('StructureLegalBasis_art9_check', sql`(${t.art9Condition} IS NULL OR ${t.art9Condition} IN ('a', 'b', 'c', 'g', 'h')) AND (${t.art9Condition} IS NULL) = (${t.art9Reference} IS NULL)`),
+	'StructureLegalBasis_structure_fkey': foreignKey({ name: 'StructureLegalBasis_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'StructureLegalBasis_structure_capability_key': uniqueIndex('StructureLegalBasis_structure_capability_key').on(t.structureId, t.capability)
+}));
+
+/**
  * P27 (R31) — the publisher's funding-application workspace (« Dossiers de financement », administrators only). content holds the sections, the budget, the
  * financing plan, milestones and the supporting-document checklist; every save keeps the previous content in FundingDossierVersion. An amount or an award is
  * never assumed: an awarded line needs the funder's decision reference, a confirmed budget line its supporting document (api/_services/funding-dossiers.js).

@@ -292,6 +292,9 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   'pro/workspace': ['pro.account', 'pro.workspace_v2'], 'pro/org': ['pro.structure_admin', 'pro.workspace_v2'],
   // R11-M: the organisation pilotage, the member's own caseload counts and the ABS export — closed with pro.outcome_measurement
   'pro/pilotage': ['pro.structure_admin', 'pro.outcome_measurement'],
+  // R12 (owner decision 02/12/2026): the controller's legal-basis declarations for Pilotage and Sélections — structure administration only, so that a
+  // structure can record its basis at onboarding BEFORE either capability opens (the two handlers refuse real use until it exists: LEGAL_BASIS_NOT_RECORDED)
+  'pro/legal-basis': ['pro.structure_admin'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],
   // X02 (expansion): every route of the « testimonials » surface — public reading included — is refused 503 before its handler while the capability is closed

@@ -1,0 +1,109 @@
+// @ts-nocheck
+/**
+ * R12 (owner decision 02/12/2026, D-2026-12-02-01 §1 « The applicable basis must be established before an organisation processes real personal data. Do
+ * not use a blanket legal basis » and §2 Decision 1 / Decision 2 C) — the technical gate of the controller's legal-basis declaration.
+ *
+ *   requireLegalBasis(ctx, capability, { protectedMode })   Pilotage and Sélections call it before any real use: no declaration for this structure and
+ *       capability → 403 LEGAL_BASIS_NOT_RECORDED; a PROTECTED selection without the art. 9(2) condition → 403 LEGAL_BASIS_ART9_NOT_RECORDED. Fail closed: a
+ *       database without the table (before 0071) or a read error is « not recorded ».
+ *   listDeclarations(ctx)       the structure's declarations (any active member: the console says what is missing and who can record it)
+ *   recordDeclaration(ctx, b)   a structure administrator (the controller's representative) records or updates one; ADA never approves it.
+ * Table "StructureLegalBasis" (migration 0071). The handler journalises every recording (AuditLog LEGAL_BASIS_DECLARED, api/_handlers/pro/legal-basis.js).
+ */
+import crypto from 'node:crypto';
+import { sql } from 'drizzle-orm';
+import { db as defaultDb } from '../../src/db/index.js';
+import { ART9_CONDITIONS, DECLARABLE_CAPABILITIES, LEGAL_BASES, LEGAL_BASIS_TEXT_VERSION, REFERENCE_MAX, REFERENCE_MIN } from '../../src/config/legalBasis.js';
+import { activeMemberSql } from '../_utils/share-access.js';
+import { PII } from './pilot-measures.js';
+
+export const LEGAL_BASIS_NOT_RECORDED = 'LEGAL_BASIS_NOT_RECORDED';   // = LEGAL_BASIS_CODES[0] of src/config/legalBasis.js (the console's list)
+export const LEGAL_BASIS_ART9_NOT_RECORDED = 'LEGAL_BASIS_ART9_NOT_RECORDED';
+const NOT_RECORDED_MESSAGE = 'Votre structure n’a pas encore déclaré la base juridique de ce traitement. Un·e administrateur·rice de la structure doit '
+  + 'l’enregistrer (Pilotage ou Sélections → « Base juridique de la structure ») avant toute utilisation. Aucune donnée n’a été lue ni enregistrée.';
+const ART9_MESSAGE = 'Les sélections protégées peuvent contenir des données de santé, de handicap ou d’autres données particulières : votre structure doit '
+  + 'd’abord déclarer la condition de l’article 9 du RGPD qui s’applique à son activité (Sélections → « Base juridique de la structure »). Aucune donnée n’a été lue ni enregistrée.';
+
+const bad = (code, message, status = 400, extra = {}) => ({ ok: false, status, code, message, ...extra });
+const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+export const isStructureAdmin = (ctx) => ['structure_admin', 'STRUCTURE_ADMIN'].includes(String(ctx?.role || ''));
+
+const view = (r, ctx) => ({
+  capability: r.capability, legalBasis: r.legalBasis, liaReference: r.liaReference || null, art9Condition: r.art9Condition || null, art9Reference: r.art9Reference || null,
+  declaredAt: r.declaredAt, textVersion: r.textVersion, declaredByMe: r.declaredByProUserId === ctx?.userId,
+  // who declared is shown to the administrators only (the controller's own accountability record)
+  ...(isStructureAdmin(ctx) ? { declaredByProUserId: r.declaredByProUserId } : {}),
+});
+
+/** the declaration of this structure for this capability, or null (also null when the table does not exist yet: fail closed) */
+export async function declarationOf(structureId, capability, db = defaultDb) {
+  try {
+    const [row] = (await db.execute(sql`SELECT * FROM "StructureLegalBasis" WHERE "structureId" = ${String(structureId || '')} AND capability = ${capability} LIMIT 1`)).rows;
+    return row || null;
+  } catch { return null; }
+}
+
+/**
+ * The gate. @param {{ structureId: string }} ctx @param {string} capability @param {{ protectedMode?: boolean }} [opts]
+ * @returns {Promise<{ ok: true, declaration: any } | { ok: false, status: 403, code: string, message: string, capability: string }>}
+ */
+export async function requireLegalBasis(ctx, capability, { protectedMode = false } = {}, db = defaultDb) {
+  const d = await declarationOf(ctx?.structureId, capability, db);
+  if (!d) return bad(LEGAL_BASIS_NOT_RECORDED, NOT_RECORDED_MESSAGE, 403, { capability });
+  if (protectedMode && !d.art9Condition) return art9NotRecorded(capability);
+  return { ok: true, declaration: d };
+}
+
+/** the refusal of a PROTECTED selection when the structure declared no art. 9(2) condition */
+export const art9NotRecorded = (capability = 'pro.orientation_selections') => bad(LEGAL_BASIS_ART9_NOT_RECORDED, ART9_MESSAGE, 403, { capability });
+
+export async function listDeclarations(ctx, db = defaultDb) {
+  if (!(await db.execute(sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`)).rows.length) return bad('forbidden', 'Accès refusé.', 403);
+  let rows = [];
+  try { rows = (await db.execute(sql`SELECT * FROM "StructureLegalBasis" WHERE "structureId" = ${ctx.structureId} ORDER BY capability`)).rows; } catch { rows = []; }
+  return { ok: true, status: 200, canDeclare: isStructureAdmin(ctx), textVersion: LEGAL_BASIS_TEXT_VERSION, capabilities: DECLARABLE_CAPABILITIES,
+    declarations: rows.map((r) => view(r, ctx)) };
+}
+
+/** a reference (LIA, legal provision, secrecy arrangement): a document reference, never a person's contact data */
+function reference(raw, field) {
+  const v = clean(raw).slice(0, REFERENCE_MAX + 1);
+  if (v.length < REFERENCE_MIN || v.length > REFERENCE_MAX) return bad('INVALID_REFERENCE', `Indiquez la référence du document (${REFERENCE_MIN} à ${REFERENCE_MAX} caractères).`, 400, { field });
+  if (PII.some((re) => re.test(v))) return bad('REFERENCE_IDENTIFYING', 'La référence ne doit contenir ni adresse e-mail ni numéro de téléphone : indiquez seulement la référence du document.', 400, { field });
+  return { ok: true, value: v };
+}
+
+/**
+ * Records or replaces the declaration of the caller's structure for one capability. Administrators of the structure only (the controller's representatives);
+ * the caller must confirm the declaration text of LEGAL_BASIS_TEXT_VERSION. @returns the declaration and the previous one (for the journal)
+ */
+export async function recordDeclaration(ctx, input, db = defaultDb) {
+  if (!isStructureAdmin(ctx)) return bad('LEGAL_BASIS_ADMINS_ONLY', 'Seul·e un·e administrateur·rice de la structure, qui la représente en tant que responsable du traitement, peut déclarer sa base juridique.', 403);
+  const capability = String(input?.capability || '');
+  if (!DECLARABLE_CAPABILITIES.includes(capability)) return bad('INVALID_CAPABILITY', 'Fonction inconnue.');
+  const legalBasis = String(input?.legalBasis || '');
+  if (!Object.hasOwn(LEGAL_BASES, legalBasis)) return bad('INVALID_LEGAL_BASIS', 'Choisissez la base juridique applicable à votre activité (article 6, paragraphe 1, point e, c, f ou b du RGPD).');
+  if (input?.confirmTextVersion !== LEGAL_BASIS_TEXT_VERSION) return bad('DECLARATION_NOT_CONFIRMED', 'Confirmez la déclaration (texte en vigueur) avant de l’enregistrer.');
+  let liaReference = null;
+  if (legalBasis === 'f') {
+    const r = reference(input?.liaReference, 'liaReference');
+    if (!r.ok) return r.code === 'INVALID_REFERENCE' ? bad('LIA_REQUIRED', 'L’intérêt légitime suppose une analyse de mise en balance documentée : indiquez sa référence.', 400, { field: 'liaReference' }) : r;
+    liaReference = r.value;
+  }
+  let art9Condition = null; let art9Reference = null;
+  if (input?.art9Condition) {
+    art9Condition = String(input.art9Condition);
+    if (!Object.hasOwn(ART9_CONDITIONS, art9Condition)) return bad('INVALID_ART9_CONDITION', 'Condition de l’article 9 inconnue.');
+    const r = reference(input?.art9Reference, 'art9Reference');
+    if (!r.ok) return r.code === 'INVALID_REFERENCE' ? bad('ART9_REFERENCE_REQUIRED', 'Indiquez la référence qui fonde cette condition (texte applicable, organisation du secret professionnel, procédure de consentement…).', 400, { field: 'art9Reference' }) : r;
+    art9Reference = r.value;
+  }
+  if (!(await db.execute(sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`)).rows.length) return bad('forbidden', 'Accès refusé.', 403);
+  const previous = await declarationOf(ctx.structureId, capability, db);
+  const [row] = (await db.execute(sql`INSERT INTO "StructureLegalBasis" (id, "structureId", capability, "legalBasis", "liaReference", "art9Condition", "art9Reference", "declaredByProUserId", "declaredAt", "textVersion")
+    VALUES (${crypto.randomUUID()}, ${ctx.structureId}, ${capability}, ${legalBasis}, ${liaReference}, ${art9Condition}, ${art9Reference}, ${ctx.userId}, now(), ${LEGAL_BASIS_TEXT_VERSION})
+    ON CONFLICT ("structureId", capability) DO UPDATE SET "legalBasis" = EXCLUDED."legalBasis", "liaReference" = EXCLUDED."liaReference", "art9Condition" = EXCLUDED."art9Condition",
+      "art9Reference" = EXCLUDED."art9Reference", "declaredByProUserId" = EXCLUDED."declaredByProUserId", "declaredAt" = EXCLUDED."declaredAt", "textVersion" = EXCLUDED."textVersion"
+    RETURNING *`)).rows;
+  return { ok: true, status: previous ? 200 : 201, declaration: view(row, ctx), previous: previous ? { legalBasis: previous.legalBasis, art9Condition: previous.art9Condition || null } : null };
+}

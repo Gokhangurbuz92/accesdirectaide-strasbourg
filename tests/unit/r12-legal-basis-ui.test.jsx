@@ -1,0 +1,67 @@
+// @vitest-environment jsdom
+/**
+ * R12 (owner decision 02/12/2026) — « Base juridique de la structure » (src/components/pro/LegalBasisDeclaration.jsx; the server is mocked, every rule stays
+ * server-side): an administrator records art. 6(1) e / c / f / b, the LIA reference appears for f, the art. 9 condition and its reference for protected
+ * selections, and the declaration text version is sent only once confirmed; a member is told to ask an administrator; the Sélections page opens the
+ * section when the server refuses for lack of a declaration and hides the working label of a locked protected selection.
+ */
+import { createElement } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import '@testing-library/jest-dom/vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const proRdvRequest = vi.fn();
+vi.mock('@/api/pro-rdv-client', () => ({ proRdvRequest: (...a) => proRdvRequest(...a) }));
+vi.mock('@/components/SEO', () => ({ default: () => null }));
+const { default: LegalBasisDeclaration } = await import('../../src/components/pro/LegalBasisDeclaration.jsx');
+const { default: ProSelections } = await import('../../src/pages/pro/Selections.jsx');
+const { LEGAL_BASIS_TEXT, LEGAL_BASIS_TEXT_VERSION } = await import('../../src/config/legalBasis.js');
+
+afterEach(() => { cleanup(); proRdvRequest.mockReset(); });
+
+describe('LegalBasisDeclaration', () => {
+  it('an administrator records f with its LIA reference and an art. 9(2)(h) condition with its reference; the confirmed text version is sent', async () => {
+    proRdvRequest.mockImplementation(async (_p, o) => (o?.method === 'POST' ? { declaration: {} } : { canDeclare: true, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [] }));
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.orientation_selections', open: true }));
+    fireEvent.click(await screen.findByLabelText(/point f\)/));
+    fireEvent.change(screen.getByLabelText(/Référence de votre analyse de mise en balance/), { target: { value: 'LIA-2026-04' } });
+    fireEvent.change(screen.getByLabelText(/nécessaire pour les sélections protégées/), { target: { value: 'h' } });
+    fireEvent.change(screen.getByLabelText(/Référence qui fonde cette condition/), { target: { value: 'Secret professionnel L411-3 CASF' } });
+    const save = screen.getByRole('button', { name: 'Enregistrer la déclaration' });
+    expect(save).toBeDisabled();
+    const confirm = screen.getByLabelText(/je déclare la base juridique applicable/);
+    expect(confirm.closest('label')).toHaveTextContent(LEGAL_BASIS_TEXT);   // the confirmed text is the versioned one
+    fireEvent.click(confirm);
+    fireEvent.click(save);
+    await waitFor(() => expect(proRdvRequest).toHaveBeenCalledWith('/api/pro/legal-basis', expect.objectContaining({ method: 'POST' })));
+    const body = proRdvRequest.mock.calls.find(([, o]) => o?.method === 'POST')[1].body;
+    expect(body).toEqual({ capability: 'pro.orientation_selections', legalBasis: 'f', liaReference: 'LIA-2026-04', art9Condition: 'h', art9Reference: 'Secret professionnel L411-3 CASF', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION });
+  });
+  it('a member sees the current declaration and is told to ask an administrator (no form)', async () => {
+    proRdvRequest.mockResolvedValue({ canDeclare: false, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [{ capability: 'pro.orientation_selections', legalBasis: 'e', art9Condition: null, declaredAt: '2026-12-02T10:00:00Z' }] });
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.orientation_selections', open: true }));
+    expect(await screen.findByTestId('legal-basis-current')).toHaveTextContent('point e)');
+    expect(screen.getByTestId('legal-basis-current')).toHaveTextContent('les sélections protégées (santé, handicap, données particulières) restent fermées');
+    expect(screen.getByTestId('legal-basis-ask-admin')).toBeTruthy();
+    expect(screen.queryByTestId('legal-basis-form')).toBeNull();
+  });
+});
+
+describe('Sélections page', () => {
+  it('no declaration: the refusal is explained and the section is opened', async () => {
+    proRdvRequest.mockImplementation(async (p) => {
+      if (p === '/api/pro/legal-basis') return { canDeclare: true, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [] };
+      throw Object.assign(new Error('403'), { status: 403, payload: { error: 'LEGAL_BASIS_NOT_RECORDED' } });
+    });
+    render(createElement(MemoryRouter, null, createElement(ProSelections)));
+    expect(await screen.findByText(/Les sélections restent inutilisables tant que votre structure n’a pas déclaré la base juridique/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('legal-basis-section')).toHaveAttribute('open'));
+  });
+  it('a protected selection locked for lack of an art. 9 condition is listed without its working label', async () => {
+    proRdvRequest.mockImplementation(async (p) => (p === '/api/pro/legal-basis' ? { canDeclare: false, declarations: [] }
+      : { baskets: [{ id: 'p', mode: 'PROTECTED', label: 'Sélection protégée', locked: 'LEGAL_BASIS_ART9_NOT_RECORDED', itemCount: 0, mine: true }] }));
+    render(createElement(MemoryRouter, null, createElement(ProSelections)));
+    expect(await screen.findByTestId('selection-item')).toHaveTextContent('fermée tant que la condition de l’article 9 n’est pas déclarée');
+  });
+});

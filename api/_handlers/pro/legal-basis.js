@@ -1,0 +1,36 @@
+// @ts-nocheck
+import { logProAudit, requireProStructureContext } from '../../_utils/auth.js';
+import { clientIp } from '../../_utils/client-ip.js';
+import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
+import { listDeclarations, recordDeclaration } from '../../_services/legal-basis.js';
+
+/**
+ * R12 (owner decision 02/12/2026, D-2026-12-02-01) — the structure's legal-basis declarations for Pilotage and Sélections (api/_services/legal-basis.js).
+ *   GET                                                         -> the structure's declarations (any active member) and whether the caller may declare
+ *   POST { capability, legalBasis: e|c|f|b, liaReference?, art9Condition?, art9Reference?, confirmTextVersion }
+ *                                                               -> a structure administrator records or updates one; journalised (AuditLog LEGAL_BASIS_DECLARED:
+ *                                                                  codes and versions, never the references' text). No ADA-side approval.
+ * Gated on pro.structure_admin only (api/_utils/capabilities.js ROUTE_CAPABILITIES): the declaration is made at onboarding, BEFORE Pilotage or Sélections
+ * are opened or used — gating it on those capabilities would make the prerequisite unreachable.
+ */
+async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const ctx = requireProStructureContext(req, res);
+  if (!ctx) return undefined;
+  const send = (out) => (out.ok === false
+    ? res.status(out.status || 400).json({ error: out.code, message: out.message, ...(out.field ? { field: out.field } : {}) })
+    : res.status(out.status || 200).json((({ ok, status, previous, ...b }) => b)(out)));
+  if (req.method === 'GET') return send(await listDeclarations(ctx));
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const out = await recordDeclaration(ctx, req.body || {});
+  if (out.ok) {
+    const d = out.declaration;
+    await logProAudit('LEGAL_BASIS_DECLARED', ctx.userId, ctx.structureId, {
+      capability: d.capability, legalBasis: d.legalBasis, liaRecorded: Boolean(d.liaReference), art9Condition: d.art9Condition, textVersion: d.textVersion,
+      previousLegalBasis: out.previous?.legalBasis ?? null, previousArt9Condition: out.previous?.art9Condition ?? null,
+    }, clientIp(req));
+  }
+  return send(out);
+}
+
+export default withProRdvHandler('pro.legal-basis', handler);

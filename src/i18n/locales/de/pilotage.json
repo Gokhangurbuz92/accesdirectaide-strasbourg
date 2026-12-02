@@ -245,5 +245,6 @@
  "m.q_service_unknown": "Erbrachte Leistung unbekannt oder nicht bestätigt",
  "d.q_service_unknown": "Abgeschlossene Begleitungen ohne beobachtete erbrachte Leistung oder nur « unbekannt ». Ein erledigter Antrag oder eine behördliche Antwort ist keine erbrachte Leistung.",
  "m.q_receipt_unconfirmed": "Erhaltene Hilfe nicht von der Person bestätigt",
- "d.q_receipt_unconfirmed": "Keine Antwort der Person, « möchte nicht antworten » oder kein Konto. Ein abgeschlossener Verwaltungsschritt beweist nicht, dass Hilfe erhalten wurde."
+ "d.q_receipt_unconfirmed": "Keine Antwort der Person, « möchte nicht antworten » oder kein Konto. Ein abgeschlossener Verwaltungsschritt beweist nicht, dass Hilfe erhalten wurde.",
+ "legal_basis_missing": "Die Steuerung bleibt unbenutzbar, solange Ihre Einrichtung die Rechtsgrundlage dieser Verarbeitung nicht erklärt hat (Abschnitt « Rechtsgrundlage der Einrichtung » unten)."
 }

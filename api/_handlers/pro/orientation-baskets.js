@@ -6,6 +6,7 @@ import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { getCanonicalOrigin } from '../../_utils/site-origin.js';
 import { addItem, confirmNeed, createBasket, deleteBasket, getBasket, linkCase, listBaskets, removeItem, searchCatalogue, shareToCase, updateBasket, updateItem } from '../../_services/orientation-basket.js';
 import { closedCapabilityOfRoute, sendCapabilityRefusal, withCapability } from '../../_utils/capabilities.js';
+import { LEGAL_BASIS_ART9_NOT_RECORDED, art9NotRecorded, requireLegalBasis } from '../../_services/legal-basis.js';
 
 /**
  * R18 (R31) — « Sélections d'orientation » of the caller's organization (rules in api/_services/orientation-basket.js).
@@ -16,7 +17,18 @@ import { closedCapabilityOfRoute, sendCapabilityRefusal, withCapability } from '
  *        { action: 'item', id, key, followUp?, reasonCode?, reason? } | { action: 'remove', id, key } | { action: 'link_case', id, caseId|null } | { action: 'share', id }
  *        { action: 'confirm_need', id } | { action: 'delete', id }
  * A read (GET) never renews a selection's retention (lastUsedAt): only the POST actions above do (api/_services/orientation-basket.js).
+ * R12 (owner decision 02/12/2026, « Sélections » Decision 1 / 2 C): nothing is read or written until the structure (controller) has recorded its legal
+ * basis for pro.orientation_selections (403 LEGAL_BASIS_NOT_RECORDED, api/_services/legal-basis.js); a PROTECTED selection — creating, opening or changing
+ * one — additionally needs the declared art. 9(2) condition (403 LEGAL_BASIS_ART9_NOT_RECORDED). Deleting stays possible (erasure is never held back), and
+ * the list shows a protected selection without its working label while the condition is missing.
  */
+const ID_ACTIONS = ['update', 'add', 'item', 'remove', 'link_case', 'share', 'confirm_need'];
+const PROTECTED_LABEL = 'Sélection protégée';
+async function modeOfBasket(id, ctx) {
+  const [row] = (await db.execute(sql`SELECT mode FROM "ProOrientationBasket" WHERE id = ${String(id || '')} AND "structureId" = ${ctx.structureId}`)).rows;
+  return row?.mode || null;
+}
+
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const ctx = requireProStructureContext(req, res);
@@ -26,18 +38,29 @@ async function handler(req, res) {
     : res.status(out.status || 200).json((({ ok, status, ...b }) => b)(out)));
   const q = req.query || {};
   const list = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
-  if (req.method === 'GET') {
-    if (q.q !== undefined) return res.status(400).json({ error: 'SEARCH_BY_POST', message: 'La recherche se fait par POST { action: \'search\' } : les mots-clés ne passent jamais dans l’adresse.' });
-    return send(q.id ? await getBasket(q.id, ctx) : await listBaskets(ctx, { status: String(q.status || 'ACTIVE') }));
-  }
-  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  const b = req.body || {};
+  if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method === 'GET' && q.q !== undefined) return res.status(400).json({ error: 'SEARCH_BY_POST', message: 'La recherche se fait par POST { action: \'search\' } : les mots-clés ne passent jamais dans l’adresse.' });
+  const b = req.method === 'POST' ? (req.body || {}) : {};
   // 02/12/2026 (R12): linking to a followed case and sharing into it read the case and write a note the person sees: case work, so they need the case
   // record capability too (the same predicate as the router uses for pro/cases), checked before any database access. Unlinking stays allowed.
   if ((b.action === 'link_case' && b.caseId) || b.action === 'share') {
     const closed = closedCapabilityOfRoute('pro/cases');
     if (closed) return sendCapabilityRefusal(res, closed);
   }
+  const basis = await requireLegalBasis(ctx, 'pro.orientation_selections');
+  if (!basis.ok) return send(basis);
+  const art9 = Boolean(basis.declaration.art9Condition);
+  const art9Refusal = () => send(art9NotRecorded());
+  if (req.method === 'GET') {
+    if (q.id) {
+      if (!art9 && (await modeOfBasket(q.id, ctx)) === 'PROTECTED') return art9Refusal();
+      return send(await getBasket(q.id, ctx));
+    }
+    const out = await listBaskets(ctx, { status: String(q.status || 'ACTIVE') });
+    if (out.ok && !art9) out.baskets = out.baskets.map((x) => (x.mode === 'PROTECTED' ? { ...x, label: PROTECTED_LABEL, locked: LEGAL_BASIS_ART9_NOT_RECORDED } : x));
+    return send(out);
+  }
+  if (!art9 && ((b.action === 'create' && String(b.mode || '') === 'PROTECTED') || (ID_ACTIONS.includes(b.action) && (await modeOfBasket(b.id, ctx)) === 'PROTECTED'))) return art9Refusal();
   switch (b.action) {
     case 'search': return send(await searchCatalogue(ctx, { q: String(b.q || ''), kinds: Array.isArray(b.kinds) ? b.kinds.map(String) : list(b.kinds), needCodes: Array.isArray(b.needCodes) ? b.needCodes.map(String) : [] }));
     case 'create': return send(await createBasket(ctx, b));

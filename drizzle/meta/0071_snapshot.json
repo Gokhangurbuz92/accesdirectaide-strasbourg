@@ -2240,6 +2240,133 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.StructureLegalBasis": {
+      "name": "StructureLegalBasis",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "structureId": {
+          "name": "structureId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "capability": {
+          "name": "capability",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "legalBasis": {
+          "name": "legalBasis",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "liaReference": {
+          "name": "liaReference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art9Condition": {
+          "name": "art9Condition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "art9Reference": {
+          "name": "art9Reference",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "declaredByProUserId": {
+          "name": "declaredByProUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "declaredAt": {
+          "name": "declaredAt",
+          "type": "timestamp (3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "textVersion": {
+          "name": "textVersion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "StructureLegalBasis_structure_capability_key": {
+          "name": "StructureLegalBasis_structure_capability_key",
+          "columns": [
+            {
+              "expression": "structureId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "capability",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "StructureLegalBasis_structure_fkey": {
+          "name": "StructureLegalBasis_structure_fkey",
+          "tableFrom": "StructureLegalBasis",
+          "tableTo": "Structure",
+          "columnsFrom": [
+            "structureId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "StructureLegalBasis_capability_check": {
+          "name": "StructureLegalBasis_capability_check",
+          "value": "\"StructureLegalBasis\".\"capability\" IN ('pro.outcome_measurement', 'pro.orientation_selections')"
+        },
+        "StructureLegalBasis_basis_check": {
+          "name": "StructureLegalBasis_basis_check",
+          "value": "\"StructureLegalBasis\".\"legalBasis\" IN ('e', 'c', 'f', 'b')"
+        },
+        "StructureLegalBasis_lia_check": {
+          "name": "StructureLegalBasis_lia_check",
+          "value": "\"StructureLegalBasis\".\"legalBasis\" <> 'f' OR length(btrim(COALESCE(\"StructureLegalBasis\".\"liaReference\", ''))) >= 3"
+        },
+        "StructureLegalBasis_art9_check": {
+          "name": "StructureLegalBasis_art9_check",
+          "value": "(\"StructureLegalBasis\".\"art9Condition\" IS NULL OR \"StructureLegalBasis\".\"art9Condition\" IN ('a', 'b', 'c', 'g', 'h')) AND (\"StructureLegalBasis\".\"art9Condition\" IS NULL) = (\"StructureLegalBasis\".\"art9Reference\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public._AideToLifeSituation": {
       "name": "_AideToLifeSituation",
       "schema": "",
