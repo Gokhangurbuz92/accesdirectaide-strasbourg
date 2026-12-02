@@ -10,6 +10,7 @@ import { invitationsWithRevokedSender } from '../../_utils/invite-token.js';
 import { handOverAll, handoverNotice } from '../../_services/pro-cases.js';
 import { handOverProposals } from '../../_services/referrals.js';
 import { endReferentsForDeparture, tellPersonReferentEnded } from '../../_services/dossier-referent.js';
+import { endSelectionsForDeparture } from '../../_services/orientation-basket-lifecycle.js';   // R12 P8-SEL
 import { clientIp } from '../../_utils/client-ip.js';
 import { withProRateLimit } from '../../_utils/pro-rate-limit.js';
 import { endOrgLinksForMember } from '../../_services/pro-org.js';
@@ -222,6 +223,8 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
                 // M2 / G5: the member's « référent de parcours » roles END (same transaction) — the successor does not inherit a role the person agreed
                 // to for someone else; the successor may volunteer and the person decides again
                 endedReferents = await endReferentsForDeparture(/** @type {any} */ (tx), targetUserId, structureId);
+                // R12 P8-SEL (owner 02/12/2026): the member's individual selections have no purpose left (RESOURCE collections and linked ones stay)
+                await endSelectionsForDeparture(/** @type {any} */ (tx), targetUserId, structureId);
                 // R11-P (addendum 02 §5): the internal organisation ends too — unit memberships, replacement assignments held, functions (allocation side;
                 // a replacement never moves a case file). No-op without migration 0066.
                 orgLinksEnded = await endOrgLinksForMember(/** @type {any} */ (tx), structureId, targetUserId);

@@ -13,6 +13,7 @@ import { clientIp } from '../../_utils/client-ip.js';
 import { notPutAsideAsDuplicateSql } from '../../_utils/org-eligibility.js';
 import { closeForWithdrawnAccess, notifyAccessWithdrawn } from '../../_services/referrals.js';
 import { endReferentsForLostAccess } from '../../_services/dossier-referent.js';
+import { shredUnreachableLinkedBaskets } from '../../_services/orientation-basket-lifecycle.js';   // R12 P8-SEL
 
 const MAX_PENDING_INVITES = 10;
 const sha256 = (/** @type {string} */ v) => crypto.createHash('sha256').update(v, 'utf8').digest('hex');
@@ -146,6 +147,8 @@ export default async function handler(req, res) {
         const referrals = grants.length ? await closeForWithdrawnAccess(tx, shareId, structureId, shared.ownerCitizenId || null) : [];
         // M2 / G5: a « référent de parcours » of that organization ends with its access (the record never outlives the grant)
         const referents = grants.length ? await endReferentsForLostAccess(tx, shareId, structureId, 'ACCESS_REVOKED', { type: 'CITIZEN', id: shared.ownerCitizenId || null }) : [];
+        // R12 P8-SEL (owner 02/12/2026): a selection that organisation linked to this dossier's case goes with the access (never a detached case id with its text)
+        if (grants.length) await shredUnreachableLinkedBaskets(tx, { dossierId: shareId, structureId });
         return Object.assign(grants, { referrals, referentsEnded: referents.length });
       });
       if (!done.length) return res.status(404).json(NOT_FOUND_BODY);
@@ -204,6 +207,7 @@ export default async function handler(req, res) {
       await tx.update(SharedDiagnostic).set({ shareTokenHash: sha256(crypto.randomBytes(32).toString('base64url')) }).where(eq(SharedDiagnostic.id, shareId));   // the old read link now matches nothing
       const referrals = await closeForWithdrawnAccess(tx, shareId, null, shared.ownerCitizenId || null);   // G1: every live referral of the dossier ends with the accesses
       await endReferentsForLostAccess(tx, shareId, null, 'ACCESS_REVOKED', { type: 'CITIZEN', id: shared.ownerCitizenId || null });   // M2 / G5: no access left = no contact person shown
+      await shredUnreachableLinkedBaskets(tx, { dossierId: shareId });   // R12 P8-SEL: no selection stays linked to a case nobody may open
       return { grants: g.length, invites: i.length, referrals };
     });
     const { referrals: closedReferrals, ...counts } = stopped;

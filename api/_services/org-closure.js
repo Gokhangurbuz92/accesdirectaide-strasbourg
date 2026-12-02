@@ -25,6 +25,7 @@
 import { releaseSenderCase } from './referrals.js';
 import { withdrawForClosedOrganization } from './job-board.js';
 import { endReferentsForClosedOrganization } from './dossier-referent.js';
+import { endSelectionsForClosedOrganization, shredUnreachableLinkedBaskets } from './orientation-basket-lifecycle.js';   // R12 P8-SEL
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
@@ -141,6 +142,7 @@ async function execute(tx, sid, requestId, reviewer) {
   // stored copy is deleted here, so ADA can no longer read any calendar; the member removes the application's consent from their Microsoft account themselves.
   summary.outlookLinksErased = await n(sql`DELETE FROM "ProOutlookToken" WHERE "userId" IN (SELECT id FROM "ProUser" WHERE "structureId" = ${sid})`);
   summary.referentsEnded = (await endReferentsForClosedOrganization(tx, sid)).length;   // M2 / G5: no contact person of a closed organization stays shown
+  summary.selectionsErased = await endSelectionsForClosedOrganization(tx, sid);   // R12 P8-SEL: the organisation's orientation selections end with it
   summary.aiDraftsForgotten = await n(sql`DELETE FROM "AiOutputReview" WHERE kind = 'DOSSIER_SYNTHESIS' AND "scopeStructureId" = ${sid}`);
   summary.internalNotesErased = await n(sql`DELETE FROM "ProCaseNote" WHERE "structureId" = ${sid} AND visibility = 'INTERNAL'`);
   const open = (await tx.execute(sql`UPDATE "ProCase" SET status = 'CLOSED', outcome = COALESCE(outcome, 'OTHER'), "closedAt" = NOW() WHERE "structureId" = ${sid} AND status <> 'CLOSED'
@@ -165,7 +167,7 @@ async function execute(tx, sid, requestId, reviewer) {
     await tx.execute(sql`INSERT INTO "ReferralEvent" (id, "referralId", "actorType", "actorId", "fromStatus", "toStatus", "createdAt") VALUES (${crypto.randomUUID()}, ${r.id}, 'SYSTEM', 'ORGANIZATION_CLOSED', ${r.status}, ${to}, NOW())`);
     if (sent && r.g) {
       const g = (await tx.execute(sql`UPDATE "SharedDossierGrant" SET "revokedAt" = NOW() WHERE id = ${r.g} AND "grantedVia" = 'referral' AND "revokedAt" IS NULL RETURNING "sharedDiagnosticId" AS d, "structureId" AS s`)).rows;
-      for (const x of g) endedAccesses.push({ shareId: x.d, structureId: x.s });
+      for (const x of g) { endedAccesses.push({ shareId: x.d, structureId: x.s }); await shredUnreachableLinkedBaskets(tx, { dossierId: x.d, structureId: x.s }); }   // R12 P8-SEL
     }
     // A07: a referral the closing organization RECEIVED ends without support — the sender's case leaves REFERRED when it has no other referral held by a
     // receiver (the closing organization's own cases are closed above)

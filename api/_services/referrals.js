@@ -30,6 +30,7 @@ import { hdsGatewayState, isDeployed } from '../_utils/hds-gateway.js';
 import { activeGrantExists, activeMemberSql, caseAccessSql, REFERRAL_AWAITING_ANSWER_STATUSES, REFERRAL_EXPIRE_AFTER_DUE_DAYS } from '../_utils/share-access.js';
 import { referralChainSchema, referralTable } from '../_utils/schema-features.js';
 import { endReferentsForLostAccess } from './dossier-referent.js';
+import { shredUnreachableLinkedBaskets } from './orientation-basket-lifecycle.js';   // R12 P8-SEL
 import { openText, sealText } from '../lib/data-keys.js';
 import { OUTCOMES, ensureCase, isAdmin } from './pro-cases.js';
 import { mailLedgerStatus, sendMail as defaultSendMail } from '../_utils/mailer.js';
@@ -137,6 +138,8 @@ async function revokeReferralGrant(db, r) {
     .returning({ structureId: SharedDossierGrant.structureId });
   // M2 / G5: a référent de parcours of that organization ends with its access (the record never outlives the grant)
   if (closed.length) await endReferentsForLostAccess(db, r.sharedDiagnosticId, closed[0].structureId, 'ACCESS_REVOKED');
+  // R12 P8-SEL: a selection the receiving organisation linked to that case goes with the access
+  if (closed.length) await shredUnreachableLinkedBaskets(db, { dossierId: r.sharedDiagnosticId, structureId: closed[0].structureId });
   // FA-D5 / F2: the sharing purpose of that access ends in the consent ledger (channel referral_ended — the person decided nothing)
   if (closed.length) await recordAccessEnded(db, [{ shareId: r.sharedDiagnosticId, structureId: closed[0].structureId }], ACCESS_ENDED_BY.REFERRAL_ENDED, logger);
 }
