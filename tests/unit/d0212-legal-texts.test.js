@@ -51,12 +51,12 @@ describe('D-2026-12-02-01 legal texts', () => {
     ]) expect(all, phrase).toContain(phrase);
     expect(all).not.toMatch(/\{\{|à décider|TODO/);
   });
-  it('annex numbering: the v11 Pilotage / Sélections processor clause refers to annex 2C (2B is the art. 26 referral annex of the cooperation pack), in all six languages', () => {
-    expect(L.LEGAL_DRAFTS_STRUCTURES_V11_ROLE5).toContain('(annexe 2C)');
+  it('annex numbering: the v11 Pilotage / Sélections processor clause refers to annex 2E (2A/2B are art. 26 annexes, 2C the module-C art. 28 annex, 2D independent controllers), in all six languages', () => {
+    expect(L.LEGAL_DRAFTS_STRUCTURES_V11_ROLE5).toContain('(annexe 2E)');
     expect(L.LEGAL_DRAFTS_STRUCTURES_V11_ROLE5).not.toMatch(/2B/);
     for (const l of ['en', 'de', 'tr', 'ar', 'uk']) {
       const v = JSON.parse(readFileSync(`src/i18n/locales/${l}/legaldraft.json`, 'utf8'))['structures.roles.p5_v11'];
-      expect(v, l).toMatch(/2C\)/); expect(v, l).not.toMatch(/2B/);
+      expect(v, l).toMatch(/2E\)/); expect(v, l).not.toMatch(/2[ABCD]\)/);
     }
   });
   it('the five translations carry every new key, with the same figures', () => {
