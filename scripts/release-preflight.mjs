@@ -9,7 +9,7 @@
 import { evaluateMailerConfig } from '../api/_utils/mailer.js';
 import { LEGAL_PLACEHOLDERS } from '../src/config/legal-documents.js';
 import { openSurfaces, openJobs, proSelfRegistrationOpen, accountsScope, accountsExtras } from '../api/_utils/public-beta.js';
-import { LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
+import { LEGAL_DRAFTS_V19_NOTICE, LEGAL_DRAFTS_PRO_V14, LEGAL_DRAFTS_STRUCTURES_V11, LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
 import { externalBookingMode } from '../api/lib/external-booking.js';
 import { partnerAdapterConfig } from '../api/lib/partner-adapter/config.js';
 import { CAPABILITIES, capabilityState, capabilityStates, hdsAttestation, hdsAttestationProvider } from '../api/_utils/capabilities.js';
@@ -98,6 +98,24 @@ export const R11_LEGAL_TEXTS = Object.freeze({
   'pro.resource_centre': ['notice', 'pro'],
   'pro.case_management': ['notice', 'pro', 'structures'],
 });
+/**
+ * D-2026-12-02-01 (owner decision 02/12/2026) — Pilotage and Sélections d'orientation are described only from notice-confidentialite v19-2026-12-02 (P38, P44,
+ * § 4), cgu-professionnel v14-2026-12-02 (§ 3) and conditions-structures v11-2026-12-02 (§ 3, roles and legal basis). Opening either under an older text FAILs.
+ */
+export const D0212_LEGAL_TEXTS = Object.freeze({ 'pro.outcome_measurement': ['notice', 'pro', 'structures'], 'pro.orientation_selections': ['notice', 'pro', 'structures'] });
+/** @param {Record<string, string | undefined>} env @param {{ get: (k: string) => string }} ctx @returns {Array<[string, 'PASS' | 'WARN' | 'FAIL', string]>} */
+export function d0212LegalChecks(env, { get }) {
+  const prodEnv = { ...env, VERCEL_ENV: 'production' };
+  const approved = get('VITE_LEGAL_DOCS_APPROVED_VERSION');
+  /** @type {Record<'notice' | 'pro' | 'structures', [string, string]>} */
+  const DOCS = { notice: ['notice-confidentialite', LEGAL_DRAFTS_V19_NOTICE], pro: ['cgu-professionnel', LEGAL_DRAFTS_PRO_V14], structures: ['conditions-structures', LEGAL_DRAFTS_STRUCTURES_V11] };
+  const on = Object.keys(D0212_LEGAL_TEXTS).filter((c) => capabilityState(c, prodEnv).open);
+  if (!on.length) return [];
+  const missing = [...new Set(on.flatMap((c) => D0212_LEGAL_TEXTS[c].map((k) => DOCS[k]).filter(([id, v]) => !approvedAtLeast(id, v, approved)).map(([id, v]) => `${id}@${v}`)))];
+  return [['legal.d0212_texts', missing.length ? 'FAIL' : 'PASS', missing.length ? `${on.join(', ')} open but VITE_LEGAL_DOCS_APPROVED_VERSION does not name ${missing.join(', ')} (or later)`
+    : `${on.join(', ')} open with the 02/12/2026 texts that describe them in force`]];
+}
+
 /**
  * @param {Record<string, string | undefined>} env @param {{ get: (k: string) => string }} ctx
  * @returns {Array<[string, 'PASS' | 'WARN' | 'FAIL', string]>}
@@ -453,6 +471,7 @@ export function evaluateReleasePreflight(env, opts = {}) {
   // G14-R4: the texts of the Release-4 features and of X01 / X02 / X05; the moderation reminder
   for (const [id, status, detail] of r4LegalChecks(env, { get })) add(id, status, detail);
   for (const [id, status, detail] of r11LegalChecks(env, { get })) add(id, status, detail);
+  for (const [id, status, detail] of d0212LegalChecks(env, { get })) add(id, status, detail);
   if (betaOn && opened.has('accounts')) add('beta.accounts_scope', accountsScope(env) === 'full' ? 'WARN' : 'PASS', accountsScope(env) === 'full'
     ? 'ADA_BETA_ACCOUNTS_SCOPE=full: the whole citizen space is open (household, guardians, push, shares, parcours, favourites, history, delegations, referrals)'
     : `accounts in the booking scope: sign-up/in, verification, password, profile, adult statement, rectification, preferences, restriction, deletion, export, Mon Espace summary${

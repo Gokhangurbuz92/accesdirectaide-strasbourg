@@ -30,9 +30,9 @@ const loc = (/** @type {string} */ l) => JSON.parse(readFileSync(`src/i18n/local
 describe('CR-01 — versions, status, order', () => {
   it('three new versions after notice v17, approved 01/12/2026, in force only once VITE_LEGAL_DOCS_APPROVED_VERSION names them', () => {
     expect([L.LEGAL_DRAFTS_V18_NOTICE, L.LEGAL_DRAFTS_PRO_V13, L.LEGAL_DRAFTS_STRUCTURES_V10]).toEqual(['v18-2026-12-01', 'v13-2026-12-01', 'v10-2026-12-01']);
-    expect(L.LEGAL_DRAFT_VERSIONS.slice(-4)).toEqual([L.LEGAL_DRAFTS_V17_NOTICE, 'v18-2026-12-01', 'v13-2026-12-01', 'v10-2026-12-01']);
+    expect(L.LEGAL_DRAFT_VERSIONS.slice(-7, -3)).toEqual([L.LEGAL_DRAFTS_V17_NOTICE, 'v18-2026-12-01', 'v13-2026-12-01', 'v10-2026-12-01']);
     expect(L.LEGAL_DRAFTS_CR01_STATUS).toBe('APPROVED — approuvée le 01/12/2026 par le responsable (CR-01, D-2026-12-01-10), en vigueur à l’activation');
-    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v13-2026-12-01', 'conditions-structures@v10-2026-12-01', `${N}@v18-2026-12-01`]);
+    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v14-2026-12-02', 'conditions-structures@v11-2026-12-02', `${N}@v19-2026-12-02`]);   // D-2026-12-02-01 (proposed): the newest drafts are v19 / v14 / v11
     // the Production value of today (R10: notice v17) keeps v17; v18 only when named
     const r10 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v17-2026-12-01,cgu-professionnel@v12-2026-11-25,conditions-structures@v9-2026-11-23';
     expect(L.approvedVersionOf(N, r10)).toBe('v17-2026-12-01'); expect(L.approvedVersionOf('cgu-professionnel', r10)).toBe('v12-2026-11-25');

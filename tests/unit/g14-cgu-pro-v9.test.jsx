@@ -49,8 +49,8 @@ describe('cgu-professionnel v9-2026-11-22 — listed as a draft', () => {
     expect(v9.version).toBe(LEGAL_DRAFTS_V9_PRO);
     expect(v9.status).toBe(LEGAL_DRAFT_STATUS.DRAFT_PENDING_OWNER_APPROVAL);
     expect(v9.path).toBe('/cgu/professionnel');
-    expect(latestDraftVersionOf(ID)).toBe('v13-2026-12-01');   // CR-01 (approved 01/12/2026): v13   // R5 (proposed 25/11/2026): v12   // G14 ADA Pro opening: v10-2026-11-23, then the release-3 draft v11-2026-11-24 are newer (tests/unit/g14-legal-v12.test.js); v9 stays approvable by name
-    expect(LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v13-2026-12-01', 'conditions-structures@v10-2026-12-01', 'notice-confidentialite@v18-2026-12-01']);   // B21: notice v17 (proposed)   // TG: notice v16   // R5: cgu-professionnel v12   // G14-R4 drafts (24/11/2026)   // G14-R3 drafts (24/11/2026); G14 merge: Mon Parcours v10 / v11, expansion v12 / v13
+    expect(latestDraftVersionOf(ID)).toBe('v14-2026-12-02');   // D-2026-12-02-01 (proposed): v14   // CR-01 (approved 01/12/2026): v13   // R5 (proposed 25/11/2026): v12   // G14 ADA Pro opening: v10-2026-11-23, then the release-3 draft v11-2026-11-24 are newer (tests/unit/g14-legal-v12.test.js); v9 stays approvable by name
+    expect(LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v14-2026-12-02', 'conditions-structures@v11-2026-12-02', 'notice-confidentialite@v19-2026-12-02']);   // D-2026-12-02-01 (proposed): notice v19, cgu-professionnel v14, conditions-structures v11   // B21: notice v17 (proposed)   // TG: notice v16   // R5: cgu-professionnel v12   // G14-R4 drafts (24/11/2026)   // G14-R3 drafts (24/11/2026); G14 merge: Mon Parcours v10 / v11, expansion v12 / v13
     // hashes taken from the commit before this change (99a6c11)
     expect(sha(LEGAL_DRAFT_DOCUMENTS_V8)).toBe('adc97403b2533d6b534d933c46ddac666ae1f967f5957ffd136a61c79c1451bb');
     expect(sha(LEGAL_DRAFT_DOCUMENTS_V9)).toBe('9b49394eac64574239478f217f7071758fd841485d9b335d900399069dc72e34');
@@ -158,7 +158,7 @@ describe('not approved: Production and the acceptance record', () => {
     expect(approvedVersionOf(ID, WITH_PRO_V9)).toBe(LEGAL_DRAFTS_V9_PRO);
     expect(proTermsReference(ID, { VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: WITH_PRO_V9 })).toBe('cgu-professionnel@v9-2026-11-22');
     expect(proTermsReference('conditions-structures', { VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: WITH_PRO_V9 })).toBe('conditions-structures@v8-2026-11-19');
-    expect(proTermsReference(ID, { VERCEL_ENV: 'preview' })).toBe('cgu-professionnel@v13-2026-12-01');   // the newest draft (R5)
+    expect(proTermsReference(ID, { VERCEL_ENV: 'preview' })).toBe('cgu-professionnel@v14-2026-12-02');   // the newest draft (D-2026-12-02-01)
   });
 
   it('recordProTermsAcceptance writes the approved version (v8) in Production, not the draft', async () => {
@@ -184,7 +184,7 @@ describe('rendering (LegalDraftDocument.jsx)', () => {
     vi.stubEnv('VITE_LEGAL_DRAFT_PREVIEW', '1');
     const { container } = await renderPage('/cgu/professionnel');
     expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('Projet — non approuvé');
-    expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('cgu-professionnel@v13-2026-12-01');   // CR-01: the newest draft
+    expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('cgu-professionnel@v14-2026-12-02');   // D-2026-12-02-01: the newest draft (proposed)   // CR-01: v13
     expect(container.textContent).toContain('Aucun avis automatique ne vous est envoyé lorsque votre compte est désactivé.');
     expect(container.textContent).not.toContain('bases légales proposées');
   });
