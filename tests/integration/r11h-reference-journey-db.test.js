@@ -363,6 +363,18 @@ describe.skipIf(!hasDatabase)('R11-H reference journey D3 §21 — Strasbourg, j
   });
 
   it('step 27: the organisation indicators count what happened — a refused or pending request is never a « past appointment »; no person-level figure', async () => {
+    // owner decision 02/12/2026 (docs/adr/R11-outcomes-metrics-referral-lifecycle.md §9): the running month is protected like an export (k = 5 DISTINCT
+    // people per cell, totals included); the totals of a COMPLETE period stay the structure's own counts. The AUD-202 regression is therefore read on
+    // the current month seen as complete (now = its start + 32 days), before the request and after its refusal: it adds a received request, never a
+    // past appointment, and changes no attendance figure.
+    const running = OM.pilotagePeriod('month_to_date', new Date());
+    const asComplete = (who) => OM.structurePilotage(ctx(who), { period: 'month' }, { db, now: new Date(running.from.getTime() + 32 * 86400000) });
+    const val = (p, id) => p.rows.find((r) => r.id === id).value;
+    const ATT = ['att.appointments_past', 'att.attended', 'att.no_show', 'att.not_recorded'];
+    const before = await asComplete(ADMIN);
+    expect(before.ok !== false, JSON.stringify(before).slice(0, 300)).toBe(true);
+    expect(before.period).toMatchObject({ kind: 'month', complete: true });
+    expect(new Date(before.period.from).getTime()).toBe(running.from.getTime());
     // another person's request at V, refused with an explanation and moved into the past (AUD-202 regression: it must not count as an appointment)
     const s = await slotsOf(V, S1, OTHER, day(5), day(6));
     const rq = await book(V, S1, OTHER, s.body.slots[0].startAt);
@@ -370,17 +382,21 @@ describe.skipIf(!hasDatabase)('R11-H reference journey D3 §21 — Strasbourg, j
     const ref = await alloc(ADMIN, { id: rq.body.id, kind: 'REFUSE', reasonCode: 'NO_CAPACITY', citizenExplanationCode: 'NO_CAPACITY_LATER' });
     expect(ref.statusCode, JSON.stringify(ref.body)).toBe(200);
     await db.execute(sql`UPDATE "ProAppointment" SET "startAt" = NOW() - interval '5 minutes', "endAt" = NOW() + interval '25 minutes' WHERE id = ${rq.body.id}`);
+    const after = await asComplete(ADMIN);
+    for (const id of ATT) expect(val(after, id), `${id}: a refused request is never a « past appointment »`).toBe(val(before, id));
+    expect(val(after, 'att.attended'), 'the attended appointment').toBeGreaterThanOrEqual(1);
+    expect(val(after, 'req.received')).toBe(val(before, 'req.received') + 1);
+    expect(val(after, 'req.received')).toBeGreaterThanOrEqual(3);
+    expect(JSON.stringify(after)).not.toMatch(/r11h-csamira|@example\.test/);
+    // the running month: one person per cell → every attendance figure withheld, never shown as a small number
     const pil = await OM.structurePilotage(ctx(ADMIN), { period: 'month_to_date' }, { db, now: new Date() });
     expect(pil.ok !== false, JSON.stringify(pil).slice(0, 300)).toBe(true);
-    const row = (id) => pil.rows.find((r) => r.id === id);
-    expect(row('att.appointments_past').value, 'only the attended appointment').toBe(1);
-    expect(row('att.attended').value).toBe(1);
-    expect(row('att.not_recorded').value).toBe(0);
-    expect(row('req.received').value).toBeGreaterThanOrEqual(3);
+    expect(pil.protection).toMatchObject({ runningPeriodProtected: true, smallCellDistinctPeople: 5 });
+    for (const id of ATT) expect(pil.rows.find((r) => r.id === id), id).toMatchObject({ value: null, withheldBelow: 5 });
     expect(JSON.stringify(pil)).not.toMatch(/r11h-csamira|@example\.test/);
     expect((await OM.structurePilotage(ctx(M2), { period: 'month' }, { db })).status, 'managers only').toBe(403);
-    const other = await OM.structurePilotage(ctx(XA), { period: 'month_to_date' }, { db });
-    expect(other.rows.find((r) => r.id === 'att.attended').value, 'another tenant counts its own only').toBe(0);
+    const other = await asComplete(XA);
+    expect(val(other, 'att.attended'), 'another tenant counts its own only').toBe(0);
   });
 
   it('step 28: her rights hold throughout — withdrawing the receiver’s access ends the referral; a withdrawn share is closed; closing the accompaniment keeps history', async () => {

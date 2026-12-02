@@ -44,9 +44,9 @@ describe.skipIf(!hasDatabase)('R31 — orientation baskets, funding dossiers, pi
   afterAll(async () => {
     if (!db) return;
     await db.delete(schema.ProOrientationBasket).where(inArray(schema.ProOrientationBasket.structureId, [id('s1'), id('s2')]));
-    await db.delete(schema.ProCase).where(eq(schema.ProCase.id, id('case')));
-    await db.delete(schema.SharedDossierGrant).where(eq(schema.SharedDossierGrant.id, id('grant')));
-    await db.delete(schema.SharedDiagnostic).where(eq(schema.SharedDiagnostic.id, id('dossier')));
+    await db.delete(schema.ProCase).where(inArray(schema.ProCase.id, [id('case'), id('case2')]));
+    await db.delete(schema.SharedDossierGrant).where(inArray(schema.SharedDossierGrant.id, [id('grant'), id('grant2')]));
+    await db.delete(schema.SharedDiagnostic).where(inArray(schema.SharedDiagnostic.id, [id('dossier'), id('dossier2')]));
     await db.delete(schema.Aide).where(inArray(schema.Aide.id, [id('aide-loyer'), id('aide-draft')]));
     await db.delete(schema.Demarche).where(eq(schema.Demarche.id, id('dem')));
     await db.delete(schema.ProUser).where(inArray(schema.ProUser.structureId, [id('s1'), id('s2')]));
@@ -180,11 +180,16 @@ describe.skipIf(!hasDatabase)('R31 — orientation baskets, funding dossiers, pi
     expect(await exists(basketId)).toBe(false);
     await db.update(schema.SharedDossierGrant).set({ revokedAt: null }).where(eq(schema.SharedDossierGrant.id, id('grant')));
     // cascade: a linked selection follows its case
-    await db.insert(schema.ProCase).values({ id: id('case2'), sharedDiagnosticId: id('dossier'), structureId: id('s1'), status: 'IN_PROGRESS', assigneeProUserId: id('pro-a') });
+    // a structure holds ONE case per dossier (ProCase_dossier_structure_key): the second case follows a second person's dossier, shared with s1
+    await db.insert(schema.SharedDiagnostic).values({ id: id('dossier2'), expiresAt: new Date(Date.now() + 30 * 86400000), situation: { synthetic: true }, results: {}, viewCount: 0 });
+    await db.insert(schema.SharedDossierGrant).values({ id: id('grant2'), sharedDiagnosticId: id('dossier2'), structureId: id('s1'), grantedByProUserId: id('pro-a') });
+    await db.insert(schema.ProCase).values({ id: id('case2'), sharedDiagnosticId: id('dossier2'), structureId: id('s1'), status: 'IN_PROGRESS', assigneeProUserId: id('pro-a') });
     const p = (await basket.createBasket(ctxA, { mode: 'PROTECTED', label: 'Suivi', needCodes: [] })).basket.id;
     expect((await basket.linkCase(p, ctxA, id('case2'))).ok).toBe(true);
     await db.delete(schema.ProCase).where(eq(schema.ProCase.id, id('case2')));
     expect(await exists(p)).toBe(false);
+    await db.delete(schema.SharedDossierGrant).where(eq(schema.SharedDossierGrant.id, id('grant2')));
+    await db.delete(schema.SharedDiagnostic).where(eq(schema.SharedDiagnostic.id, id('dossier2')));
     // departure: individual and unlinked protected go, a resource collection stays
     const ind = (await basket.createBasket(ctxB, { mode: 'INDIVIDUAL', label: 'Préparation', needCodes: [] })).basket.id;
     const res = (await basket.createBasket(ctxB, { mode: 'RESOURCE', label: 'Ressources logement', needCodes: [] })).basket.id;

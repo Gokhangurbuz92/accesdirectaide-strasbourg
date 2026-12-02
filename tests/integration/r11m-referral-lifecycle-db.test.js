@@ -141,8 +141,15 @@ describe.skipIf(!hasDatabase)('R11-M — referral lifecycle on both paths (real 
     expect(cit.find((x) => x.id === r1)).toMatchObject({ nextId: r2, nextAction: null });
     expect(cit.find((x) => x.id === r2)).toMatchObject({ status: 'COMPLETED', previousId: r1 });
     // the sender's pilotage counts accepted ≠ completed ≠ received: separate rows, nothing called « resolved »
-    const pil = await OM.structurePilotage(ctx(P.aAdm), { period: 'month_to_date' }, { db });
+    // owner decision 02/12/2026 (ADR R11 §9): the running month is protected like an export (k = 5 distinct people, totals included) — one person
+    // here, so its referral figures are withheld; the exact counts are read on the current month seen as complete (now = its start + 32 days)
+    const mtd = await OM.structurePilotage(ctx(P.aAdm), { period: 'month_to_date' }, { db });
+    expect(mtd.ok, JSON.stringify(mtd)).toBe(true);
+    for (const id of ['ref.out.accepted', 'ref.out.completed_declared', 'ref.out.chains', 'ref.out.sent']) expect(mtd.rows.find((x) => x.id === id), id).toMatchObject({ value: null, withheldBelow: 5 });
+    const running = OM.pilotagePeriod('month_to_date', new Date());
+    const pil = await OM.structurePilotage(ctx(P.aAdm), { period: 'month' }, { db, now: new Date(running.from.getTime() + 32 * 86400000) });
     expect(pil.ok, JSON.stringify(pil)).toBe(true);
+    expect(new Date(pil.period.from).getTime()).toBe(running.from.getTime());
     const v = (id) => pil.rows.find((x) => x.id === id).value;
     expect(v('ref.out.accepted')).toBeGreaterThanOrEqual(1); expect(v('ref.out.completed_declared')).toBeGreaterThanOrEqual(1);
     expect(v('ref.out.chains')).toBe(1); expect(v('ref.out.sent')).toBe(2);

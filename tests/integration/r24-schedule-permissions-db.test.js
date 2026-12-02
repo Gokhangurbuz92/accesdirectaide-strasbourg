@@ -71,7 +71,9 @@ describe.skipIf(!hasDatabase)('R24 schedule permissions (real DB)', () => {
     const seen = (await off(BRUNO, 'GET')).body;
     expect(seen.canManageOthers).toBe(false); expect(seen.members, 'only schedule managers get the member list').toEqual([]);
     // A21: the team sees the absence and its dates; the reason stays with the member and the schedule managers
-    expect(seen.items).toEqual([expect.objectContaining({ id, scope: 'member', memberEmail: ANNA.email, mine: false, canEdit: false, reason: null, reasonWithheld: true })]);
+    // owner rule 02/12/2026 (c4d8ce98): the member is named by `memberLabel` (display name, else « Membre xxxx »), never by the login e-mail
+    expect(seen.items).toEqual([expect.objectContaining({ id, scope: 'member', memberLabel: `Membre ${ANNA.id.slice(-4)}`, mine: false, canEdit: false, reason: null, reasonWithheld: true })]);
+    expect(seen.items[0]).not.toHaveProperty('memberEmail'); expect(JSON.stringify(seen)).not.toContain(ANNA.email);
     expect((await off(BRUNO, 'PATCH', { id, reason: 'x' })).statusCode, 'a colleague cannot edit it').toBe(403);
     expect((await off(BRUNO, 'DELETE', undefined, id)).statusCode, 'nor cancel it').toBe(403);
     expect((await off(BRUNO, 'POST', { startAt: at(3, 8), endAt: at(3, 9), scope: 'structure' })).statusCode, 'nor close the structure').toBe(403);
