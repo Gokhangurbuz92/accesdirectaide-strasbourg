@@ -242,6 +242,10 @@ export const ACCOUNTS_EXTRAS = Object.freeze({
   // re-check prompt. No route of its own (the action « followup » of citizen/parcours, the privacy choice of citizen/preferences): the addition only lets
   // citizen.action_plan pass the « full scope » condition; it still needs its name in ADA_CAPABILITIES_OPEN (AIPD line to sign) and « parcours ».
   action_plan: Object.freeze({ routes: Object.freeze([]), capabilities: Object.freeze(['citizen.action_plan']) }),
+  // R12 (owner signature 03/12/2026, D-2026-12-03-03: citizen.relations opened): « Mes proches et mes représentants » (M01) BY NAME, instead of the full
+  // scope (which would also open citizen/reception-code, favourites, history and the optional profile fields): GET / POST citizen/relations — capability
+  // citizen.relations, which still needs its name in ADA_CAPABILITIES_OPEN. citizen/reception-code stays outside the narrow scope (needs pro.case_management).
+  relations: Object.freeze({ routes: Object.freeze(['citizen/relations']), capabilities: Object.freeze(['citizen.relations']) }),
 });
 /** the additions to the narrow accounts scope named in this environment (empty in the full scope) @param {Record<string, string | undefined>} [envVars] @returns {Set<string>} */
 export function accountsExtras(envVars = process.env) {

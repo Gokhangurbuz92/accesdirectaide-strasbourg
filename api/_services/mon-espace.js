@@ -17,6 +17,7 @@ import { openBuffer, openText, sealBuffer, sealText } from '../lib/data-keys.js'
 import { isRestricted } from './processing-restriction.js';
 import { ageGate, ageRefusal } from './citizen-account.js';
 import { CAPABILITY_NOT_OPEN, CAPABILITY_NOT_OPEN_MESSAGE, capabilityOpen } from '../_utils/capabilities.js';
+import { isAllowedInPublicBeta, isPublicBetaRestricted } from '../_utils/public-beta.js';
 import { hdsServiceRoute } from '../_utils/hds-gateway.js';
 import { parcoursItemTable, parcoursPlanStepSchema } from '../_utils/schema-features.js';
 import { mergeFollowup, validateFollowupInput } from '../lib/parcours-followup.js';
@@ -725,6 +726,8 @@ export async function coffreStorageKeys(userId, db = defaultDb) {
  */
 export async function espaceSummary(userId, db = defaultDb, opts = {}) {
   const isOpen = opts.isOpen || ((c) => capabilityOpen(c));
+  // R12: is the route behind a tile served in this deployment (public-beta allowlist)? Without the restriction (LAB) every route is.
+  const routeServed = opts.routeServed || ((p) => !isPublicBetaRestricted() || isAllowedInPublicBeta('GET', p));
   const summary = {};
   if (isOpen('citizen.parcours')) {
     const parcours = (await listParcours(userId, db)).items;
@@ -773,8 +776,9 @@ export async function espaceSummary(userId, db = defaultDb, opts = {}) {
   }
   // R11-H (AUD-223): the R11-X screens « Mes proches et mes représentants » (M01) and « Code de passage » (M02) get their Mon Espace entry only where
   // they are open (a part without data: its presence is the signal, as for every tile)
-  if (isOpen('citizen.relations')) summary.relations = {};
-  if (isOpen('pro.reception')) summary.receptionCode = {};
+  if (isOpen('citizen.relations') && routeServed('citizen/relations')) summary.relations = {};
+  // R12: the code de passage only serves the identified visit, which needs pro.case_management (api/_services/reception.js identified.available)
+  if (isOpen('pro.reception') && isOpen('pro.case_management') && routeServed('citizen/reception-code')) summary.receptionCode = {};
   if (isOpen('citizen.booking_message')) {
     // C13: the message state of the account (no read markers exist, so no « unread » count is invented): how many conversations, when the latest message was
     // written and whether the structure wrote last (= the person may have something to read or answer). Message bodies are never read here.
