@@ -25,7 +25,7 @@ const env = (/** @type {string[]} */ ...names) => ({ ADA_CAPABILITY_ENFORCEMENT:
 const STAMP = '2026-12-01 10:00:00.000';
 
 /** a recording fake db: `row` is what a basket load() returns; everything else answers empty */
-function fakeDb({ row = /** @type {any} */ (null), on = (/** @type {string} */ _t, /** @type {unknown[]} */ _p) => /** @type {any} */ (undefined) } = {}) {
+function fakeDb({ row = /** @type {any} */ (null), on = /** @type {(t: string, p: unknown[]) => any} */ (() => undefined) } = {}) {
   const calls = /** @type {Array<{ text: string, params: unknown[] }>} */ ([]);
   return {
     calls,
