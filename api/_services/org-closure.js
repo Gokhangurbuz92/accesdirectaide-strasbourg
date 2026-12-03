@@ -19,6 +19,7 @@
  *     X05: its open job listings are withdrawn;
  *   - A02: after the commit the other organization of each ended referral and each person whose dossier access or referral ended are told (tellClosure);
  *     A03: the members' Outlook links (tokens, Outlook address) are deleted;
+ *   - RC-09 (R12): the structure's frozen Pilotage ABS files (PilotageAbsSnapshot) are deleted (summary.pilotageSnapshotsErased);
  *   - kept on purpose: citizen-visible notes and case outcomes (part of the person's follow-up, erasable through the person's own request), the messages exchanged
  *     with people, the consent ledger, the audit trails, and the public directory record (public-source information; online booking is switched off).
  */
@@ -143,6 +144,12 @@ async function execute(tx, sid, requestId, reviewer) {
   summary.outlookLinksErased = await n(sql`DELETE FROM "ProOutlookToken" WHERE "userId" IN (SELECT id FROM "ProUser" WHERE "structureId" = ${sid})`);
   summary.referentsEnded = (await endReferentsForClosedOrganization(tx, sid)).length;   // M2 / G5: no contact person of a closed organization stays shown
   summary.selectionsErased = await endSelectionsForClosedOrganization(tx, sid);   // R12 P8-SEL: the organisation's orientation selections end with it
+  // RC-09 (R12): the structure's frozen Pilotage ABS files (PilotageAbsSnapshot, migration 0071) are its own data under the art. 28 agreement: erased with
+  // its space. Their foreign key cascades only on a Structure DELETE, which a closure never does (the public record stays). No-op before 0071.
+  summary.pilotageSnapshotsErased = 0;
+  if ((await tx.execute(sql`SELECT to_regclass('"PilotageAbsSnapshot"') IS NOT NULL AS ok`)).rows[0]?.ok === true) {
+    summary.pilotageSnapshotsErased = await n(sql`DELETE FROM "PilotageAbsSnapshot" WHERE "structureId" = ${sid}`);
+  }
   summary.aiDraftsForgotten = await n(sql`DELETE FROM "AiOutputReview" WHERE kind = 'DOSSIER_SYNTHESIS' AND "scopeStructureId" = ${sid}`);
   summary.internalNotesErased = await n(sql`DELETE FROM "ProCaseNote" WHERE "structureId" = ${sid} AND visibility = 'INTERNAL'`);
   const open = (await tx.execute(sql`UPDATE "ProCase" SET status = 'CLOSED', outcome = COALESCE(outcome, 'OTHER'), "closedAt" = NOW() WHERE "structureId" = ${sid} AND status <> 'CLOSED'

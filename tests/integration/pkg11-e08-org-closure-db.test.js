@@ -75,6 +75,9 @@ describe.skipIf(!hasDatabase)('PKG-11 / E08 organization closure through the rea
     // A03: an Outlook link in the closing organization (erased) and one in another organization (untouched); A02: the person keeps service e-mails on
     for (const p of [P.pro, P.b]) await db.execute(sql`INSERT INTO "ProOutlookToken" (id, "userId", email, "accessTokenEnc", "refreshTokenEnc", iv, "expiresAt", "updatedAt") VALUES (${'ot-' + p.id}, ${p.id}, ${p.id + '@outlook.example.test'}, 'enc-a', 'enc-r', 'iv', NOW() + interval '1 hour', NOW())`);
     await db.execute(sql`INSERT INTO "NotificationPreference" ("userId", channel, category, enabled, "updatedAt") VALUES (${CIT.id}, 'email', 'service', true, NOW())`);
+    // RC-09: frozen Pilotage ABS files — two of A (erased with its space), one of B (untouched)
+    await db.execute(sql`INSERT INTO "PilotageAbsSnapshot" (id, "structureId", period, schema, classification, lines) VALUES (${'abs1-' + TS}, ${S.A}, '2026-T1', 'abs-v1', 'ANONYMOUS_AGGREGATE', '[]'::jsonb),
+      (${'abs2-' + TS}, ${S.A}, '2026-T2', 'abs-v1', 'ANONYMOUS_AGGREGATE', '[]'::jsonb), (${'abs3-' + TS}, ${S.B}, '2026-T2', 'abs-v1', 'ANONYMOUS_AGGREGATE', '[]'::jsonb)`);
   }, 60000);
   afterAll(async () => {
     if (!db) return;
@@ -136,6 +139,9 @@ describe.skipIf(!hasDatabase)('PKG-11 / E08 organization closure through the rea
       servicesDeactivated: 1, proposalsWithdrawn: 1, memberInvitationsErased: 1, notificationsErased: 1, membersAnonymized: 2 });
     expect((await db.execute(sql`SELECT status FROM "DSRRequest" WHERE id = ${reqId}`)).rows[0].status).toBe('COMPLETED');
     expect(done.body.summary.outlookLinksErased).toBe(1);
+    expect(done.body.summary.pilotageSnapshotsErased).toBe(2);   // RC-09
+    expect((await db.execute(sql`SELECT id FROM "PilotageAbsSnapshot" WHERE id LIKE ${'abs%-' + TS} ORDER BY id`)).rows).toEqual([{ id: `abs3-${TS}` }]);   // B keeps its own
+    expect((await db.execute(sql`SELECT details->>'pilotageSnapshotsErased' AS n FROM "AuditLog" WHERE action = 'ORGANIZATION_CLOSED' AND entity_id = ${S.A}`)).rows[0].n).toBe('2');
     expect(done.body.notices).toEqual({ organizationsNotified: 2, peopleNotified: 1, people: 1 });
   });
 
