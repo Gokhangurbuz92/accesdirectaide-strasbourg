@@ -747,6 +747,8 @@
  "k5.privacy.close_why": "Grund für die von ADA beschlossene Schließung",
  "k5.privacy.closure_by_ada": "Antrag von ADA vom {{date}}",
  "k5.privacy.closure_by_structure": "Antrag der Einrichtung vom {{date}}",
+ "k5.privacy.closure_waived": "Auf die Rückgabefrist hat die Administratorin oder der Administrator verzichtet, die oder der die Schließung beantragt hat („Export erledigt, sofortige Löschung beantragt“): Die Löschung kann jetzt bestätigt werden.",
+ "k5.privacy.closure_window": "Rückgabefrist (DSGVO Art. 28 Abs. 3 Buchst. g): Die Löschung kann nicht vor dem {{date}} bestätigt werden.",
  "k5.privacy.closure_heading": "Schließungen von Einrichtungsbereichen",
  "k5.privacy.closure_intro": "Grundsätzlich zwei Personen: Eine schlägt vor (ausführen oder ablehnen, mit der der Einrichtung mitgeteilten Begründung), eine andere bestätigt. Solange es nur einen aktiven Administrator mit MFA gibt, kann er seinen eigenen Vorschlag nach 24 Stunden und einer erneuten protokollierten Prüfung bestätigen. Die Ausführung entzieht die Zugriffe auf die Akten (die Personen behalten ihre Akten), löscht interne Notizen, Benachrichtigungen und Mitgliedskonten, schließt laufende Begleitungen und Weiterleitungen und sagt anstehende Termine ab, wobei die Personen informiert werden. Eine aktive gesetzliche Aufbewahrung für die Einrichtung blockiert sie.",
  "k5.privacy.closure_opened": "Schließungsantrag eröffnet: Er muss vorgeschlagen und dann bestätigt werden.",

@@ -64,11 +64,12 @@ export async function getProfile(ctx, db = defaultDb) {
   const s = await db.query.Structure.findFirst({ where: eq(Structure.id, ctx.structureId) });
   if (!s) return bad('not_found', 'Structure introuvable.', 404);
   const proposals = await db.select().from(StructureProposal).where(eq(StructureProposal.structureId, ctx.structureId)).orderBy(desc(StructureProposal.createdAt)).limit(100);
-  const closure = isStructureAdmin(ctx) ? (await closureState(ctx.structureId, db)).request : undefined;
+  const closure = isStructureAdmin(ctx) ? (await closureState(ctx.structureId, db, ctx.userId)).request : undefined;
   return { ok: true, structure: pick(s), proposals: proposals.map(viewProposal), canPropose: isStructureAdmin(ctx), fields: Object.keys(FIELDS), ...(closure !== undefined ? { closure } : {}) };
 }
 
-/** PKG-11 / E08 — the organization's administrator asks ADA to close the space and erase the organization's own data (two ADA reviewers decide). */
+/** PKG-11 / E08 — the organization's administrator asks ADA to close the space and erase the organization's own data (two ADA reviewers decide).
+ * R12 T4: { waiveRestitutionWindow: true } — « export effectué, effacement immédiat demandé » — at the request or later, by the administrator who asked. */
 export async function requestOrganizationClosure(input, ctx, db = defaultDb) {
   if (!isStructureAdmin(ctx) || !(await member(ctx, db))) return bad('forbidden', 'Accès refusé.', 403);
   return requestClosure(ctx.structureId, input, { proUserId: ctx.userId }, db);
@@ -117,6 +118,65 @@ const journalDetails = (d) => Object.fromEntries(Object.entries(d && typeof d ==
  * selections (references to public records and need codes — the sealed label and reasons, which may describe a person's situation, stay out), the team's
  * notification preferences and the organization's journal (newest EXPORT_JOURNAL_LIMIT lines, identifiers only, no address hash).
  */
+/**
+ * R12 T4 (GDPR art. 28(3)(g): return of the data at the end of the services) — the role-3 data ADA processes on the structure's behalf, so that the export
+ * the structure takes back before its closure is complete. Each block is read only where its table exists (empty before its migration). What is IN, and why:
+ *   - organisation: the units (OrgUnit), the unit memberships with their dates and roles (OrgUnitMember) and the members' functions with their dates and
+ *     confirmation (ProUserFunction) — the structure's own staff organisation, entered by its administrators about its own members (members by their
+ *     professional address, as in « team »);
+ *   - receptionCounts: the walk-in counters (Structure.settings_json.receptionCounts) — anonymous aggregates per day × unit × channel × purpose;
+ *   - collectiveActions: each session the structure runs (its record: programme, registration mode, responsible members, attendance COUNTS) with the
+ *     session's own fields (title, dates, place, capacity, status) — never a participant: the persons' registrations (EventRegistration) are their own
+ *     account data in ADA's controller role, not the structure's;
+ *   - allocation: the booking rules and members' capacities (settings_json.rdvBooking), the members' own hours (rdvMemberHours), the v2 allocation records
+ *     (AppointmentAllocation: mode, candidates as member ids with reason codes, chosen member — the record names an appointment by its id only), the
+ *     shared resources (StructureResource) and their reservations (AppointmentResource, appointment id only);
+ *   - pilotageAbsSnapshots: the frozen ABS exports (PilotageAbsSnapshot) — anonymous aggregate lines the structure already received;
+ *   - workspacePreferences: each member's workspace layout and saved views (ProWorkspacePreference — codes only, never a name typed by the member).
+ * What is OUT, and why: the content of the persons' dossiers, cases and notes (they belong to the persons; erasable through their own requests), the
+ * request actions of the persons' appointments (sealed texts addressed to the person), secrets and tokens (passwords, MFA, Outlook links), and any data of
+ * a person's own ADA account. memberIds maps the structure's member ids (used in these blocks) to their professional address.
+ */
+async function role3Export(sid, db) {
+  const rows = async (q) => (await db.execute(q)).rows;
+  const has = async (table) => (await rows(sql`SELECT to_regclass(${'"' + table + '"'}) IS NOT NULL AS ok`))[0]?.ok === true;
+  const [st] = await rows(sql`SELECT coalesce(settings_json, '{}'::jsonb) AS s FROM "Structure" WHERE id = ${sid}`);
+  const settings = st?.s && typeof st.s === 'object' ? st.s : {};
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const memberIds = await rows(sql`SELECT id, email FROM "ProUser" WHERE "structureId" = ${sid} ORDER BY "createdAt", id`);
+  const out = { memberIds, organisation: { units: [], memberships: [], functions: [] }, receptionCounts: obj(settings.receptionCounts), collectiveActions: [],
+    allocation: { bookingConfiguration: settings.rdvBooking ?? null, memberHours: settings.rdvMemberHours ?? null, records: [], resources: [], reservations: [] },
+    pilotageAbsSnapshots: [], workspacePreferences: [] };
+  // a member's address is joined inside the structure only (u."structureId" = the structure): never an address of another organisation
+  const email = (col) => sql`(SELECT u.email FROM "ProUser" u WHERE u.id = ${sql.raw(col)} AND u."structureId" = ${sid})`;
+  if (await has('OrgUnit')) {
+    out.organisation.units = await rows(sql`SELECT id, "parentId", kind, name, siret, "finessEt", "isActive", "createdAt", "updatedAt" FROM "OrgUnit" WHERE "structureId" = ${sid} ORDER BY "createdAt", id`);
+    out.organisation.memberships = await rows(sql`SELECT m.id, m."orgUnitId", m."proUserId", ${email('m."proUserId"')} AS member, m."roleInUnit", m."assignmentKind", m."replacesProUserId",
+      ${email('m."replacesProUserId"')} AS replaces, m."validFrom", m."validTo", ${email('m."createdByProUserId"')} AS "createdBy", m."createdAt" FROM "OrgUnitMember" m WHERE m."structureId" = ${sid} ORDER BY m."validFrom", m.id`);
+    out.organisation.functions = await rows(sql`SELECT f.id, f."proUserId", ${email('f."proUserId"')} AS member, f."functionCode", f."libraryVersion", f."isPrimary", ${email('f."confirmedByProUserId"')} AS "confirmedBy",
+      f."confirmedAt", f."validFrom", f."validTo", f."createdAt" FROM "ProUserFunction" f WHERE f."structureId" = ${sid} ORDER BY f."validFrom", f.id`);
+    out.allocation.records = await rows(sql`SELECT id, "appointmentId", mode, "ruleVersion", candidates, "candidateCount", "eligibleCount", "chosenProUserId", "reasonCodes", continuity,
+      "capacityBasis", "capacityWindowDays", "decidedByProUserId", "supersedesAllocationId", "createdAt" FROM "AppointmentAllocation" WHERE "structureId" = ${sid} ORDER BY "createdAt", id`);
+    out.allocation.resources = await rows(sql`SELECT id, "orgUnitId", kind, label, capacity, "languageCodes", "stepFreeAccess", "isActive", "createdAt", "updatedAt" FROM "StructureResource" WHERE "structureId" = ${sid} ORDER BY kind, label`);
+    out.allocation.reservations = await rows(sql`SELECT "appointmentId", "resourceId", "unitsReserved", "createdAt" FROM "AppointmentResource" WHERE "structureId" = ${sid} ORDER BY "createdAt"`);
+    out.workspacePreferences = await rows(sql`SELECT p."proUserId", ${email('p."proUserId"')} AS member, p."templateKey", p."templateVersion", p.layout, p."savedViews", p."createdAt", p."updatedAt"
+      FROM "ProWorkspacePreference" p WHERE p."structureId" = ${sid} ORDER BY p."createdAt"`);
+  }
+  if (await has('PilotageAbsSnapshot')) out.pilotageAbsSnapshots = await rows(sql`SELECT period, schema, classification, lines, "frozenAt" FROM "PilotageAbsSnapshot" WHERE "structureId" = ${sid} ORDER BY period, schema`);
+  const sessions = obj(settings.collectiveActions);
+  const ids = Object.keys(sessions);
+  const items = ids.length && (await has('AcademyItem')) ? new Map((await rows(sql`SELECT id, status, title, summary, "startsAt", "endsAt", "registrationClosesAt", "venueName", "venueAddress", "venueCommune",
+    capacity, "publishedAt", "cancelledAt", "createdAt", "updatedAt" FROM "AcademyItem" WHERE kind = 'EVENT' AND id IN (${sql.join(ids.map((x) => sql`${x}`), sql`, `)})`)).map((r) => [r.id, r])) : new Map();
+  out.collectiveActions = ids.map((id) => {
+    const m = obj(sessions[id]);
+    return { id, programmeCode: m.programmeCode ?? null, seriesLabel: m.seriesLabel ?? null, registrationMode: m.registrationMode ?? null,
+      responsibleProUserIds: Array.isArray(m.responsibleProUserIds) ? m.responsibleProUserIds : [], createdByProUserId: m.createdByProUserId ?? null, createdAt: m.createdAt ?? null,
+      attendance: m.attendance ? { registeredAttended: m.attendance.registeredAttended, noShow: m.attendance.noShow, walkIn: m.attendance.walkIn, recordedAt: m.attendance.recordedAt } : null,
+      session: items.get(id) || null };
+  });
+  return out;
+}
+
 export async function exportOrganization(ctx, db = defaultDb) {
   if (!isStructureAdmin(ctx) || !(await member(ctx, db))) return bad('forbidden', 'Accès refusé.', 403);
   const s = await db.query.Structure.findFirst({ where: eq(Structure.id, ctx.structureId) });
@@ -144,9 +204,10 @@ export async function exportOrganization(ctx, db = defaultDb) {
       (SELECT count(*)::int FROM "ProCase" WHERE "structureId" = ${ctx.structureId} AND status = 'CLOSED') AS "casesClosed",
       (SELECT count(*)::int FROM "Referral" WHERE "fromStructureId" = ${ctx.structureId}) AS "referralsSent",
       (SELECT count(*)::int FROM "Referral" WHERE "toStructureId" = ${ctx.structureId}) AS "referralsReceived"`)).rows[0] || {};
+  const role3 = await role3Export(sid, db);   // R12 T4
   return { ok: true, export: { generatedAt: new Date().toISOString(), structure: pick(s), team, proposals: proposals.map(viewProposal), activity: counts,
-    services, bookingSettings, openingHours, absences, selections, journal, journalTotal, journalTruncated: journalTotal > journal.length,
-    note: 'Export des données de la structure : fiche, équipe et préférences de notification, propositions, services de rendez-vous, réglages et horaires, absences (dates ; le motif d’une absence individuelle n’est pas exporté), sélections d’orientation (références et codes, sans le libellé ni les raisons), journal de la structure. Les dossiers des personnes accompagnées n’y figurent pas (ils appartiennent aux personnes). Fermeture de l’espace et effacement des données de la structure : demande depuis « Ma structure », examinée par deux personnes d’ADA.' } };
+    services, bookingSettings, openingHours, absences, selections, ...role3, journal, journalTotal, journalTruncated: journalTotal > journal.length,
+    note: 'Export des données de la structure : fiche, équipe et préférences de notification, propositions, services de rendez-vous, réglages et horaires, absences (dates ; le motif d’une absence individuelle n’est pas exporté), sélections d’orientation (références et codes, sans le libellé ni les raisons), organisation interne (unités, rattachements et fonctions avec leurs dates), compteurs d’accueil, actions collectives (fiches et comptages, sans participant), attribution des rendez-vous (règles, capacités, horaires des membres, traces d’attribution, ressources), exports Pilotage figés, préférences des espaces de travail, journal de la structure. Les dossiers des personnes accompagnées n’y figurent pas (ils appartiennent aux personnes). Fermeture de l’espace et effacement des données de la structure : demande depuis « Ma structure », examinée par ADA ; l’effacement intervient au plus tôt 30 jours après la demande, sauf effacement immédiat demandé par l’administrateur·rice qui l’a demandée.' } };
 }
 
 /** ADA review queue (any admin may read; deciding requires the MFA admin session — checked by the handler). */

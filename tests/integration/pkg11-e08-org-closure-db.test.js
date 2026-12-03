@@ -101,6 +101,16 @@ describe.skipIf(!hasDatabase)('PKG-11 / E08 organization closure through the rea
     expect([again.statusCode, again.body.request.id]).toEqual([200, reqId]);
     const st = await call('GET', '/api/pro/structure', { bearer: proTok[P.admin.id] });
     expect(st.body.closure).toMatchObject({ id: reqId, status: 'IN_REVIEW' });
+    // R12 T4: the requesting administrator sees the window and may waive it; every active administrator was told by e-mail (no reason, no person)
+    expect(st.body.closure).toMatchObject({ origin: 'ORGANIZATION', restitutionDays: 30, restitutionWaived: false, canWaive: true });
+    expect(r.body.notice).toEqual({ administrators: 1, notified: 1 });
+    const { __getTestOutbox } = await import('../../api/_utils/mailer.js');
+    const notice = __getTestOutbox().filter((m) => m.category === 'organization-closure-notice' && m.to === `${P.admin.id}@example.test`);
+    expect(notice).toHaveLength(1);
+    expect(notice[0].subject).toBe('Fermeture de l’espace de votre structure - Accès Direct Aide');
+    expect(notice[0].text).toContain('Exporter les données de la structure'); expect(notice[0].text).not.toMatch(/Fin de notre activité/);
+    expect(__getTestOutbox().filter((m) => m.category === 'organization-closure-notice' && m.to === `${P.pro.id}@example.test`)).toHaveLength(0);   // a member who is not administrator
+    expect((await db.execute(sql`SELECT details FROM "AuditLog" WHERE action = 'ORGANIZATION_CLOSURE_NOTICE' AND entity_id = ${S.A}`)).rows[0].details).toMatchObject({ requestId: reqId, administrators: 1, notified: 1 });
     expect((await call('GET', '/api/pro/structure', { bearer: proTok[P.pro.id] })).body.closure).toBeUndefined();
     const row = (await db.execute(sql`SELECT "subjectType", "requestType" FROM "DSRRequest" WHERE id = ${reqId}`)).rows[0];
     expect(row).toEqual({ subjectType: 'ORGANIZATION', requestType: 'ORGANIZATION_CLOSURE' });
@@ -129,6 +139,13 @@ describe.skipIf(!hasDatabase)('PKG-11 / E08 organization closure through the rea
     // owner LAB audit: the second reviewer confirms only after their own (journalised) reading
     expect((await call('POST', '/api/admin/org-closure', { bearer: admin(1), body: { id: reqId, action: 'confirm', proposedAt, note: 'Relu, conforme à la demande.' } })).body.error, 'not read yet').toBe('read_required');
     expect((await call('GET', `/api/admin/org-closure?id=${reqId}`, { bearer: admin(1) })).statusCode).toBe(200);
+    // R12 T4 (art. 28(3)(g)): not before the 30-day restitution window — refused with the earliest date, nothing changes
+    const early = await call('POST', '/api/admin/org-closure', { bearer: admin(1), body: { id: reqId, action: 'confirm', proposedAt, note: 'Relu, conforme à la demande.' } });
+    expect([early.statusCode, early.body.error]).toEqual([409, 'CLOSURE_RESTITUTION_WINDOW']);
+    const earliest = (await db.execute(sql`SELECT "createdAt" + interval '30 days' AS e FROM "DSRRequest" WHERE id = ${reqId}`)).rows[0].e;
+    expect(early.body.earliestErasureAt).toBe(new Date(earliest).toISOString());
+    expect((await db.execute(sql`SELECT status FROM "DSRRequest" WHERE id = ${reqId}`)).rows[0].status).toBe('IN_REVIEW');
+    await db.execute(sql`UPDATE "DSRRequest" SET "createdAt" = "createdAt" - interval '31 days' WHERE id = ${reqId}`);   // the window has run
     const blocked = await call('POST', '/api/admin/org-closure', { bearer: admin(1), body: { id: reqId, action: 'confirm', proposedAt, note: 'Relu, conforme à la demande.' } });
     expect([blocked.statusCode, blocked.body.request.status, blocked.body.blockedBy]).toEqual([200, 'BLOCKED', 'LEGAL_HOLD_ACTIVE']);
     expect(await one(sql`SELECT count(*)::int AS n FROM "ProCaseNote" WHERE "structureId" = ${S.A}`)).toBe(2);
@@ -197,8 +214,17 @@ describe.skipIf(!hasDatabase)('PKG-11 / E08 organization closure through the rea
   });
 
   it('ADA can open a closure; a rejection needs its reason and is told to the organization', async () => {
+    // R12 T4: ADA can never waive the restitution window, at the opening nor through the structure afterwards
+    expect((await call('POST', '/api/admin/org-closure', { bearer: admin(0), body: { action: 'open', structureId: S.C, reason: 'Fin de la convention de partenariat.', waiveRestitutionWindow: true } })).body.error).toBe('CLOSURE_WAIVER_NOT_ALLOWED');
     const o = await call('POST', '/api/admin/org-closure', { bearer: admin(0), body: { action: 'open', structureId: S.C, reason: 'Fin de la convention de partenariat.' } });
     expect(o.statusCode).toBe(201); const id = o.body.request.id;
+    expect(o.body.request).toMatchObject({ origin: 'ADA', restitutionDays: 30, restitutionWaived: false });
+    expect(o.body.notice).toEqual({ administrators: 1, notified: 1 });   // C's only administrator is told
+    const w = await call('POST', '/api/pro/structure', { bearer: proTok[P.c.id], body: { action: 'request_closure', waiveRestitutionWindow: true } });
+    expect([w.statusCode, w.body.error]).toEqual([403, 'CLOSURE_WAIVER_NOT_ALLOWED']);
+    const cst = (await call('GET', '/api/pro/structure', { bearer: proTok[P.c.id] })).body.closure;
+    expect(cst).toMatchObject({ id, status: 'IN_REVIEW', origin: 'ADA', restitutionWaived: false, canWaive: false });
+    expect(Date.parse(cst.earliestErasureAt) - Date.parse(cst.createdAt)).toBe(30 * 864e5);
     expect((await call('POST', '/api/admin/org-closure', { bearer: admin(0), body: { id, decision: 'REJECT' } })).body.error).toBe('reason_required');
     expect((await call('POST', '/api/admin/org-closure', { bearer: admin(0), body: { id, decision: 'REJECT', reason: 'La convention est prolongée jusqu’en juin.' } })).statusCode).toBe(200);
     const pa = (await call('GET', '/api/admin/org-closure', { bearer: admin(1) })).body.requests.find((x) => x.id === id).proposedAt;

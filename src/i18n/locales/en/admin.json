@@ -747,6 +747,8 @@
  "k5.privacy.close_why": "Reason for the closure decided by ADA",
  "k5.privacy.closure_by_ada": "request from ADA of {{date}}",
  "k5.privacy.closure_by_structure": "request from the organisation of {{date}}",
+ "k5.privacy.closure_waived": "Restitution period waived by the administrator who asked for the closure (“export done, immediate erasure requested”): the erasure can be confirmed now.",
+ "k5.privacy.closure_window": "Restitution period (GDPR art. 28(3)(g)): the erasure cannot be confirmed before {{date}}.",
  "k5.privacy.closure_heading": "Closures of organisation spaces",
  "k5.privacy.closure_intro": "As a rule, two people: one proposes (carry out or refuse, with the reason communicated to the organisation), another confirms. While there is only one active administrator with MFA, they may confirm their own proposal after 24 h and a fresh logged reading. Execution removes access to the files (people keep their files), erases internal notes, notifications and member accounts, closes ongoing follow-ups and referrals, and cancels upcoming appointments while informing the people. An active legal hold on the organisation blocks it.",
  "k5.privacy.closure_opened": "Closure request opened: it must be proposed, then confirmed.",

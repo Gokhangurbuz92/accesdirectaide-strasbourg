@@ -747,6 +747,8 @@
  "k5.privacy.close_why": "ADA'nın karar verdiği kapatmanın gerekçesi",
  "k5.privacy.closure_by_ada": "ADA'nın {{date}} tarihli talebi",
  "k5.privacy.closure_by_structure": "kuruluşun {{date}} tarihli talebi",
+ "k5.privacy.closure_waived": "İade süresinden, kapatmayı talep eden yönetici vazgeçti (« dışa aktarma yapıldı, hemen silme talep edildi »): silme şimdi onaylanabilir.",
+ "k5.privacy.closure_window": "İade süresi (GVKT md. 28(3)(g)): silme {{date}} tarihinden önce onaylanamaz.",
  "k5.privacy.closure_heading": "Kuruluş alanlarının kapatılması",
  "k5.privacy.closure_intro": "Kural olarak iki kişi: biri önerir (uygulamak veya reddetmek, kuruluşa iletilen gerekçeyle), diğeri onaylar. MFA’lı tek bir etkin yönetici olduğu sürece, bu yönetici kendi önerisini 24 saat sonra ve yeni bir kayıtlı incelemeden sonra onaylayabilir. Uygulama dosyalara erişimleri kaldırır (kişiler dosyalarını korur), iç notları, bildirimleri ve üye hesaplarını siler, süren takipleri ve yönlendirmeleri kapatır ve kişileri bilgilendirerek gelecek randevuları iptal eder. Kuruluş üzerinde etkin bir yasal saklama bunu engeller.",
  "k5.privacy.closure_opened": "Kapatma talebi açıldı: önce önerilmeli, sonra onaylanmalıdır.",

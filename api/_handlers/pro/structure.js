@@ -11,7 +11,8 @@ import { exportOrganization, getProfile, propose, requestOrganizationClosure, wi
  *   GET                -> current public record + proposals         GET ?export=1 -> the organization's own data (administrators)
  *   POST { action: 'propose', field, value } | { action: 'withdraw', id }   -> proposals go to the ADA review queue; nothing is published directly (D-5)
  *   POST { action: 'reply_window', days: 2..30 | null }   -> R11-M: the declared reply window for referrals received (administrators; not a legal deadline)
- *   POST { action: 'request_closure', reason }   -> PKG-11 / E08: ask ADA to close the space and erase the organization's data (administrators; two ADA reviewers decide)
+ *   POST { action: 'request_closure', reason, waiveRestitutionWindow? }   -> PKG-11 / E08: ask ADA to close the space and erase the organization's data (administrators;
+ *        two ADA reviewers decide; R12 T4: not before 30 days unless the requesting administrator waives it — « export effectué, effacement immédiat demandé »)
  */
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -28,7 +29,11 @@ async function handler(req, res) {
         res.setHeader('Content-Disposition', 'attachment; filename="export-structure.json"');
         // A15: the export of an organization's data is itself journalised (who, when, how much — never the content)
         const e = out.export;
-        await logProAudit('ORGANIZATION_EXPORTED', ctx.userId, ctx.structureId, { members: e.team.length, services: e.services.length, absences: e.absences.length, selections: e.selections.length, journalLines: e.journal.length }, clientIp(req));
+        await logProAudit('ORGANIZATION_EXPORTED', ctx.userId, ctx.structureId, { members: e.team.length, services: e.services.length, absences: e.absences.length, selections: e.selections.length, journalLines: e.journal.length,
+          // R12 T4: the role-3 blocks (counts only, never their content)
+          orgUnits: e.organisation.units.length, unitMemberships: e.organisation.memberships.length, functions: e.organisation.functions.length,
+          receptionDays: Object.keys(e.receptionCounts).length, collectiveActions: e.collectiveActions.length, allocationRecords: e.allocation.records.length,
+          pilotageSnapshots: e.pilotageAbsSnapshots.length, workspacePreferences: e.workspacePreferences.length }, clientIp(req));
       }
       return send(out);
     }
