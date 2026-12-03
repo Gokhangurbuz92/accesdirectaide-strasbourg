@@ -349,6 +349,8 @@ const basketArchivedSql = (ctx) => sql`ob.status = 'ARCHIVED' AND ob."caseId" IS
 const basketLinkedSql = (ctx) => sql`ob."caseId" IS NOT NULL AND EXISTS (SELECT 1 FROM "ProCase" pc WHERE pc.id = ob."caseId"
     AND GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = 'HELD'), pc."closedAt", pc."openedAt") < ${ctx.cutoff('ORIENTATION_BASKET_LINKED_DAYS')})
     AND NOT ${heldSql(sql`ob.id`, sql`ob."structureId"`, sql`ob."ownerProUserId"`, sql`ob."caseId"`)}`;
+/** R11-2-M: an ABS export frozen more than PILOTAGE_ABS_SNAPSHOT_DAYS ago, not held (alias ps) @param {PurgeContext} ctx */
+const absSnapshotSql = (ctx) => sql`ps."frozenAt" < ${ctx.cutoff('PILOTAGE_ABS_SNAPSHOT_DAYS')} AND NOT ${heldSql(sql`ps.id`, sql`ps."structureId"`)}`;
 /**
  * CR-01 B5b: a row (alias) whose appointment is anonymised — no personal data left on it (the negation of notAnonymised) — and not held (appointment, person,
  * organisation). The appointment is read through a sub-select on "ProAppointment" (the drizzle column references of notAnonymised name that table).
@@ -637,6 +639,13 @@ export const PURGE_STEPS = [
         durationKey: 'ORIENTATION_BASKET_LINKED_DAYS', tables: ['ProOrientationBasket', 'ProCase', 'ProCaseContact', 'LegalHold'],
         count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
         run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`)) },
+    // 18i. R11-2-M (décision du responsable 02/12/2026, D-2026-12-02-01 § 1) — an ABS export frozen on its first delivery (anonymous published lines, no
+    //      person key), three years after it was frozen. Kept under a legal hold on the structure or the snapshot. Decided, not approved: dry run until
+    //      its approvedSteps record. On a database without 0071 the count fails and is reported in count_errors.
+    { id: 'pilotageAbsSnapshotsDeleted', summaryKey: 'pilotage_abs_snapshots_deleted', ecode: 'R11-2-M', kind: 'delete', table: 'PilotageAbsSnapshot',
+        durationKey: 'PILOTAGE_ABS_SNAPSHOT_DAYS', tables: ['PilotageAbsSnapshot', 'LegalHold'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "PilotageAbsSnapshot" ps WHERE ${absSnapshotSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "PilotageAbsSnapshot" ps WHERE ${absSnapshotSql(ctx)}`)) },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],

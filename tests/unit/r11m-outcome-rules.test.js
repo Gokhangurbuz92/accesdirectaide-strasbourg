@@ -110,10 +110,12 @@ describe('Owner decision 02/12/2026 — disclosure control (k distinct people, c
     expect([...M.maskedTotals(rows, 5)].sort()).toEqual(['att.appointments_past', 'att.attended', 'att.no_show', 'att.not_recorded']);
     expect([...M.maskedTotals([{ id: 'req.auto_allocated', value: 9 }], 5)]).toEqual(['req.auto_allocated']);
   });
-  it('tallies count events and distinct people per code; an unknown person joins one shared bucket', () => {
-    const t = M.tally([{ p: 'a', code: 'X' }, { p: 'a', code: 'X' }, { p: null, code: 'Y' }, { p: undefined, code: 'Y', n: 3 }], (x) => x.code, ['Z']);
-    expect(t.n).toBe(6); expect(t.set.size).toBe(2);
-    expect(Object.fromEntries(Object.entries(t.cells).map(([c, v]) => [c, [v.n, v.set.size]]))).toEqual({ Z: [0, 0], X: [2, 1], Y: [4, 1] });
+  it('tallies count events and the CERTAINLY distinct people per code (accounts only: AIPD § 12 risk 3); an unknown, a case or a guest never counts toward k', () => {
+    const t = M.tally([{ p: 'u:a', code: 'X' }, { p: 'u:a', code: 'X' }, { p: null, code: 'Y' }, { p: undefined, code: 'Y', n: 3 }, { p: 'case:c1', code: 'Y' }, { p: 'guest:h', code: 'X' }], (x) => x.code, ['Z']);
+    expect(t.n).toBe(8); expect(t.set.size).toBe(1);
+    expect(Object.fromEntries(Object.entries(t.cells).map(([c, v]) => [c, [v.n, v.set.size]]))).toEqual({ Z: [0, 0], X: [3, 1], Y: [5, 0] });
+    for (const p of ['u:x1', 'u:9']) expect(M.certainPerson(p), p).toBe(true);
+    for (const p of ['?', 'u:', 'case:1', 'dossier:1', 'sref:1', 'guest:ab', 'x1', null, undefined]) expect(M.certainPerson(p), String(p)).toBe(false);
   });
   it('differencing: one time grain for the export (complete calendar quarters), the dictionary threshold ≥ 5 and its note', () => {
     expect(M.ABS_PERIOD).toBe('quarter');
