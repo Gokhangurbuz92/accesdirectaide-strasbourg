@@ -242,6 +242,7 @@
   "orientations.suggested_nothing_sent": "Їй нічого не передано.",
   "orientations.suivi": "Відстеження",
   "orientations.une_structure_qui_vous": "Організація, яка вас супроводжує, може запропонувати передати вашу справу іншій організації. Без вашої згоди нічого не передається. Внутрішні нотатки організацій ніколи не передаються.",
+  "settings.deletion_due_extended": "Строк відповіді продовжено (GDPR, стаття 12): ми маємо відповісти вам не пізніше {{date}}. Причина: {{reason}}",
   "parcours.ajouter": "Додати",
   "parcours.ajouter_son_plan_action": "Додати її план дій",
   "parcours.ajouter_une_etape": "Додати крок",

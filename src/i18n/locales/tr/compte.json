@@ -242,6 +242,7 @@
   "orientations.suggested_nothing_sent": "Bu kuruma hiçbir şey iletilmedi.",
   "orientations.suivi": "Takip",
   "orientations.une_structure_qui_vous": "Size destek olan bir kuruluş, dosyanızı başka bir kuruluşa iletmeyi önerebilir. Onayınız olmadan hiçbir şey iletilmez. Kuruluşların iç notları asla iletilmez.",
+  "settings.deletion_due_extended": "Yanıt süresi uzatıldı (GDPR, madde 12): size en geç {{date}} tarihinde yanıt vermemiz gerekiyor. Gerekçe: {{reason}}",
   "parcours.ajouter": "Ekle",
   "parcours.ajouter_son_plan_action": "Eylem planını ekle",
   "parcours.ajouter_une_etape": "Adım ekle",

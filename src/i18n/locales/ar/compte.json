@@ -242,6 +242,7 @@
   "orientations.suggested_nothing_sent": "لم يُرسل إليها أي شيء.",
   "orientations.suivi": "المتابعة",
   "orientations.une_structure_qui_vous": "يمكن لجهة ترافقك أن تقترح إحالة ملفك إلى جهة أخرى. لا يُرسَل أي شيء دون موافقتك. ولا تُرسَل الملاحظات الداخلية للجهات أبدًا.",
+  "settings.deletion_due_extended": "مُدِّدت مهلة الرد (اللائحة العامة لحماية البيانات، المادة 12): يجب أن نرد عليك في موعد أقصاه {{date}}. السبب: {{reason}}",
   "parcours.ajouter": "إضافة",
   "parcours.ajouter_son_plan_action": "إضافة خطة العمل الخاصة به",
   "parcours.ajouter_une_etape": "إضافة خطوة",

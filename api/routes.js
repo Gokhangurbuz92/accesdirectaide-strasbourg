@@ -251,6 +251,7 @@ const routeTable = [
     { path: 'admin/security-signals', match: 'exact', handler: () => import('./_handlers/admin/security-signals.js') },   // R46 / Q07
     { path: 'admin/privacy', match: 'exact', handler: () => import('./_handlers/admin/privacy.js') },
     { path: 'admin/support', match: 'exact', handler: () => import('./_handlers/admin/support.js') },
+    { path: 'admin/request-deadlines', match: 'exact', handler: () => import('./_handlers/admin/request-deadlines.js') },   // R12 S2: deadlines, art. 12(3) extension, absence (MFA)
     { path: 'admin/data-quality', match: 'exact', handler: () => import('./_handlers/admin/data-quality.js') },
     { path: 'admin/institutions', match: 'exact', handler: () => import('./_handlers/admin/institutions.js') },
     { path: 'admin/funding', match: 'exact', handler: () => import('./_handlers/admin/funding.js') },   // P27 (R31): funding-application workspace

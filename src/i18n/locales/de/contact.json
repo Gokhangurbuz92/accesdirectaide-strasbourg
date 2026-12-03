@@ -65,5 +65,20 @@
  "channel.not_connected": "Es ist noch kein E-Mail-Versanddienst angebunden: Eine hier gesendete Nachricht wird nicht übermittelt. Schreiben Sie uns an die Adresse contact@accesdirectaide.fr.",
  "channel.test": "Testumgebung: Nachrichten werden in einem Testpostfach gespeichert und es wird keine E-Mail versendet.",
  "subject.security": "Ich melde ein Sicherheitsproblem (Schwachstelle)",
- "security.note": "Danke, dass Sie uns helfen, Menschen zu schützen. Beschreiben Sie das Problem und wie es sich nachvollziehen lässt, ohne personenbezogene Daten anderer Personen beizufügen. Greifen Sie nicht auf Daten zu, die nicht Ihre sind, ändern Sie sie nicht, und geben Sie uns vor einer Veröffentlichung Zeit zur Behebung. Wir antworten an die angegebene Adresse."
+ "security.note": "Danke, dass Sie uns helfen, Menschen zu schützen. Beschreiben Sie das Problem und wie es sich nachvollziehen lässt, ohne personenbezogene Daten anderer Personen beizufügen. Greifen Sie nicht auf Daten zu, die nicht Ihre sind, ändern Sie sie nicht, und geben Sie uns vor einer Veröffentlichung Zeit zur Behebung. Wir antworten an die angegebene Adresse.",
+ "complaint.title": "Beschwerde, auch gegen den Betreiber",
+ "complaint.operator": "Der Dienst wird von einer einzigen Person betrieben: Anfragen werden der Reihe nach und nach Dringlichkeit bearbeitet, ohne garantierte Frist, ausgenommen die gesetzlichen Fristen für die Ausübung Ihrer Rechte. Betrifft Ihre Beschwerde den Betreiber selbst, steht keine unabhängige Person zur Verfügung, um sie zu prüfen: Sie wird erfasst, ihr Eingang wird Ihnen bestätigt, und Sie können sich jederzeit an die CNIL (französische Datenschutzbehörde) wenden.",
+ "complaint.cnil": "Zu Ihren personenbezogenen Daten ist eine Beschwerde bei der CNIL (französische Datenschutzbehörde) jederzeit möglich (DSGVO, Artikel 77):",
+ "availability.absent_title": "Der Betreiber von AccesDirectAide ist abwesend",
+ "availability.delayed_title": "Unsere Antworten verzögern sich",
+ "availability.absent_planned": "AccesDirectAide wird von einer einzigen Person betrieben. Sie ist bis einschließlich {{date}} abwesend.",
+ "availability.absent_unplanned": "AccesDirectAide wird von einer einzigen Person betrieben. Sie ist mindestens bis {{date}} nicht erreichbar.",
+ "availability.delayed": "AccesDirectAide wird von einer einzigen Person betrieben. Einige Anfragen wurden nicht innerhalb der vorgesehenen Frist beantwortet.",
+ "availability.recorded": "Ihre Anfrage wird trotzdem erfasst, mit einer Referenz.",
+ "availability.legal_due_promise": "Für eine Anfrage zu Ihren personenbezogenen Daten gilt weiterhin die gesetzliche Frist von einem Monat: Sie erhalten die Antwort spätestens am {{due}}.",
+ "availability.legal_due_owed": "Für eine Anfrage zu Ihren personenbezogenen Daten gilt weiterhin die gesetzliche Frist von einem Monat: Die Antwort ist spätestens am {{due}} fällig. Wird sie nicht eingehalten, können Sie sich an die CNIL wenden.",
+ "availability.urgent": "Warten Sie in einem Notfall nicht auf unsere Antwort: Rufen Sie eine dieser Nummern an.",
+ "availability.cnil": "Sie können sich jederzeit wegen Ihrer personenbezogenen Daten bei der CNIL (französische Datenschutzbehörde) beschweren (DSGVO, Artikel 77):",
+ "availability.falc_label": "Leicht lesbar (Entwurf auf Französisch, noch nicht von Lesenden geprüft)",
+ "request.due_privacy": "Da sie Ihre personenbezogenen Daten betrifft, müssen wir Ihnen spätestens am {{date}} antworten (gesetzliche Frist von einem Monat)."
 }

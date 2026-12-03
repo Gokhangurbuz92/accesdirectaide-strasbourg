@@ -67,3 +67,21 @@ categories (with OD-10 and the six languages), e-mail acknowledgement (B6), feed
 **There is no staffed support.** Requests are stored and wait; nothing is lost; the form and the pages say a reply comes only if a contact was left and do not
 promise a delay. The `SUPPORT_FORM` kill switch closes the form if it is abused or cannot be served. Appointing support staff is an owner decision (register
 row D4-§25-02, `account_access`); the queue model above works for future staff without redesign (role-scoped admin sessions with MFA, audited reads).
+
+<a id="r12-s2-deadlines-and-absence"></a>
+## 6. R12 S2 — deadlines, art. 12(3) extension and absence (support AIPD risk S2)
+
+No substitute operator exists (owner decision D-2026-12-01-05); these measures make the single operator see every deadline in time and tell the public the
+truth. No migration: every record is an `AuditLog` row (kept 365 days by E13, longer than any deadline). Service: `api/_services/request-deadlines.js`.
+
+| Measure | What it does | Where |
+|---|---|---|
+| Deadline list | open DSRs (DELETE, ACCESS_REVIEW, OBJECT; a deletion blocked by a legal hold counts as answered) and, where `support.tickets` is served, open support requests; due one month after receipt (1182/71 month counting), or the recorded extended date. « Statutory » = every DSR and a support request of category PRIVACY; other support requests carry the same one-month INTERNAL target, never shown to the person. | Administration → Demandes d'aide / Protection des données → « Délais des demandes et absence » (`GET /api/admin/request-deadlines`, MFA) |
+| Watchdog | step « requestDeadlines » of the hourly `health-alert` (category B, no new cron entry: the twelve-entry budget is full), from 06:00 UTC: one digest to `ALERT_EMAIL` (else the contact mailbox) at D-10, D-5, D-2 and overdue, once per item + threshold + due date (`REQUEST_DEADLINE_ALERT_SENT`), recorded only once the provider took the message. References, kinds, categories, dates and counts only. | `api/_handlers/cron/health-alert.js` check 8 |
+| Extension | statutory requests only, once, by 1 or 2 months, before the first month ends, with a reason (≥ 20 characters). The person is told FIRST: DSR → the account's verified e-mail (mail kind `request_extension`, six languages + French body); support → the contact e-mail and a REPLY in the thread; a telephone contact → the operator reads the notice and confirms (`INFORMED_BY_OPERATOR`). A notice the provider did not take = no extension (503). Journal: `REQUEST_DEADLINE_EXTENDED` (actor, months, dates, reason, notice outcome). The person's deletion request shows the new date and the reason. | `POST /api/admin/request-deadlines { action: 'extend' }` |
+| Absence | `{ from, until, planned }` (≤ 92 days). A PLANNED absence is refused (409 `ABSENCE_CONFLICTS` + list) while a statutory request would fall due before the return + 2 days; an unplanned one is recorded with the same list as a warning. Journal: `OPERATOR_ABSENCE_SET` / `OPERATOR_ABSENCE_CLEARED`. | `POST … { action: 'absence' | 'absence_clear' }` |
+| Public notice | the support form (`GET /api/support`) and the account's data page (`GET /api/auth/delete-account`) say: absent until X (or behind, when a statutory request is overdue — automatic, no login needed), the request is recorded, the legal due date (promised only when the operator is back before it), the emergency numbers already listed on the site, the CNIL at any time (art. 77). | `src/components/support/OperatorAvailabilityNotice.jsx` |
+| Acknowledgement | the support form's acknowledgement: reference; for PRIVACY also the legal due date; the deletion request: reference and due date. No e-mail acknowledgement to a free-text contact (an anonymous form must not send mail to an address it cannot verify). | `api/_handlers/support.js`, `api/_handlers/auth/delete-account.js` |
+| Ops overview | « Délais des demandes (RGPD art. 12) »: due within 10 days / overdue / extended counts and the recorded absence; DEGRADED when anything is overdue or a rights request is two days or less away. | `api/_services/ops-overview.js` |
+
+The operator procedure (French): `STRASBOURG_FULL_PRODUCT_PLAN/CONTROL/master/completion/DIRECTIVES_2026-12-01/R12_SUPPORT_CONTINUITE_PROCEDURE_FR.md`.

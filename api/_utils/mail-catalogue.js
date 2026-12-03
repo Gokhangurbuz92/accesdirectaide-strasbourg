@@ -22,6 +22,8 @@ export const MAIL_KINDS = Object.freeze([
   // R11-H (AUD-218): the v2 request notices that are not a refusal — a question, a proposal (other time / other professional), an orientation proposal,
   // a waiting-list offer — each have their own neutral kind (no structure, service, date or reason in a subject)
   'appointment_question', 'appointment_proposal', 'appointment_transfer', 'waitlist_offer',
+  // R12 S2: the art. 12(3) notice — the deadline of a rights request is extended (new date and reason in the French body)
+  'request_extension',
 ]);
 
 /** @typedef {{ subject: string, heading: string, intro: string, cta: string }} MailText */
@@ -54,6 +56,7 @@ const CATALOGUE = Object.freeze({
     appointment_proposal: { subject: 'Une proposition pour votre demande de rendez-vous - Accès Direct Aide', heading: 'Une proposition pour votre demande', intro: 'Une proposition a été faite pour votre demande de rendez-vous. Connectez-vous à votre espace pour l’accepter ou la refuser.', cta: 'Ouvrir mon espace' },
     appointment_transfer: { subject: 'Une proposition concernant votre demande - Accès Direct Aide', heading: 'Une proposition concernant votre demande', intro: 'Une proposition concernant votre demande vous attend dans votre espace. Vous pouvez l’accepter ou la refuser.', cta: 'Ouvrir mon espace' },
     waitlist_offer: { subject: 'Un créneau vous est proposé - Accès Direct Aide', heading: 'Un créneau vous est proposé', intro: 'Un créneau vous est proposé depuis une liste d’attente. Il vous est réservé pour une durée limitée : connectez-vous à votre espace pour l’accepter ou le refuser.', cta: 'Ouvrir mon espace' },
+    request_extension: { subject: 'Prolongation du délai de réponse à votre demande - Accès Direct Aide', heading: 'Délai de réponse prolongé', intro: 'AccesDirectAide prolonge le délai de réponse à une demande que vous avez faite. La nouvelle date et la raison sont indiquées ci-dessous. Vous pouvez à tout moment adresser une réclamation à la CNIL.', cta: 'Ouvrir mon espace' },
   },
   en: {
     account_verification: { subject: 'Welcome to Accès Direct Aide — Verify your email', heading: 'Verify your email address', intro: 'To activate your account, confirm your email address with the link below.', cta: 'Verify my email address' },
@@ -80,6 +83,7 @@ const CATALOGUE = Object.freeze({
     appointment_proposal: { subject: 'A proposal for your appointment request - Accès Direct Aide', heading: 'A proposal for your request', intro: 'A proposal has been made for your appointment request. Sign in to your account to accept or decline it.', cta: 'Open my account' },
     appointment_transfer: { subject: 'A proposal about your request - Accès Direct Aide', heading: 'A proposal about your request', intro: 'A proposal about your request is waiting in your account. You can accept or decline it.', cta: 'Open my account' },
     waitlist_offer: { subject: 'A time slot is offered to you - Accès Direct Aide', heading: 'A time slot is offered to you', intro: 'A time slot is offered to you from a waiting list. It is held for you for a limited time: sign in to your account to accept or decline it.', cta: 'Open my account' },
+    request_extension: { subject: 'Extension of the time to answer your request - Accès Direct Aide', heading: 'Time to answer extended', intro: 'AccesDirectAide is extending the time it has to answer a request you made. The new date and the reason are given below (in French). You can complain to the CNIL (the French data protection authority) at any time.', cta: 'Open my account' },
   },
   tr: {
     account_verification: { subject: 'Accès Direct Aide’a hoş geldiniz — E-postanızı doğrulayın', heading: 'E-posta adresinizi doğrulayın', intro: 'Hesabınızı etkinleştirmek için aşağıdaki bağlantıyla e-posta adresinizi onaylayın.', cta: 'E-posta adresimi doğrula' },
@@ -106,6 +110,7 @@ const CATALOGUE = Object.freeze({
     appointment_proposal: { subject: 'Randevu talebiniz için bir öneri - Accès Direct Aide', heading: 'Talebiniz için bir öneri', intro: 'Randevu talebiniz için bir öneri yapıldı. Kabul etmek veya reddetmek için hesabınıza giriş yapın.', cta: 'Hesabımı aç' },
     appointment_transfer: { subject: 'Talebinizle ilgili bir öneri - Accès Direct Aide', heading: 'Talebinizle ilgili bir öneri', intro: 'Talebinizle ilgili bir öneri hesabınızda sizi bekliyor. Kabul edebilir veya reddedebilirsiniz.', cta: 'Hesabımı aç' },
     waitlist_offer: { subject: 'Size bir randevu saati öneriliyor - Accès Direct Aide', heading: 'Size bir randevu saati öneriliyor', intro: 'Bir bekleme listesinden size bir randevu saati öneriliyor. Sınırlı bir süre için size ayrıldı: kabul etmek veya reddetmek için hesabınıza giriş yapın.', cta: 'Hesabımı aç' },
+    request_extension: { subject: 'Talebinize yanıt süresinin uzatılması - Accès Direct Aide', heading: 'Yanıt süresi uzatıldı', intro: 'AccesDirectAide, yaptığınız bir talebe yanıt verme süresini uzatıyor. Yeni tarih ve gerekçe aşağıda (Fransızca) yer alıyor. İstediğiniz zaman CNIL’e (Fransız veri koruma kurumu) şikâyette bulunabilirsiniz.', cta: 'Hesabımı aç' },
   },
   ar: {
     account_verification: { subject: 'مرحبًا بك في Accès Direct Aide — تحقق من بريدك الإلكتروني', heading: 'تحقق من عنوان بريدك الإلكتروني', intro: 'لتفعيل حسابك، أكّد عنوان بريدك الإلكتروني عبر الرابط أدناه.', cta: 'تحقق من بريدي الإلكتروني' },
@@ -132,6 +137,7 @@ const CATALOGUE = Object.freeze({
     appointment_proposal: { subject: 'اقتراح بشأن طلب موعدك - Accès Direct Aide', heading: 'اقتراح بشأن طلبك', intro: 'قُدّم اقتراح بشأن طلب موعدك. سجّل الدخول إلى حسابك لقبوله أو رفضه.', cta: 'فتح حسابي' },
     appointment_transfer: { subject: 'اقتراح يتعلق بطلبك - Accès Direct Aide', heading: 'اقتراح يتعلق بطلبك', intro: 'ينتظرك في حسابك اقتراح يتعلق بطلبك. يمكنك قبوله أو رفضه.', cta: 'فتح حسابي' },
     waitlist_offer: { subject: 'موعد مقترح لك - Accès Direct Aide', heading: 'موعد مقترح لك', intro: 'يُقترح عليك موعد من قائمة انتظار. وهو محجوز لك لمدة محدودة: سجّل الدخول إلى حسابك لقبوله أو رفضه.', cta: 'فتح حسابي' },
+    request_extension: { subject: 'تمديد مهلة الرد على طلبك - Accès Direct Aide', heading: 'تم تمديد مهلة الرد', intro: 'يمدّد AccesDirectAide المهلة المتاحة له للرد على طلب قدّمته. التاريخ الجديد والسبب مذكوران أدناه (بالفرنسية). يمكنك في أي وقت تقديم شكوى إلى CNIL (الهيئة الفرنسية لحماية البيانات).', cta: 'فتح حسابي' },
   },
   de: {
     account_verification: { subject: 'Willkommen bei Accès Direct Aide — Bestätigen Sie Ihre E-Mail', heading: 'Bestätigen Sie Ihre E-Mail-Adresse', intro: 'Um Ihr Konto zu aktivieren, bestätigen Sie Ihre E-Mail-Adresse über den Link unten.', cta: 'Meine E-Mail-Adresse bestätigen' },
@@ -158,6 +164,7 @@ const CATALOGUE = Object.freeze({
     appointment_proposal: { subject: 'Ein Vorschlag zu Ihrer Terminanfrage - Accès Direct Aide', heading: 'Ein Vorschlag zu Ihrer Anfrage', intro: 'Zu Ihrer Terminanfrage wurde ein Vorschlag gemacht. Melden Sie sich in Ihrem Konto an, um ihn anzunehmen oder abzulehnen.', cta: 'Mein Konto öffnen' },
     appointment_transfer: { subject: 'Ein Vorschlag zu Ihrer Anfrage - Accès Direct Aide', heading: 'Ein Vorschlag zu Ihrer Anfrage', intro: 'In Ihrem Konto wartet ein Vorschlag zu Ihrer Anfrage. Sie können ihn annehmen oder ablehnen.', cta: 'Mein Konto öffnen' },
     waitlist_offer: { subject: 'Ihnen wird ein Termin angeboten - Accès Direct Aide', heading: 'Ihnen wird ein Termin angeboten', intro: 'Ihnen wird ein Termin aus einer Warteliste angeboten. Er ist für begrenzte Zeit für Sie reserviert: Melden Sie sich in Ihrem Konto an, um ihn anzunehmen oder abzulehnen.', cta: 'Mein Konto öffnen' },
+    request_extension: { subject: 'Verlängerung der Antwortfrist für Ihre Anfrage - Accès Direct Aide', heading: 'Antwortfrist verlängert', intro: 'AccesDirectAide verlängert die Frist, um auf eine Anfrage von Ihnen zu antworten. Das neue Datum und der Grund stehen unten (auf Französisch). Sie können sich jederzeit bei der CNIL (französische Datenschutzbehörde) beschweren.', cta: 'Mein Konto öffnen' },
   },
   uk: {
     account_verification: { subject: 'Ласкаво просимо до Accès Direct Aide — Підтвердьте електронну пошту', heading: 'Підтвердьте адресу електронної пошти', intro: 'Щоб активувати обліковий запис, підтвердьте адресу електронної пошти за посиланням нижче.', cta: 'Підтвердити мою електронну пошту' },
@@ -184,6 +191,7 @@ const CATALOGUE = Object.freeze({
     appointment_proposal: { subject: 'Пропозиція щодо вашого запиту на зустріч - Accès Direct Aide', heading: 'Пропозиція щодо вашого запиту', intro: 'Щодо вашого запиту на зустріч зроблено пропозицію. Увійдіть до свого облікового запису, щоб прийняти або відхилити її.', cta: 'Відкрити мій обліковий запис' },
     appointment_transfer: { subject: 'Пропозиція щодо вашого запиту - Accès Direct Aide', heading: 'Пропозиція щодо вашого запиту', intro: 'У вашому обліковому записі на вас чекає пропозиція щодо вашого запиту. Ви можете прийняти або відхилити її.', cta: 'Відкрити мій обліковий запис' },
     waitlist_offer: { subject: 'Вам пропонують час зустрічі - Accès Direct Aide', heading: 'Вам пропонують час зустрічі', intro: 'Вам пропонують час зустрічі зі списку очікування. Його зарезервовано для вас на обмежений час: увійдіть до свого облікового запису, щоб прийняти або відхилити його.', cta: 'Відкрити мій обліковий запис' },
+    request_extension: { subject: 'Продовження строку відповіді на ваш запит - Accès Direct Aide', heading: 'Строк відповіді продовжено', intro: 'AccesDirectAide продовжує строк відповіді на ваш запит. Нову дату й причину наведено нижче (французькою). Ви будь-коли можете подати скаргу до CNIL (французького органу захисту даних).', cta: 'Відкрити мій обліковий запис' },
   },
 });
 

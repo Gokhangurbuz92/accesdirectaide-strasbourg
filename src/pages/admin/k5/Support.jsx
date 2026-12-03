@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { apiClient } from '@/api/client';
 import { useK5, explain } from './helpers.js';
 import { Status, Field } from './ui.jsx';
+import RequestDeadlines from './RequestDeadlines.jsx';   // R12 S2: deadlines, art. 12(3) extension, absence
 import { useT, formatDateTime } from '@/i18n';
 import MailSuppression from './MailSuppression.jsx';
 
@@ -38,6 +39,7 @@ export default function AdminSupport() {
       <p className="text-sm text-slate-700">{t('admin:k5.support.intro', 'Les demandes « données personnelles » sont à traiter dans la console de protection des données. Aucune information de dossier n’est accessible depuis le support.')}</p>
       {tickets ? <p className="text-sm text-slate-700">{t('admin:k5.support.tickets_intro', 'Suivi détaillé actif : priorité, file, fil de messages. Aucun délai de réponse n’est promis à la personne ; une réclamation « traitement indépendant » n’est jamais transmise à la structure concernée.')}</p> : null}
       <Status msg={k.msg} problem={k.problem || k.error} id="admin-support" />
+      <RequestDeadlines />
       {k.error ? <button type="button" className="rounded border px-3 py-1 text-sm underline" data-testid="admin-support-retry" onClick={k.load}>{t('admin:k5.support.retry', 'Réessayer')}</button> : null}
       <ul className="space-y-3">
         {(k.data?.requests || []).map((r) => (

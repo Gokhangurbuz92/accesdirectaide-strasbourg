@@ -242,6 +242,7 @@
   "orientations.suggested_nothing_sent": "Nothing has been passed on to it.",
   "orientations.suivi": "Follow-up",
   "orientations.une_structure_qui_vous": "An organisation supporting you can propose to pass your file on to another organisation. Nothing is passed on without your agreement. The internal notes of organisations are never passed on.",
+  "settings.deletion_due_extended": "The time to answer has been extended (GDPR, Article 12): we must answer you by {{date}} at the latest. Reason: {{reason}}",
   "parcours.ajouter": "Add",
   "parcours.ajouter_son_plan_action": "Add its action plan",
   "parcours.ajouter_une_etape": "Add a step",

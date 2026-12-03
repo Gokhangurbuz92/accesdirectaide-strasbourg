@@ -12,6 +12,8 @@
  *   - quotas: the B6 e-mail volume counters (KV); the other providers expose no usage to the platform → UNKNOWN, read in their console
  *   - support: SupportRequest counts per status and the age of the oldest open request (no text, no contact — the content stays sealed)
  *   - review queue: open P1 items (count)
+ *   - request deadlines (R12 S2): open support and rights requests due within 10 days / overdue (GDPR art. 12(3)), extended, and the operator's recorded
+ *     absence (api/_services/request-deadlines.js — counts and dates only)
  *   - providers: adapter configuration from environment variable NAMES (api/_services/provider-status.js)
  * Six states (D4 § 8): HEALTHY, DEGRADED, UNAVAILABLE, UNKNOWN, DISABLED, AWAITING_CONFIGURATION. Rule: no data, or data older than its freshness limit,
  * is UNKNOWN — never HEALTHY. Backups run OUTSIDE the platform (K3 Scaleway job → Cloudflare R2, watched by Healthchecks.io): the platform cannot see
@@ -22,6 +24,7 @@ import { WATCHED_JOBS, evaluateJob, jobRunFacts, runShape, SELF_MANAGED_JOBS } f
 import { latestRunPerScheduledJob } from './cron-latest.js';
 import { readMailVolume, MAIL_DAILY_LIMIT, MAIL_DAILY_WARN, MAIL_MONTHLY_LIMIT, MAIL_MONTHLY_WARN } from './mail-volume.js';
 import { providerStatuses, summarizeProviders } from './provider-status.js';
+import { deadlineCounts, listOpenItems, readAbsence } from './request-deadlines.js';
 
 export const OPS_STATES = Object.freeze(['HEALTHY', 'DEGRADED', 'UNAVAILABLE', 'UNKNOWN', 'DISABLED', 'AWAITING_CONFIGURATION']);
 /** health-alert runs hourly at :07 — two missed runs plus a margin, then its last flags are no longer evidence */
@@ -136,6 +139,19 @@ export function summarizeSupport(rows, oldestOpenAt, nowMs = Date.now()) {
   return { state, reason: state === 'DEGRADED' ? 'OPEN_OLDER_THAN_7_DAYS' : open ? 'OPEN_REQUESTS' : 'NO_OPEN_REQUEST', byStatus, open, oldestOpenHours: h };
 }
 
+/**
+ * R12 S2 — request deadlines: counts only. An overdue request or a rights request two days or less from its due date is DEGRADED (said, never hidden).
+ * @param {any[] | null} items @param {any} absence
+ */
+export function summarizeDeadlines(items, absence = null) {
+  if (!items) return { state: 'UNKNOWN', reason: 'NOT_READ', counts: null, absence: absence || null };
+  const counts = deadlineCounts(items);
+  const urgent = items.some((i) => i.statutory && !i.overdue && i.threshold === 'D2');
+  const state = counts.overdue > 0 || urgent ? 'DEGRADED' : 'HEALTHY';
+  return { state, reason: counts.overdue > 0 ? 'OVERDUE' : urgent ? 'RIGHTS_REQUEST_DUE_WITHIN_2_DAYS' : counts.dueSoon > 0 ? 'DUE_WITHIN_10_DAYS' : counts.open ? 'OPEN_REQUESTS' : 'NO_OPEN_REQUEST', counts,
+    absence: absence ? { from: absence.from, until: absence.until, planned: absence.planned, active: absence.active } : null };
+}
+
 /** next actions for the operator: one per item that is not healthy, pointing at the runbook (no secret, no person) @param {any} o overview */
 export function nextActions(o) {
   const acts = [];
@@ -147,6 +163,7 @@ export function nextActions(o) {
   for (const c of o.checks) if (c.state === 'DEGRADED') add(`check:${c.name}`, c.state, 'docs/ops/RUNBOOK_INDEX.md#rb-check');
   if (o.quotas.mail.state !== 'HEALTHY') add('quota:mailjet', o.quotas.mail.state, 'docs/ops/RUNBOOK_INDEX.md#rb-mail');
   if (o.support.state === 'DEGRADED') add('support', o.support.state, 'docs/ops/SUPPORT_OPERATING_MODEL.md');
+  if (o.deadlines && o.deadlines.state !== 'HEALTHY') add('request-deadlines', o.deadlines.state, 'docs/ops/SUPPORT_OPERATING_MODEL.md#r12-s2-deadlines-and-absence');
   if (o.reviewQueue.state !== 'HEALTHY') add('review-queue', o.reviewQueue.state, 'docs/ops/RUNBOOK_INDEX.md#rb-content');
   add('backups', o.backups.state, 'docs/ops/BACKUP_AND_DR.md');   // always: the platform never sees them — check Healthchecks.io
   return acts;
@@ -165,7 +182,7 @@ export async function buildOpsOverview({ db, kv, env = process.env, now = new Da
   const nowMs = now.getTime();
   const settle = async (fn) => { try { return { ok: true, value: await fn() }; } catch (err) { return { ok: false, error: err?.name || 'Error' }; } };
 
-  const [dbPing, kvPing, latest, hbRow, running, alertLog, mail, support, oldest, p1] = await Promise.all([
+  const [dbPing, kvPing, latest, hbRow, running, alertLog, mail, support, oldest, p1, deadlineItems, absence] = await Promise.all([
     settle(async () => { const t = Date.now(); await bounded(db.execute(sql`SELECT 1`)); return { ok: true, durationMs: Date.now() - t }; }),
     settle(async () => { const t = Date.now(); await bounded(kv.get('ops-overview:ping')); return { ok: true, durationMs: Date.now() - t }; }),
     settle(() => latestRunPerScheduledJob(db, env)),
@@ -176,6 +193,8 @@ export async function buildOpsOverview({ db, kv, env = process.env, now = new Da
     settle(async () => (await db.execute(sql`SELECT status, count(*)::int AS n FROM "SupportRequest" GROUP BY status`)).rows || []),
     settle(async () => (await db.execute(sql`SELECT MIN("createdAt") AS at FROM "SupportRequest" WHERE status IN ('OPEN', 'IN_PROGRESS')`)).rows?.[0]?.at ?? null),
     settle(async () => Number((await db.execute(sql`SELECT count(*)::int AS n FROM "ReviewQueueItem" WHERE severity = 'P1' AND lower(status) = 'open'`)).rows?.[0]?.n ?? 0)),
+    settle(() => listOpenItems(db, { env, now })),
+    settle(() => readAbsence(db, now)),
   ]);
 
   const database = { ...classifyPing(dbPing.ok ? dbPing.value : { ok: false }), durationMs: dbPing.ok ? dbPing.value.durationMs : null, measuredAt: now.toISOString() };
@@ -191,7 +210,7 @@ export async function buildOpsOverview({ db, kv, env = process.env, now = new Da
       verdict: facts.ok && facts.value[r.job] ? evaluateJob({ job: r.job, named: true, facts: facts.value[r.job], firstExpectedAgeHours: null }) : null,
       heartbeat, runningNow: runningBy[r.job] || 0, nowMs }));
   }
-  const CHECKS = ['kvData', 'tombstoneRetention', 'tombstoneCopy', 'interruptedRuns', 'ingestionFreshness', 'jobs', 'veille', 'reviewQueue', 'staleEntities', 'mailEvents', 'mailVolume', 'security', 'alertChannel'];
+  const CHECKS = ['kvData', 'tombstoneRetention', 'tombstoneCopy', 'interruptedRuns', 'ingestionFreshness', 'jobs', 'veille', 'reviewQueue', 'staleEntities', 'mailEvents', 'mailVolume', 'security', 'alertChannel', 'requestDeadlines'];
   const checks = CHECKS.map((n) => classifyCheck(n, heartbeat));
   const providers = providerStatuses(env);
 
@@ -211,6 +230,7 @@ export async function buildOpsOverview({ db, kv, env = process.env, now = new Da
     restoreTest: { state: 'UNKNOWN', reason: 'RECORDED_IN_DOCUMENTATION', evidence: 'docs/ops/BACKUP_AND_DR.md § 5' },
     quotas: { mail: mail.ok ? classifyMailQuota(mail.value) : classifyMailQuota(null), consoleOnly: CONSOLE_ONLY_QUOTAS.map((q) => ({ ...q, state: 'UNKNOWN', reason: 'CONSOLE_ONLY' })) },
     support: support.ok ? summarizeSupport(support.value, oldest.ok ? oldest.value : null, nowMs) : summarizeSupport(null, null, nowMs),
+    deadlines: summarizeDeadlines(deadlineItems.ok ? deadlineItems.value : null, absence.ok ? absence.value : null),
     reviewQueue: p1.ok ? { state: p1.value > 100 ? 'DEGRADED' : 'HEALTHY', openP1: p1.value, threshold: 100 } : { state: 'UNKNOWN', reason: 'NOT_READ', openP1: null, threshold: 100 },
     providers: { basis: 'ENV_PRESENCE_ONLY', summary: summarizeProviders(providers) },
     security: classifyCheck('security', heartbeat),
