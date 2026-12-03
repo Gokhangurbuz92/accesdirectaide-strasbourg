@@ -153,6 +153,9 @@ describe('release preflight: hds.gateway', () => {
     // a payload capability named without any gateway variable is no longer « off »: it FAILS until the gateway is complete
     const referralsOnly = { ADA_CAPABILITIES_OPEN: 'pro.referrals' };
     expect(hdsGatewayCheck(get(referralsOnly), referralsOnly, { cspText: csp('') })[0]).toBe('FAIL');
+    // R11 opening review (G-CODE-2): case management (narrative at the HDS service) named without the gateway FAILS too
+    const casesOnly = { ADA_CAPABILITIES_OPEN: 'pro.case_management' };
+    expect(hdsGatewayCheck(get(casesOnly), casesOnly, { cspText: csp('') })[0]).toBe('FAIL');
   });
   it('the shipped CSP allows exactly the live HDS origin (release 3, 24/11/2026): a configured gateway passes; another allow-listed host still fails', () => {
     const vercel = readFileSync('vercel.json', 'utf8');

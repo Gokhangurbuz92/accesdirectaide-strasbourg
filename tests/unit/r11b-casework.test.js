@@ -13,7 +13,7 @@ import { HDS_SENTINEL, narrativeColumn, narrativeState, openNarrative, requiredN
 import { CONSENTED_KINDS, NEXT_STEPS, caseKindOf } from '../../api/_services/casework.js';
 import { qualitySuggestions } from '../../api/_services/casework-plan.js';
 import { cleanSavedView } from '../../api/_services/casework-caseload.js';
-import { HDS_MODULES, HDS_PAYLOAD_CAPABILITIES, hdsGatedCapability, hdsModuleReady } from '../../api/_utils/hds-gateway.js';
+import { HDS_MODULES, HDS_NARRATIVE_CAPABILITIES, HDS_PAYLOAD_CAPABILITIES, hdsGatedCapability, hdsModuleReady } from '../../api/_utils/hds-gateway.js';
 import { CAPABILITIES, capabilitiesOfRoute, capabilityState } from '../../api/_utils/capabilities.js';
 import { assistDecision } from '../../api/_services/assisted-mode.js';
 import { generateTicketKeyPair, parseTicketPrivateKey, signHdsTicket } from '../../api/lib/hds-ticket.js';
@@ -49,15 +49,32 @@ describe('narrative store modes (HDS boundary)', () => {
 });
 
 describe('gates', () => {
-  it('pro.case_management: capability gate unchanged (out of the AIPD, HDS attestation); its narrative module is ported; closed in Production', () => {
+  it('pro.case_management: out of the AIPD, HDS attestation; its narrative module is ported; closed in Production', () => {
     expect(CAPABILITIES['pro.case_management']).toMatchObject({ aipd: 'out', requiresHds: true, hdsDependsOnStructure: true });
     expect(HDS_PAYLOAD_CAPABILITIES).not.toContain('pro.case_management');
-    expect(hdsGatedCapability('pro.case_management')).toBe(false);
+    // R11 opening review (G-CODE-2 / B10): its narrative lives at the HDS service, so deployed it needs the ready gateway like the payload capabilities
+    expect(HDS_NARRATIVE_CAPABILITIES).toEqual(['pro.case_management']);
+    expect(hdsGatedCapability('pro.case_management')).toBe(true);
     expect(HDS_MODULES['pro.case_management']).toBe('ported'); expect(hdsModuleReady('pro.case_management')).toBe(true);
     expect(capabilityState('pro.case_management', { VERCEL_ENV: 'production' }).open).toBe(false);
     expect(capabilityState('pro.case_management', { ...GW, ADA_CAPABILITIES_OPEN: 'pro.case_management' }).reason).toBe('HDS_HOSTING_NOT_ATTESTED');
     // even where an owner opened it for a NOT_ESSMS structure, a deployed narrative without the gateway is refused (casework-narrative.js)
     expect(narrativeState({ VERCEL_ENV: 'production', ADA_CAPABILITIES_OPEN: 'pro.case_management' }).mode).toBe('refused');
+  });
+  it('R11 opening review (G-CODE-2): deployed, the capability gate refuses while the HDS gateway is not ready — whatever the listing, attestation or category', () => {
+    const VALID = `HDS1:scalingo:CERT-R11B:2099-12-31:${'0'.repeat(64)}`;
+    const listed = { ADA_CAPABILITIES_OPEN: 'pro.case_management', ADA_HDS_CERTIFIED_HOSTING: VALID };
+    // gateway absent: refused with the gateway's own reason (the /api/status features.hdsGateway signal is false), even for a NOT_ESSMS structure
+    expect(capabilityState('pro.case_management', { VERCEL_ENV: 'production', ...listed })).toEqual({ open: false, reason: 'HDS_SERVICE_URL_ABSENT' });
+    expect(capabilityState('pro.case_management', { VERCEL_ENV: 'production', ...listed }, { structureCategory: 'NOT_ESSMS' })).toEqual({ open: false, reason: 'HDS_SERVICE_URL_ABSENT' });
+    expect(capabilityState('pro.case_management', { ...GW, ...listed, HDS_PRODUCTION_APPROVED: '' }).reason).toBe('HDS_PRODUCTION_NOT_APPROVED');
+    // the attestation must name the provider of the gateway host
+    expect(capabilityState('pro.case_management', { ...GW, ...listed, ADA_HDS_CERTIFIED_HOSTING: VALID.replace('scalingo', 'other') }).reason).toBe('HDS_ATTESTATION_PROVIDER_MISMATCH');
+    // gateway ready + matching attestation: open (and the narrative mode is « hds »: nothing narrative is written here)
+    expect(capabilityState('pro.case_management', { ...GW, ...listed })).toEqual({ open: true, reason: null });
+    expect(narrativeState({ ...GW, ...listed }).mode).toBe('hds');
+    // the LAB (not deployed) keeps its sealed-row path: the gateway is not required there
+    expect(capabilityState('pro.case_management', { VERCEL_ENV: 'development', ...listed }).open).toBe(true);
   });
   it('the new routes are gated by the same capability; an assisted session is refused « Mes accompagnements »', () => {
     expect(capabilitiesOfRoute('pro/casework')).toEqual(['pro.case_management']);

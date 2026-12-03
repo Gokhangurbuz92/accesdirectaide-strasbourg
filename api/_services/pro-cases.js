@@ -18,7 +18,7 @@ import { handoverTasksForDeparture } from './casework-tasks.js';
 import { syncQueue } from './pro-case-queue.js';
 import { MEMBER_LABEL_SQL } from '../_utils/member-label.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';   // R11: the code runs before 0066 is applied (Production): every 0066 read is guarded
-import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, narrativeState } from './casework-narrative.js';
+import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, NARRATIVE_REFUSED, NARRATIVE_REFUSED_MESSAGE, narrativeState } from './casework-narrative.js';
 import { restrictedDossierSql } from './processing-restriction.js';
 import { proProtectedRecords, protectedRecordsRefusal } from './pro-protected-records.js';   // R46: notes behind the protected-records interface (HDS-ready)
 
@@ -182,7 +182,10 @@ export async function close(id, input, ctx, db = defaultDb, env = process.env) {
   const summary = String(input?.citizenSummary || '').trim();
   if (!OUTCOMES.includes(outcome)) return bad('INVALID_OUTCOME', 'Choisissez le résultat de l’accompagnement.');
   if (summary.length > 1000) return bad('INVALID_SUMMARY', 'Le message à la personne fait 1000 caractères au plus.');
-  if (summary && narrativeState(env).mode === 'hds') return bad(NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, 422);
+  const narrativeMode = narrativeState(env).mode;
+  if (summary && narrativeMode === 'hds') return bad(NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, 422);
+  // R11 opening review (G-CODE-1): deployed without the ready gateway / ported module (« refused »), a closing message is never sealed into Neon instead
+  if (summary && narrativeMode === 'refused') return bad(NARRATIVE_REFUSED, NARRATIVE_REFUSED_MESSAGE, 503);
   return db.transaction(async (tx) => {
     const c = await openCase(id, ctx, tx);
     if (!c) return notFound();

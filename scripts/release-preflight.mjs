@@ -13,7 +13,7 @@ import { LEGAL_DRAFTS_V19_NOTICE, LEGAL_DRAFTS_PRO_V14, LEGAL_DRAFTS_STRUCTURES_
 import { externalBookingMode } from '../api/lib/external-booking.js';
 import { partnerAdapterConfig } from '../api/lib/partner-adapter/config.js';
 import { CAPABILITIES, capabilityState, capabilityStates, hdsAttestation, hdsAttestationProvider } from '../api/_utils/capabilities.js';
-import { HDS_MODULES, HDS_PAYLOAD_CAPABILITIES, HDS_SERVICE_CAPABILITIES, hdsGatewayState, hdsModuleReady } from '../api/_utils/hds-gateway.js';
+import { HDS_MODULES, HDS_PAYLOAD_CAPABILITIES, HDS_SERVICE_CAPABILITIES, hdsGatedCapability, hdsGatewayState, hdsModuleReady } from '../api/_utils/hds-gateway.js';
 import fs from 'node:fs';
 import { isMainModule } from './lib/is-main.mjs';
 import { citizenTermsInForce } from '../api/_utils/terms-in-force.js';
@@ -197,7 +197,8 @@ export function openfiscaCheck(get) {
  */
 export function hdsGatewayCheck(get, env, opts = {}) {
   // G14-R4: the capabilities whose PAYLOAD lives in the HDS service (referrals, partner bridge, orientation records) count too
-  const named = get('ADA_CAPABILITIES_OPEN').split(',').map((x) => x.trim().toLowerCase()).filter((x) => HDS_SERVICE_CAPABILITIES.includes(x) || HDS_PAYLOAD_CAPABILITIES.includes(x));
+  // R11 opening review (G-CODE-2): and case management, whose narrative lives only at the HDS service (HDS_NARRATIVE_CAPABILITIES)
+  const named = get('ADA_CAPABILITIES_OPEN').split(',').map((x) => x.trim().toLowerCase()).filter((x) => hdsGatedCapability(x));
   const touched = ['HDS_SERVICE_URL', 'HDS_TICKET_PRIVATE_KEY', 'HDS_TICKET_KID', 'HDS_PRODUCTION_APPROVED'].filter((k) => get(k));
   if (!named.length && !touched.length) return ['PASS', 'HDS gateway off: Mon Coffre, shared dossiers, attachments and referral payloads stay closed (no HDS_* variable, none named in ADA_CAPABILITIES_OPEN)'];
   const problems = [];

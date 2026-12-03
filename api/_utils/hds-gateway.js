@@ -29,6 +29,14 @@ export const HDS_SERVICE_CAPABILITIES = Object.freeze(['citizen.vault', 'citizen
 export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner.referral_adapter', 'citizen.orientation_records']);
 
 /**
+ * R11 opening review (CASE_MANAGEMENT_OUVERTURE_ANALYSE G-CODE-2 / B10) — capabilities whose NARRATIVE lives only at the HDS service when deployed
+ * (api/_services/casework-narrative.js « hds » mode). Their workflow stays here (not a payload capability: referrals.js rules do not apply), but deployed
+ * they open only through the same ready gateway, matching attestation provider and ported module (capabilityState) and the preflight hds.gateway names
+ * them: opening case management while the gateway is down would open a workflow whose every text is refused.
+ */
+export const HDS_NARRATIVE_CAPABILITIES = Object.freeze(['pro.case_management']);
+
+/**
  * Port status per capability — changed only by a reviewed code change. « ported »: every route the browser needs exists in services/hds and the
  * frontend calls it (G14-R4: shared dossiers — creation, owner key, consent, grants with expiry, revocation re-key, files, threads, professional views and
  * client-side export / attestation / SIAO sheet, organisation and member keys, the pro ticket; message attachments; the referral payload). What stays on
@@ -36,8 +44,8 @@ export const HDS_PAYLOAD_CAPABILITIES = Object.freeze(['pro.referrals', 'partner
  * session, the public passport link) have NO HDS equivalent: an HDS dossier needs a signed-in account (stated in CONTROL/master/completion/R4_OZET_TR.md).
  * @type {Readonly<Record<string, 'ported' | 'partial'>>}
  */
-// R11 phase B: pro.case_management — its capability gate is UNCHANGED (capabilities.js: out of the AIPD, HDS attestation, NOT_ESSMS waiver; not an
-// HDS_PAYLOAD_CAPABILITY). The fail-closed HDS rule is applied to its NARRATIVE by api/_services/casework-narrative.js (deployed: « hds » only with this
+// R11 phase B: pro.case_management — out of the AIPD, HDS attestation, NOT_ESSMS waiver; not an HDS_PAYLOAD_CAPABILITY (R11 opening review: an
+// HDS_NARRATIVE_CAPABILITY — deployed, its gate also needs the ready gateway). The fail-closed HDS rule is applied to its NARRATIVE by api/_services/casework-narrative.js (deployed: « hds » only with this
 // module ported and the gateway ready, else refused). The case work's WORKFLOW (episodes, codes, dates, tasks, links) stays here; its NARRATIVE (meeting and contact
 // summaries, goal wordings, citizen comments, task details, notes) lives only at the HDS service (services/hds/src/casework.js, ticket bound to one case:
 // /api/pro/hds-ticket?cap=pro.case_management&case=… and /api/citizen/hds-ticket?cap=pro.case_management&case=…; api/_services/casework-narrative.js).
@@ -79,7 +87,7 @@ export function certifiedHostOf(hostname) {
 export const hdsModuleReady = (key) => HDS_MODULES[key] === 'ported' && (/** @type {Record<string, string[]>} */ (HDS_PAYLOAD_DEPENDS)[key] || []).every((d) => HDS_MODULES[d] === 'ported');
 
 /** does this capability depend on the HDS gateway when deployed (its data or its payload live there) @param {string} key */
-export const hdsGatedCapability = (key) => HDS_SERVICE_CAPABILITIES.includes(key) || HDS_PAYLOAD_CAPABILITIES.includes(key);
+export const hdsGatedCapability = (key) => HDS_SERVICE_CAPABILITIES.includes(key) || HDS_PAYLOAD_CAPABILITIES.includes(key) || HDS_NARRATIVE_CAPABILITIES.includes(key);
 
 /**
  * State of the gateway (no I/O, never a value).

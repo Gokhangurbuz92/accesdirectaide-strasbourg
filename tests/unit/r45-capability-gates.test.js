@@ -140,7 +140,9 @@ describe('opening rule (fail-closed)', () => {
     const gateway = { HDS_SERVICE_URL: 'https://ada-hds-strasbourg.osc-fr1.scalingo.io', HDS_PRODUCTION_APPROVED: 'true', HDS_TICKET_KID: 'k1', HDS_TICKET_PRIVATE_KEY: generateTicketKeyPair().privateKeyB64 };
     expect(capabilityState('citizen.vault', { ...env, ...gateway, ADA_HDS_CERTIFIED_HOSTING: TOKEN }).reason).toBe('HDS_ATTESTATION_PROVIDER_MISMATCH');
     expect(capabilityState('citizen.vault', { ...env, ...gateway, ADA_HDS_CERTIFIED_HOSTING: TOKEN.replace('example-host', 'scalingo') }).open).toBe(true);
-    expect(capabilityState('pro.case_management', { ...env, ADA_HDS_CERTIFIED_HOSTING: TOKEN }).open).toBe(true);
+    // R11 opening review (G-CODE-2): case management keeps its narrative at the HDS service — deployed, it needs the same ready gateway and provider
+    expect(capabilityState('pro.case_management', { ...env, ADA_HDS_CERTIFIED_HOSTING: TOKEN })).toEqual({ open: false, reason: 'HDS_SERVICE_URL_ABSENT' });
+    expect(capabilityState('pro.case_management', { ...env, ...gateway, ADA_HDS_CERTIFIED_HOSTING: TOKEN.replace('example-host', 'scalingo') }).open).toBe(true);
     // the token alone opens nothing
     expect(capabilityState('citizen.vault', { ...PROD, ADA_HDS_CERTIFIED_HOSTING: TOKEN }).open).toBe(false);
   });
@@ -152,7 +154,8 @@ describe('opening rule (fail-closed)', () => {
     const env = { ...PROD, ADA_CAPABILITIES_OPEN: 'pro.case_management' };
     for (const cat of [undefined, 'UNKNOWN', 'ESSMS', 'HEALTH', 'not_essms', 'anything'])
       expect(capabilityState('pro.case_management', env, { structureCategory: /** @type {any} */ (cat) }).reason, String(cat)).toBe('HDS_HOSTING_NOT_ATTESTED');
-    expect(capabilityState('pro.case_management', env, { structureCategory: 'NOT_ESSMS' }).open).toBe(true);
+    // R11 opening review (G-CODE-2): the NOT_ESSMS waiver lifts the attestation, not the HDS gateway — deployed, the narrative lives only there
+    expect(capabilityState('pro.case_management', env, { structureCategory: 'NOT_ESSMS' })).toEqual({ open: false, reason: 'HDS_SERVICE_URL_ABSENT' });
     // a structure-independent HDS capability is never waived by a structure category
     expect(capabilityState('citizen.vault', { ...PROD, ADA_CAPABILITIES_OPEN: 'citizen.vault' }, { structureCategory: 'NOT_ESSMS' }).open).toBe(false);
     // the route gate knows no structure: the case route stays closed without a token
@@ -275,7 +278,9 @@ describe('router gate: refused for every role, before the handler, without data'
     for (const [m, p] of LEAK_ROUTES) expect((await callRoute(m, p, ROLE_HEADERS.anonymous, {})).body?.code, p).not.toBe(CAPABILITY_NOT_OPEN);
   }, 60000);
   it('opened by the owner switches, the route reaches its handler again (which still applies its own authentication)', async () => {
-    const open = { ...PROD, ADA_CAPABILITIES_OPEN: 'pro.orientation_selections,pro.case_management', ADA_HDS_CERTIFIED_HOSTING: TOKEN };
+    // R11 opening review (G-CODE-2): case management also needs the ready HDS gateway of the attested provider
+    const open = { ...PROD, ADA_CAPABILITIES_OPEN: 'pro.orientation_selections,pro.case_management', ADA_HDS_CERTIFIED_HOSTING: TOKEN.replace('example-host', 'scalingo'),
+      HDS_SERVICE_URL: 'https://ada-hds-strasbourg.osc-fr1.scalingo.io', HDS_PRODUCTION_APPROVED: 'true', HDS_TICKET_KID: 'k1', HDS_TICKET_PRIVATE_KEY: generateTicketKeyPair().privateKeyB64 };
     for (const p of ['pro/selections', 'pro/cases']) {
       const r = await callRoute('GET', p, ROLE_HEADERS.anonymous, open);
       expect(r.body?.code, p).not.toBe(CAPABILITY_NOT_OPEN);
