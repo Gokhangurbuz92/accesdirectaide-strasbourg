@@ -41,6 +41,15 @@ export const LEGAL_BASIS_TEXT = 'En qualité de représentant·e habilité·e de
 export const REFERENCE_MIN = 3;
 export const REFERENCE_MAX = 200;
 
+/**
+ * R12 SEL2 — a structure's own documented retention for selections LINKED to a case (AIPD P8-SEL § 8: « durée nécessaire à l'accompagnement, selon la
+ * politique documentée de la structure ; défaut : deux ans après le dernier contact »). Declared with the Sélections legal basis, never longer than the
+ * decided default (ORIENTATION_BASKET_LINKED_DAYS, 730) and never under 30 days; stored under this key of Structure.settings_json (no table, no column).
+ */
+export const LINKED_RETENTION_KEY = 'selectionLinkedRetention';
+export const LINKED_RETENTION_MIN_DAYS = 30;
+export const LINKED_RETENTION_MAX_DAYS = 730;
+
 /** the refusal codes of api/_services/legal-basis.js: the console shows « Base juridique de la structure » when it meets one */
 export const LEGAL_BASIS_CODES = Object.freeze(['LEGAL_BASIS_NOT_RECORDED', 'LEGAL_BASIS_ART9_NOT_RECORDED']);
 /** @param {any} e a proRdvRequest error */
