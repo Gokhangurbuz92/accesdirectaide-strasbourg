@@ -125,6 +125,16 @@ export const D0212_DECISION = 'décision du responsable 02/12/2026, Sélections 
 export const D0212_DECIDED_ON = '2026-12-02';
 export const D0212_DECIDED_STEP_IDS = Object.freeze(['orientationBasketsInactiveDeleted', 'orientationBasketsArchivedDeleted', 'orientationBasketsLinkedLastContactDeleted']);
 const D0212_DECIDED_STEPS = Object.fromEntries(D0212_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: D0212_DECIDED_ON, decision: D0212_DECISION }]));
+/**
+ * R11 opening review (03/12/2026) — CR-01 (01/12/2026) also DECIDED the durations of two R11 structure records that had no key and no step (AIPD R11-2-P § 7,
+ * AIPD R11-2-X3 § 7): C2 « durée historique 365 j après fin » (08 § 3 T44: memberships / functions, 365 days after their end) and C8 « page et gestion
+ * nécessaire 365 j; compte véritablement anonyme 3 ans » (08 § 3 T50: « personnel 365 j, agrégats 3 ans »). Same not-yet-deployed version (the CR-01 decisions
+ * belong to it). Decided is not approved: each step needs its approvedSteps record (dry run read, backup verified, and the structure's written basis:
+ * shared-controller steps) and GDPR_PURGE_APPROVED_STEPS. Steps: api/_services/gdpr-purge-r11-steps.js.
+ */
+export const R11_ORG_DECISION = 'décision du responsable 01/12/2026, CR-01 C2 / C8 (07 R11-2-P, R11-2-X3), fichier 08 § 3 T44 / T50 (pas une obligation légale)';
+export const R11_ORG_DECIDED_STEP_IDS = Object.freeze(['orgUnitMembershipsEndedDeleted', 'proUserFunctionsEndedDeleted', 'collectiveActionMetaMinimised', 'collectiveActionAggregatesDeleted']);
+const R11_ORG_DECIDED_STEPS = Object.fromEntries(R11_ORG_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: CR01_DECIDED_ON, decision: R11_ORG_DECISION }]));
 
 /** @type {RetentionPolicy} */
 export const RETENTION_POLICY = deepFreeze({
@@ -209,7 +219,8 @@ export const RETENTION_POLICY = deepFreeze({
   // per-step approval above: D4 still requires, for each step, a dry-run report READ and a VERIFIED backup before it executes, and neither exists yet for
   // these steps (engineering never invents them). `decidedSteps` records the decision per step; the controller adds the step to `approvedSteps` after
   // reading its dry run. X03 steps carry a condition: the dedicated X03 AIPD must be signed first (question 27).
-  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS, ...D0212_DECIDED_STEPS },
+  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS, ...D0212_DECIDED_STEPS,
+    ...R11_ORG_DECIDED_STEPS },
   source: 'R43_DOSSIER_RGPD_ACTIVATION_FR.md § 3.1 — [PROPOSITION — À VALIDER RT]; R44_DECISIONS_RGPD_D1_D6_FR_v2.md annexe A (A7 au choix du responsable); G14_KARAR_FORMU_GENISLETME_TR.md (décision du responsable 22/11/2026, questions 14–28, 32)',
   ownerChoices: {
     A7: { durationKey: 'APPOINTMENT_CONFIRMED_DAYS', options: [365, 730], label: 'rendez-vous confirmés, tenus, absences : 1 an ou 2 ans après startAt (D4 v2, annexe A, ligne A7)' },
@@ -263,6 +274,14 @@ export const RETENTION_POLICY = deepFreeze({
     ORIENTATION_BASKET_ACTIVE_DAYS: { days: 365, anchor: 'ProOrientationBasket.lastUsedAt of an ACTIVE selection not linked to a case (last substantive use or confirmation of need; a read never renews it)', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     ORIENTATION_BASKET_ARCHIVED_DAYS: { days: 90, anchor: 'ProOrientationBasket.archivedAt of an ARCHIVED selection not linked to a case', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     ORIENTATION_BASKET_LINKED_DAYS: { days: 730, anchor: 'last contact with the accompanied person of the linked case: GREATEST(max ProCaseContact.occurredAt with attendance HELD, ProCase.closedAt, ProCase.openedAt) — default policy, unless the organisation documents a shorter one', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
+    // R11 opening review — CR-01 C2 / C8 (R11_ORG_DECISION, decided 01/12/2026; decided, not approved steps):
+    //   ORG_HISTORY_ENDED          an ended unit membership / occupational function, 365 days after its end (the right itself ends at validTo)
+    //   COLLECTIVE_ACTION_META     the meta of a collective session (responsible members, creator, recorder, series label), 365 days after the end of the
+    //                              session: minimised to codes and attendance counts
+    //   COLLECTIVE_AGGREGATE       that minimised entry (anonymous counts), 3 years after its end day
+    ORG_HISTORY_ENDED_DAYS: { days: 365, anchor: 'validTo of an ended OrgUnitMember / ProUserFunction (an open row, or one ending in the future, is live and never purged)', basis: R11_ORG_DECISION, ecode: 'C2', decidedOn: CR01_DECIDED_ON },
+    COLLECTIVE_ACTION_META_DAYS: { days: 365, anchor: 'end of the session: COALESCE(AcademyItem.endsAt, cancelledAt, startsAt, updatedAt), else the latest date of the meta (attendance.recordedAt, createdAt) — Structure.settings_json.collectiveActions[itemId] minimised to codes and counts', basis: R11_ORG_DECISION, ecode: 'C8', decidedOn: CR01_DECIDED_ON },
+    COLLECTIVE_AGGREGATE_DAYS: { days: 1095, anchor: 'endedOn (UTC day) of a minimised collective-session entry (anonymous counts): removed from Structure.settings_json.collectiveActions', basis: R11_ORG_DECISION, ecode: 'C8', decidedOn: CR01_DECIDED_ON },
     RECEPTION_COUNTER_DAYS: { days: 400, anchor: 'the Paris day of the visits (key of Structure.settings_json.receptionCounts): a day older than 400 calendar days is removed', basis: CR01_DECISION, ecode: 'C7', decidedOn: CR01_DECIDED_ON },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },

@@ -23,6 +23,7 @@ import { restrictedDossierSql, restrictedSubjectSql } from '../../_services/proc
 import { appointmentGuestSchema } from '../../_utils/schema-features.js';
 import { GUEST_DECOY_NAME } from '../../_utils/rdv-guest-decoy.js';
 import { expansionSteps } from '../../_services/gdpr-purge-expansion-steps.js';
+import { r11OrgSteps } from '../../_services/gdpr-purge-r11-steps.js';   // R11 opening review: CR-01 C2 / C8 (organisation history, collective sessions)
 import { RETENTION_POLICY, executionGate, ownerChoiceOf, policyDays, policySummary, stepApprovalProblem } from '../../_services/retention-policy.js';
 
 /**
@@ -637,6 +638,10 @@ export const PURGE_STEPS = [
         durationKey: 'ORIENTATION_BASKET_LINKED_DAYS', tables: ['ProOrientationBasket', 'ProCase', 'ProCaseContact', 'LegalHold'],
         count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
         run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`)) },
+
+    // 18i–18l. R11 opening review — CR-01 C2 / C8 (décision du responsable 01/12/2026): ended memberships / functions (365 days), collective-session meta
+    //      minimised (365 days) then removed (3 years). Shared-controller, decided, not approved: dry run until each approvedSteps record.
+    ...r11OrgSteps({ heldSql: (...ids) => heldSql(...ids) }),
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],
