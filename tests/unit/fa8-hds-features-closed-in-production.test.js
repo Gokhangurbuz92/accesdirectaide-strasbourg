@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAPABILITIES, capabilityState, ROUTE_CAPABILITIES } from '../../api/_utils/capabilities.js';
 import { SURFACES } from '../../api/_utils/public-beta.js';
-import { HDS_PAYLOAD_CAPABILITIES, HDS_SERVICE_CAPABILITIES } from '../../api/_utils/hds-gateway.js';
+import { HDS_NARRATIVE_CAPABILITIES, HDS_PAYLOAD_CAPABILITIES, HDS_SERVICE_CAPABILITIES } from '../../api/_utils/hds-gateway.js';
 import { generateTicketKeyPair } from '../../api/lib/hds-ticket.js';
 
 const HDS_BOUND = ['citizen.orientation_records', 'citizen.vault', 'citizen.shared_dossier', 'pro.case_management', 'pro.referrals', 'pro.siao_interop', 'partner.referral_adapter',
@@ -35,12 +35,13 @@ describe('FA-D8 HDS-bound features stay closed in production', () => {
   it('an unknown structure category never waives HDS for case notes; only a reviewed NOT_ESSMS classification does', () => {
     const env = { VERCEL_ENV: 'production', ...everythingOpen };
     for (const structureCategory of [undefined, 'UNKNOWN', 'ESSMS', 'HEALTH']) expect(capabilityState('pro.case_management', env, { structureCategory }).reason).toBe('HDS_HOSTING_NOT_ATTESTED');
-    expect(capabilityState('pro.case_management', env, { structureCategory: 'NOT_ESSMS' }).open).toBe(true);
+    // R11 opening review (G-CODE-2): deployed, its narrative lives only at the HDS service — even a NOT_ESSMS structure waits for the ready gateway
+    expect(capabilityState('pro.case_management', env, { structureCategory: 'NOT_ESSMS' })).toEqual({ open: false, reason: 'HDS_SERVICE_URL_ABSENT' });
   });
   it('the gate is the attestation, not the code path: with a (synthetic) valid token they open — so the token is the only lock to guard', () => {
     const env = { VERCEL_ENV: 'production', ...everythingOpen, ADA_HDS_CERTIFIED_HOSTING: VALID };
     // G14-R3 / R4: the capabilities served by the HDS service, or whose payload lives there, need MORE than the token (the approved, allow-listed gateway; a ported module)
-    const gated = [...HDS_SERVICE_CAPABILITIES, ...HDS_PAYLOAD_CAPABILITIES];
+    const gated = [...HDS_SERVICE_CAPABILITIES, ...HDS_PAYLOAD_CAPABILITIES, ...HDS_NARRATIVE_CAPABILITIES];
     // G14-R4: messaging.conversations is stored in Neon — the token never opens it (hdsWaiverOnly: only NOT_ESSMS + ordinary, P29)
     for (const name of HDS_BOUND.filter((n) => !gated.includes(n) && n !== 'messaging.conversations')) expect(capabilityState(name, env).open, name).toBe(true);
     expect(capabilityState('messaging.conversations', env)).toEqual({ open: false, reason: 'STORED_OUTSIDE_HDS' });

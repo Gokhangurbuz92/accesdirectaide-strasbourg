@@ -22,6 +22,7 @@ import { LEGAL_DRAFTS_V6, LEGAL_DRAFTS_V7, LEGAL_DRAFT_DOCUMENTS, LEGAL_DRAFT_ST
 vi.mock('@/components/NotificationCenter', () => ({ default: () => null }));
 vi.mock('@/components/OnboardingTour', () => ({ default: () => null }));
 
+import { generateTicketKeyPair } from '../../api/lib/hds-ticket.js';
 const LAB_HDS = `HDS1:lab-synthetic:G3-SYNTHETIC:2099-12-31:${'0'.repeat(64)}`;
 const PRO_ONLY = { ADA_PUBLIC_BETA_RESTRICTED: '1', ADA_BETA_OPEN_SURFACES: 'admin,accounts,pro', VERCEL_ENV: 'production' };
 const CLOSED = { cases: false, referrals: false, selections: false, dossiers: false, agenda: false, outlook: false, video: false, messages: false, team: true, structure: true, reports: true, regional: true, audit: true, employment: false, assist: false, socialReferrals: false, workspace: false, organisation: false, allocation: false, pilotage: false, reception: false, collective: false, caseReview: false, resources: false };   // R11-X: four new closed modules (pro.reception, pro.collective_actions, pro.case_management, pro.resource_centre)   // R11-M: pro.outcome_measurement is outside the AIPD   // R11-P: pro.workspace_v2 and rdv.allocation_v2 are outside the AIPD   // X05: the job board needs its own surface and capability; G14-AID: the helper code needs citizen.assisted_mode (out of the AIPD); G14-PS: the social referral needs its own surface and capability
@@ -37,7 +38,10 @@ describe('G3 server: the module states follow the router gates', () => {
   it('a module opens only with its own gates: agenda with « appointments », cases also with its capability AND the HDS attestation', () => {
     expect(proModuleStates({ ...PRO_ONLY, ADA_BETA_OPEN_SURFACES: 'admin,accounts,pro,appointments' }).agenda).toBe(true);
     expect(proModuleStates({ ...PRO_ONLY, ADA_CAPABILITIES_OPEN: 'pro.case_management' }).cases).toBe(false);
-    expect(proModuleStates({ ...PRO_ONLY, ADA_CAPABILITIES_OPEN: 'pro.case_management', ADA_HDS_CERTIFIED_HOSTING: LAB_HDS }).cases).toBe(true);
+    // R11 opening review (G-CODE-2): deployed, cases also need the ready HDS gateway of the attested provider (the narrative lives only there)
+    expect(proModuleStates({ ...PRO_ONLY, ADA_CAPABILITIES_OPEN: 'pro.case_management', ADA_HDS_CERTIFIED_HOSTING: LAB_HDS }).cases).toBe(false);
+    const gateway = { HDS_SERVICE_URL: 'https://ada-hds-strasbourg.osc-fr1.scalingo.io', HDS_PRODUCTION_APPROVED: 'true', HDS_TICKET_KID: 'k1', HDS_TICKET_PRIVATE_KEY: generateTicketKeyPair().privateKeyB64 };
+    expect(proModuleStates({ ...PRO_ONLY, ...gateway, ADA_CAPABILITIES_OPEN: 'pro.case_management', ADA_HDS_CERTIFIED_HOSTING: LAB_HDS.replace('lab-synthetic', 'scalingo') }).cases).toBe(true);
     expect(proModuleStates({ ...PRO_ONLY, ADA_CAPABILITIES_OPEN: 'citizen.shared_dossier', ADA_HDS_CERTIFIED_HOSTING: LAB_HDS }).dossiers, 'documents surface still closed').toBe(false);
   });
   it('booleans only — no value of the environment leaves the server', () => {

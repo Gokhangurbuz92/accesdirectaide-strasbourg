@@ -116,6 +116,21 @@ describe('R11-E2 ADA Intelligence — assistant métier, translation, plain lang
     expect((await I.falc('Délai de 2 mois.', ctx, { db, generate: vi.fn(async () => ({ content: { text: 'Vous avez 3 mois.' } })) })).withheld).toBe(true);
     expect((await I.falc('Délai de 2 mois.', ctx, { db, generate: vi.fn(async () => ({ content: { text: 'Vous avez droit à l’aide. 2 mois.' } })) })).withheld).toBe(true);
   });
+  it('AIPD C5: translation and plain language refuse personal data (identifiers, NIR, IBAN, card) like the assistant, before any model call or journal', async () => {
+    const generate = vi.fn(async () => ({ content: { text: 'x' } }));
+    const insert = vi.fn(() => ({ values: async () => undefined }));
+    const jdb = { ...db, insert };
+    for (const t of ['Son NIR est 1 85 05 78 006 084 36.', 'Écrivez à jean.dupont@example.test demain.', 'Appelez-la au 06 12 34 56 78.', 'IBAN FR76 3000 6000 0112 3456 7890 189.', 'Carte 4970 1012 3456 7890.']) {
+      const tr = await I.translate(t, 'en', ctx, { db: jdb, generate });
+      expect(tr).toMatchObject({ ok: false, status: 422, code: 'PERSONAL_DATA_REFUSED' });
+      expect(tr.text).toBeUndefined();
+      const fa = await I.falc(t, ctx, { db: jdb, generate });
+      expect(fa).toMatchObject({ ok: false, status: 422, code: 'PERSONAL_DATA_REFUSED' });
+    }
+    expect(generate).not.toHaveBeenCalled(); expect(insert).not.toHaveBeenCalled();
+    // ordinary text (dates, hours, counts) still passes
+    expect((await I.falc('La demande doit être déposée dans un délai de 2 mois.', ctx, { db, generate: vi.fn(async () => ({ content: { text: 'Vous avez 2 mois.' } })) })).ok).toBe(true);
+  });
   it('every model call is local, without fallback provider', async () => {
     const generate = vi.fn(async () => ({ content: { text: 'Bonjour.' } }));
     await I.falc('Bonjour.', ctx, { db, generate });

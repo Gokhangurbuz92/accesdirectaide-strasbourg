@@ -145,7 +145,9 @@ describe('cascades onto records of another controller (structures)', () => {
   });
   it('every step whose deletion cascades onto structure records is flagged shared-controller', () => {
     const flagged = PURGE_STEPS.filter((s) => s.sharedController).map((s) => s.id);
-    expect(flagged).toEqual(['diagnosticsRedactedWithFollowUp', 'appointmentsStructureRecordAnonymised', 'rdvConversationsDeleted', 'disabledProUsersReport']);
+    expect(flagged).toEqual(['diagnosticsRedactedWithFollowUp', 'appointmentsStructureRecordAnonymised', 'rdvConversationsDeleted',
+      // R11 opening review (CR-01 C2 / C8): the organisation history and the collective-session meta are the structure's records (ADA processor)
+      'orgUnitMembershipsEndedDeleted', 'proUserFunctionsEndedDeleted', 'collectiveActionMetaMinimised', 'collectiveActionAggregatesDeleted', 'disabledProUsersReport']);
   });
   it('no step deletes or anonymises a citizen ACCOUNT — except a NEVER-ACTIVATED one (V2 / D6: address never confirmed, 7 days)', () => {
     expect(PURGE_STEPS.filter((s) => s.table === 'CitizenUser').map((s) => [s.id, s.kind])).toEqual([['unverifiedAccountsDeleted', 'delete'], ['inactiveAccountsReport', 'report']]);

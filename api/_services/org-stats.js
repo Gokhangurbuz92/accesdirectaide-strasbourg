@@ -120,6 +120,20 @@ export async function regionalStats(ctx, db = defaultDb, now = new Date()) {
 const PERIODS = { month: '1 month', quarter: '3 months', year: '1 year' };
 const cell = (v) => { const s = v === null || v === undefined ? '' : String(v); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n;]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
 
+/**
+ * R11 opening review (AIPD R11-2-R, risk R2) — the walk-in visit cells of the structure CSV follow the small-cell rule of the outcome cells: a cell below K_MIN
+ * is « <K_MIN » (the same `suppress`), and the total is the sum of the PUBLISHED cells only, flagged when one is masked (the closed-cases rule: total minus a
+ * published cell never gives back a masked one). null = not measured (pro.reception closed), never 0.
+ * @param {{ total: number, anonymous: number, identified: number } | null} walkIn @returns {[string, number | string | null][]}
+ */
+export function walkInCsvRows(walkIn) {
+  if (!walkIn) return [['accueil_passages_total', null], ['accueil_passages_anonymes', null], ['accueil_passages_identifies', null]];
+  const anonymous = suppress(walkIn.anonymous); const identified = suppress(walkIn.identified);
+  const published = (anonymous ?? 0) + (identified ?? 0);
+  return [['accueil_passages_total', anonymous === null || identified === null ? `${published} (hors cellules < ${K_MIN})` : suppress(walkIn.total) ?? `<${K_MIN}`],
+    ['accueil_passages_anonymes', anonymous ?? `<${K_MIN}`], ['accueil_passages_identifies', identified ?? `<${K_MIN}`]];
+}
+
 export async function reportCsv(ctx, period = 'month', db = defaultDb, envVars = process.env) {
   if (!(await member(ctx, db))) return bad('forbidden', 'Accès refusé.', 403);
   const span = PERIODS[period] || PERIODS.month; const s = ctx.structureId;
@@ -146,7 +160,7 @@ export async function reportCsv(ctx, period = 'month', db = defaultDb, envVars =
   const rows = [['indicateur', 'valeur'], ['periode', period in PERIODS ? period : 'month'], ['genere_le', new Date().toISOString()],
     ['rdv_total', r.appointments], ['rdv_annules', r.cancelled], ['rdv_honores', r.attended], ['rdv_absences', r.noShow],
     ['dossiers_ouverts', r.casesOpened], ['dossiers_clotures', closed.cases ? null : closedPartial ? `${closedPublished} (hors résultats < ${K_MIN})` : closedPublished], ['orientations_envoyees', r.referralsSent], ['orientations_recues', r.referralsReceived], ['orientations_terminees', r.referralsCompleted],
-    ['accueil_passages_total', walkIn ? walkIn.total : null], ['accueil_passages_anonymes', walkIn ? walkIn.anonymous : null], ['accueil_passages_identifies', walkIn ? walkIn.identified : null],
+    ...walkInCsvRows(walkIn),
     ...outcomes.map((o) => [`resultat_${String(o.outcome || 'NON_RENSEIGNE').toLowerCase()}`, suppress(o.n) ?? `<${K_MIN}`]),
     // F-9: an empty value above is « not measured » (capability not open), never zero
     ...(closed.withheldCapabilities.length ? [['fonctions_non_ouvertes', closed.withheldCapabilities.join(' ')]] : [])];

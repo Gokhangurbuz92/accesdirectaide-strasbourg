@@ -53,4 +53,18 @@ describe('R46 protected records — the case service refuses before the database
     expect(await cases.addNote('c1', { visibility: 'INTERNAL', body: 'Note synthétique' }, ctx, db)).toMatchObject({ ok: false, status: 503, code: 'PROTECTED_STORE_REFUSED' });
     expect(await cases.getCase('c1', ctx, db)).toMatchObject({ ok: false, status: 503, code: 'PROTECTED_STORE_REFUSED' });
   });
+  it('R11 opening review (G-CODE-1): deployed with the HDS gateway down, a closing message for the person is refused (503) — nothing sealed into Neon', async () => {
+    const cases = await import('../../api/_services/pro-cases.js');
+    const ctx = { userId: 'u', structureId: 's', role: 'PRO' };
+    const db = new Proxy({}, { get() { throw new Error('db touched'); } });
+    for (const VERCEL_ENV of ['production', 'preview']) {
+      const out = await cases.close('c1', { outcome: 'SUPPORT_COMPLETED', citizenSummary: 'Message synthétique de clôture' }, ctx, db, { VERCEL_ENV });
+      expect(out, VERCEL_ENV).toMatchObject({ ok: false, status: 503, code: 'PROTECTED_STORE_REFUSED' });
+      expect(out.message).toMatch(/aucun texte n’a été lu ni enregistré/);
+    }
+    // without a message, the closure itself (codes and dates only) is not a narrative: it proceeds to the database
+    const tx = vi.fn(async () => ({ ok: true, status: 200 }));
+    expect(await cases.close('c1', { outcome: 'SUPPORT_COMPLETED', citizenSummary: '' }, ctx, { transaction: tx }, { VERCEL_ENV: 'production' })).toMatchObject({ ok: true });
+    expect(tx).toHaveBeenCalledTimes(1);
+  });
 });
