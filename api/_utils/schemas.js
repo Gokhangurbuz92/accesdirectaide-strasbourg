@@ -231,6 +231,7 @@ export const proStructureUpdateSchema = z.object({
     value: z.union([z.string().max(4000), z.array(z.string().max(10)).max(300)]).optional(),
     id: z.string().max(100).optional(),
     reason: z.string().max(2000).optional(),
+    waiveRestitutionWindow: z.boolean().optional(),   // R12 T4: « export effectué, effacement immédiat demandé » (the requesting administrator only)
 });
 
 export const proSystemMaintenanceSchema = z.object({

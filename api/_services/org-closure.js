@@ -22,6 +22,19 @@
  *   - RC-09 (R12): the structure's frozen Pilotage ABS files (PilotageAbsSnapshot) are deleted (summary.pilotageSnapshotsErased);
  *   - kept on purpose: citizen-visible notes and case outcomes (part of the person's follow-up, erasable through the person's own request), the messages exchanged
  *     with people, the consent ledger, the audit trails, and the public directory record (public-source information; online booking is switched off).
+ *
+ * R12 T4 — end of the processor agreement (GDPR art. 28(3)(g); contractual annex « La Structure dispose de 30 jours pour exporter … ensuite l'Exploitant
+ * supprime »):
+ *   - RESTITUTION WINDOW: the erasure is confirmed at the earliest CLOSURE_RESTITUTION_DAYS after the request was opened (anchor: DSRRequest."createdAt", no
+ *     new column). Earlier, the confirmation is refused: 409 CLOSURE_RESTITUTION_WINDOW with `earliestErasureAt`. The ONLY exception: the structure's own
+ *     administrator who asked for the closure states in the request « export effectué, effacement immédiat demandé » (waiveRestitutionWindow: true),
+ *     journalised (ORGANIZATION_CLOSURE_RESTITUTION_WAIVED). A closure ADA opened can never waive it (403 CLOSURE_WAIVER_NOT_ALLOWED). Legal holds keep
+ *     blocking the execution as before.
+ *   - NOTICE: when a closure is opened (either way) every active administrator of the structure receives an e-mail (mail kind organization_closure_notice:
+ *     closure opened, earliest erasure date, how to export, how to object) — no data of any person accompanied; the outcome is journalised
+ *     (ORGANIZATION_CLOSURE_NOTICE, counts only). The structure page shows the same information (closureState).
+ *   - ERASURE: the role-3 data ADA processes on the structure's behalf is DELETED with the space (eraseRole3Data below; before, unit memberships and
+ *     functions were only ended and the units deactivated, and the reception counters, collective-action data and v2 allocation records stayed).
  */
 import { releaseSenderCase } from './referrals.js';
 import { withdrawForClosedOrganization } from './job-board.js';
@@ -42,52 +55,144 @@ import { canNotify } from './citizen-account.js';
 import { buildAppUrl } from '../_utils/user-auth.js';
 import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
 import { narrativeState } from './casework-narrative.js';
-import { endOrgLinksForStructure } from './pro-org.js';
+import { mailText } from '../_utils/mail-catalogue.js';
+import { templates } from '../lib/email-service.js';
 
 export const REQUEST_TYPE = 'ORGANIZATION_CLOSURE';
+/** R12 T4 (GDPR art. 28(3)(g), contractual annex): the structure has this many days, from the opening of the closure request, to take its data back */
+export const CLOSURE_RESTITUTION_DAYS = 30;
+/** R12 T4: the statement the requesting administrator makes to waive the window (journalised with the request) */
+export const RESTITUTION_WAIVER_STATEMENT = 'export effectué, effacement immédiat demandé';
+export const NOTICE_MAIL_CATEGORY = 'organization-closure-notice';
 const OPEN = ['IN_REVIEW', 'BLOCKED'];
 const LIVE_REFERRALS = ['DRAFT', 'PENDING_CITIZEN', 'SENT', 'ACKNOWLEDGED', 'NEEDS_INFO', 'ACCEPTED', 'IN_PROGRESS'];
-const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
+const bad = (code, message, status = 400, extra = {}) => ({ ok: false, status, code, message, ...extra });
 const audit = (db, action, actor, requestId, details = {}) => db.insert(AuditLog).values({ action, entity: 'DSR_REQUEST', entity_id: requestId, actor_id: actor, details: { requestId, ...details }, ip_hash: 'ADMIN_MFA' });
 const list = (arr) => sql.join(arr.map((x) => sql`${x}`), sql`, `);
+/** the end of the restitution window of a request (constant, never user input) */
+const WINDOW = sql.raw(`interval '${CLOSURE_RESTITUTION_DAYS} days'`);
+const iso = (v) => (v ? new Date(v).toISOString() : null);
+/** the window is waived only by the structure's own administrator who asked for the closure — never on a closure ADA opened */
+export const restitutionWaived = (o) => Boolean(o?.request?.waiver && o?.request?.proUserId && !o?.request?.admin);
+const WAIVER_REFUSED = () => bad('CLOSURE_WAIVER_NOT_ALLOWED', `Seul·e l’administrateur·rice de la structure qui a demandé la fermeture peut renoncer au délai de restitution de ${CLOSURE_RESTITUTION_DAYS} jours ; une fermeture ouverte par AccesDirectAide le respecte toujours.`, 403);
+/** what the organization (and the e-mail) is told about a request: the dates, who opened it, whether the window was waived */
+const requestView = (r) => ({ id: r.id, status: r.status, createdAt: r.createdAt, origin: r.o?.request?.admin ? 'ADA' : 'ORGANIZATION',
+  restitutionDays: CLOSURE_RESTITUTION_DAYS, earliestErasureAt: iso(r.earliest), restitutionWaived: restitutionWaived(r.o) });
 
 async function openRequestFor(db, structureId) {
-  return (await db.execute(sql`SELECT id, status, "createdAt", "reviewOutcome" AS o FROM "DSRRequest" WHERE "requestType" = ${REQUEST_TYPE} AND "subjectId" = ${structureId}
+  return (await db.execute(sql`SELECT id, status, "createdAt", "createdAt" + ${WINDOW} AS earliest, "reviewOutcome" AS o FROM "DSRRequest" WHERE "requestType" = ${REQUEST_TYPE} AND "subjectId" = ${structureId}
     AND status IN (${list(OPEN)}) ORDER BY "createdAt" DESC LIMIT 1`)).rows[0] || null;
 }
 
-/** The organization's administrator asks (reason required); or an ADA administrator opens it (`by: { admin }`). Idempotent: one open request per organization. */
-export async function requestClosure(structureId, input, by, db = defaultDb) {
+/**
+ * The organization's administrator asks (reason required); or an ADA administrator opens it (`by: { admin }`). Idempotent: one open request per organization.
+ * R12 T4: `waiveRestitutionWindow: true` — only from the structure's administrator who asks (at the request, or later on their own open request) — states
+ * « export effectué, effacement immédiat demandé »; on a new request every active administrator of the structure is told (noticeClosureOpened).
+ */
+export async function requestClosure(structureId, input, by, db = defaultDb, deps = {}) {
+  const waive = input?.waiveRestitutionWindow === true;
+  if (waive && by?.admin) return WAIVER_REFUSED();
   const reason = String(input?.reason || '').trim().slice(0, 2000);
-  if (reason.length < 10) return bad('reason_required', 'Indiquez la raison de la fermeture (au moins 10 caractères).');
   const [s] = (await db.execute(sql`SELECT id, nom FROM "Structure" WHERE id = ${String(structureId || '')}`)).rows;
   if (!s) return bad('not_found', 'Structure introuvable.', 404);
   const existing = await openRequestFor(db, s.id);
-  if (existing) return { ok: true, status: 200, request: { id: existing.id, status: existing.status, createdAt: existing.createdAt } };
+  if (existing) return waive ? waiveOpenRequest(db, s.id, existing, by) : { ok: true, status: 200, request: requestView(existing) };
+  if (reason.length < 10) return bad('reason_required', 'Indiquez la raison de la fermeture (au moins 10 caractères).');
   const id = crypto.randomUUID();
+  const at = new Date().toISOString();
   const origin = by?.admin ? { admin: String(by.admin) } : { proUserId: String(by?.proUserId || '') };
-  await db.execute(sql`INSERT INTO "DSRRequest" (id, "subjectType", "subjectId", "requestType", status, "executionMode", "affectedDomains", "reasonCode", "createdAt", "reviewOutcome")
+  const waiver = waive ? { waiver: { at, statement: RESTITUTION_WAIVER_STATEMENT } } : {};
+  const [row] = (await db.execute(sql`INSERT INTO "DSRRequest" (id, "subjectType", "subjectId", "requestType", status, "executionMode", "affectedDomains", "reasonCode", "createdAt", "reviewOutcome")
     VALUES (${id}, 'ORGANIZATION', ${s.id}, ${REQUEST_TYPE}, 'IN_REVIEW', 'TWO_PERSON_REVIEW', ${JSON.stringify(['pro_accounts', 'dossier_access', 'cases', 'referrals', 'appointments', 'notifications'])}::jsonb,
-      ${by?.admin ? 'ADA_REQUEST' : 'ORGANIZATION_REQUEST'}, NOW(), ${JSON.stringify({ request: { ...origin, at: new Date().toISOString(), reason } })}::jsonb)`);
-  await db.insert(AuditLog).values({ action: 'ORGANIZATION_CLOSURE_REQUESTED', entity: 'STRUCTURE', entity_id: s.id, actor_id: by?.admin || by?.proUserId || null, details: { requestId: id, origin: by?.admin ? 'ADA' : 'ORGANIZATION' }, ip_hash: by?.admin ? 'ADMIN_MFA' : 'PRO' });
-  return { ok: true, status: 201, request: { id, status: 'IN_REVIEW' } };
+      ${by?.admin ? 'ADA_REQUEST' : 'ORGANIZATION_REQUEST'}, NOW(), ${JSON.stringify({ request: { ...origin, at, reason, ...waiver } })}::jsonb)
+    RETURNING id, status, "createdAt", "createdAt" + ${WINDOW} AS earliest, "reviewOutcome" AS o`)).rows;
+  await db.insert(AuditLog).values({ action: 'ORGANIZATION_CLOSURE_REQUESTED', entity: 'STRUCTURE', entity_id: s.id, actor_id: by?.admin || by?.proUserId || null, details: { requestId: id, origin: by?.admin ? 'ADA' : 'ORGANIZATION', restitutionWaived: waive }, ip_hash: by?.admin ? 'ADMIN_MFA' : 'PRO' });
+  if (waive) await db.insert(AuditLog).values({ action: 'ORGANIZATION_CLOSURE_RESTITUTION_WAIVED', entity: 'STRUCTURE', entity_id: s.id, actor_id: String(by?.proUserId || '') || null, details: { requestId: id, statement: RESTITUTION_WAIVER_STATEMENT }, ip_hash: 'PRO' });
+  const request = requestView(row);
+  const notice = await noticeClosureOpened(db, s, request, deps).catch(() => null);
+  return { ok: true, status: 201, request, ...(notice ? { notice } : {}) };
 }
 
-/** What the organization sees of its own request. */
-export async function closureState(structureId, db = defaultDb) {
-  const [r] = (await db.execute(sql`SELECT id, status, "createdAt", "completedAt", "reviewOutcome" AS o FROM "DSRRequest" WHERE "requestType" = ${REQUEST_TYPE} AND "subjectId" = ${String(structureId || '')}
+/** R12 T4: the administrator who asked for the closure waives the window afterwards (export done). Never on a closure ADA opened; journalised. */
+async function waiveOpenRequest(db, sid, existing, by) {
+  const req = existing.o?.request || {};
+  if (req.admin || !req.proUserId || String(req.proUserId) !== String(by?.proUserId || '')) return WAIVER_REFUSED();
+  if (req.waiver) return { ok: true, status: 200, request: requestView(existing) };
+  const next = { ...(existing.o || {}), request: { ...req, waiver: { at: new Date().toISOString(), statement: RESTITUTION_WAIVER_STATEMENT } } };
+  const [row] = (await db.execute(sql`UPDATE "DSRRequest" SET "reviewOutcome" = ${JSON.stringify(next)}::jsonb WHERE id = ${existing.id} AND status IN (${list(OPEN)})
+    AND "reviewOutcome" IS NOT DISTINCT FROM ${existing.o == null ? null : JSON.stringify(existing.o)}::jsonb
+    RETURNING id, status, "createdAt", "createdAt" + ${WINDOW} AS earliest, "reviewOutcome" AS o`)).rows;
+  if (!row) return bad('conflict', 'La demande a changé entre-temps.', 409);
+  await db.insert(AuditLog).values({ action: 'ORGANIZATION_CLOSURE_RESTITUTION_WAIVED', entity: 'STRUCTURE', entity_id: sid, actor_id: String(by.proUserId), details: { requestId: existing.id, statement: RESTITUTION_WAIVER_STATEMENT }, ip_hash: 'PRO' });
+  return { ok: true, status: 200, request: requestView(row) };
+}
+
+const parisDay = (v) => new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' }).format(new Date(v));
+
+/** the French body of the closure notice (canonical text; the catalogue gives the subject and, in another language, a heading and an opening line) */
+export function closureNoticeText({ structureName, request }) {
+  const who = structureName ? `la structure « ${structureName} »` : 'votre structure';
+  const by = request.origin === 'ADA' ? 'par AccesDirectAide (par exemple à la fin de la convention)' : 'par un·e administrateur·rice de la structure';
+  return [
+    'Bonjour,',
+    '',
+    `Une demande de fermeture de l’espace de ${who} sur AccèsDirectAide a été ouverte le ${parisDay(request.createdAt)}, ${by}.`,
+    '',
+    `Effacement des données de la structure : pas avant le ${parisDay(request.earliestErasureAt)}. La structure dispose de ${CLOSURE_RESTITUTION_DAYS} jours pour récupérer ses données (RGPD, art. 28, paragraphe 3, point g) ; ensuite, après examen par AccesDirectAide, les données que la structure a confiées à AccesDirectAide sont effacées.`,
+    ...(request.restitutionWaived ? ['L’administrateur·rice qui a demandé la fermeture a indiqué que l’export est effectué et a demandé l’effacement immédiat : l’effacement peut donc intervenir avant cette date.'] : []),
+    '',
+    'Pour récupérer les données avant l’effacement :',
+    '- « Ma structure » → « Exporter les données de la structure » : fiche, équipe, organisation interne (unités, rattachements, fonctions), compteurs d’accueil, actions collectives, attribution des rendez-vous, exports Pilotage figés, préférences des espaces de travail, sélections d’orientation, journal de la structure ;',
+    '- « Sélections » : chaque récapitulatif peut être imprimé ou enregistré en PDF.',
+    'Les dossiers des personnes accompagnées ne font pas partie de l’export : ils appartiennent aux personnes, qui les gardent.',
+    '',
+    `Vous pouvez vous opposer à cette fermeture ou poser une question avant cette date : ${buildAppUrl('/contact')}`,
+    '',
+    `Ma structure : ${buildAppUrl('/pro/structure')}`,
+  ].join('\n');
+}
+
+/**
+ * R12 T4 — when a closure is opened (by the structure or by ADA), every ACTIVE administrator of the structure is told by e-mail (the address of their
+ * professional account). The text names the structure (its own administrators) and gives dates and steps only: never the reason of the closure, never a
+ * person accompanied. Best effort (the request is already recorded); the outcome is journalised as counts (ORGANIZATION_CLOSURE_NOTICE), never an address.
+ */
+async function noticeClosureOpened(db, s, request, deps = {}) {
+  const sendMail = deps.sendMail || defaultSendMail;
+  const admins = (await db.execute(sql`SELECT id, email FROM "ProUser" WHERE "structureId" = ${s.id} AND status = 'active' AND upper(role) = 'STRUCTURE_ADMIN'
+    AND email NOT LIKE 'closed-%@closed.invalid' ORDER BY id`)).rows;
+  const text = closureNoticeText({ structureName: s.nom, request });
+  const mail = templates.accountNotice('organization_closure_notice', 'fr', mailText('organization_closure_notice', 'fr').subject, text, buildAppUrl('/pro/structure'));
+  const outcomes = {};
+  for (const a of admins) {
+    let outcome = 'FAILED';
+    try { outcome = mailLedgerStatus(await sendMail({ to: a.email, subject: mail.subject, text: mail.text, ...(mail.html ? { html: mail.html } : {}), category: NOTICE_MAIL_CATEGORY })); }
+    catch { outcome = 'FAILED'; }
+    outcomes[outcome] = (outcomes[outcome] || 0) + 1;
+  }
+  const notified = (outcomes.PROVIDER_ACCEPTED || 0) + (outcomes.TEST_RECORDED || 0);
+  await db.insert(AuditLog).values({ action: 'ORGANIZATION_CLOSURE_NOTICE', entity: 'STRUCTURE', entity_id: s.id, actor_id: null, details: { requestId: request.id, administrators: admins.length, notified, outcomes }, ip_hash: 'SYSTEM' }).catch(() => {});
+  return { administrators: admins.length, notified };
+}
+
+/** What the organization sees of its own request (R12 T4: + who opened it, the earliest erasure date, the waiver, and whether this viewer may waive). */
+export async function closureState(structureId, db = defaultDb, viewerProUserId = null) {
+  const [r] = (await db.execute(sql`SELECT id, status, "createdAt", "createdAt" + ${WINDOW} AS earliest, "completedAt", "reviewOutcome" AS o FROM "DSRRequest" WHERE "requestType" = ${REQUEST_TYPE} AND "subjectId" = ${String(structureId || '')}
     ORDER BY "createdAt" DESC LIMIT 1`)).rows;
   if (!r) return { ok: true, request: null };
-  return { ok: true, request: { id: r.id, status: r.status, createdAt: r.createdAt, completedAt: r.completedAt, ...(r.status === 'REJECTED' && r.o?.reason ? { reason: r.o.reason } : {}) } };
+  const open = OPEN.includes(r.status);
+  const canWaive = open && !restitutionWaived(r.o) && !r.o?.request?.admin && Boolean(viewerProUserId) && String(r.o?.request?.proUserId || '') === String(viewerProUserId);
+  return { ok: true, request: { ...requestView(r), completedAt: r.completedAt, canWaive, ...(r.status === 'REJECTED' && r.o?.reason ? { reason: r.o.reason } : {}) } };
 }
 
 export async function listOpenClosures(db = defaultDb, deps = {}) {
-  const rows = (await db.execute(sql`SELECT r.id, r.status, r."createdAt", r."reviewOutcome" AS o, s.nom, s.id AS sid FROM "DSRRequest" r JOIN "Structure" s ON s.id = r."subjectId"
+  const rows = (await db.execute(sql`SELECT r.id, r.status, r."createdAt", r."createdAt" + ${WINDOW} AS earliest, r."reviewOutcome" AS o, s.nom, s.id AS sid FROM "DSRRequest" r JOIN "Structure" s ON s.id = r."subjectId"
     WHERE r."requestType" = ${REQUEST_TYPE} AND r.status IN (${list(OPEN)}) ORDER BY r."createdAt" LIMIT 100`)).rows;
   const soleFrom = soleConfirmableFrom(db, deps.soleAdministratorCheck);   // G13: only while the proposer is the sole enabled MFA administrator
   const sole = await Promise.all(rows.map((r) => soleFrom(r.o?.proposal)));
   return { ok: true, requests: rows.map((r, i) => ({ id: r.id, status: r.status, createdAt: r.createdAt, structureId: r.sid, structureNom: r.nom,
     origin: r.o?.request?.admin ? 'ADA' : 'ORGANIZATION', requestReason: r.o?.request?.reason || null,
+    earliestErasureAt: iso(r.earliest), restitutionWaived: restitutionWaived(r.o),
     stage: r.status === 'BLOCKED' ? 'BLOCKED_BY_LEGAL_HOLD' : r.o?.proposal ? 'AWAITING_SECOND_REVIEWER' : 'AWAITING_PROPOSAL',
     proposed: r.o?.proposal?.decision || null, proposedBy: r.o?.proposal?.proposedBy || null, proposedAt: r.o?.proposal?.proposedAt || null, reason: r.o?.proposal?.reason || null,
     soleAdministratorConfirmableFrom: sole[i] })) };
@@ -108,11 +213,11 @@ async function counts(db, sid) {
 
 /** What the closure would touch (counts only, never a person's content) — MFA reviewer; the reading is audited. */
 export async function readClosure(id, reviewer, db = defaultDb) {
-  const [r] = (await db.execute(sql`SELECT id, "subjectId", status FROM "DSRRequest" WHERE id = ${String(id || '')} AND "requestType" = ${REQUEST_TYPE}`)).rows;
+  const [r] = (await db.execute(sql`SELECT id, "subjectId", status, "createdAt" + ${WINDOW} AS earliest, "reviewOutcome" AS o FROM "DSRRequest" WHERE id = ${String(id || '')} AND "requestType" = ${REQUEST_TYPE}`)).rows;
   if (!r) return bad('not_found', 'Demande introuvable.', 404);
   const summary = await counts(db, String(r.subjectId));
   await audit(db, 'ORGANIZATION_CLOSURE_REVIEW_READ', reviewer, r.id);
-  return { ok: true, request: { id: r.id, status: r.status, structureId: r.subjectId }, summary };
+  return { ok: true, request: { id: r.id, status: r.status, structureId: r.subjectId, earliestErasureAt: iso(r.earliest), restitutionWaived: restitutionWaived(r.o) }, summary };
 }
 
 export async function proposeClosure(id, input, reviewer, db = defaultDb) {
@@ -195,12 +300,8 @@ async function execute(tx, sid, requestId, reviewer) {
       "closedAt" = NOW(), "closeReasonCode" = 'ORGANIZATION_CLOSED', "updatedAt" = NOW() WHERE "structureId" = ${sid} AND status IN ('OPEN', 'OFFERED')`);
     summary.requestInternalNotesErased = await n(sql`DELETE FROM "AppointmentRequestAction" WHERE "structureId" = ${sid} AND "internalNoteSealed" IS NOT NULL`);
   }
-  // R11-P (ADR R11-0066 « organisation closure »): the internal organisation ends — unit memberships and functions end, units are deactivated, the
-  // members' saved views are erased (no-op without migration 0066)
-  const orgLinks = await endOrgLinksForStructure(tx, sid);
-  summary.orgMembershipsEnded = orgLinks.memberships;
-  summary.orgFunctionsEnded = orgLinks.functions;
-  summary.workspacePreferencesErased = orgLinks.preferences;
+  // R11-P then R12 T4 (art. 28(3)(g)): the internal organisation and the other role-3 data are DELETED, no longer only ended (eraseRole3Data)
+  Object.assign(summary, await eraseRole3Data(tx, sid));
   summary.servicesDeactivated = await n(sql`UPDATE "ProRdvService" SET "isActive" = false, "updatedAt" = NOW() WHERE "structureId" = ${sid} AND "isActive" = true`);
   await tx.execute(sql`UPDATE "StructureRdvSettings" SET "isPublished" = false, "contactEmail" = NULL, "contactPhone" = NULL, "updatedAt" = NOW() WHERE "structureId" = ${sid}`);
   summary.proposalsWithdrawn = await n(sql`UPDATE "StructureProposal" SET status = 'WITHDRAWN' WHERE "structureId" = ${sid} AND status = 'PENDING'`);
@@ -219,6 +320,61 @@ async function execute(tx, sid, requestId, reviewer) {
     WHERE "structureId" = ${sid} AND email NOT LIKE 'closed-%@closed.invalid'`);
   await tx.execute(sql`UPDATE "Structure" SET is_pro_enabled = false, "updatedAt" = NOW(), "updatedBy" = ${reviewer} WHERE id = ${sid}`);
   return { summary, appointments: appts, referrals: endedReferrals, dossiers: grants.map((g) => g.d), bodyKeys };
+}
+
+/**
+ * R12 T4 (GDPR art. 28(3)(g)) — the role-3 data ADA processes on the structure's behalf, DELETED in the closure transaction (each step a no-op on a database
+ * without the migration that created its table). The structure could take all of it back with its export (structure-proposals.js exportOrganization).
+ *   deleted: unit memberships (OrgUnitMember) and functions (ProUserFunction) — with their history, not only ended; the members' workspace preferences
+ *     (ProWorkspacePreference); the v2 allocation records (AppointmentAllocation), the resource reservations (AppointmentResource) and the shared resources
+ *     (StructureResource); the org units (OrgUnit); in Structure.settings_json, the reception counters (receptionCounts), the collective-action records
+ *     (collectiveActions: programme, responsible members, attendance counts), the booking rules and members' capacities (rdvBooking) and the members'
+ *     own hours (rdvMemberHours); the collective sessions never published (AcademyItem draft / review: no registration can exist).
+ *   kept, with the reason:
+ *   - an OrgUnit a ProTask still names as its TEAM assignee (FK without cascade, CHECK « TEAM ⇒ unit »): the task row is part of the person's case history
+ *     (the closure keeps the case and erases the task's detail); the unit is EMPTIED instead — neutral name, no SIRET / FINESS, no parent, inactive —
+ *     and counted (orgUnitsKeptReferenced);
+ *   - a PUBLISHED collective session (public content approved by ADA under its own editorial role) and the persons' registrations to it (EventRegistration:
+ *     the person's own account, ADA's controller role — the person sees the session and cancels her registration herself): a future session is
+ *     CANCELLED (the registered persons see EVENT_CANCELLED, as with the structure's own cancel); a past one stays as published history; its link to the
+ *     structure (the collectiveActions record) is erased with the rest;
+ *   - the request actions of the persons' appointments other than internal notes (AppointmentRequestAction: what the person was told about her own request;
+ *     the internal notes are erased above), the appointments themselves, the audit trails (their own retention), and the structure's legal-basis
+ *     declaration and accepted conditions (evidence of the controller's documented instructions, art. 28(3)(a), no person's data).
+ */
+async function eraseRole3Data(tx, sid) {
+  const n = async (q) => (await tx.execute(q)).rowCount ?? 0;
+  const has = async (table) => (await tx.execute(sql`SELECT to_regclass(${'"' + table + '"'}) IS NOT NULL AS ok`)).rows[0]?.ok === true;
+  const out = { orgMembershipsErased: 0, orgFunctionsErased: 0, workspacePreferencesErased: 0, allocationRecordsErased: 0, appointmentResourcesErased: 0,
+    structureResourcesErased: 0, orgUnitsErased: 0, orgUnitsKeptReferenced: 0 };
+  if (await has('OrgUnit')) {
+    out.orgMembershipsErased = await n(sql`DELETE FROM "OrgUnitMember" WHERE "structureId" = ${sid}`);
+    out.orgFunctionsErased = await n(sql`DELETE FROM "ProUserFunction" WHERE "structureId" = ${sid}`);
+    out.workspacePreferencesErased = await n(sql`DELETE FROM "ProWorkspacePreference" WHERE "structureId" = ${sid}`);
+    out.allocationRecordsErased = await n(sql`DELETE FROM "AppointmentAllocation" WHERE "structureId" = ${sid}`);
+    out.appointmentResourcesErased = await n(sql`DELETE FROM "AppointmentResource" WHERE "structureId" = ${sid}`);
+    out.structureResourcesErased = await n(sql`DELETE FROM "StructureResource" WHERE "structureId" = ${sid}`);
+    await tx.execute(sql`UPDATE "OrgUnit" SET "parentId" = NULL WHERE "structureId" = ${sid} AND "parentId" IS NOT NULL`);
+    out.orgUnitsErased = await n(sql`DELETE FROM "OrgUnit" u WHERE u."structureId" = ${sid}
+      AND NOT EXISTS (SELECT 1 FROM "ProTask" t WHERE t."assigneeOrgUnitId" = u.id AND t."structureId" = u."structureId")`);
+    out.orgUnitsKeptReferenced = await n(sql`UPDATE "OrgUnit" SET name = 'Unité supprimée (structure fermée)', siret = NULL, "finessEt" = NULL, "isActive" = false, "updatedAt" = NOW()
+      WHERE "structureId" = ${sid}`);
+  }
+  const [st] = (await tx.execute(sql`SELECT coalesce(settings_json, '{}'::jsonb) AS s FROM "Structure" WHERE id = ${sid} FOR UPDATE`)).rows;
+  const settings = st?.s && typeof st.s === 'object' ? st.s : {};
+  const keys = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : []);
+  out.receptionCounterDaysErased = keys(settings.receptionCounts).length;
+  const sessions = keys(settings.collectiveActions);
+  out.collectiveActionRecordsErased = sessions.length;
+  out.bookingSettingsErased = ('rdvBooking' in settings ? 1 : 0) + ('rdvMemberHours' in settings ? 1 : 0);
+  out.collectiveDraftsErased = 0; out.collectiveSessionsCancelled = 0;
+  if (sessions.length && (await has('AcademyItem'))) {
+    out.collectiveDraftsErased = await n(sql`DELETE FROM "AcademyItem" WHERE kind = 'EVENT' AND id IN (${list(sessions)}) AND status IN ('draft', 'review')`);
+    out.collectiveSessionsCancelled = await n(sql`UPDATE "AcademyItem" SET status = 'cancelled', "statusNote" = 'La structure organisatrice a fermé son espace sur AccèsDirectAide.',
+      "cancelledAt" = NOW(), "updatedBy" = 'system:organization-closure', "updatedAt" = NOW() WHERE kind = 'EVENT' AND id IN (${list(sessions)}) AND status = 'published' AND "startsAt" > NOW()`);
+  }
+  await tx.execute(sql`UPDATE "Structure" SET settings_json = coalesce(settings_json, '{}'::jsonb) - 'receptionCounts' - 'collectiveActions' - 'rdvBooking' - 'rdvMemberHours' WHERE id = ${sid}`);
+  return out;
 }
 
 /**
@@ -358,6 +514,12 @@ export async function confirmClosure(id, input, reviewer, db = defaultDb, deps =
 
 async function runApproved(db, r, outcome, same, reviewer, deps) {
   const sid = String(r.sid);
+  // R12 T4 (art. 28(3)(g)): nothing is erased before the restitution window has run (the structure's own requesting administrator may have waived it)
+  const [w] = (await db.execute(sql`SELECT "createdAt" + ${WINDOW} AS earliest, ("createdAt" + ${WINDOW}) <= NOW() AS over FROM "DSRRequest" WHERE id = ${r.id}`)).rows;
+  if (w?.over !== true && !restitutionWaived(r.o)) {
+    const earliestErasureAt = iso(w?.earliest);
+    return bad('CLOSURE_RESTITUTION_WINDOW', `La structure dispose de ${CLOSURE_RESTITUTION_DAYS} jours, depuis l’ouverture de la demande, pour récupérer ses données (RGPD, art. 28, paragraphe 3, point g) : l’effacement ne peut pas être confirmé avant le ${earliestErasureAt ? parisDay(earliestErasureAt) : 'terme de ce délai'}.`, 409, { earliestErasureAt });
+  }
   // R11 phase B: deployed, the INTERNAL case-work texts of the organisation live at the HDS service — erased there FIRST (identifiers in, a count out);
   // if the service does not answer nothing is executed and the request stays as it is (fail closed: a closure never leaves internal texts behind)
   if (narrativeState(deps.env || process.env).mode === 'hds') {

@@ -428,6 +428,7 @@ describe.skipIf(!hasDatabase)('G8 — pilot partner onboarding of ADA Pro, end t
     expect((await call('POST', '/api/admin/org-closure', { bearer: ada(0), body: { id, decision: 'APPROVE' } })).statusCode).toBe(200);
     const pa = (await call('GET', '/api/admin/org-closure', { bearer: ada(1) })).body.requests.find((x) => x.id === id).proposedAt;
     expect((await call('GET', `/api/admin/org-closure?id=${id}`, { bearer: ada(1) })).statusCode).toBe(200);
+    await db.execute(sql`UPDATE "DSRRequest" SET "createdAt" = "createdAt" - interval '31 days' WHERE id = ${id}`);   // R12 T4: the 30-day restitution window has run
     const done = await call('POST', '/api/admin/org-closure', { bearer: ada(1), body: { id, action: 'confirm', proposedAt: pa, note: 'Convention échue, vérifiée.' } });
     expect([done.statusCode, done.body.request?.status], JSON.stringify(done.body)).toEqual([200, 'COMPLETED']);
     expect(done.body.summary.membersAnonymized, 'the three not yet erased').toBe(3);

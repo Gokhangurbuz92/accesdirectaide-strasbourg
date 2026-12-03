@@ -142,6 +142,7 @@ describe.skipIf(!hasDatabase)('FA-D5 PURP-06 sharing consent in the append-only 
     expect(req.ok).toBe(true);
     expect((await closure.proposeClosure(req.request.id, { decision: 'APPROVE' }, 'fa5-admin-1', db)).ok).toBe(true);
     await closure.readClosure(req.request.id, 'fa5-admin-2', db);
+    await db.execute(sql`UPDATE "DSRRequest" SET "createdAt" = "createdAt" - interval '31 days' WHERE id = ${req.request.id}`);   // R12 T4: the 30-day restitution window has run
     const [{ o }] = (await db.execute(sql`SELECT "reviewOutcome" AS o FROM "DSRRequest" WHERE id = ${req.request.id}`)).rows;
     const done = await closure.confirmClosure(req.request.id, { action: 'confirm', proposedAt: o.proposal.proposedAt, note: 'Relu, conforme.' }, 'fa5-admin-2', db, { noticeCitizen: async () => { }, sendMail: async () => ({ ok: true }) });
     expect(done).toMatchObject({ ok: true, request: { status: 'COMPLETED' } });

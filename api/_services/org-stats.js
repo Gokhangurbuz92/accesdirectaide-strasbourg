@@ -14,7 +14,6 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { activeMemberSql } from '../_utils/share-access.js';
 import { notGuestDecoySql } from '../_utils/rdv-guest-decoy.js';   // R41-B: a decoy hold is no appointment
 import { capabilityOpen } from '../_utils/capabilities.js';
-import { lastQuarters } from './stat-periods.js';
 import { metricsOf } from '../lib/observatory-metrics.js';
 
 /**

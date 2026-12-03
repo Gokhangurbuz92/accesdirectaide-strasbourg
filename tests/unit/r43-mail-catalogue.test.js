@@ -18,7 +18,8 @@ const REQUIRED = ['account_verification', 'password_reset', 'appointment_request
   'account_recovery_pending',
   // R11-H (AUD-218): the v2 request notices that are not a refusal have their own neutral kinds
   'appointment_question', 'appointment_proposal', 'appointment_transfer', 'waitlist_offer',
-  'request_extension'];   // R12 S2: art. 12(3) extension notice
+  'request_extension',   // R12 S2: art. 12(3) extension notice
+  'organization_closure_notice'];   // R12 T4: closure notice to a structure's administrators (art. 28(3)(g))
 const FRENCH_SUBJECT_WITHOUT_SITE = new Set(['parcours_reminder', 'delegation_invitation', 'restriction_lift', 'account_recovery_notice']);
 
 describe('R43 mail catalogue coverage', () => {

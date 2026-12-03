@@ -10,7 +10,9 @@ import { confirmClosure, listOpenClosures, proposeClosure, readClosure, requestC
  *   GET  /api/admin/org-closure?id=          what the closure would touch (counts, legal holds) — named session WITH MFA; the reading is audited
  *   POST { action: 'open', structureId, reason }                          ADA opens a closure itself (e.g. end of the agreement) (MFA)
  *   POST { id, decision: APPROVE|REJECT, reason }                         first reviewer PROPOSES (MFA)
- *   POST { id, action: confirm|send_back, note, proposedAt }              a SECOND, different MFA reviewer; confirm + APPROVE runs the closure
+ *   POST { id, action: confirm|send_back, note, proposedAt }              a SECOND, different MFA reviewer; confirm + APPROVE runs the closure —
+ *                                                                         R12 T4: not before the 30-day restitution window (409 CLOSURE_RESTITUTION_WINDOW
+ *                                                                         + earliestErasureAt) unless the structure's requesting administrator waived it
  *   POST { id, action: retry }                                            a closure BLOCKED by a legal hold, after the hold is released (MFA)
  */
 export default async function handler(req, res) {
@@ -27,7 +29,7 @@ export default async function handler(req, res) {
         : b.action === 'retry' ? await retryBlockedClosure(String(b.id || ''), reviewer)
           : b.action ? await confirmClosure(String(b.id || ''), b, reviewer)
             : await proposeClosure(String(b.id || ''), b, reviewer);
-    if (!out.ok) return res.status(out.status).json({ error: out.code, message: out.message });
+    if (!out.ok) return res.status(out.status).json({ error: out.code, message: out.message, ...(out.earliestErasureAt ? { earliestErasureAt: out.earliestErasureAt } : {}) });
     const { ok: _ok, status, ...body } = out;
     return res.status(status || 200).json(body);
   } catch (error) {

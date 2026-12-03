@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +20,8 @@ const shown = (field, v, t) => (v === null || v === undefined || v === '' ? '—
  * PKG-4 / E02 E05 E08 — Ma structure (/pro/structure). The public record is shown as ADA published it; administrators PROPOSE changes, which an ADA reviewer checks
  * before anything is published (D-5). Every rule is enforced by /api/pro/structure. PKG-11 / E08: an administrator can ask ADA to close the space and erase the
  * organization's own data; two ADA reviewers decide, and the people keep their dossiers.
+ * R12 T4 (GDPR art. 28(3)(g)): an open closure shows who opened it, the earliest erasure date (30 days after the request), how to export and how to object;
+ * the administrator who asked may state « export effectué, effacement immédiat demandé » (at the request or afterwards).
  */
 const closureStates = (t) => ({ IN_REVIEW: t('pro:structure.closure.in_review', 'en cours d’examen par AccesDirectAide'), BLOCKED: t('pro:structure.closure.blocked', 'suspendue : une conservation légale s’applique'), EXECUTING: t('pro:structure.closure.executing', 'en cours d’exécution'), COMPLETED: t('pro:structure.closure.completed', 'exécutée'), REJECTED: t('pro:structure.closure.rejected', 'refusée') });
 export default function ProStructure() {
@@ -29,7 +32,7 @@ export default function ProStructure() {
   const [state, setState] = useState({ loading: true, error: '', structure: null, proposals: [], canPropose: false, fields: [] });
   const [field, setField] = useState('horaires'); const [value, setValue] = useState('');
   const [message, setMessage] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
-  const [closeReason, setCloseReason] = useState('');
+  const [closeReason, setCloseReason] = useState(''); const [waive, setWaive] = useState(false);
   // R43 (A5): per-field messages and a focused error summary on the two forms (proposal, closure request)
   const proposeErr = useFormErrors(); const closureErr = useFormErrors();
   const load = useCallback(async () => {
@@ -56,7 +59,14 @@ export default function ProStructure() {
     if (!closureErr.check(why.length >= 10 ? {} : { 'structure-closure-reason': why ? minLengthMessage(t, lbl, 10) : requiredMessage(t, lbl) })) return;
     if (!window.confirm(t('pro:structure.closure_confirm', 'Demander la fermeture de l’espace de la structure ? Après examen par AccesDirectAide, les accès aux dossiers, les comptes des membres et les notes internes seront effacés. Les personnes gardent leurs dossiers.'))) return;
     setBusy(true); setMessage(''); setProblem('');
-    try { await proRdvRequest('/api/pro/structure', { method: 'POST', body: { action: 'request_closure', reason: closeReason } }); setCloseReason(''); setMessage(t('pro:structure.closure_sent', 'Demande de fermeture envoyée : AccesDirectAide va l’examiner.')); await load(); }
+    try { await proRdvRequest('/api/pro/structure', { method: 'POST', body: { action: 'request_closure', reason: closeReason, ...(waive ? { waiveRestitutionWindow: true } : {}) } }); setCloseReason(''); setWaive(false); setMessage(t('pro:structure.closure_sent', 'Demande de fermeture envoyée : AccesDirectAide va l’examiner.')); await load(); }
+    catch (err) { setProblem(msgOf(err, t('pro:structure.closure_failed', 'La demande n’a pas pu être envoyée.'))); } finally { setBusy(false); }
+  };
+  // R12 T4: the administrator who asked waives the 30-day window afterwards (export done)
+  const waiveWindow = async () => {
+    if (!window.confirm(t('pro:structure.closure_waive_confirm', 'Confirmez-vous que l’export est effectué ? AccesDirectAide pourra effacer les données de la structure sans attendre la fin du délai de 30 jours.'))) return;
+    setBusy(true); setMessage(''); setProblem('');
+    try { await proRdvRequest('/api/pro/structure', { method: 'POST', body: { action: 'request_closure', waiveRestitutionWindow: true } }); setMessage(t('pro:structure.closure_waive_sent', 'Effacement immédiat demandé : la demande est mise à jour.')); await load(); }
     catch (err) { setProblem(msgOf(err, t('pro:structure.closure_failed', 'La demande n’a pas pu être envoyée.'))); } finally { setBusy(false); }
   };
   const exportData = async () => {
@@ -118,13 +128,27 @@ export default function ProStructure() {
           <CardDescription>{t('pro:structure.deux_personnes_equipe_ada', 'AccesDirectAide examine la demande : en principe deux personnes (l’une propose, l’autre confirme) ; tant qu’ADA n’a qu’un seul administrateur actif, il confirme seul après 24 h de réflexion et une nouvelle lecture. À l’exécution : les accès aux dossiers sont retirés (les personnes gardent leurs dossiers), les notes internes, les notifications et les comptes des membres sont effacés, les suivis et orientations en cours sont clos et les rendez-vous à venir annulés (les personnes sont prévenues). Exportez d’abord les données de la structure si vous en avez besoin.')}</CardDescription></CardHeader>
           <CardContent>
             {state.closure && ['IN_REVIEW', 'BLOCKED', 'EXECUTING'].includes(state.closure.status)
-              ? <p data-testid="structure-closure-state">{t('pro:structure.closure_request', 'Demande du {{date}} : {{state}}.', { date: formatDate(state.closure.createdAt, { dateStyle: 'short' }), state: CLOSURE_STATE[state.closure.status] || state.closure.status })}</p>
+              ? (
+                <div className="space-y-2 text-sm text-slate-800">
+                  <p data-testid="structure-closure-state">{t('pro:structure.closure_request', 'Demande du {{date}} : {{state}}.', { date: formatDate(state.closure.createdAt, { dateStyle: 'short' }), state: CLOSURE_STATE[state.closure.status] || state.closure.status })}</p>
+                  {state.closure.earliestErasureAt ? (
+                    <p data-testid="structure-closure-window">{t('pro:structure.closure_window', 'Demande ouverte par {{who}}. Effacement des données de la structure : pas avant le {{date}} ({{days}} jours pour récupérer vos données).', { who: state.closure.origin === 'ADA' ? t('pro:structure.closure_by_ada', 'AccesDirectAide') : t('pro:structure.closure_by_structure', 'un·e administrateur·rice de la structure'), date: formatDate(state.closure.earliestErasureAt, { dateStyle: 'long' }), days: state.closure.restitutionDays || 30 })}</p>
+                  ) : null}
+                  {state.closure.restitutionWaived ? <p data-testid="structure-closure-waived">{t('pro:structure.closure_waived', 'Export effectué, effacement immédiat demandé : AccesDirectAide peut effacer les données sans attendre cette date.')}</p> : null}
+                  <p>{t('pro:structure.closure_export_help', 'Avant l’effacement, exportez les données de la structure (bouton « Exporter les données de la structure » : fiche, équipe, organisation interne, compteurs d’accueil, actions collectives, attribution des rendez-vous, exports Pilotage, préférences, sélections, journal) et imprimez les récapitulatifs utiles depuis « Sélections ». Les dossiers des personnes accompagnées n’en font pas partie : ils restent aux personnes.')}</p>
+                  <p>{t('pro:structure.closure_object', 'Vous pouvez vous opposer à cette fermeture ou poser une question avant cette date :')} <Link to="/contact" className="text-sky-800 underline">{t('pro:structure.closure_contact', 'écrire à AccesDirectAide')}</Link></p>
+                  {state.closure.canWaive ? <Button type="button" variant="outline" disabled={busy} onClick={waiveWindow} data-testid="structure-closure-waive">{t('pro:structure.closure_waive_button', 'Export effectué : demander l’effacement immédiat')}</Button> : null}
+                </div>
+              )
               : (
                 <form onSubmit={requestClosure} className="space-y-3" noValidate aria-busy={busy || undefined}>
                   <ErrorSummary ref={closureErr.summaryRef} errors={closureErr.errors} order={['structure-closure-reason']} testid="structure-closure-errors" />
                   {state.closure?.status === 'REJECTED' ? <p data-testid="structure-closure-state">{t('pro:structure.derniere_demande_refusee', 'Dernière demande refusée')}{state.closure.reason ? ` : « ${state.closure.reason} »` : ''}.</p> : null}
                   <div><label htmlFor="structure-closure-reason" className="block text-sm font-medium">{t('pro:structure.raison_fermeture', 'Raison de la fermeture')}</label>
                     <textarea id="structure-closure-reason" data-testid="structure-closure-reason" className="mt-1 w-full rounded-md border border-slate-300 p-2" rows={3} minLength={10} required value={closeReason} {...fieldA11y('structure-closure-reason', closureErr.errors)} onChange={(e) => { setCloseReason(e.target.value); closureErr.clear('structure-closure-reason'); }} /><FieldError field="structure-closure-reason" errors={closureErr.errors} /></div>
+                  <p id="structure-closure-window-help" className="text-sm text-slate-700">{t('pro:structure.closure_window_help', 'L’effacement intervient au plus tôt 30 jours après la demande, pour vous laisser exporter les données de la structure. Tous les administrateurs de la structure sont prévenus par e-mail.')}</p>
+                  <div className="flex items-start gap-2"><input id="structure-closure-waive" type="checkbox" className="mt-1 h-4 w-4" checked={waive} onChange={(e) => setWaive(e.target.checked)} aria-describedby="structure-closure-window-help" data-testid="structure-closure-waive-check" />
+                    <label htmlFor="structure-closure-waive" className="text-sm">{t('pro:structure.closure_waive_label', 'Export effectué : je demande l’effacement immédiat, sans attendre la fin du délai de 30 jours.')}</label></div>
                   <Button type="submit" variant="outline" disabled={busy} data-testid="structure-closure-request">{t('pro:structure.demander_fermeture', 'Demander la fermeture')}</Button>
                 </form>
               )}

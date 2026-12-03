@@ -13,6 +13,9 @@ import { publicAvailability } from '../_services/request-deadlines.js';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
+    // R12 T4: the anonymous availability read is abuse-limited per IP like the POST (its own bucket: a page reads it once; a public read — no personal data)
+    const rl = await checkRateLimit('SUPPORT_AVAILABILITY', `support-availability:${getClientIp(req)}`);
+    if (!rl.allowed) return res.status(getRateLimitStatus(rl)).json(rl.error || { error: 'Too many requests' });
     try { return res.status(200).json({ ok: true, availability: await publicAvailability() }); }
     catch (error) { logger.error({ err: { name: error?.name } }, '[Support] availability failed'); return res.status(200).json({ ok: true, availability: null }); }
   }
