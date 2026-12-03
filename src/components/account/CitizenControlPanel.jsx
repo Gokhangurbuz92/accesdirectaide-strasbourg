@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useT } from '@/i18n';
 import { frontendEnv } from '@/config/env';
 import { openLinks } from '@/lib/publicBeta';
+import ComplaintRecourse from '@/components/support/ComplaintRecourse';
 
 /**
  * R11-E (directive 03 §3.7; D3-§3.7-01; CC:OPP-17, M14) — « Mes choix et mes recours »: every control the person already has, in one place, each routed
@@ -12,6 +13,7 @@ import { openLinks } from '@/lib/publicBeta';
  * (openLinks). Refusing or ending never removes anything else: the pages say so.
  * INTEGRATION POINT (support schema 0067, another workstream): a complaint goes through the contact form until the support tickets land; it reaches
  * AccesDirectAide's team — never the professional concerned — so a complaint about the person who accompanies you is a safe route.
+ * R12 S2: a complaint about the operator himself — no independent person inside ADA (approved text p36_operator_v20) and the CNIL route (art. 77).
  */
 export const CONTROL_ENTRIES = Object.freeze([
   { key: 'report', to: '/contact?sujet=signalement_erreur' },
@@ -48,6 +50,7 @@ export default function CitizenControlPanel() {
       <ul className="mt-2 space-y-1">
         {entries.map((e) => <li key={e.key}><Link to={e.to} className="inline-flex min-h-11 items-center font-medium text-ada-link underline underline-offset-2" data-testid={`control-${e.key}`}>{labels[e.key]}</Link></li>)}
       </ul>
+      <div className="mt-3"><ComplaintRecourse as="h3" testid="control-complaint-recourse" /></div>
     </details>
   );
 }

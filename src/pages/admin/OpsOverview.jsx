@@ -82,6 +82,12 @@ export default function OpsOverview() {
               <Row labels={STATE} label={t('admin:ops.support', 'Demandes d’aide ouvertes')} state={o.support.state} testId="ops-support">
                 <span className="font-mono text-xs">{o.support.open ?? '—'}{Number.isFinite(o.support.oldestOpenHours) ? ` (${t('admin:ops.oldest', 'la plus ancienne : {{h}} h', { h: o.support.oldestOpenHours })})` : ''}</span>
               </Row>
+              {o.deadlines ? (
+                <Row labels={STATE} label={t('admin:ops.deadlines', 'Délais des demandes (RGPD art. 12)')} state={o.deadlines.state} testId="ops-deadlines">
+                  {o.deadlines.counts ? <span className="font-mono text-xs">{t('admin:ops.deadlines_counts', '{{soon}} à échéance proche — {{overdue}} en retard', { soon: o.deadlines.counts.dueSoon, overdue: o.deadlines.counts.overdue })}</span> : null}
+                  {o.deadlines.absence?.active ? <span className="text-xs" data-testid="ops-absence">{t('admin:ops.absence_active', 'Absence enregistrée jusqu’au {{date}}', { date: o.deadlines.absence.until })}</span> : null}
+                </Row>
+              ) : null}
               <Row labels={STATE} label={t('admin:ops.review_queue', 'File de revue prioritaire (P1)')} state={o.reviewQueue.state} testId="ops-review">
                 <span className="font-mono text-xs">{o.reviewQueue.openP1 ?? '—'}</span>
               </Row>

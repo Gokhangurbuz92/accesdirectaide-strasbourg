@@ -65,5 +65,20 @@
  "channel.not_connected": "Henüz bağlı bir e-posta gönderim hizmeti yok: buradan gönderilen bir mesaj iletilmez. Bize yazmak için contact@accesdirectaide.fr adresini kullanın.",
  "channel.test": "Test ortamı: mesajlar bir test posta kutusuna kaydedilir ve hiçbir e-posta gönderilmez.",
  "subject.security": "Bir güvenlik sorunu (güvenlik açığı) bildiriyorum",
- "security.note": "İnsanları korumamıza yardım ettiğiniz için teşekkür ederiz. Sorunu ve nasıl yeniden üretileceğini, başka kişilerin kişisel verilerini eklemeden açıklayın. Size ait olmayan verilere erişmeyin, onları değiştirmeyin ve herhangi bir yayından önce düzeltmemiz için bize zaman tanıyın. Belirttiğiniz adrese yanıt vereceğiz."
+ "security.note": "İnsanları korumamıza yardım ettiğiniz için teşekkür ederiz. Sorunu ve nasıl yeniden üretileceğini, başka kişilerin kişisel verilerini eklemeden açıklayın. Size ait olmayan verilere erişmeyin, onları değiştirmeyin ve herhangi bir yayından önce düzeltmemiz için bize zaman tanıyın. Belirttiğiniz adrese yanıt vereceğiz.",
+ "complaint.title": "Şikâyet (işletmeciye yönelik olanlar dahil)",
+ "complaint.operator": "Hizmet tek bir kişi tarafından işletilmektedir: talepler sırayla ve aciliyetlerine göre, garanti edilen bir süre olmaksızın ele alınır; haklarınızın kullanılmasına ilişkin yasal süreler bunun dışındadır. Şikâyetiniz işletmecinin kendisine yönelikse, onu inceleyebilecek bağımsız bir kişi yoktur: şikâyetiniz kaydedilir, alındığı size teyit edilir ve istediğiniz zaman CNIL’e (Fransız veri koruma kurumu) başvurabilirsiniz.",
+ "complaint.cnil": "Kişisel verileriniz konusunda CNIL’e (Fransız veri koruma kurumu) her zaman şikâyette bulunabilirsiniz (GDPR, madde 77):",
+ "availability.absent_title": "AccesDirectAide işletmecisi şu anda yok",
+ "availability.delayed_title": "Yanıtlarımız gecikiyor",
+ "availability.absent_planned": "AccesDirectAide tek bir kişi tarafından işletilmektedir. Bu kişi {{date}} tarihine kadar (bu tarih dahil) yoktur.",
+ "availability.absent_unplanned": "AccesDirectAide tek bir kişi tarafından işletilmektedir. Bu kişiye en az {{date}} tarihine kadar ulaşılamaz.",
+ "availability.delayed": "AccesDirectAide tek bir kişi tarafından işletilmektedir. Bazı talepler öngörülen süre içinde yanıtlanamadı.",
+ "availability.recorded": "Talebiniz yine de bir referans numarasıyla kaydedilir.",
+ "availability.legal_due_promise": "Kişisel verilerinizle ilgili bir talep için bir aylık yasal süre geçerliliğini korur: yanıt size en geç {{due}} tarihinde verilecektir.",
+ "availability.legal_due_owed": "Kişisel verilerinizle ilgili bir talep için bir aylık yasal süre geçerliliğini korur: yanıtın en geç {{due}} tarihinde verilmesi gerekir. Bu süreye uyulmazsa CNIL’e başvurabilirsiniz.",
+ "availability.urgent": "Acil bir durumda yanıtımızı beklemeyin: bu numaralardan birini arayın.",
+ "availability.cnil": "Kişisel verileriniz konusunda istediğiniz zaman CNIL’e (Fransız veri koruma kurumu) şikâyette bulunabilirsiniz (GDPR, madde 77):",
+ "availability.falc_label": "Kolay okunur metin (Fransızca taslak, henüz okuyucular tarafından gözden geçirilmedi)",
+ "request.due_privacy": "Talebiniz kişisel verilerinizle ilgili olduğundan, size en geç {{date}} tarihinde yanıt vermemiz gerekiyor (bir aylık yasal süre)."
 }

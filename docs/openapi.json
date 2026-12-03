@@ -2553,6 +2553,63 @@
         }
       }
     },
+    "/admin/request-deadlines": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Délais des demandes d’aide et des demandes de droits, absence de l’exploitant (R12 S2)",
+        "description": "Demandes ouvertes (références, types, catégories, date de réception, échéance d’un mois — RGPD art. 12(3) — ou échéance prolongée, seuils J-10/J-5/J-2/dépassée), comptes et absence enregistrée. Aucun message, contact ni compte. Session administrateur nominative avec MFA.",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ items, counts, absence }"
+          },
+          "401": {
+            "description": "session administrateur requise"
+          },
+          "403": {
+            "description": "HUMAN_MFA_SESSION_REQUIRED"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Prolonger un délai (RGPD art. 12(3)) ou enregistrer / lever une absence (R12 S2)",
+        "description": "{ action: 'extend', kind: SUPPORT|DSR, id, months: 1|2, reason, informedOtherwise? } : une fois, avant la fin du premier mois, la personne est informée d’abord (sinon rien n’est enregistré). { action: 'absence', from, until, planned } : une absence prévue est refusée (409 ABSENCE_CONFLICTS et la liste) tant qu’une demande de droits arriverait à échéance avant le retour. { action: 'absence_clear' }. Journalisé.",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "enregistré"
+          },
+          "400": {
+            "description": "entrée invalide"
+          },
+          "403": {
+            "description": "HUMAN_MFA_SESSION_REQUIRED"
+          },
+          "404": {
+            "description": "NOT_OPEN"
+          },
+          "409": {
+            "description": "ALREADY_EXTENDED, FIRST_MONTH_PASSED, NO_RECIPIENT, NO_CONTACT, INFORM_OTHERWISE, ABSENCE_CONFLICTS"
+          },
+          "503": {
+            "description": "NOTICE_NOT_DELIVERED"
+          }
+        }
+      }
+    },
     "/admin/legal-protection": {
       "post": {
         "tags": [

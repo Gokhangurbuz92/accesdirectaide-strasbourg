@@ -41,6 +41,8 @@ import { formatDate, useT } from '@/i18n';
 import FalcPageDraft from '@/components/FalcPageDraft';
 import ContactLink from '@/components/ContactLink';
 import { contactFormOpen, publicContactEmail } from '@/lib/contactEmail';
+import OperatorAvailabilityNotice from '@/components/support/OperatorAvailabilityNotice';
+import { formatDueDate } from '@/components/support/dueDate';
 
 // (P2b, 08/11/2026: the display preferences moved to the device store of src/lib/accountAccessibility.js; « ada_citizen_prefs » is only read once there)
 
@@ -462,10 +464,11 @@ function DataTab() {
     const { t } = useT('compte');
     const [deletionRequest, setDeletionRequest] = useState(null);
     const [deletionProblem, setDeletionProblem] = useState('');
+    const [availability, setAvailability] = useState(null);   // R12 S2: the operator's absence / backlog (said on the rights page)
     // PKG-11 / C21: the state of the latest erasure request is read from the server (in review, refused with its reason, blocked by a legal hold)
     useEffect(() => {
         let alive = true;
-        fetch('/api/auth/delete-account', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.request) setDeletionRequest(d.request); }).catch(() => undefined);
+        fetch('/api/auth/delete-account', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.request) setDeletionRequest(d.request); if (alive && d?.availability) setAvailability(d.availability); }).catch(() => undefined);
         return () => { alive = false; };
     }, []);   // K0: the server QUEUES an erasure request for review (202); the screen says exactly that
     const [exporting, setExporting] = useState(false);
@@ -504,6 +507,7 @@ function DataTab() {
                 <h2 className="text-xl font-bold text-ada-ink mb-5">{t('compte:settings.mes_donnees_personnelles', 'Mes données personnelles')}</h2>
                 {/* FA-D4: simplified provisional draft, when « Facile à lire » is on */}
                 <FalcPageDraft id="accountData" />
+                <OperatorAvailabilityNotice availability={availability} testid="rights-availability" />
                 <div className="space-y-4">
                     {/* Export */}
                     <div className="rounded-xl border border-ada-line p-4 sm:p-5">
@@ -553,7 +557,8 @@ function DataTab() {
                                 ) : deletionRequest && deletionRequest.status !== 'COMPLETED' ? (
                                     <p role="status" data-testid="deletion-requested" className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
                                         {t('compte:settings.deletion_requested', 'Demande de suppression enregistrée (référence {{ref}}). Votre compte reste actif jusqu’à son traitement.', { ref: deletionRequest.requestId })}
-                                        {deletionRequest.dueAt ? ` ${t('compte:settings.deletion_due', 'Nous devons vous répondre au plus tard le {{date}}.', { date: formatDate(deletionRequest.dueAt) })}` : ''}
+                                        {deletionRequest.dueAt && !deletionRequest.extended ? ` ${t('compte:settings.deletion_due', 'Nous devons vous répondre au plus tard le {{date}}.', { date: formatDueDate(deletionRequest.dueAt) })}` : ''}
+                                        {deletionRequest.dueAt && deletionRequest.extended ? ` ${t('compte:settings.deletion_due_extended', 'Le délai de réponse a été prolongé (RGPD, article 12) : nous devons vous répondre au plus tard le {{date}}. Raison : {{reason}}', { date: formatDueDate(deletionRequest.dueAt), reason: deletionRequest.extensionReason || '—' })}` : ''}
                                     </p>
                                 ) : null}
 

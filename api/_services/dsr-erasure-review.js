@@ -16,7 +16,7 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { AuditLog } from '../../src/db/schema.js';
 import { createPrivacyRightsService } from './privacy.js';
 import { READ_REQUIRED, readSince } from './review-reads.js';
-import { dsrDeadline } from './dsr-deadline.js';
+import { dsrDeadlines } from './request-deadlines.js';
 import { SOLE_ADMIN_DELAY_MS, soleAdministratorCheck, soleConfirmableFrom } from './sole-admin.js';
 
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
@@ -63,7 +63,8 @@ export async function listOpenErasures(db = defaultDb, deps = {}) {
   const rows = (await db.execute(sql`SELECT id, status, "reasonCode", "createdAt", "reviewOutcome" AS o FROM "DSRRequest" WHERE "requestType" = 'DELETE' AND status IN ('IN_REVIEW', 'BLOCKED', 'RECEIVED', 'IDENTITY_OR_AUTHORITY_CHECK', 'APPROVED', 'EXECUTING') ORDER BY "createdAt" LIMIT 100`)).rows;
   const soleFrom = soleConfirmableFrom(db, deps.soleAdministratorCheck);   // G13: only while the proposer is the sole enabled MFA administrator
   const sole = await Promise.all(rows.map((r) => soleFrom(r.o?.proposal)));
-  return { ok: true, requests: rows.map((r, i) => ({ id: r.id, status: r.status, createdAt: r.createdAt, ...dsrDeadline(r.createdAt),
+  const due = await dsrDeadlines(db, rows);   // R12 S2: the extended date once an art. 12(3) extension is recorded
+  return { ok: true, requests: rows.map((r, i) => ({ id: r.id, status: r.status, createdAt: r.createdAt, ...due[i],
     stage: r.status === 'BLOCKED' ? blockedStage(r.reasonCode) : r.status !== 'IN_REVIEW' ? 'STALLED' : r.o?.proposal ? 'AWAITING_SECOND_REVIEWER' : 'AWAITING_PROPOSAL',
     ...(r.status === 'BLOCKED' && r.reasonCode === 'MAIL_CONTACT_RETRY' ? { mailContactRetry: { attempts: r.o?.mailContactRetry?.attempts ?? null, retryUntil: r.o?.mailContactRetry?.retryUntil ?? null } } : {}),
     proposed: r.o?.proposal?.decision || null, proposedBy: r.o?.proposal?.proposedBy || null, proposedAt: r.o?.proposal?.proposedAt || null, reason: r.o?.proposal?.reason || null,

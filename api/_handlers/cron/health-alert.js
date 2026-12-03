@@ -451,6 +451,19 @@ export default async function handler(req, res) {
         checkFailed('security', err);
     }
 
+    // Check 8 (R12 S2, support AIPD risk S2): the deadlines of support and rights requests (GDPR art. 12(3)) — one digest to the operator's alert address at
+    // D-10, D-5, D-2 and when overdue, once per item and threshold (api/_services/request-deadlines.js; references, dates and counts only, never a message or
+    // a contact). Daily in effect: from 06:00 UTC, the first run of the day sends, the next ones find nothing new. Its flag: the step ran and its digest, if
+    // any, was taken by the mail provider; the deadlines themselves are on the ops overview.
+    try {
+        const { runDeadlineWatch } = await import('../../_services/request-deadlines.js');
+        const w = await runDeadlineWatch({ db });
+        checks.requestDeadlines = { ok: w.deadlineDigest !== 'NOT_DELIVERED', ...w };
+    } catch (err) {
+        checks.requestDeadlines = { ok: false, error: err?.name || 'Error' };
+        checkFailed('requestDeadlines', err);
+    }
+
     // R38: say whether a PERSON can receive an alert. Sentry and the logs are not a human channel; an e-mail through MAILER_PROVIDER=noop is not delivered.
     const mailReady = Boolean(String(process.env.ALERT_EMAIL || '').trim()) && getMailerStatus().deliverable;
     checks.alertChannel = { ok: mailReady || Boolean(process.env.ALERT_WEBHOOK_URL), email: !String(process.env.ALERT_EMAIL || '').trim() ? 'NOT_CONFIGURED' : mailReady ? 'READY' : 'MAIL_PROVIDER_NOT_DELIVERABLE',

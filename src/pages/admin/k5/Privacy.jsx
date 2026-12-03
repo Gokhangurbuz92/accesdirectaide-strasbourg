@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { apiClient } from '@/api/client';
 import { useK5, explain } from './helpers.js';
 import { Status, Field } from './ui.jsx';
+import RequestDeadlines from './RequestDeadlines.jsx';   // R12 S2: deadlines, art. 12(3) extension, absence
 import { useT, DATE_SHORT, formatDate, formatDateTime } from '@/i18n';
 import { useFrAttrs } from '@/lib/recordLang';
 
@@ -42,6 +43,7 @@ export default function AdminPrivacy() {
     <div className="space-y-6 p-4" data-testid="admin-privacy">
       <h1 className="text-2xl font-bold">{t('admin:k5.privacy.title', 'Console de protection des données')}</h1>
       <Status msg={k.msg} problem={problem || k.problem || k.error} id="admin-privacy" />
+      <RequestDeadlines />
       {k.loading ? <p role="status">{t('admin:k5.privacy.loading', 'Chargement…')}</p> : null}
       <section className="space-y-2 rounded border p-3" aria-labelledby="pv-dsr">
         <h2 id="pv-dsr" className="font-semibold">{t('admin:k5.privacy.dsr_heading', 'Demandes d’accès à examiner')}</h2>

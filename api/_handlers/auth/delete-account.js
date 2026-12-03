@@ -6,7 +6,7 @@ import { createPrivacyRightsService } from '../../_services/privacy.js';
 import { resolveCitizen } from '../../_utils/citizen-auth.js';
 import logger from '../../_utils/logger.js';
 import * as Sentry from '@sentry/node';
-import { dsrDeadline } from '../../_services/dsr-deadline.js';
+import { personDeadline, publicAvailability } from '../../_services/request-deadlines.js';
 
 /**
  * DELETE /api/auth/delete-account
@@ -45,10 +45,12 @@ export default async function handler(req, res) {
     // legal v6: « BLOCKED » tells the person that a legal obligation of retention applies (CompteParametres) — true only for a legal hold. A request parked
     // for a technical reason (execution failure, Mailjet contact not yet deleted: nothing erased, retried) is shown as still being processed.
     const shown = (r) => (r.status === 'BLOCKED' && r.reasonCode !== 'LEGAL_HOLD_ACTIVE' ? 'APPROVED' : r.status);
-    const view = (r) => (r ? { requestId: r.id, status: shown(r), ...(['COMPLETED', 'REJECTED'].includes(r.status) ? {} : { dueAt: dsrDeadline(r.createdAt).dueAt }),
+    // R12 S2: the due date is the extended one once an art. 12(3) extension is recorded, with the reason the person was given
+    const view = async (r) => (r ? { requestId: r.id, status: shown(r), ...(['COMPLETED', 'REJECTED'].includes(r.status) ? {} : await personDeadline(db, r.id, r.createdAt)),
       ...(r.status === 'REJECTED' && r.o?.reason ? { reason: r.o.reason } : {}) } : null);
     if (req.method === 'GET') {
-        try { return res.status(200).json({ ok: true, request: view(await latest()) }); }
+        // R12 S2: the operator's absence / backlog, said on the rights page (no personal data; a failed read shows nothing rather than failing the page)
+        try { return res.status(200).json({ ok: true, request: await view(await latest()), availability: await publicAvailability().catch(() => null) }); }
         catch { return res.status(500).json({ error: 'Erreur lors de la lecture de la demande' }); }
     }
 
@@ -63,7 +65,7 @@ export default async function handler(req, res) {
             return { request: await privacyService.requestDeletion(userId) };
         });
         if (outcome.open) {
-            return res.status(202).json({ ok: true, ...view(outcome.open), message: 'Une demande de suppression est déjà en cours d’examen.' });
+            return res.status(202).json({ ok: true, ...(await view(outcome.open)), message: 'Une demande de suppression est déjà en cours d’examen.' });
         }
         const request = outcome.request;
 
@@ -76,6 +78,7 @@ export default async function handler(req, res) {
             ok: true,
             requestId: request.id,
             status: request.status,
+            dueAt: (await personDeadline(db, request.id, request.createdAt || new Date())).dueAt,   // R12 S2: the acknowledgement carries the legal due date
             message: 'Votre demande de suppression a été enregistrée et doit être examinée avant effacement.',
         });
     } catch (error) {

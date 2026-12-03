@@ -57,6 +57,7 @@ describe('anonymous authorization sweep (all routes)', () => {
       'notices',   // G14 / DSA art. 16, reviewed 2026-11-22 — GET answers the form's availability, the closed lists of categories and content types only (no data); the handler refuses 503 while no content capability is open
       'robots', 'robots.txt', 'status',   // 'status': P24 overlay v1 — public status, reviewed 2026-10-21 (no internals, no personal data)
       'stories',   // X01 (expansion), reviewed 2026-11-19 — the published community stories (pseudonym, title, text, language, date; no account, no member id); the router refuses it 503 while community.stories is closed
+      'support',   // R12 S2, reviewed 2026-12-03 — GET answers the operator's availability only (a recorded absence: end date and planned/unplanned; the legal due date of a request made today; whether rights requests are overdue — no reference, no request, no person); the router refuses it 503 while support is closed
       'taxonomy',
       'testimonials',   // X02 (expansion), reviewed 2026-11-19 — the published testimonials (chosen name, text, language, date; no account); the router refuses it 503 while community.testimonials is closed
       // 'monitor/csp-report': launch-readiness item 49, reviewed 2026-10-25 — browsers post CSP violation reports anonymously; 204, nothing stored, only the

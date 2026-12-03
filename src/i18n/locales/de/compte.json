@@ -242,6 +242,7 @@
   "orientations.suggested_nothing_sent": "Es wurde nichts dorthin übermittelt.",
   "orientations.suivi": "Verlauf",
   "orientations.une_structure_qui_vous": "Eine Einrichtung, die Sie begleitet, kann vorschlagen, Ihre Unterlagen an eine andere Einrichtung weiterzugeben. Ohne Ihre Zustimmung wird nichts weitergegeben. Interne Notizen der Einrichtungen werden nie weitergegeben.",
+  "settings.deletion_due_extended": "Die Antwortfrist wurde verlängert (DSGVO, Artikel 12): Wir müssen Ihnen spätestens am {{date}} antworten. Grund: {{reason}}",
   "parcours.ajouter": "Hinzufügen",
   "parcours.ajouter_son_plan_action": "Seinen Aktionsplan hinzufügen",
   "parcours.ajouter_une_etape": "Schritt hinzufügen",

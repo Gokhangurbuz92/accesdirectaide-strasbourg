@@ -1,15 +1,21 @@
 // @ts-nocheck
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import SEO from '@/components/SEO';
 import { csrfFetch } from '@/lib/csrf';
 import { Button } from '@/components/ui/button';
+import OperatorAvailabilityNotice from '@/components/support/OperatorAvailabilityNotice';
+import ComplaintRecourse from '@/components/support/ComplaintRecourse';
+import { formatDueDate } from '@/components/support/dueDate';
 
 import { useT } from '@/i18n';
 // the category values sent to the server; their labels are in the interface language (R40, namespace `contact`)
 const CATS = ['ACCOUNT', 'BOOKING', 'CONTENT', 'PRIVACY', 'ACCESSIBILITY', 'OTHER'];
 
-/** PKG-5 / A19 — public help request (/demande-aide). Stored for the ADA support team; no account needed; never asks for documents or dossier content. */
+/** PKG-5 / A19 — public help request (/demande-aide). Stored for the ADA support team; no account needed; never asks for documents or dossier content.
+ * R12 S2 (support AIPD risk S2): the operator's absence or backlog is said before the form (GET /api/support), the acknowledgement of a personal-data
+ * request carries its legal due date (no other category is promised a delay), and the complaint route says plainly that no independent person exists
+ * inside ADA (approved text p36_operator_v20) with the CNIL route — and, for accessibility, the Défenseur des droits route. */
 export default function DemandeAide() {
   const { t } = useT('contact');
   const CAT_LABELS = {
@@ -23,6 +29,12 @@ export default function DemandeAide() {
   const fromRecovery = asked === 'ACCOUNT';
   const [cat, setCat] = useState(CATS.includes(asked) ? asked : ''); const [message, setMessage] = useState(''); const [contact, setContact] = useState(''); const [website, setWebsite] = useState('');
   const [done, setDone] = useState(null); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
+  const [availability, setAvailability] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/support', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.availability) setAvailability(d.availability); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const submit = async (e) => {
     e.preventDefault(); setProblem(''); setBusy(true);
     try {
@@ -41,9 +53,12 @@ export default function DemandeAide() {
         <div role="status" className="rounded border border-green-300 bg-green-50 p-3" data-testid="support-done">
           <p>{done.reference ? t('contact:request.saved_with_reference', 'Votre demande est enregistrée (référence {{reference}}).', { reference: done.reference }) : t('contact:request.saved', 'Votre demande est enregistrée.')}</p>
           {done.privacy ? <p>{t('contact:request.elle_est_transmise_a_la', "Elle est transmise à la personne chargée de la protection des données.")}</p> : null}
+          {done.privacy && done.dueAt ? <p data-testid="support-done-due">{t('contact:request.due_privacy', 'Comme elle concerne vos données personnelles, nous devons vous répondre au plus tard le {{date}} (délai légal d’un mois).', { date: formatDueDate(done.dueAt) })}</p> : null}
           <p>{t('contact:request.nous_repondons_seulement_si_vous', "Nous répondons seulement si vous avez laissé un moyen de vous joindre.")}</p>
         </div>
       ) : (
+        <>
+        <OperatorAvailabilityNotice availability={availability} testid="support-availability" />
         <form onSubmit={submit} className="space-y-3" noValidate>
           {fromRecovery && cat === 'ACCOUNT' ? (
             <p data-testid="support-recovery-help" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
@@ -69,7 +84,10 @@ export default function DemandeAide() {
           <div aria-hidden="true" className="hidden"><label htmlFor="sup-website">{t('contact:request.ne_pas_remplir', "Ne pas remplir")}</label><input id="sup-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></div>
           <Button type="submit" disabled={busy || !cat || message.trim().length < 10}>{t('contact:request.envoyer', "Envoyer")}</Button>
         </form>
+        </>
       )}
+      {done?.absence ? <OperatorAvailabilityNotice availability={{ ...(availability || {}), absence: done.absence, dueBeforeReturn: done.dueBeforeReturn, dueAt: done.dueAt || availability?.dueAt }} testid="support-done-availability" /> : null}
+      <ComplaintRecourse accessibility={cat === 'ACCESSIBILITY'} />
     </div>
   );
 }
