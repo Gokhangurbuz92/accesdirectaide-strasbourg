@@ -1851,6 +1851,7 @@
  "selections.err_share_hds": "Die Übermittlung aus den Auswahlen ist nicht verfügbar, wenn Notizen beim zertifizierten Gesundheitsdaten-Hoster gespeichert werden. Drucken Sie die Zusammenfassung oder verfassen Sie die Notiz in der Akte.",
  "selections.err_free_text": "Wählen Sie in einer nicht geschützten Auswahl einen Grund aus der Liste.",
  "selections.err_label_identifying": "Der Name der Auswahl darf weder eine E-Mail-Adresse noch eine Telefonnummer noch ein Aktenzeichen enthalten.",
+ "selections.err_label_person": "Der Name der Auswahl scheint eine Person zu bezeichnen (Anrede, Vorname, Nachname, Initiale oder Verwandtschaftsbeziehung). Geben Sie in einer nicht geschützten Auswahl einen allgemeinen Namen an, der den Bedarf beschreibt, zum Beispiel „Erstgespräch Wohnen“ oder „Budget und Schulden — März“.",
  "selections.unprotected_warning": "Geben Sie in einer nicht geschützten Auswahl keine Informationen an, mit denen eine Person identifiziert werden kann: Name, Kontaktdaten, Aktenzeichen, gesundheitliche Situation, Behinderung oder andere vertrauliche Informationen. Verwenden Sie nur Verweise und Informationen, die mit diesem Modus vereinbar sind. Für eine individuelle Situation, die geschützte Daten erfordert, nutzen Sie den dafür vorgesehenen gesicherten Weg.",
  "selections.unprotected_warning_falc": "Kein Name. Keine Gesundheit. Keine Behinderung. Für diese Angaben nutzen Sie eine geschützte Auswahl.",
  "selections.themes_legend": "Themen der Sammlung",

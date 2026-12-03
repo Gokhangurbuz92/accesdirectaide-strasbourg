@@ -1851,6 +1851,7 @@
  "selections.err_share_hds": "Sending from selections is not available when notes are kept by the certified health-data host. Print the summary or write the note from the case.",
  "selections.err_free_text": "In an unprotected selection, choose a reason from the list.",
  "selections.err_label_identifying": "The selection name must not contain an email address, a phone number or a case number.",
+ "selections.err_label_person": "The selection name seems to designate a person (title, first name, surname, initial or family relationship). In an unprotected selection, give a generic name that describes the need, for example “First housing interview” or “Budget and debts — March”.",
  "selections.unprotected_warning": "In an unprotected selection, do not enter any information that could identify a person: name, contact details, case number, medical condition, disability or any other confidential information. Use only references and information compatible with this mode. For an individual situation requiring protected data, use the secure pathway provided for this purpose.",
  "selections.unprotected_warning_falc": "No names. No health information. No disability. For this information, use a protected selection.",
  "selections.themes_legend": "Topics of the collection",

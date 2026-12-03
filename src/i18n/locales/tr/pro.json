@@ -1851,6 +1851,7 @@
  "selections.err_share_hds": "Notlar sağlık verileri için sertifikalı barındırıcıda tutulduğunda seçkilerden iletim yapılamaz. Özeti yazdırın veya notu dosyadan yazın.",
  "selections.err_free_text": "Korumasız bir seçkide listeden bir gerekçe seçin.",
  "selections.err_label_identifying": "Seçki adı e-posta adresi, telefon numarası veya dosya numarası içermemelidir.",
+ "selections.err_label_person": "Seçki adı bir kişiyi belirtiyor gibi görünüyor (hitap, ad, soyadı, baş harf veya akrabalık bağı). Korumasız bir seçkide ihtiyacı anlatan genel bir ad verin, örneğin “İlk konut görüşmesi” veya “Bütçe ve borçlar — Mart”.",
  "selections.unprotected_warning": "Korumasız bir seçkide, bir kişinin kimliğini belirlemeye yarayabilecek hiçbir bilgi girmeyin: ad, iletişim bilgileri, dosya numarası, sağlık durumu, engellilik veya diğer gizli bilgiler. Yalnızca bu moda uygun referansları ve bilgileri kullanın. Korunan veriler gerektiren bireysel bir durum için, bu amaçla öngörülen güvenli yolu kullanın.",
  "selections.unprotected_warning_falc": "Ad yazmayın. Sağlık bilgisi yazmayın. Engellilik bilgisi yazmayın. Bu bilgiler için korumalı bir seçki kullanın.",
  "selections.themes_legend": "Koleksiyonun konuları",

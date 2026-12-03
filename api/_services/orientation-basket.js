@@ -14,10 +14,11 @@
  *
  * R12 P8-SEL (owner decision 02/12/2026, D-2026-12-02-01, « Sélections » § 2) — three usage contexts, chosen at creation and never changed (migration 0071):
  *   RESOURCE    a general thematic collection (every catalogue domain, health and disability included): no person, no case link, no transmission;
- *               structured reasons only; a label that carries contact data or an identifier is refused;
+ *               structured reasons only; a label that carries contact data or an identifier is refused (LABEL_IDENTIFYING), and one that designates a
+ *               person — civility + name or initial, a common first name, « fils de Mme K. », « Famille Dupont » — too (LABEL_PERSON, src/lib/personReference.js; R12 SEL2);
  *   INDIVIDUAL  an ordinary unlinked preparation: a sensitive need code (SANTE, HANDICAP, AUTONOMIE, SEJOUR), a record whose categories or title imply
  *               health / disability / autonomy / residence status, a COMBINATION of references or codes that implies one, or a label naming a health
- *               condition is refused (SENSITIVE_REQUIRES_PROTECTED); structured reasons only (no free text in ordinary infrastructure);
+ *               condition is refused (SENSITIVE_REQUIRES_PROTECTED); the same LABEL_IDENTIFYING / LABEL_PERSON rules as RESOURCE; structured reasons only (no free text in ordinary infrastructure);
  *   PROTECTED   everything allowed; the label and the free-text reasons are sealed by the protected-record mechanism (pro-protected-records sealSelection,
  *               purpose « case-note », context « basket:<id> »), like the case notes; usable only while the protected case work is available
  *               (pro.case_management open, protected records available; HDS narrative mode: free text refused, NARRATIVE_AT_HDS). Linking a case needs it.
@@ -39,6 +40,7 @@ import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, NARRATIVE_REFUSED, NARRATIV
 import { proProtectedRecords, protectedRecordsRefusal } from './pro-protected-records.js';
 import { HEALTH, PII } from './pilot-measures.js';
 import { RETENTION_POLICY, policyDays } from './retention-policy.js';
+import { personReference } from '../../src/lib/personReference.js';
 
 export const MAX_ITEMS = 30;
 export const MAX_ACTIVE_BASKETS = 50;
@@ -49,6 +51,10 @@ export const SENSITIVE_MESSAGE = 'Cette sélection n’est pas protégée : elle
 export const PROTECTED_PATH_UNAVAILABLE = 'PROTECTED_PATH_UNAVAILABLE';
 export const PROTECTED_PATH_MESSAGE = 'Les sélections protégées ne sont pas disponibles sur ce service : le parcours sécurisé (dossiers suivis, stockage protégé) n’est pas ouvert. '
   + 'Rien n’a été lu ni enregistré.';
+/** R12 SEL2 (AIPD P8-SEL § 14 risk 1): the working name of an unprotected selection designates a person (src/lib/personReference.js) */
+export const LABEL_PERSON = 'LABEL_PERSON';
+export const LABEL_PERSON_MESSAGE = 'Le nom de la sélection semble désigner une personne (civilité, prénom, nom, initiale ou lien familial). Dans une sélection non protégée, '
+  + 'donnez un nom générique qui décrit le besoin, par exemple « Premier entretien logement » ou « Budget et dettes — mars ».';
 export const ALREADY_SHARED = 'ALREADY_SHARED';
 export const SHARE_AT_HDS = 'SHARE_AT_HDS';
 export const SHARE_AT_HDS_MESSAGE = 'La transmission se fait ici par une note de suivi, et les notes sont conservées chez l’hébergeur certifié pour les données de santé : '
@@ -138,6 +144,8 @@ function checkLabel(mode, raw, narrative) {
   if (mode !== 'PROTECTED' && identifying(label)) {
     return bad('LABEL_IDENTIFYING', 'Le nom de la sélection ne doit contenir ni adresse e-mail, ni numéro de téléphone, ni numéro de dossier ou d’identification.');
   }
+  // the rule names what was recognised; the label itself is never echoed back nor logged
+  if (mode !== 'PROTECTED' && personReference(label)) return bad(LABEL_PERSON, LABEL_PERSON_MESSAGE);
   if (mode === 'INDIVIDUAL' && sensitivityOf({ label }).length) return sensitiveRefusal(['SENSITIVE_LABEL']);
   return { ok: true, label };
 }
