@@ -45,11 +45,11 @@ export const LEGAL_BASIS_TEXT = 'En qualité de représentant·e habilité·e de
  * LEGAL_DRAFTS_STRUCTURES_V12 (pinned by tests/unit/d0303-structure-acceptance.test.js; not imported here to keep the legal drafts out of this module).
  * R12 T5 (03/12/2026): conditions-structures v13 (C5 sub-processor changes, C9 end of the connection) binds the structure to new obligations, so a
  * declaration accepts v13 (LEGAL_DRAFTS_STRUCTURES_V13, pinned by tests/unit/r12-t5-legal-texts.test.js); a declaration that accepted v12 is no longer
- * current (acceptanceCurrent) and termsInForce needs v13 approved. Annex 2E stays v2 until its v3 (reconciliation A1/A5/A7/A8/A10) is written and signed:
- * ANNEX_2E_VERSION changes only with that document.
+ * current (acceptanceCurrent) and termsInForce needs v13 approved. Annex 2E v3 (reconciliation A1/A5/A7/A8/A10, CONTROL annex file v3, 03/12/2026):
+ * ANNEX_2E_VERSION changes only with a new annex document.
  */
 export const STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION = 'conditions-structures@v13-2026-12-03';
-export const ANNEX_2E_VERSION = 'annexe-2E-art28-v2-2026-12-03';
+export const ANNEX_2E_VERSION = 'annexe-2E-art28-v3-2026-12-03';
 /** where the administrator reads them: the conditions page (its § 3 describes annex 2E and the art. 28(3) commitments) */
 export const STRUCTURE_CONDITIONS_PATH = '/conditions-structures';
 

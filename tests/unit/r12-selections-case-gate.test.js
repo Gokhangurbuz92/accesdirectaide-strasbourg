@@ -13,7 +13,7 @@ const svc = vi.hoisted(() => ({
 }));
 // D0303: the structure's legal-basis row also carries its acceptance of the conditions v12 and annex 2E v2 (api/_services/legal-basis.js acceptanceCurrent;
 // the literals are checked against src/config/legalBasis.js below)
-const ACCEPTED = vi.hoisted(() => ({ conditionsVersion: 'conditions-structures@v13-2026-12-03', annexVersion: 'annexe-2E-art28-v2-2026-12-03' }));
+const ACCEPTED = vi.hoisted(() => ({ conditionsVersion: 'conditions-structures@v13-2026-12-03', annexVersion: 'annexe-2E-art28-v3-2026-12-03' }));
 const dbExecute = vi.hoisted(() => vi.fn(async () => ({ rows: [{ nom: 'Structure test', ...ACCEPTED }] })));
 vi.mock('../../api/_services/orientation-basket.js', () => ({
   addItem: vi.fn(), createBasket: vi.fn(), getBasket: vi.fn(), removeItem: vi.fn(), searchCatalogue: svc.searchCatalogue, updateBasket: vi.fn(), updateItem: vi.fn(),

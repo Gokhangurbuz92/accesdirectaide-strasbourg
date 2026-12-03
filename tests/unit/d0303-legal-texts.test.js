@@ -238,6 +238,6 @@ describe('D0303 legal texts (audit corrections)', () => {
 
   it('audit 3b: the acceptance a structure gives with its legal-basis declaration names the current conditions (v13 since R12 T5) and annex 2E v2', () => {
     expect(STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION).toBe(`conditions-structures@${L.LEGAL_DRAFTS_STRUCTURES_V13}`);   // R12 T5: v13 binds the structure to new obligations (C5, C9)
-    expect(ANNEX_2E_VERSION).toBe('annexe-2E-art28-v2-2026-12-03');
+    expect(ANNEX_2E_VERSION).toBe('annexe-2E-art28-v3-2026-12-03');
   });
 });

@@ -190,7 +190,7 @@ describe('R12 T5 legal texts (reconciliation corrections)', () => {
     expect(covers('v12-2026-12-03', 'v13-2026-12-03')).toBe(false);
     expect(covers('v13-2026-12-03', 'v13-2026-12-03')).toBe(true);
     expect(STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION).toBe(`conditions-structures@${L.LEGAL_DRAFTS_STRUCTURES_V13}`);
-    expect(ANNEX_2E_VERSION).toBe('annexe-2E-art28-v2-2026-12-03');
+    expect(ANNEX_2E_VERSION).toBe('annexe-2E-art28-v3-2026-12-03');
     expect(acceptedConditionsApproved({ VITE_LEGAL_DOCS_APPROVED_VERSION: D0303 })).toBe(false);
     expect(acceptedConditionsApproved({ VITE_LEGAL_DOCS_APPROVED_VERSION: T5 })).toBe(true);
     expect(acceptanceCurrent({ conditionsVersion: 'conditions-structures@v12-2026-12-03', annexVersion: ANNEX_2E_VERSION })).toBe(false);
