@@ -60,7 +60,7 @@ function fakeDb(state) {
   };
 }
 const people = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ p: `u:${from + i}`, past: 1, done: 1, noShow: 0, cancelled: 0 }));
-const linesOfCsv = (csv) => csv.replace(/^﻿/, '').trim().split('\r\n').slice(1).map((l) => l.split(','));
+const linesOfCsv = (csv) => csv.replace(/^\uFEFF/, '').trim().split('\r\n').slice(1).map((l) => l.split(','));
 const T = (items, codeOf = null, codes = []) => M.tally(items, codeOf, codes);
 
 beforeEach(() => { OPEN.clear(); for (const c of ['pro.agenda', 'pro.outcome_measurement', 'pro.outcome_measurement_export']) OPEN.add(c); });
