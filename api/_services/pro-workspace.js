@@ -111,3 +111,39 @@ export async function saveWorkspacePreferences(proCtx, body, ip, opts = {}, data
   await logProAudit('PRO_WORKSPACE_SAVED', proCtx.userId, proCtx.structureId, { widgets: Array.isArray(layout.widgets) ? layout.widgets.length : 0, views: savedViews.length }, ip);
   return { status: 200, body: { ok: true } };
 }
+
+/**
+ * CR-01 C2 / cgu-professionnel v15 org_access_v15 (PASSAGES P-1) — art. 15: the signed-in member's OWN organisation data, history included (ended rows
+ * too, until their purge step removes them 365 days after their end): unit memberships (OrgUnitMember), occupational functions (ProUserFunction) and the
+ * saved workspace (ProWorkspacePreference), in their structure only. Minimal: never another member's identifier — the colleague replaced is reduced to a
+ * boolean, the creator / confirmer of a row is not exported (they are that colleague's data, and the row's proof stays with the structure). The unit's
+ * name is the structure's label, not a person. No absence reason exists in these tables (never recorded). The export is journalised (counts only).
+ */
+export const WORKSPACE_EXPORT_FIELDS = Object.freeze({
+  memberships: Object.freeze(['orgUnitId', 'unitName', 'roleInUnit', 'assignmentKind', 'isReplacement', 'validFrom', 'validTo', 'createdAt']),
+  functions: Object.freeze(['functionCode', 'libraryVersion', 'isPrimary', 'confirmed', 'confirmedAt', 'validFrom', 'validTo', 'createdAt']),
+  preferences: Object.freeze(['templateKey', 'templateVersion', 'layout', 'savedViews', 'createdAt', 'updatedAt']),
+});
+/** @param {Record<string, any>} r @param {readonly string[]} fields */
+const only = (r, fields) => Object.fromEntries(fields.map((f) => [f, r[f] ?? null]));
+
+/**
+ * GET /api/pro/workspace?export=1
+ * @param {ProCtx} proCtx @param {any} [database] @param {string | null} [ip]
+ */
+export async function workspaceOwnExport(proCtx, database = defaultDb, ip = null) {
+  if (!(await caseworkSchemaInstalled(database))) return { status: 503, body: { error: 'WORKSPACE_UNAVAILABLE', code: 'WORKSPACE_UNAVAILABLE' } };
+  const uid = proCtx.userId; const sid = proCtx.structureId;
+  const memberships = rowsOf(await database.execute(sql`SELECT m."orgUnitId", u.name AS "unitName", m."roleInUnit", m."assignmentKind",
+      m."replacesProUserId" IS NOT NULL AS "isReplacement", m."validFrom", m."validTo", m."createdAt"
+    FROM "OrgUnitMember" m LEFT JOIN "OrgUnit" u ON u.id = m."orgUnitId" AND u."structureId" = m."structureId"
+    WHERE m."proUserId" = ${uid} AND m."structureId" = ${sid} ORDER BY m."validFrom", m."createdAt"`)).map((r) => only({ ...r, isReplacement: r.isReplacement === true }, WORKSPACE_EXPORT_FIELDS.memberships));
+  const functions = rowsOf(await database.execute(sql`SELECT "functionCode", "libraryVersion", "isPrimary", "confirmedAt", "validFrom", "validTo", "createdAt"
+    FROM "ProUserFunction" WHERE "proUserId" = ${uid} AND "structureId" = ${sid} ORDER BY "validFrom", "createdAt"`))
+    .map((r) => only({ ...r, isPrimary: r.isPrimary === true, confirmed: r.confirmedAt != null }, WORKSPACE_EXPORT_FIELDS.functions));
+  const [pref] = rowsOf(await database.execute(sql`SELECT "templateKey", "templateVersion", layout, "savedViews", "createdAt", "updatedAt"
+    FROM "ProWorkspacePreference" WHERE "proUserId" = ${uid} AND "structureId" = ${sid}`));
+  await logProAudit('PRO_WORKSPACE_EXPORTED', uid, sid, { memberships: memberships.length, functions: functions.length, preferences: pref ? 1 : 0 }, ip);
+  return { status: 200, body: { ok: true, export: { generatedAt: new Date().toISOString(), memberships, functions, preferences: pref ? only(pref, WORKSPACE_EXPORT_FIELDS.preferences) : null,
+    note: 'Vos données d’organisation dans votre structure, historique compris : vos affectations à des unités (rôle, type, dates de validité ; un remplacement est indiqué sans le nom de la personne remplacée), vos fonctions (code, confirmation, dates) et votre espace enregistré (disposition, vues). Le motif d’une absence n’est jamais enregistré dans l’organisation. Les données des autres membres n’y figurent pas.' } } };
+}

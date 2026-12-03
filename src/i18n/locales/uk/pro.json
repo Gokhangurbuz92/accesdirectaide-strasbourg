@@ -1837,6 +1837,7 @@
  "audit_log.action.org_member_revoked": "Працівника виведено з внутрішньої організації",
  "audit_log.action.org_service_pool_applied": "Працівників додано до послуги",
  "audit_log.action.pro_workspace_saved": "Робочий простір налаштовано",
+ "audit_log.action.pro_workspace_exported": "Завантажено копію власних даних організації",
  "audit_log.action.pilotage_abs_exported": "Показники експортовано (аналіз соціальних потреб)",
  "audit_log.action.referral_reply_window_declared": "Заявлено строк відповіді на направлення",
  "allocation.queue_what": "чергу запитів до опрацювання",

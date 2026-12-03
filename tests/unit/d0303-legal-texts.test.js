@@ -36,15 +36,17 @@ describe('D0303 legal texts (audit corrections)', () => {
   });
 
   it('only the corrected passages change; the rendered French texts are pinned; v19 / v14 / v11 stay byte for byte', () => {
-    expect(changed(N19, N20)).toEqual(['purposes.p23_v20', 'purposes.p39_structures_v20', 'purposes.p41_v20', 'recipients.pro_v20', 'retention.allocation_v20', 'retention.event_waitlist_v20',
-      'retention.organisation_v20', 'retention.pilotage_v20', 'retention.reception_v20', 'retention.selections_v20', 'retention.vault_v20', 'retention.waitlist_v20']);
-    expect(changed(P14, P15)).toEqual(['use.reception_v15', 'use.selections_v15']);
+    expect(changed(N19, N20)).toEqual(['purposes.p23_v20', 'purposes.p36_operator_v20', 'purposes.p36_v20', 'purposes.p39_structures_v20', 'purposes.p41_v20', 'recipients.pro_v20',
+      'retention.action_plan_v20', 'retention.allocation_v20', 'retention.event_waitlist_v20', 'retention.organisation_v20', 'retention.pilotage_v20', 'retention.reception_v20',
+      'retention.selections_v20', 'retention.support_v20', 'retention.tickets_v20', 'retention.vault_v20', 'retention.waitlist_v20']);
+    expect(changed(P14, P15)).toEqual(['data.org_access_v15', 'use.collective_v15', 'use.reception_v15', 'use.selections_v15']);
     expect(changed(S11, S12)).toEqual(['roles.p2_v12', 'roles.p3_v12', 'roles.p4_v12', 'roles.p5_v12']);
-    expect(Object.keys(keysOf(N20)).length).toBe(Object.keys(keysOf(N19)).length + 2);   // R11: P39 complement + event waiting list (inserted); the rest replaced
-    expect(Object.keys(keysOf(P15)).length).toBe(Object.keys(keysOf(P14)).length + 1);   // R11: reception (inserted)
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('ddd6fe513c4e0a3a371be63240bf00b237da8544fe6ba60dce88b3b762827072');
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('45d726f529d3a69c1b504a3c53197861cad988609dffc2328ca7a00fe07aaa71');
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('9b30fedfdc50b7807021d98f15dc8f39ecd120e4309896f663bd5804b57b53d7');
+    expect(Object.keys(keysOf(N20)).length).toBe(Object.keys(keysOf(N19)).length + 3);   // R11: P39 complement + event waiting list + S-3 single operator (inserted); the rest replaced
+    expect(Object.keys(keysOf(P15)).length).toBe(Object.keys(keysOf(P14)).length + 3);   // R11: reception, collective actions, organisation access (inserted)
+    expect(Object.keys(keysOf(S12)).length).toBe(Object.keys(keysOf(S11)).length);   // R11 role-3 additions stay inside p3_v12 (« Il en va de même » refers to its art. 28(3) contract)
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('567b902d8efc121c7115910a99e643c50cf795eaf1f16ad0d281c0a495273053');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('5d56755010a052f42307c88cdbc8f460397cecf266aabec1dd57694e0d2b5db2');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('c8ad79105cf342c68fd2761f01088738fd86b1b5ab83414ae10fd4948a7a9408');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V19_NOTICE)).toBe('34784d9540e6f326f568e08fd6c1db01b572ea3ec2742c4f100a47f3e4b22239');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V14)).toBe('03ff49158deafa437c51568a8c7c8badedaee8485dade183f2b952902d4f52fa');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11)).toBe('7e7ee57bf5542d74d25b2b36c46cd2bab5f5985e456bceff09e8407ab9c49e80');
@@ -116,6 +118,48 @@ describe('D0303 legal texts (audit corrections)', () => {
     expect(p['use.reception_v15']).toContain('sans saisir de nom ni de description');
     expect(r['roles.p3_v12']).toContain('Il en va de même pour le comptage de l\'accueil (lorsque cette fonction est ouverte)');
     expect(r['roles.p3_v12']).toContain('sans aucune identité, pendant 400 jours');
+  });
+
+  it('R11 second pass (PASSAGES § P, § S, § X3-2): P-1 after adaptive_v13, P36 corrected + S-3, support / plan caveats, X3-2, collective / allocation / organisation in p3', () => {
+    const n = keysOf(N20); const p = keysOf(P15); const r = keysOf(S12);
+    // P-1 — section « data », right after adaptive_v13 (the passage the CR-01 C2 access belongs to)
+    const data = P15.sections.find((s) => s.id === 'data').paras;
+    expect(data[data.indexOf(p['data.adaptive_v13']) + 1]).toBe(p['data.org_access_v15']);
+    expect(p['data.org_access_v15']).toBe(L.LEGAL_DRAFTS_PRO_V15_ORG_ACCESS);
+    expect(p['data.org_access_v15']).toContain('Pour obtenir une copie de ces informations et de leur historique');
+    expect(p['data.org_access_v15']).toContain('dans le délai d\'un mois prévu par le RGPD. Le motif d\'une absence n\'est jamais enregistré dans l\'organisation.');
+    // S-3 right after P36; P36 no longer promises an independent person for a complaint about the operator himself
+    const purposes = N20.sections.find((s) => s.id === 'purposes').items.map((x) => String(x.text || x));
+    const i36 = purposes.findIndex((x) => x.startsWith('P36 — ')); expect(purposes[i36]).toBe(n['purposes.p36_v20']); expect(purposes[i36 + 1]).toBe(n['purposes.p36_operator_v20']);
+    expect(n['purposes.p36_v20']).not.toContain('une personne habilitée indépendante');
+    expect(n['purposes.p36_v20']).toContain('Une plainte confidentielle visant un professionnel ou une structure est traitée par l\'exploitant, indépendant de la personne mise en cause; aucune transmission automatique à celle-ci.');
+    expect(n['purposes.p36_v20'].replace(/Une plainte confidentielle[^;]*;/, '')).toBe(L.LEGAL_DRAFTS_V18_P36.replace(/Une plainte confidentielle[^;]*;/, ''));   // only that sentence
+    expect(n['purposes.p36_operator_v20']).toMatch(/^Le service est exploité par une seule personne : /);
+    expect(n['purposes.p36_operator_v20']).toContain('Si votre réclamation vise l\'exploitant lui-même, aucune personne indépendante n\'est disponible pour l\'examiner');
+    expect(n['purposes.p36_operator_v20']).toMatch(/vous pouvez à tout moment saisir la CNIL\.$/);
+    // § 4: support, tickets, action plan — the steps are decided, not approved
+    for (const k of ['retention.support_v20', 'retention.tickets_v20', 'retention.action_plan_v20']) expect(n[k], k).toMatch(/ La suppression automatique à cette échéance n'est pas encore activée\.$/);
+    expect(n['retention.action_plan_v20']).toBe("Plan d'action : 24 mois après la clôture d'une étape, avec possibilité d'effacement anticipé; les réglages facultatifs restent modifiables. La suppression automatique à cette échéance n'est pas encore activée.");
+    // X3-2 after reception (section use)
+    const use = P15.sections.find((s) => s.id === 'use').paras;
+    expect(use[use.indexOf(p['use.reception_v15']) + 1]).toBe(p['use.collective_v15']);
+    expect(p['use.collective_v15']).toMatch(/^Actions collectives \(lorsque cette fonction est ouverte\) : /);
+    expect(p['use.collective_v15']).toContain('aucune liste de participants n\'est tenue dans la plateforme');
+    // p3_v12: collective actions right after the reception counting, then v2 allocation and internal organisation; the dry-run caveat
+    const p3 = r['roles.p3_v12'];
+    const at = (t) => { const i = p3.indexOf(t); expect(i, t).toBeGreaterThan(0); return i; };
+    const rec = at('ne les réutilise pas pour ses propres fins. Il en va de même pour l\'organisation des actions collectives de la structure (lorsque cette fonction est ouverte)');
+    const col = at('sans aucune liste de participants ; ces éléments sont réduits à des comptes sans identifiant de membre 12 mois après la fin de la séance, puis supprimés trois ans après ; ADA ne les réutilise pas pour ses propres fins. La réduction et la suppression automatiques à ces échéances ne sont pas encore activées.');
+    const all = at('Il en va de même, lorsque la structure active l\'attribution v2 des demandes de rendez-vous : ADA tient pour son compte le dossier d\'affectation');
+    const org = at('Il en va de même pour l\'organisation interne de la structure (lorsque cette fonction est ouverte) : unités, appartenances et leurs dates de validité, remplacements');
+    expect(rec < col && col < all && all < org && org < at('Les engagements d\'ADA prévus par cet article figurent au paragraphe suivant.')).toBe(true);
+    for (const l of LOCALES) {
+      const j = loc(l);
+      expect(j['structures.roles.p3_v12'], l).toMatch(/12/); expect(j['structures.roles.p3_v12'], l).toMatch(/v2/);
+      expect(j['privacyNotice.purposes.p36_operator_v20'], l).toMatch(/CNIL/);
+      expect(j['privacyNotice.retention.action_plan_v20'], l).toMatch(/24/);
+      expect(j['cguPro.data.org_access_v15'], l).toMatch(/\{\{contact\}\}/);
+    }
   });
 
   it('D-1: every waiting-list version id that can be stored maps to the text shown; a new sign-up records the D-1 text of 03/12/2026', () => {

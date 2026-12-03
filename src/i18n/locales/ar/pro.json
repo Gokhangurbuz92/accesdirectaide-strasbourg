@@ -1851,6 +1851,7 @@
  "audit_log.action.org_member_revoked": "أُخرج عضو من التنظيم الداخلي",
  "audit_log.action.org_service_pool_applied": "أُضيف أعضاء إلى خدمة",
  "audit_log.action.pro_workspace_saved": "تم تخصيص مساحة العمل",
+ "audit_log.action.pro_workspace_exported": "تم تنزيل نسخة من بيانات التنظيم الخاصة",
  "audit_log.action.pilotage_abs_exported": "تصدير المؤشرات (تحليل الاحتياجات الاجتماعية)",
  "audit_log.action.referral_reply_window_declared": "التصريح بأجل الرد على التوجيهات",
  "allocation.queue_what": "قائمة الطلبات المطلوب معالجتها",
