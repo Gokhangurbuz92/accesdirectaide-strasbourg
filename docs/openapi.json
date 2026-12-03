@@ -1742,6 +1742,91 @@
         }
       }
     },
+    "/pro/structure-terms": {
+      "get": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Conditions pour les structures : version en vigueur acceptée par la structure ?",
+        "description": "Tout membre actif : { required (version de conditions-structures en vigueur qu’une structure doit avoir acceptée, ou null), accepted, satisfied, path, canAccept (administrateur), mfa (session avec double authentification) }. Tant que la version en vigueur est antérieure à v12-2026-12-03, required vaut null et satisfied true. Capacité pro.account.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{ required, accepted, satisfied, path, canAccept, mfa }"
+          },
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "503": {
+            "description": "Vérification impossible (SERVICE_UNAVAILABLE)"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Pro"
+        ],
+        "summary": "Conditions pour les structures : accepter la version en vigueur au nom de la structure",
+        "description": "Corps { action: accept, version } (version = la version en vigueur affichée). Administrateur actif de la structure, session avec double authentification. Preuve ConsentLog (TERMS_ACCEPTANCE_CONDITIONS_STRUCTURES, CONTRACT_ACCEPTANCE, canal structure-reaccept) et journal ProAuditLog STRUCTURE_TERMS_ACCEPTED. Tant qu’elle n’est pas acceptée, les écritures de l’accueil (pro/reception), des actions collectives (pro/collective), de l’organisation interne (pro/org) et le passage à l’allocation v2 (pro/rdv/settings) répondent 403 STRUCTURE_TERMS_NOT_ACCEPTED.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "version"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "accept"
+                    ]
+                  },
+                  "version": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Déjà acceptée (alreadyAccepted)"
+          },
+          "201": {
+            "description": "Acceptation enregistrée"
+          },
+          "400": {
+            "description": "INVALID_ACTION"
+          },
+          "401": {
+            "description": "Session professionnelle absente ou expirée"
+          },
+          "403": {
+            "description": "STRUCTURE_ADMIN_ONLY ou PRO_MFA_REQUIRED"
+          },
+          "409": {
+            "description": "STRUCTURE_TERMS_NOTHING_TO_ACCEPT ou STRUCTURE_TERMS_VERSION_MISMATCH"
+          },
+          "503": {
+            "description": "SERVICE_UNAVAILABLE : rien n’a été enregistré"
+          }
+        }
+      }
+    },
     "/pro/legal-basis": {
       "get": {
         "tags": [

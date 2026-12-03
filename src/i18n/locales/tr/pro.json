@@ -1927,5 +1927,15 @@
  "selections.err_legal_basis_terms": "Kurumunuz kurumlar için koşulların ve ek 2E'nin yürürlükteki sürümünü kabul etmedikçe seçkiler kullanılamaz (« Base juridique de la structure » bölümü).",
  "selections.err_legal_basis_art9": "Korumalı seçkiler için önce kurumunuzun faaliyetine uygulanan GDPR m. 9 koşulunu beyan etmesi gerekir (« Kurumun hukuki dayanağı » bölümü).",
  "selections.locked_protected": "Korumalı seçki (9. madde koşulu beyan edilene kadar kapalı)",
- "audit_log.action.legal_basis_declared": "Kurumun hukuki dayanağı beyan edildi"
+ "audit_log.action.legal_basis_declared": "Kurumun hukuki dayanağı beyan edildi",
+ "structure_terms.accepted": "Teşekkürler: kuruluşlar için koşullar kuruluşunuz adına kabul edildi. Kabul kaydedildi ve günlüğe işlendi.",
+ "structure_terms.member_notice": "Kuruluşunuzun kuruluşlar için koşulların yeni sürümünü ({{version}}) kabul etmesi gerekiyor. O zamana kadar karşılama, toplu etkinlikler, iç organizasyon ve v2 atama değiştirilemez: kuruluşunuzun bir yöneticisinden bunları kabul etmesini isteyin.",
+ "structure_terms.error": "Kabul kaydedilemedi. Lütfen daha sonra tekrar deneyin.",
+ "structure_terms.title": "Kuruluşlar için koşulların yeni sürümü ({{version}})",
+ "structure_terms.body": "Bu sürüm, AccesDirectAide’ın kuruluşunuz adına hareket ettiğinde üstlendiği yükümlülükleri açıklar (GDPR madde 28): karşılama, toplu etkinlikler, v2 randevu ataması ve iç organizasyon. Bir yönetici bunu kuruluş adına kabul edene kadar bu işlevler değiştirilemez; görüntüleme, dışa aktarma ve silme mümkün olmaya devam eder.",
+ "structure_terms.read_link": "Kuruluşlar için koşulları okuyun ({{version}})",
+ "structure_terms.new_tab": "(yeni sekme)",
+ "structure_terms.accept": "{{version}} koşullarını kuruluş adına kabul ediyorum",
+ "structure_terms.mfa_needed": "Kuruluş adına kabul etmek için iki aşamalı doğrulama ile oturum açın.",
+ "structure_terms.mfa_link": "İki aşamalı doğrulama"
 }

@@ -23,6 +23,11 @@ import { clientIp } from '../../_utils/client-ip.js';
 import { caseworkSchemaInstalled } from '../../_utils/schema-features.js';
 import { db } from '../../../src/db/index.js';
 import * as org from '../../_services/pro-org.js';
+import { requireStructureTerms, sendStructureTermsRefusal } from '../../_services/structure-terms.js';
+
+/** R12 (03/12/2026): creating or modifying units, memberships, functions, templates and pools needs the structure's acceptance of the conditions-structures
+ * version in force (role-3 clauses, art. 28(3)); ending a membership and revoking a member never depend on it */
+const TERMS_GATED = new Set(['template.apply', 'unit', 'membership', 'functions', 'functions.confirm', 'pool']);
 
 /** @param {any} res @param {{ status: number, body: any }} out */
 const send = (res, out) => res.status(out.status).json(out.body);
@@ -55,6 +60,10 @@ async function handler(req, res) {
     if (!org.isStructureAdmin(proCtx)) return res.status(403).json({ error: 'STRUCTURE_ADMIN_ONLY', code: 'STRUCTURE_ADMIN_ONLY' });
     if (!(await caseworkSchemaInstalled(db))) return res.status(503).json({ error: 'ORGANISATION_UNAVAILABLE', code: 'ORGANISATION_UNAVAILABLE' });
     const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (TERMS_GATED.has(body.op)) {
+      const terms = await requireStructureTerms(proCtx, db);
+      if (!terms.ok) return sendStructureTermsRefusal(res, terms);
+    }
     const ip = clientIp(req);
     switch (body.op) {
       case 'template.apply': return send(res, await org.templateApply(proCtx, body, ip, db));

@@ -1927,5 +1927,15 @@
  "selections.err_legal_basis_terms": "Die Auswahlen bleiben unbenutzbar, solange Ihre Einrichtung die geltende Fassung der Bedingungen für Einrichtungen und des Anhangs 2E nicht angenommen hat (Abschnitt « Base juridique de la structure »).",
  "selections.err_legal_basis_art9": "Geschützte Auswahlen setzen voraus, dass Ihre Einrichtung zuerst die für ihre Tätigkeit geltende Bedingung nach Art. 9 DSGVO erklärt (Abschnitt « Rechtsgrundlage der Einrichtung »).",
  "selections.locked_protected": "Geschützte Auswahl (geschlossen, bis die Bedingung nach Art. 9 erklärt ist)",
- "audit_log.action.legal_basis_declared": "Rechtsgrundlage der Einrichtung erklärt"
+ "audit_log.action.legal_basis_declared": "Rechtsgrundlage der Einrichtung erklärt",
+ "structure_terms.accepted": "Vielen Dank: Die Bedingungen für Einrichtungen sind für Ihre Einrichtung angenommen. Die Annahme ist gespeichert und protokolliert.",
+ "structure_terms.member_notice": "Ihre Einrichtung muss die neue Fassung ({{version}}) der Bedingungen für Einrichtungen annehmen. Bis dahin können Empfang, Gruppenangebote, interne Organisation und die v2-Zuteilung nicht geändert werden: Bitten Sie eine Administratorin oder einen Administrator Ihrer Einrichtung, sie anzunehmen.",
+ "structure_terms.error": "Die Annahme konnte nicht gespeichert werden. Bitte versuchen Sie es später erneut.",
+ "structure_terms.title": "Neue Fassung der Bedingungen für Einrichtungen ({{version}})",
+ "structure_terms.body": "Diese Fassung beschreibt die Pflichten von AccesDirectAide, wenn es im Auftrag Ihrer Einrichtung handelt (Artikel 28 DSGVO): Empfang, Gruppenangebote, v2-Terminzuteilung und interne Organisation. Solange keine Administratorin und kein Administrator sie im Namen der Einrichtung angenommen hat, können diese Funktionen nicht geändert werden; Ansehen, Exporte und Löschungen bleiben möglich.",
+ "structure_terms.read_link": "Bedingungen für Einrichtungen lesen ({{version}})",
+ "structure_terms.new_tab": "(neuer Tab)",
+ "structure_terms.accept": "Ich nehme die Bedingungen {{version}} im Namen der Einrichtung an",
+ "structure_terms.mfa_needed": "Um im Namen der Einrichtung anzunehmen, melden Sie sich mit Zwei-Faktor-Authentifizierung an.",
+ "structure_terms.mfa_link": "Zwei-Faktor-Authentifizierung"
 }

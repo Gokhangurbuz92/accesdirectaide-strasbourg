@@ -314,6 +314,8 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // declaration (= acceptance of conditions-structures v12 / annex 2E v2) is refused TERMS_NOT_IN_FORCE by the service while neither
   // pro.orientation_selections nor pro.outcome_measurement is open (api/_services/legal-basis.js termsInForce)
   'pro/legal-basis': ['pro.structure_admin'],
+  // R12 (03/12/2026): the structure's acceptance of the conditions-structures version in force — every member reads it (banner), an administrator accepts
+  'pro/structure-terms': ['pro.account'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],
   // X02 (expansion): every route of the « testimonials » surface — public reading included — is refused 503 before its handler while the capability is closed

@@ -181,8 +181,9 @@ describe.skipIf(!hasDatabase)('G3 — ADA Pro opened alone: accounts, MFA and st
     }
     // every routed pro path, swept: only the account and structure-administration routes are served; all others answer 503 before their handler
     // (R12 02/12/2026: pro/legal-basis is structure administration — gated on pro.structure_admin only, so the declaration precedes opening Pilotage / Sélections)
+    // (R12 03/12/2026: pro/structure-terms is account level — every member reads whether the structure accepted the conditions in force, an administrator accepts)
     const { routes } = await import('../../api/routes.js');
-    const SERVED = /^pro\/(auth\/(forgot-password|login|logout|mfa-verify|proconnect|refresh|register-invite|reset-password)|me|mfa-(setup|enrolment|invitation)|notifications(\/unread-count)?|profile|audit|team(\/stats)?|invite|resend-invite|structure|legal-basis|reports|regional-stats|health-check|system-maintenance)$/;
+    const SERVED = /^pro\/(auth\/(forgot-password|login|logout|mfa-verify|proconnect|refresh|register-invite|reset-password)|me|mfa-(setup|enrolment|invitation)|notifications(\/unread-count)?|profile|audit|team(\/stats)?|invite|resend-invite|structure|legal-basis|structure-terms|reports|regional-stats|health-check|system-maintenance)$/;
     const paths = [...new Set(routes.map((r) => r.path).filter((p) => p.startsWith('pro/')))];
     expect(paths.length).toBeGreaterThan(40);
     for (const p of paths) {

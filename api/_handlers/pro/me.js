@@ -5,6 +5,7 @@ import { ProUser } from '../../../src/db/schema.js';
 import { eq, and } from 'drizzle-orm';
 import { withProRateLimit } from '../../_utils/pro-rate-limit.js';
 import { proModuleStates } from '../../_utils/pro-modules.js';
+import { structureTermsView } from '../../_services/structure-terms.js';
 /**
  * @param {import('../../_utils/http-types').ApiRequest} req
  * @param {import('../../_utils/http-types').ApiResponse} res
@@ -35,6 +36,16 @@ async function handler(req, res) {
         const safeUser = { id: user.id, email: user.email, role: user.role, status: user.status, structureId: user.structureId, notificationEmailEnabled: user.notificationEmailEnabled,
             notificationPrefs: user.notificationPrefs, mfa_enabled: user.mfa_enabled, createdAt: user.createdAt, updatedAt: user.updatedAt, structure: user.structure };
 
+        // R12 (03/12/2026): whether the structure accepted the conditions-structures version in force (no database read while no new version is in
+        // force); unknown (null) on a read error — the console then shows nothing and the role-3 writes stay refused by their own gate
+        let structureTerms = null;
+        try {
+            const view = /** @type {Record<string, unknown>} */ (await structureTermsView({ ...proCtx, mfa: req.user?.mfa === true }, db));
+            structureTerms = Object.fromEntries(Object.entries(view).filter(([k]) => k !== 'ok' && k !== 'status'));
+        } catch (e) {
+            logger.error({ err: { name: /** @type {any} */ (e)?.name } }, 'Me API: structure terms status unavailable');
+        }
+
         return res.status(200).json({
             user: safeUser,
             structure: user.structure,
@@ -42,6 +53,7 @@ async function handler(req, res) {
             session: { mfa: req.user?.mfa === true, mfaRequired: proMfaRequired() },
             // G3: which console modules this deployment serves (surface + capability gates; booleans only) — closed ones are shown « pas encore ouvert »
             modules: proModuleStates(),
+            structureTerms,
         });
 
     } catch (e) {
