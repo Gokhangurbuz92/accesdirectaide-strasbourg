@@ -3,12 +3,14 @@
  * R11-P (addendum 02 §1, directive 03 §6) — « Mon espace de travail »: what the console composed for this member from their confirmed functions, the
  * structure's template and the permissions they already hold (GET /api/pro/workspace), and the member's own personalisation: order and hide dashboard
  * widgets, keep saved views (screen + filter codes). Only authorised items can be chosen; the server refuses anything else (PUT /api/pro/workspace).
+ * R12 (notice v20 pro_rights_v20, cgu-professionnel v15 org_access_v15): « Télécharger mes données d'organisation » = GET /api/pro/workspace?export=1, the
+ * member's own memberships, functions and saved workspace, as an authenticated download (the .ics pattern of Appointments.jsx: no token in a link).
  */
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Eye, EyeOff, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, Eye, EyeOff, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { proRdvRequest } from '@/api/pro-rdv-client';
+import { buildProAuthHeaders, getProToken, proRdvRequest } from '@/api/pro-rdv-client';
 import { useT } from '@/i18n';
 import { isNotOpenRefusal } from '@/lib/proModules';
 import { NotYetOpenNotice } from '@/components/pro/NotYetOpen';
@@ -29,6 +31,8 @@ export default function Workspace() {
   const [problem, setProblem] = useState('');
   const [failure, setFailure] = useState(null);
   const [draft, setDraft] = useState({ name: '', screen: '', key: '', value: '' });
+  const [exporting, setExporting] = useState(false);
+  const [exportProblem, setExportProblem] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -49,6 +53,25 @@ export default function Workspace() {
     } catch (e) {
       setProblem(`${t('proworkspace:workspace.save_failed', 'Les préférences n’ont pas pu être enregistrées.')} (${e?.payload?.code || e?.status || ''})`);
     }
+  };
+  const downloadExport = async () => {
+    setExportProblem(''); setStatus(''); setExporting(true);
+    try {
+      const res = await fetch('/api/pro/workspace?export=1', { headers: buildProAuthHeaders(getProToken()) }).catch(() => null);
+      if (!res || !res.ok) {
+        const code = res?.status;
+        setExportProblem(code === 401 ? t('proworkspace:workspace.export_session_expired', 'Votre session a expiré : reconnectez-vous, puis réessayez.')
+          : code === 429 ? t('proworkspace:workspace.export_rate_limited', 'Trop de téléchargements en peu de temps : réessayez dans quelques minutes.')
+            : code === 503 ? t('proworkspace:workspace.export_unavailable', 'Le téléchargement n’est pas disponible pour le moment : réessayez plus tard.')
+              : t('proworkspace:workspace.export_failed', 'Vos données d’organisation n’ont pas pu être téléchargées. Réessayez.'));
+        return;
+      }
+      const url = URL.createObjectURL(await res.blob()); const link = document.createElement('a');
+      link.href = url; link.download = 'export-mon-organisation.json'; link.click(); URL.revokeObjectURL(url);
+      setStatus(t('proworkspace:workspace.export_done', 'Le fichier de vos données d’organisation a été téléchargé.'));
+    } catch {
+      setExportProblem(t('proworkspace:workspace.export_failed', 'Vos données d’organisation n’ont pas pu être téléchargées. Réessayez.'));
+    } finally { setExporting(false); }
   };
   const move = (wid, delta) => {
     const i = widgets.indexOf(wid); const j = i + delta;
@@ -184,6 +207,15 @@ export default function Workspace() {
             <Button type="submit" className="min-h-11 sm:col-span-2 sm:w-fit">{t('proworkspace:workspace.add_view', 'Enregistrer la vue')}</Button>
           </form>
         )}
+      </section>
+
+      <section aria-labelledby={`${id}-x`} className="space-y-2">
+        <h2 id={`${id}-x`} className="text-lg font-semibold text-ada-ink">{t('proworkspace:workspace.export_title', 'Mes données d’organisation')}</h2>
+        <p className="max-w-3xl text-ada-ink-2">{t('proworkspace:workspace.export_intro', 'Téléchargez une copie de vos données d’organisation dans votre structure, historique compris : vos appartenances à des unités et leurs dates de validité, vos fonctions, vos préférences et vos vues enregistrées. Les données des autres membres n’y figurent pas.')}</p>
+        {exportProblem && <p role="alert" className="rounded-lg border border-ada-danger bg-ada-danger-soft p-3 text-ada-ink">{exportProblem}</p>}
+        <Button variant="outline" className="min-h-11" data-testid="pro-workspace-export" disabled={exporting} aria-busy={exporting} onClick={downloadExport}>
+          <Download className="me-2 h-4 w-4" aria-hidden="true" />{t('proworkspace:workspace.export', 'Télécharger mes données d’organisation')}
+        </Button>
       </section>
     </div>
   );

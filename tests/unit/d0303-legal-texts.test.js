@@ -13,6 +13,7 @@ import * as L from '../../src/config/legal-drafts.js';
 import { STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, ANNEX_2E_VERSION } from '../../src/config/legalBasis.js';
 import * as W from '../../src/config/waitlistNotice.js';
 import { WAITLIST_NOTICE_VERSION } from '../../api/_services/rdv-waitlist.js';
+import { RETENTION_POLICY } from '../../api/_services/retention-policy.js';
 
 const sha = (/** @type {unknown} */ x) => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const keysOf = (/** @type {any} */ d) => Object.fromEntries(L.draftTextKeys(d));
@@ -37,16 +38,16 @@ describe('D0303 legal texts (audit corrections)', () => {
 
   it('only the corrected passages change; the rendered French texts are pinned; v19 / v14 / v11 stay byte for byte', () => {
     expect(changed(N19, N20)).toEqual(['purposes.p23_v20', 'purposes.p36_operator_v20', 'purposes.p36_v20', 'purposes.p39_structures_v20', 'purposes.p41_v20', 'recipients.pro_v20',
-      'retention.action_plan_v20', 'retention.allocation_v20', 'retention.event_waitlist_v20', 'retention.organisation_v20', 'retention.pilotage_v20', 'retention.reception_v20',
-      'retention.selections_v20', 'retention.support_v20', 'retention.tickets_v20', 'retention.vault_v20', 'retention.waitlist_v20']);
+      'retention.action_plan_v20', 'retention.allocation_v20', 'retention.event_waitlist_v20', 'retention.organisation_v20', 'retention.parcours_v20', 'retention.pilotage_v20',
+      'retention.reception_v20', 'retention.selections_v20', 'retention.support_v20', 'retention.tickets_v20', 'retention.vault_v20', 'retention.waitlist_v20', 'rights.pro_rights_v20']);
     expect(changed(P14, P15)).toEqual(['data.org_access_v15', 'use.collective_v15', 'use.reception_v15', 'use.selections_v15']);
     expect(changed(S11, S12)).toEqual(['roles.p2_v12', 'roles.p3_v12', 'roles.p4_v12', 'roles.p5_v12']);
     expect(Object.keys(keysOf(N20)).length).toBe(Object.keys(keysOf(N19)).length + 3);   // R11: P39 complement + event waiting list + S-3 single operator (inserted); the rest replaced
     expect(Object.keys(keysOf(P15)).length).toBe(Object.keys(keysOf(P14)).length + 3);   // R11: reception, collective actions, organisation access (inserted)
     expect(Object.keys(keysOf(S12)).length).toBe(Object.keys(keysOf(S11)).length);   // R11 role-3 additions stay inside p3_v12 (« Il en va de même » refers to its art. 28(3) contract)
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('567b902d8efc121c7115910a99e643c50cf795eaf1f16ad0d281c0a495273053');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('9b54d7304d0b5e2101f069740dfd567ab5fb00dfc4b5337640f69b4218e65327');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('5d56755010a052f42307c88cdbc8f460397cecf266aabec1dd57694e0d2b5db2');
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('c8ad79105cf342c68fd2761f01088738fd86b1b5ab83414ae10fd4948a7a9408');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('42d998a678a545704d409fbf89ad989cef7d639ffe92d799059a87cf039330a4');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V19_NOTICE)).toBe('34784d9540e6f326f568e08fd6c1db01b572ea3ec2742c4f100a47f3e4b22239');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V14)).toBe('03ff49158deafa437c51568a8c7c8badedaee8485dade183f2b952902d4f52fa');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11)).toBe('7e7ee57bf5542d74d25b2b36c46cd2bab5f5985e456bceff09e8407ab9c49e80');
@@ -96,7 +97,8 @@ describe('D0303 legal texts (audit corrections)', () => {
     expect(n['recipients.pro_v20']).toContain('le nombre de rendez-vous qu\'il a créés au cours des 30 derniers jours');
     expect(n['recipients.pro_v20']).toContain('ne constituent pas un classement des professionnels');
     const all = [...changed(N19, N20).map((k) => n[k]), p['use.selections_v15'], ...changed(S11, S12).map((k) => keysOf(S12)[k])].join('\n');
-    expect(all).not.toMatch(/\{\{|à décider|TODO|À COMPLÉTER/);
+    // {{contact}} is the one variable the legal pages fill from the verified publisher data (rights.pro_rights_v20 keeps it, as pro_v9 did); no other placeholder
+    expect(all.replace(/\{\{contact\}\}/g, '')).not.toMatch(/\{\{|à décider|TODO|À COMPLÉTER/);
   });
 
   it('R11 passages (PASSAGES_A_INTEGRER_FR.md): X1-1 after P39, X3-1 in P41, X3-3 after the events line, X2-1 in the CGU pro, X2-2 in the art. 28(3) contract', () => {
@@ -149,7 +151,7 @@ describe('D0303 legal texts (audit corrections)', () => {
     const p3 = r['roles.p3_v12'];
     const at = (t) => { const i = p3.indexOf(t); expect(i, t).toBeGreaterThan(0); return i; };
     const rec = at('ne les réutilise pas pour ses propres fins. Il en va de même pour l\'organisation des actions collectives de la structure (lorsque cette fonction est ouverte)');
-    const col = at('sans aucune liste de participants ; ces éléments sont réduits à des comptes sans identifiant de membre 12 mois après la fin de la séance, puis supprimés trois ans après ; ADA ne les réutilise pas pour ses propres fins. La réduction et la suppression automatiques à ces échéances ne sont pas encore activées.');
+    const col = at('sans aucune liste de participants ; ces éléments sont réduits au code du programme, au mode d\'inscription, au jour de fin et aux comptes de présence, sans identifiant de membre, 12 mois après la fin de la séance, puis supprimés trois ans après ; ADA ne les réutilise pas pour ses propres fins. La réduction et la suppression automatiques à ces échéances ne sont pas encore activées.');
     const all = at('Il en va de même, lorsque la structure active l\'attribution v2 des demandes de rendez-vous : ADA tient pour son compte le dossier d\'affectation');
     const org = at('Il en va de même pour l\'organisation interne de la structure (lorsque cette fonction est ouverte) : unités, appartenances et leurs dates de validité, remplacements');
     expect(rec < col && col < all && all < org && org < at('Les engagements d\'ADA prévus par cet article figurent au paragraphe suivant.')).toBe(true);
@@ -197,6 +199,39 @@ describe('D0303 legal texts (audit corrections)', () => {
       expect(j['privacyNotice.retention.allocation_v20'], l).toMatch(/365/);
       expect(j['privacyNotice.retention.reception_v20'], l).toMatch(/400/);
       expect(j['structures.roles.p3_v12'], l).toMatch(/400/);
+    }
+  });
+
+  it('R12 final: pro rights name the self-service export; Mon Parcours erasure caveat; p3_v12 claims only durations the code keeps', () => {
+    const n = keysOf(N20); const o = keysOf(N19); const r = keysOf(S12);
+    // § 8 — v19 para 6 (pro_v9) replaced in place by pro_rights_v20; the export button exists and the endpoint exports exactly these three groups
+    const rights = N20.sections.find((s) => s.id === 'rights').paras;
+    expect(rights[6]).toBe(n['rights.pro_rights_v20']); expect(n['rights.pro_v9']).toBeUndefined(); expect(o['rights.pro_v9']).toContain('ces fonctions de libre-service n\'existent pas');
+    expect(n['rights.pro_rights_v20']).not.toContain('n\'existent pas');
+    expect(n['rights.pro_rights_v20']).toContain('depuis « Mon espace de travail » dans ADA Pro (lorsque cette fonction est ouverte)');
+    expect(n['rights.pro_rights_v20']).toContain('vos appartenances à des unités et leurs dates de validité, vos fonctions, vos préférences et vos vues enregistrées');
+    expect(n['rights.pro_rights_v20']).toContain('écrivez à {{contact}}');
+    expect(n['rights.pro_rights_v20']).toMatch(/Dans ADA Pro, vous pouvez vous-même modifier votre nom affiché, votre fonction et vos préférences de notification\.$/);
+    const exp = readFileSync('api/_services/pro-workspace.js', 'utf8');
+    for (const part of ["memberships: Object.freeze(['orgUnitId', 'unitName', 'roleInUnit', 'assignmentKind', 'isReplacement', 'validFrom', 'validTo',",
+      "functions: Object.freeze(['functionCode',", "preferences: Object.freeze(['templateKey', 'templateVersion', 'layout', 'savedViews',"]) expect(exp, part).toContain(part);
+    expect(readFileSync('src/pages/pro/Workspace.jsx', 'utf8')).toContain("fetch('/api/pro/workspace?export=1', { headers: buildProAuthHeaders(getProToken()) })");
+    // § 4 — Mon Parcours: the v10 text + the caveat, because parcoursClosedStepsDeleted is not approved (and the 30-day notice needs it)
+    const retention = N20.sections.find((s) => s.id === 'retention').items.map((x) => String(x.text || x));
+    expect(retention[16]).toBe(n['retention.parcours_v20']);
+    expect(n['retention.parcours_v20']).toBe(`${L.LEGAL_DRAFTS_V10_PARCOURS_RETENTION} L'effacement automatique à 24 mois, et l'avis qui le précède, ne sont pas encore activés.`);
+    expect(Object.keys(RETENTION_POLICY.approvedSteps || {})).not.toContain('parcoursClosedStepsDeleted');
+    // structures v12 role 3 — durations per element
+    const p3 = r['roles.p3_v12'];
+    expect(p3).toContain('ADA tient pour son compte le dossier d\'affectation, pendant les durées indiquées dans la notice de confidentialité (section 4), la capacité déclarée de ses membres, tant que la structure ne la modifie pas ou ne la retire pas, et la réservation de ses ressources partagées (ressource et nombre d\'unités, sans donnée sur la personne), qui reste attachée à son rendez-vous et est supprimée avec lui ou lorsque le service du rendez-vous change ;');
+    expect(p3).toContain('les appartenances, remplacements, fonctions et vues enregistrées sont conservés pendant les durées indiquées dans la notice de confidentialité (section 4), les unités et le modèle d\'organisation choisi tant que la structure ne les modifie pas (une unité peut être désactivée, elle n\'est pas supprimée)');
+    expect(p3).not.toContain('réduits à des comptes sans identifiant');
+    for (const l of LOCALES) {
+      const j = loc(l);
+      expect(j['privacyNotice.rights.pro_rights_v20'], l).toContain('{{contact}}');
+      expect(j['privacyNotice.retention.parcours_v20'], l).toMatch(/24/);
+      expect(j['privacyNotice.retention.parcours_v20'].startsWith(j['privacyNotice.retention.parcours_v10']), l).toBe(true);
+      expect(j['structures.roles.p3_v12'], l).toMatch(/v2/);
     }
   });
 
