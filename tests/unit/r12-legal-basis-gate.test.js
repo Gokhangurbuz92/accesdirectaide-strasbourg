@@ -9,7 +9,7 @@
  *   - the declaration route is journalised (AuditLog LEGAL_BASIS_DECLARED: codes, never the references) and gated on pro.structure_admin only.
  * Real-database behaviour: tests/integration/r12-legal-basis-db.test.js.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
 
 const st = vi.hoisted(() => ({ decl: /** @type {any} */ (null), mode: /** @type {string | null} */ (null), throwOnBasis: false, calls: /** @type {Array<{ text: string, params: unknown[] }>} */ ([]) }));
@@ -33,6 +33,7 @@ const sel = vi.hoisted(() => ({
 vi.mock('../../api/_services/orientation-basket.js', () => ({ ...sel, confirmNeed: vi.fn(), linkCase: vi.fn(), removeItem: vi.fn(), shareToCase: vi.fn(), updateBasket: vi.fn(), updateItem: vi.fn() }));
 
 const LB = await import('../../api/_services/legal-basis.js');
+const { LEGAL_DRAFTS_STRUCTURES_V12 } = await import('../../src/config/legal-drafts.js');
 const { LEGAL_BASIS_TEXT_VERSION, DECLARABLE_CAPABILITIES, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION: CV, ANNEX_2E_VERSION: AV } = await import('../../src/config/legalBasis.js');
 const pilotage = (await import('../../api/_handlers/pro/pilotage.js')).default;
 const selections = (await import('../../api/_handlers/pro/orientation-baskets.js')).default;
@@ -51,7 +52,10 @@ const ADMIN = { userId: 'u1', structureId: 's1', role: 'structure_admin' };
 const MEMBER = { userId: 'u2', structureId: 's1', role: 'pro' };
 const valid = (over = {}) => ({ capability: 'pro.orientation_selections', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION, conditionsVersion: CV, annexVersion: AV, ...over });
 
+afterEach(() => { vi.unstubAllEnvs(); });
 beforeEach(() => {
+  // RC-05: the terms a declaration accepts are in force only with the approved legal set putting conditions-structures v12 in force (set explicitly)
+  vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', LEGAL_DRAFTS_STRUCTURES_V12);
   vi.clearAllMocks(); st.decl = null; st.mode = null; st.throwOnBasis = false; st.calls = []; ctxRef.ctx = ADMIN;
   fakeDb.execute = vi.fn(async (/** @type {any} */ q) => {
     const r = dialect.sqlToQuery(q); st.calls.push({ text: r.sql, params: r.params });

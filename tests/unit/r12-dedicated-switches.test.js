@@ -22,6 +22,9 @@ const dialect = new PgDialect();
 const TOKEN = `HDS1:lab-synthetic:R12-SWITCHES-NOT-A-CERT:2099-12-31:${'0'.repeat(64)}`;
 /** enforcement on (not deployed), the HDS attestation present, exactly these names listed */
 const env = (/** @type {string[]} */ ...names) => ({ ADA_CAPABILITY_ENFORCEMENT: '1', ADA_HDS_CERTIFIED_HOSTING: TOKEN, ADA_CAPABILITIES_OPEN: names.join(',') });
+const { LEGAL_DRAFTS_STRUCTURES_V12 } = await import('../../src/config/legal-drafts.js');
+/** RC-05: the approved legal set that puts conditions-structures v12 (the version a declaration accepts) in force */
+const V12_APPROVED = { VITE_LEGAL_DOCS_APPROVED_VERSION: LEGAL_DRAFTS_STRUCTURES_V12 };
 const STAMP = '2026-12-01 10:00:00.000';
 
 /** a recording fake db: `row` is what a basket load() returns; everything else answers empty */
@@ -162,10 +165,10 @@ describe('gap 3 — no acceptance of terms that are not in force', () => {
     }
   });
   it.each([
-    ['Sélections open', env('pro.orientation_selections')],
-    ['Pilotage open', env('pro.outcome_measurement')],
-    ['LAB', {}],
-  ])('%s → the declaration and its acceptance are recorded', async (_n, e) => {
+    ['Sélections open', { ...env('pro.orientation_selections'), ...V12_APPROVED }],
+    ['Pilotage open', { ...env('pro.outcome_measurement'), ...V12_APPROVED }],
+    ['LAB', V12_APPROVED],
+  ])('%s, v12 approved → the declaration and its acceptance are recorded', async (_n, e) => {
     const db = basisDb();
     expect(await LB.recordDeclaration(ADMIN, valid(), db, e)).toMatchObject({ ok: true, status: 201 });
     expect(db.calls.some((c) => c.text.startsWith('INSERT INTO "StructureLegalBasis"'))).toBe(true);
@@ -173,7 +176,9 @@ describe('gap 3 — no acceptance of terms that are not in force', () => {
   it('reads keep working while the terms are not in force, and say so', async () => {
     const out = await LB.listDeclarations(ADMIN, fakeDb(), { VERCEL_ENV: 'production' });
     expect(out).toMatchObject({ ok: true, status: 200, termsInForce: false });
-    expect((await LB.listDeclarations(ADMIN, fakeDb(), env('pro.outcome_measurement'))).termsInForce).toBe(true);
+    expect((await LB.listDeclarations(ADMIN, fakeDb(), { ...env('pro.outcome_measurement'), ...V12_APPROVED })).termsInForce).toBe(true);
+    // RC-05: an open capability without the approved v12 is not « in force »
+    expect((await LB.listDeclarations(ADMIN, fakeDb(), env('pro.outcome_measurement'))).termsInForce).toBe(false);
   });
   it('a non-administrator is still refused first (403), whatever the switches', async () => {
     expect(await LB.recordDeclaration({ ...ADMIN, role: 'pro' }, valid(), basisDb(), { VERCEL_ENV: 'production' })).toMatchObject({ status: 403, code: 'LEGAL_BASIS_ADMINS_ONLY' });

@@ -5,7 +5,7 @@
  * the art. 9 requirement of PROTECTED selections, and the cascade with the structure. D0303 (03/12/2026): the acceptance of the current conditions-structures
  * and annex 2E is required to record, stored (versions, accepting administrator, date; NOT NULL), and a stale acceptance closes the gate.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq, inArray, sql } from 'drizzle-orm';
 
 const hasDatabase = !!process.env.DATABASE_URL;
@@ -23,6 +23,8 @@ describe.skipIf(!hasDatabase)('R12 — StructureLegalBasis (real DB)', () => {
   const code = async (p) => { try { await p; return ''; } catch (e) { return e?.cause?.code || e?.code || 'ERR'; } };
 
   beforeAll(async () => {
+    // RC-05: the terms a declaration accepts are in force only when the approved legal set puts conditions-structures v12 in force (set explicitly)
+    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12);
     ({ db } = await import('../../src/db/index.js'));
     schema = await import('../../src/db/schema.js');
     LB = await import('../../api/_services/legal-basis.js');
@@ -36,6 +38,7 @@ describe.skipIf(!hasDatabase)('R12 — StructureLegalBasis (real DB)', () => {
   }, 60000);
 
   afterAll(async () => {
+    vi.unstubAllEnvs();
     if (!db) return;
     await db.execute(sql`DELETE FROM "StructureLegalBasis" WHERE "structureId" IN (${id('s1')}, ${id('s2')})`);
     await db.delete(schema.ProUser).where(inArray(schema.ProUser.structureId, [id('s1'), id('s2')]));
@@ -61,6 +64,15 @@ describe.skipIf(!hasDatabase)('R12 — StructureLegalBasis (real DB)', () => {
     expect(await LB.recordDeclaration(member, { capability: 'pro.outcome_measurement', legalBasis: 'e', confirmTextVersion: TEXT_VERSION, conditionsVersion: CV, annexVersion: AV })).toMatchObject({ status: 403 });
     expect(await LB.requireLegalBasis(other, 'pro.outcome_measurement')).toMatchObject({ ok: true });   // s2 declared it above (raw insert)
     expect(await LB.requireLegalBasis(admin, 'pro.outcome_measurement')).toMatchObject({ ok: false });
+  });
+
+  it('RC-05: without the approved v12 legal set the declaration is refused TERMS_NOT_IN_FORCE and nothing is written', async () => {
+    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V11);
+    try {
+      expect(await LB.recordDeclaration(admin, { capability: 'pro.orientation_selections', legalBasis: 'e', confirmTextVersion: TEXT_VERSION, conditionsVersion: CV, annexVersion: AV }))
+        .toMatchObject({ ok: false, status: 503, code: 'TERMS_NOT_IN_FORCE' });
+      expect((await db.execute(sql`SELECT count(*)::int AS n FROM "StructureLegalBasis" WHERE "structureId" = ${id('s1')}`)).rows[0].n).toBe(0);
+    } finally { vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12); }
   });
 
   it('an administrator records, then updates in place (one row); the art. 9 condition opens PROTECTED; the author, date and text version are stored', async () => {

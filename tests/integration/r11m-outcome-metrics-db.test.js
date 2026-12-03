@@ -350,7 +350,10 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
     const { LEGAL_BASIS_TEXT_VERSION, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, ANNEX_2E_VERSION } = await import('../../src/config/legalBasis.js');   // D0303: with the acceptance of conditions v12 + annex 2E
     const declare = async (uid, role) => { const r = mk(); await H.legalBasis({ method: 'POST', url: '/api/pro/legal-basis', body: { capability: 'pro.outcome_measurement', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION, conditionsVersion: STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, annexVersion: ANNEX_2E_VERSION }, headers: { host: 'localhost', authorization: `Bearer ${tok(uid, S.M, role)}` } }, r); return r; };
     expect((await declare(U.mPro, 'PRO')).statusCode, 'a member cannot declare').toBe(403);
+    // RC-05: the accepted terms are in force only with the approved legal set putting conditions-structures v12 in force (explicit, around the recording)
+    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12);
     const d = await declare(U.mAdm, 'STRUCTURE_ADMIN');
+    vi.unstubAllEnvs();
     expect(d.statusCode, JSON.stringify(d.body)).toBe(201);
     expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { view: 'structure', period: 'quarter' })).statusCode).toBe(200);
     expect((await get(U.mAdm, S.M, 'STRUCTURE_ADMIN', { view: 'structure', caseId: 'x' })).statusCode).toBe(400);

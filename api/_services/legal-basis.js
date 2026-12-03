@@ -9,7 +9,8 @@
  *       and annex 2E are not the current versions → 403 LEGAL_BASIS_TERMS_NOT_ACCEPTED (checked before the art. 9 condition).
  *   listDeclarations(ctx)       the structure's declarations (any active member: the console says what is missing and who can record it)
  *   recordDeclaration(ctx, b)   a structure administrator (the controller's representative) records or updates one; ADA never approves it. Refused 503
- *       TERMS_NOT_IN_FORCE while neither Sélections nor Pilotage is open (R12 AIPD review: the accepted texts are not in force yet). It must
+ *       TERMS_NOT_IN_FORCE while neither Sélections nor Pilotage is open, or while the approved legal set does not put in force the conditions-structures
+ *       version it accepts (RC-05; R12 AIPD review: the accepted texts are not in force yet). It must
  *       accept, for the structure, the current conditions-structures and annex 2E ({ conditionsVersion, annexVersion } equal to the current versions),
  *       stored with the accepting administrator and the date (audit D0212 « Corrections needed » 3b). For Sélections it
  *                               may carry the structure's documented SHORTER retention of selections linked to a case (linkedRetentionDays 30–730 + the
@@ -22,6 +23,7 @@ import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { ANNEX_2E_VERSION, ART9_CONDITIONS, DECLARABLE_CAPABILITIES, LEGAL_BASES, LEGAL_BASIS_TEXT_VERSION, LINKED_RETENTION_KEY, LINKED_RETENTION_MAX_DAYS, LINKED_RETENTION_MIN_DAYS,
   REFERENCE_MAX, REFERENCE_MIN, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION } from '../../src/config/legalBasis.js';
+import { LEGAL_DRAFT_VERSIONS, approvedVersionOf } from '../../src/config/legal-drafts.js';
 import { activeMemberSql } from '../_utils/share-access.js';
 import { capabilityOpen } from '../_utils/capabilities.js';
 import { PII } from './pilot-measures.js';
@@ -37,10 +39,24 @@ export const TERMS_NOT_IN_FORCE = 'TERMS_NOT_IN_FORCE';
  * draft): refused, fail closed. Reads (listDeclarations) stay available; deleting a selection never depends on it (a6a81501).
  */
 export const TERMS_DEPENDENT_CAPABILITIES = Object.freeze(['pro.orientation_selections', 'pro.outcome_measurement']);
+/** the conditions-structures version a declaration accepts (« conditions-structures@v12-2026-12-03 » → « v12-2026-12-03 ») */
+const ACCEPTED_CONDITIONS_VERSION = STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION.split('@')[1] || '';
+const versionRank = (v) => LEGAL_DRAFT_VERSIONS.indexOf(String(v || ''));
+/**
+ * RC-05 (03/12/2026): does the APPROVED legal set (VITE_LEGAL_DOCS_APPROVED_VERSION) put in force at least the conditions-structures version that a
+ * declaration accepts? An open capability alone is not enough (Sélections or Pilotage opened with v11 approved would make a structure accept an unpublished
+ * v12). Unknown, absent or older approved versions → false (fail closed), as structure-terms.js requiredStructureTermsVersion ranks them.
+ * @param {Record<string, string | undefined>} [env]
+ */
+export const acceptedConditionsApproved = (env = process.env) => {
+  const approved = approvedVersionOf('conditions-structures', env.VITE_LEGAL_DOCS_APPROVED_VERSION);
+  const required = versionRank(ACCEPTED_CONDITIONS_VERSION);
+  return approved !== null && required >= 0 && versionRank(approved) >= required;
+};
 /** @param {Record<string, string | undefined>} [env] */
-export const termsInForce = (env = process.env) => TERMS_DEPENDENT_CAPABILITIES.some((c) => capabilityOpen(c, env));
+export const termsInForce = (env = process.env) => acceptedConditionsApproved(env) && TERMS_DEPENDENT_CAPABILITIES.some((c) => capabilityOpen(c, env));
 const TERMS_NOT_IN_FORCE_MESSAGE = 'Les conditions pour les structures et l’annexe 2E que cette déclaration fait accepter ne sont pas encore en vigueur : '
-  + 'elles le seront à l’ouverture de Sélections ou de Pilotage. Rien n’a été enregistré.';
+  + 'elles le seront à leur publication, avec l’ouverture de Sélections ou de Pilotage. Rien n’a été enregistré.';
 const NOT_RECORDED_MESSAGE = 'Votre structure n’a pas encore déclaré la base juridique de ce traitement. Un·e administrateur·rice de la structure doit '
   + 'l’enregistrer (Pilotage ou Sélections → « Base juridique de la structure ») avant toute utilisation. Aucune donnée n’a été lue ni enregistrée.';
 const ART9_MESSAGE = 'Les sélections protégées peuvent contenir des données de santé, de handicap ou d’autres données particulières : votre structure doit '

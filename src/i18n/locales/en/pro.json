@@ -1920,6 +1920,7 @@
  "legalbasis.read_conditions": "read the conditions for structures",
  "legalbasis.accept_conditions": "I accept, on behalf of the organisation, the conditions for structures (version {{version}}), including their processor clauses (Article 28 GDPR):",
  "legalbasis.acceptance_missing": "Your organisation has not yet accepted the version in force of the conditions for structures and of annex 2E: the function stays unusable until an administrator records the declaration again, accepting them.",
+ "legalbasis.terms_not_in_force": "The conditions for structures and annex 2E that this declaration accepts are not in force yet: they will be once published, when Selections or the management dashboard opens. No declaration can be recorded until then.",
  "legalbasis.current_acceptance": "Accepted for the organisation on {{date}}: conditions for structures {{conditions}} and annex 2E {{annex}}.",
  "legalbasis.update": "Update the declaration",
  "legalbasis.record": "Save the declaration",
