@@ -1920,6 +1920,7 @@
  "legalbasis.read_conditions": "die Bedingungen für Einrichtungen lesen",
  "legalbasis.accept_conditions": "Ich nehme für die Einrichtung die Bedingungen für Einrichtungen (Fassung {{version}}) an, einschließlich ihrer Klauseln zur Auftragsverarbeitung (Artikel 28 DSGVO):",
  "legalbasis.acceptance_missing": "Ihre Einrichtung hat die geltende Fassung der Bedingungen für Einrichtungen und des Anhangs 2E noch nicht angenommen: Die Funktion bleibt unbenutzbar, bis eine Administratorin oder ein Administrator die Erklärung erneut speichert und sie dabei annimmt.",
+ "legalbasis.terms_not_in_force": "Die Bedingungen für Einrichtungen und der Anhang 2E, die mit dieser Erklärung angenommen werden, sind noch nicht in Kraft: Sie werden es mit ihrer Veröffentlichung, wenn Auswahlen oder das Steuerungs-Dashboard geöffnet werden. Bis dahin kann keine Erklärung gespeichert werden.",
  "legalbasis.current_acceptance": "Für die Einrichtung angenommen am {{date}}: Bedingungen für Einrichtungen {{conditions}} und Anhang 2E {{annex}}.",
  "legalbasis.update": "Erklärung aktualisieren",
  "legalbasis.record": "Erklärung speichern",

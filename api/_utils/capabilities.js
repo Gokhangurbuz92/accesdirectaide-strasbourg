@@ -312,7 +312,8 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // R12 (owner decision 02/12/2026): the controller's legal-basis declarations for Pilotage and Sélections — structure administration only, so that the
   // route always answers GET (the two handlers refuse real use until a declaration exists: LEGAL_BASIS_NOT_RECORDED). R12 AIPD review (03/12/2026): a
   // declaration (= acceptance of conditions-structures v12 / annex 2E v2) is refused TERMS_NOT_IN_FORCE by the service while neither
-  // pro.orientation_selections nor pro.outcome_measurement is open (api/_services/legal-basis.js termsInForce)
+  // pro.orientation_selections nor pro.outcome_measurement is open, or while the approved legal set does not put conditions-structures v12 in force
+  // (RC-05; api/_services/legal-basis.js termsInForce)
   'pro/legal-basis': ['pro.structure_admin'],
   // R12 (03/12/2026): the structure's acceptance of the conditions-structures version in force — every member reads it (banner), an administrator accepts
   'pro/structure-terms': ['pro.account'],

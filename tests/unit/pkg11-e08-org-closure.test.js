@@ -20,7 +20,9 @@ describe('PKG-11 / E08 organization closure', () => {
     // R11 phases B + D (ADR R11-0066 « Organisation closure »): the organisation's INTERNAL interventions, its members' saved views and the request actions
     // carrying an internal note (append-only tables: erasure is a DELETE) — the organisation's own data; nothing the person or another organisation holds
     // R11-H (AUD-021): + the never-finalised INTERNAL drafts (ProCaseDocumentVersion) and the documents left without a version (ProCaseDocument)
-    expect(deletes).toEqual(['AiOutputReview', 'AppointmentRequestAction', 'Invitation', 'ProCaseContact', 'ProCaseDocument', 'ProCaseDocumentVersion', 'ProCaseNote', 'ProNotification', 'ProOutlookToken', 'ProWorkspacePreference']);
+    // RC-09: + the structure's frozen Pilotage ABS files (PilotageAbsSnapshot, migration 0071 — the FK cascades only on a Structure delete, which never happens)
+    expect(deletes).toEqual(['AiOutputReview', 'AppointmentRequestAction', 'Invitation', 'PilotageAbsSnapshot', 'ProCaseContact', 'ProCaseDocument', 'ProCaseDocumentVersion', 'ProCaseNote', 'ProNotification', 'ProOutlookToken', 'ProWorkspacePreference']);
+    expect(svc).toMatch(/summary\.pilotageSnapshotsErased = await n\(sql`DELETE FROM "PilotageAbsSnapshot" WHERE "structureId" = \$\{sid\}`\)/);
     expect(svc).toMatch(/DELETE FROM "ProCaseDocumentVersion" v WHERE v\."structureId" = \$\{sid\} AND v\."finalisedAt" IS NULL/);   // A03: the members' Outlook tokens are the organization's own secret
     expect(svc).toMatch(/DELETE FROM "ProCaseContact" x WHERE x."structureId" = \$\{sid\} AND x.visibility = 'INTERNAL'/);
     expect(svc).toMatch(/DELETE FROM "AppointmentRequestAction" WHERE "structureId" = \$\{sid\} AND "internalNoteSealed" IS NOT NULL/);

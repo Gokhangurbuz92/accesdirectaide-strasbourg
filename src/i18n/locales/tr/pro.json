@@ -1920,6 +1920,7 @@
  "legalbasis.read_conditions": "kurumlar için koşulları okuyun",
  "legalbasis.accept_conditions": "Kurum adına, veri işleyen hükümleri (GDPR 28. madde) dahil olmak üzere kurumlar için koşulları (sürüm {{version}}) kabul ediyorum:",
  "legalbasis.acceptance_missing": "Kurumunuz kurumlar için koşulların ve ek 2E'nin yürürlükteki sürümünü henüz kabul etmedi: bir yönetici bunları kabul ederek beyanı yeniden kaydedene kadar işlev kullanılamaz.",
+ "legalbasis.terms_not_in_force": "Bu beyanla kabul edilen kurumlar için koşullar ve ek 2E henüz yürürlükte değil: Seçimler veya yönetim paneli açıldığında yayımlanarak yürürlüğe girecekler. O zamana kadar beyan kaydedilemez.",
  "legalbasis.current_acceptance": "Kurum adına {{date}} tarihinde kabul edildi: kurumlar için koşullar {{conditions}} ve ek 2E {{annex}}.",
  "legalbasis.update": "Beyanı güncelle",
  "legalbasis.record": "Beyanı kaydet",

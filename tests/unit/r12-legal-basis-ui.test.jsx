@@ -91,6 +91,22 @@ describe('LegalBasisDeclaration — D0303 acceptance state', () => {
   });
 });
 
+describe('LegalBasisDeclaration — RC-05 terms not in force', () => {
+  it('the server says the accepted terms are not in force: the administrator is told so and cannot submit; in force → no such notice', async () => {
+    proRdvRequest.mockResolvedValue({ canDeclare: true, termsInForce: false, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [] });
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.outcome_measurement', open: true }));
+    expect(await screen.findByTestId('legal-basis-terms-not-in-force')).toHaveTextContent('ne sont pas encore en vigueur');
+    fireEvent.click(screen.getByLabelText(/point e\)/));
+    for (const el of [screen.getByLabelText(/je déclare la base juridique applicable/), screen.getByTestId('legal-basis-accept-conditions'), screen.getByTestId('legal-basis-accept-annex')]) fireEvent.click(el);
+    expect(screen.getByRole('button', { name: 'Enregistrer la déclaration' })).toBeDisabled();
+    cleanup();
+    proRdvRequest.mockResolvedValue({ canDeclare: true, termsInForce: true, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [] });
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.outcome_measurement', open: true }));
+    await screen.findByTestId('legal-basis-form');
+    expect(screen.queryByTestId('legal-basis-terms-not-in-force')).toBeNull();
+  });
+});
+
 describe('Sélections page', () => {
   it('no declaration: the refusal is explained and the section is opened', async () => {
     proRdvRequest.mockImplementation(async (p) => {

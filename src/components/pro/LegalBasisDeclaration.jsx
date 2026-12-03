@@ -91,6 +91,7 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
         </div>
       ) : state.data ? <p className="font-medium text-ada-ink" data-testid="legal-basis-missing">{t('pro:legalbasis.missing', 'Aucune base juridique n’est encore déclarée pour cette fonction : elle reste inutilisable.')}</p> : null}
       {state.data && !state.data.canDeclare ? <p data-testid="legal-basis-ask-admin">{t('pro:legalbasis.ask_admin', 'Seul·e un·e administrateur·rice de votre structure peut faire cette déclaration. Demandez-lui de l’enregistrer.')}</p> : null}
+      {state.data?.termsInForce === false ? <p className="font-medium text-ada-ink" data-testid="legal-basis-terms-not-in-force">{t('pro:legalbasis.terms_not_in_force', 'Les conditions pour les structures et l’annexe 2E que cette déclaration fait accepter ne sont pas encore en vigueur : elles le seront à leur publication, avec l’ouverture de Sélections ou de Pilotage. Aucune déclaration ne peut être enregistrée d’ici là.')}</p> : null}
       {state.data?.canDeclare ? (
         <form onSubmit={save} className="space-y-3" data-testid="legal-basis-form">
           <fieldset className="space-y-1">
@@ -153,7 +154,7 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
             <span>{t('pro:legalbasis.accept_annex', 'J’accepte, pour la structure, l’annexe 2E — accord de sous-traitance (article 28 du RGPD) pour le pilotage et les sélections d’orientation (version {{version}}), décrite à la section 3 des conditions et dont le texte intégral est remis par AccesDirectAide :', { version: ANNEX_2E_VERSION })}{' '}
               <a className="underline" href={STRUCTURE_CONDITIONS_PATH} target="_blank" rel="noopener">{t('pro:legalbasis.read_annex', 'voir la section 3 des conditions')}</a></span>
           </label>
-          <Button type="submit" size="sm" disabled={busy || !form.legalBasis || !form.confirm || !form.acceptConditions || !form.acceptAnnex}>{d ? t('pro:legalbasis.update', 'Mettre à jour la déclaration') : t('pro:legalbasis.record', 'Enregistrer la déclaration')}</Button>
+          <Button type="submit" size="sm" disabled={busy || state.data?.termsInForce === false || !form.legalBasis || !form.confirm || !form.acceptConditions || !form.acceptAnnex}>{d ? t('pro:legalbasis.update', 'Mettre à jour la déclaration') : t('pro:legalbasis.record', 'Enregistrer la déclaration')}</Button>
         </form>
       ) : null}
       {msg ? <p role="status">{msg}</p> : null}
