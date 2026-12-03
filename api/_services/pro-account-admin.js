@@ -20,6 +20,7 @@
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { endSelectionsForDeparture } from './orientation-basket-lifecycle.js';   // R12 P8-SEL
+import { endOrgLinksForMember } from './pro-org.js';   // R12 T3: notice v20 retention.organisation_v20 / conditions v12 roles.p3_v12
 import { db as defaultDb } from '../../src/db/index.js';
 import { AuditLog } from '../../src/db/schema.js';
 import { MEMBER_LABEL_SQL } from '../_utils/member-label.js';
@@ -73,8 +74,11 @@ export async function administerProAccount(action, input, reviewer, db = default
       await tx.execute(sql`UPDATE "ProUser" SET status = 'disabled', "sessionsValidAfter" = NOW(), "updatedAt" = NOW() WHERE id = ${id}`);
       const outlook = (await tx.execute(sql`DELETE FROM "ProOutlookToken" WHERE "userId" = ${id}`)).rowCount ?? 0;
       const selections = await endSelectionsForDeparture(tx, id, sid);   // R12 P8-SEL: the member's individual selections have no purpose left
+      // R12 T3: as the team screen does (api/_handlers/pro/team.js), the rights of the internal organisation end with the account — memberships and
+      // functions get their end date (the history follows ORG_HISTORY_ENDED_DAYS); no-op without migration 0066
+      const orgLinks = await endOrgLinksForMember(tx, sid, id);
       await tx.insert(AuditLog).values({ action: 'PRO_ACCOUNT_DISABLED', entity: 'ProUser', entity_id: id, actor: reviewer, actor_id: reviewer,
-        details: { structureId: sid, role: String(u.role).toUpperCase(), reason, outlookLinksErased: outlook, selectionsErased: selections }, ip_hash: 'ADMIN_MFA' });
+        details: { structureId: sid, role: String(u.role).toUpperCase(), reason, outlookLinksErased: outlook, selectionsErased: selections, orgLinksEnded: orgLinks }, ip_hash: 'ADMIN_MFA' });
       return { ok: true, account: { id, status: 'disabled' } };
     }
     if (u.status !== 'disabled') return bad('pro_account_active', 'Ce compte est encore actif : il est d’abord désactivé (par sa structure, ou ici), puis effacé.', 409);
@@ -91,6 +95,10 @@ export async function administerProAccount(action, input, reviewer, db = default
       outlookLinksErased: await n(sql`DELETE FROM "ProOutlookToken" WHERE "userId" = ${id}`),
       profileCleared: await n(sql`UPDATE "ProProfile" SET "displayName" = NULL, "jobTitle" = NULL, "descriptionPublic" = NULL, "photoUrl" = NULL, "isPubliclyVisible" = false, "updatedAt" = NOW() WHERE "proUserId" = ${id}`),
     };
+    // R12 T3 — notice v20 retention.organisation_v20 « Les vues personnelles sont supprimées […] lorsque son compte est effacé »: the account row stays
+    // (anonymised), so the ON DELETE CASCADE of ProWorkspacePreference never fires — the saved workspace is deleted here. No-op without migration 0066.
+    const [org] = (await tx.execute(sql`SELECT to_regclass('"ProWorkspacePreference"') IS NOT NULL AS ok`)).rows || [];
+    summary.savedViewsErased = org?.ok === true ? await n(sql`DELETE FROM "ProWorkspacePreference" WHERE "proUserId" = ${id} AND "structureId" = ${sid}`) : 0;
     await tx.execute(sql`UPDATE "ProUser" SET email = ${ERASED_EMAIL(id)}, password_hash = ${'!closed:' + crypto.randomBytes(24).toString('hex')}, mfa_enabled = false, mfa_secret = NULL,
       "notificationEmailEnabled" = false, "notificationPrefs" = '{}'::jsonb, "sessionsValidAfter" = NOW(), "updatedAt" = NOW() WHERE id = ${id}`);
     await tx.insert(AuditLog).values({ action: 'PRO_ACCOUNT_ERASED', entity: 'ProUser', entity_id: id, actor: reviewer, actor_id: reviewer,
