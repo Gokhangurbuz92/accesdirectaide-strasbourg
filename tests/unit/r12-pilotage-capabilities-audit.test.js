@@ -102,6 +102,9 @@ describe('a closed source capability is never bypassed and never shown as zero',
 });
 
 describe('the ABS export: administrators only, one quarter, journalised before it leaves (fail closed)', () => {
+  // R12 AIPD review: the export has its own switch (pro.outcome_measurement_export), required with pro.outcome_measurement — both open here
+  // (closed: tests/unit/r12-dedicated-switches.test.js)
+  beforeEach(() => { OPEN.add('pro.outcome_measurement'); OPEN.add('pro.outcome_measurement_export'); });
   it('the journal cannot be written → 503 PILOTAGE_EXPORT_AUDIT_FAILED and no file', async () => {
     const db = fakeDb([], { insert: async () => { throw new Error('db down'); } });
     const out = await M.exportAbs(ADMIN, {}, '203.0.113.9', { db, env: {}, now: NOW });

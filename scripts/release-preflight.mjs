@@ -105,7 +105,10 @@ export const R11_LEGAL_TEXTS = Object.freeze({
  * conditions-structures v12-2026-12-03: secure-path wording, export anonymity rule, linked-selection retention, annex 2E acceptance) are the minimum now.
  */
 /** @type {Readonly<Record<string, Array<'notice' | 'pro' | 'structures'>>>} */
-export const D0212_LEGAL_TEXTS = Object.freeze({ 'pro.outcome_measurement': ['notice', 'pro', 'structures'], 'pro.orientation_selections': ['notice', 'pro', 'structures'] });
+// R12 AIPD review (03/12/2026): the two dedicated switches (ABS export, protected selections — context C) are described by the same texts; each opens only
+// together with its parent capability, so the parent's check already applies — listed here so that a switch is never opened under an older text.
+export const D0212_LEGAL_TEXTS = Object.freeze({ 'pro.outcome_measurement': ['notice', 'pro', 'structures'], 'pro.orientation_selections': ['notice', 'pro', 'structures'],
+  'pro.outcome_measurement_export': ['notice', 'pro', 'structures'], 'pro.selections_protected': ['notice', 'pro', 'structures'] });
 /** @param {Record<string, string | undefined>} env @param {{ get: (k: string) => string }} ctx @returns {Array<[string, 'PASS' | 'WARN' | 'FAIL', string]>} */
 export function d0212LegalChecks(env, { get }) {
   const prodEnv = { ...env, VERCEL_ENV: 'production' };

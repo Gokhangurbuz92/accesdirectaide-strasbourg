@@ -6,7 +6,8 @@
  *   GET ?view=structure&period=month|quarter|year|month_to_date   the dashboard: structure administrators read the structure, a unit manager the
  *                                              aggregates of their units' members and cases (same suppression); classification INTERNAL_RESTRICTED
  *   GET ?format=abs[&period=quarter]           the ABS-compatible CSV of the last complete calendar quarter (one time grain: differencing protection) —
- *                                              structure administrators only; ANONYMOUS_AGGREGATE (k distinct people, complementary suppression); FROZEN on
+ *                                              its own switch pro.outcome_measurement_export too (R12 AIPD review: 503 CAPABILITY_NOT_OPEN, nothing
+ *                                              frozen or journalised while closed); structure administrators only; ANONYMOUS_AGGREGATE (k distinct people, complementary suppression); FROZEN on
  *                                              its first export (later exports of the quarter return the same file: PilotageAbsSnapshot); export
  *                                              budget; journalised BEFORE the file leaves, refused (503) if the journal cannot be written — AuditLog
  *                                              rows are kept AUDIT_LOG_DAYS = 365 days (api/_services/retention-policy.js)
@@ -15,7 +16,7 @@
 import { requireProStructureContext } from '../../_utils/auth.js';
 import { clientIp } from '../../_utils/client-ip.js';
 import { checkRateLimit, getRateLimitStatus } from '../../_utils/rateLimit.js';
-import { withCapability } from '../../_utils/capabilities.js';
+import { OUTCOME_EXPORT_CAPABILITY, requireCapability, withCapability } from '../../_utils/capabilities.js';
 import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { caseload, exportAbs, structurePilotage } from '../../_services/outcome-metrics.js';
 import { requireLegalBasis } from '../../_services/legal-basis.js';
@@ -30,11 +31,14 @@ async function handler(req, res) {
   const q = req.query || {};
   const extra = Object.keys(q).filter((k) => !QUERY.includes(k));
   if (extra.length) return res.status(400).json({ error: 'FIELD_NOT_ALLOWED', fields: extra });
+  // R12 AIPD review (03/12/2026): the export has its own switch — pro.outcome_measurement opens the views only. Refused before any database access, the
+  // export budget, the computation, the freeze and the journal (the service checks it again: exportAbs → 503 CAPABILITY_NOT_OPEN)
+  if (String(q.format || '') === 'abs' && !requireCapability(res, OUTCOME_EXPORT_CAPABILITY)) return undefined;
   // R12 (owner decision 02/12/2026): the structure (controller) must have recorded its legal basis for this processing before any real use — every view
   // and the export are refused until then (403 LEGAL_BASIS_NOT_RECORDED, before any figure is read)
   const basis = await requireLegalBasis(ctx, 'pro.outcome_measurement');
   if (!basis.ok) return res.status(basis.status).json({ error: basis.code, message: basis.message, capability: basis.capability });
-  const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message }) : res.status(out.status || 200).json(Object.fromEntries(Object.entries(out).filter(([k]) => k !== 'ok' && k !== 'status'))));
+  const send = (out) => (out.ok === false ? res.status(out.status || 400).json({ error: out.code, message: out.message, ...(out.capability ? { capability: out.capability } : {}) }) : res.status(out.status || 200).json(Object.fromEntries(Object.entries(out).filter(([k]) => k !== 'ok' && k !== 'status'))));
   if (String(q.format || '') === 'abs') {
     const limit = await checkRateLimit('PRO_EXPORT', `pro:${ctx.userId}`);
     if (!limit.allowed) return res.status(getRateLimitStatus(limit)).json({ ...(limit.error || { error: 'Too Many Requests' }), code: 'PRO_RATE_LIMITED', scope: 'PRO_EXPORT' });

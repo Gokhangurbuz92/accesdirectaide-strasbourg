@@ -80,7 +80,7 @@ describe('D-2026-12-02-01 legal texts', () => {
     const PROD = { VERCEL_ENV: 'production' };
     const getter = (/** @type {string} */ v) => ({ get: (/** @type {string} */ k) => (k === 'VITE_LEGAL_DOCS_APPROVED_VERSION' ? v : '') });
     expect(d0212LegalChecks(PROD, getter(CR01))).toEqual([]);
-    for (const cap of ['pro.outcome_measurement', 'pro.orientation_selections']) {
+    for (const cap of ['pro.outcome_measurement', 'pro.orientation_selections', 'pro.outcome_measurement_export']) {   // R12 AIPD review: the export switch too
       const env = { ...PROD, ADA_CAPABILITIES_OPEN: cap };
       expect(d0212LegalChecks(env, getter(CR01))[0][1], cap).toBe('FAIL');
       expect(d0212LegalChecks(env, getter(D0212))[0][1], cap).toBe('FAIL');   // D0303: v19 / v14 / v11 are never published as such

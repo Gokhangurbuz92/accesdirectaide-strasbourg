@@ -11,7 +11,8 @@ import { HDS_NARRATIVE_CAPABILITIES, HDS_PAYLOAD_CAPABILITIES, HDS_SERVICE_CAPAB
 import { generateTicketKeyPair } from '../../api/lib/hds-ticket.js';
 
 const HDS_BOUND = ['citizen.orientation_records', 'citizen.vault', 'citizen.shared_dossier', 'pro.case_management', 'pro.referrals', 'pro.siao_interop', 'partner.referral_adapter',
-  'messaging.conversations', 'messaging.attachments'];   // R3: conversations HDS unless NOT_ESSMS + ordinary service; attachments always
+  'messaging.conversations', 'messaging.attachments',   // R3: conversations HDS unless NOT_ESSMS + ordinary service; attachments always
+  'pro.selections_protected'];   // R12 AIPD review: context C of the selections (health / special category / linked dossier), with pro.case_management
 const ALL = Object.keys(CAPABILITIES).join(',');
 const everythingOpen = { ADA_BETA_OPEN_SURFACES: Object.keys(SURFACES).join(','), ADA_BETA_ACCOUNTS_SCOPE: 'full', ADA_CAPABILITIES_OPEN: ALL,
   ADA_DATA_ENCRYPTION: 'on', ADA_ENCRYPTION_KEY: '0'.repeat(64) };
@@ -63,6 +64,9 @@ describe('FA-D8 HDS-bound features stay closed in production', () => {
   });
   it('every HDS-bound capability guards at least one route (no unguarded health-data route)', () => {
     const guarded = new Set(Object.values(ROUTE_CAPABILITIES).flat());
-    for (const name of HDS_BOUND) expect(guarded.has(name), name).toBe(true);
+    // R12 AIPD review: context C of the selections is a switch checked inside pro/selections (service protectedPath, handler link_case / share) TOGETHER
+    // with pro.case_management — so its health-data paths are guarded by an HDS-bound capability that itself guards routes
+    const INSIDE = { 'pro.selections_protected': 'pro.case_management' };
+    for (const name of HDS_BOUND) expect(guarded.has(INSIDE[name] || name), name).toBe(true);
   });
 });

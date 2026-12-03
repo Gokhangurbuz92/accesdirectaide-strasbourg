@@ -22,7 +22,8 @@
  *               condition is refused (SENSITIVE_REQUIRES_PROTECTED); the same LABEL_IDENTIFYING / LABEL_PERSON rules as RESOURCE; structured reasons only (no free text in ordinary infrastructure);
  *   PROTECTED   everything allowed; the label and the free-text reasons are sealed by the protected-record mechanism (pro-protected-records sealSelection,
  *               purpose « case-note », context « basket:<id> »), like the case notes; usable only while the protected case work is available
- *               (pro.case_management open, protected records available; HDS narrative mode: free text refused, NARRATIVE_AT_HDS). Linking a case needs it.
+ *               (pro.case_management AND its own switch pro.selections_protected open — R12 AIPD review 03/12/2026 —, protected records available;
+ *               HDS narrative mode: free text refused, NARRATIVE_AT_HDS). Linking a case, transmitting, reading and listing its label need it.
  * Retention (retention-policy ORIENTATION_BASKET_*): lastUsedAt is renewed by SUBSTANTIVE actions only (create, update, add, item, remove, link, share,
  * confirm_need) — never by a read; archivedAt is set on archiving and cleared on reopening. A linked basket follows its case: deleted with the case
  * (0071 ON DELETE CASCADE) or when the organisation loses access to it (shredUnreachableLinkedBaskets, called by every access-withdrawal path).
@@ -35,7 +36,7 @@ import { BASKET_MODES, FOLLOW_UPS, ITEM_KINDS, ORIENTATION_NEEDS, REASON_CODES, 
 import { visibleSql } from '../lib/publicVisibility.js';
 import { activeMemberSql, caseRecordAccessSql } from '../_utils/share-access.js';
 import { openText, purposeOfSealed, sealText } from '../lib/data-keys.js';
-import { closedCapabilityOfRoute } from '../_utils/capabilities.js';
+import { PROTECTED_SELECTIONS_CAPABILITY, capabilityOpen, closedCapabilityOfRoute } from '../_utils/capabilities.js';
 import { addNote, isAdmin } from './pro-cases.js';
 import { NARRATIVE_AT_HDS, NARRATIVE_AT_HDS_MESSAGE, NARRATIVE_REFUSED, NARRATIVE_REFUSED_MESSAGE, narrativeState } from './casework-narrative.js';
 import { proProtectedRecords, protectedRecordsRefusal } from './pro-protected-records.js';
@@ -74,13 +75,15 @@ export const modeOf = (row) => (MODES.includes(row?.mode) ? row.mode : 'INDIVIDU
 const IDENTIFYING = [...PII, /\b\d{6,}\b/];
 export const identifying = (text) => IDENTIFYING.some((re) => re.test(String(text || '')));
 
+export { PROTECTED_SELECTIONS_CAPABILITY };
 /**
- * Whether the protected path is available now: pro.case_management open (the same predicate as the router for pro/cases), and the narrative store usable
- * (LAB: protected records; deployed: the HDS narrative mode, where free text is refused, or a refusal). @param {Record<string, string | undefined>} [env]
+ * Whether the protected path is available now: pro.case_management open (the same predicate as the router for pro/cases) AND the dedicated context-C
+ * switch pro.selections_protected open (neither opens the other), and the narrative store usable (LAB: protected records; deployed: the HDS narrative
+ * mode, where free text is refused, or a refusal). @param {Record<string, string | undefined>} [env]
  * @returns {{ ok: true, narrative: 'sealed-row' | 'hds' } | { ok: false, refusal: any }}
  */
 export function protectedPath(env = process.env) {
-  const closed = closedCapabilityOfRoute('pro/cases', env);
+  const closed = closedCapabilityOfRoute('pro/cases', env) || (capabilityOpen(PROTECTED_SELECTIONS_CAPABILITY, env) ? null : PROTECTED_SELECTIONS_CAPABILITY);
   if (closed) return { ok: false, refusal: { ...bad(PROTECTED_PATH_UNAVAILABLE, PROTECTED_PATH_MESSAGE, 503), capability: closed } };
   const n = narrativeState(env);
   if (n.mode === 'refused') return { ok: false, refusal: bad(NARRATIVE_REFUSED, NARRATIVE_REFUSED_MESSAGE, 503) };
@@ -254,12 +257,17 @@ async function view(row, db, ctx) {
   };
 }
 
-export async function listBaskets(ctx, { status = 'ACTIVE' } = {}, db = defaultDb) {
+export async function listBaskets(ctx, { status = 'ACTIVE' } = {}, db = defaultDb, env = process.env) {
   if (!(await member(ctx, db))) return bad('forbidden', 'Accès refusé.', 403);
+  // a PROTECTED selection's sealed working label is opened only while the protected path is available; otherwise the row is listed without it (locked),
+  // so that it can still be deleted
+  const protectedOpen = protectedPath(env).ok;
+  const labelOf = (r) => (modeOf(r) === 'PROTECTED' && !protectedOpen ? defaultLabel('PROTECTED') : openPriv(r).label || defaultLabel(modeOf(r)));
   const rows = (await db.execute(sql`SELECT b.* FROM "ProOrientationBasket" b WHERE b."structureId" = ${ctx.structureId} AND b.status = ${status === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE'}
     AND (${isAdmin(ctx)} OR b."ownerProUserId" = ${ctx.userId}) AND ${linkedAccessSql(ctx)} ORDER BY b."updatedAt" DESC LIMIT 100`)).rows;
-  return { ok: true, status: 200, baskets: rows.map((r) => ({ id: r.id, mode: modeOf(r), label: openPriv(r).label || defaultLabel(modeOf(r)), needCodes: r.needCodes || [], itemCount: (r.items || []).length,
-    caseId: r.caseId, sharedAt: r.sharedAt, updatedAt: r.updatedAt, lastUsedAt: r.lastUsedAt || null, mine: r.ownerProUserId === ctx.userId })),
+  return { ok: true, status: 200, baskets: rows.map((r) => ({ id: r.id, mode: modeOf(r), label: labelOf(r), needCodes: r.needCodes || [], itemCount: (r.items || []).length,
+    caseId: r.caseId, sharedAt: r.sharedAt, updatedAt: r.updatedAt, lastUsedAt: r.lastUsedAt || null, mine: r.ownerProUserId === ctx.userId,
+    ...(modeOf(r) === 'PROTECTED' && !protectedOpen ? { locked: PROTECTED_PATH_UNAVAILABLE } : {}) })),
   needs: ORIENTATION_NEEDS.map(({ code, label }) => ({ code, label })), followUps: FOLLOW_UPS, modes: BASKET_MODES, reasons: REASON_CODES };
 }
 

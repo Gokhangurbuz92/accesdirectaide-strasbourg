@@ -5,7 +5,7 @@ import { requireProStructureContext } from '../../_utils/auth.js';
 import { withProRdvHandler } from '../../_utils/with-pro-rdv-handler.js';
 import { getCanonicalOrigin } from '../../_utils/site-origin.js';
 import { addItem, confirmNeed, createBasket, deleteBasket, getBasket, linkCase, listBaskets, removeItem, searchCatalogue, shareToCase, updateBasket, updateItem } from '../../_services/orientation-basket.js';
-import { closedCapabilityOfRoute, sendCapabilityRefusal, withCapability } from '../../_utils/capabilities.js';
+import { PROTECTED_SELECTIONS_CAPABILITY, capabilityOpen, closedCapabilityOfRoute, sendCapabilityRefusal, withCapability } from '../../_utils/capabilities.js';
 import { LEGAL_BASIS_ART9_NOT_RECORDED, art9NotRecorded, requireLegalBasis } from '../../_services/legal-basis.js';
 
 /**
@@ -43,8 +43,9 @@ async function handler(req, res) {
   const b = req.method === 'POST' ? (req.body || {}) : {};
   // 02/12/2026 (R12): linking to a followed case and sharing into it read the case and write a note the person sees: case work, so they need the case
   // record capability too (the same predicate as the router uses for pro/cases), checked before any database access. Unlinking stays allowed.
+  // R12 AIPD review (03/12/2026): both act on a PROTECTED selection (context C), which also needs its own switch pro.selections_protected.
   if ((b.action === 'link_case' && b.caseId) || b.action === 'share') {
-    const closed = closedCapabilityOfRoute('pro/cases');
+    const closed = closedCapabilityOfRoute('pro/cases') || (capabilityOpen(PROTECTED_SELECTIONS_CAPABILITY) ? null : PROTECTED_SELECTIONS_CAPABILITY);
     if (closed) return sendCapabilityRefusal(res, closed);
   }
   // erasure is never held back (RGPD art. 5(1)(c) and 17): deleting one's selection needs no legal-basis declaration — the service still checks that the
