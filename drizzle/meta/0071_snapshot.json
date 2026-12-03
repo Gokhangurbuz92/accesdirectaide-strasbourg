@@ -22543,6 +22543,132 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.PilotageAbsSnapshot": {
+      "name": "PilotageAbsSnapshot",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "structureId": {
+          "name": "structureId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period": {
+          "name": "period",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schema": {
+          "name": "schema",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "classification": {
+          "name": "classification",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lines": {
+          "name": "lines",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "frozenAt": {
+          "name": "frozenAt",
+          "type": "timestamp (3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "PilotageAbsSnapshot_structure_period_key": {
+          "name": "PilotageAbsSnapshot_structure_period_key",
+          "columns": [
+            {
+              "expression": "structureId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "period",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "schema",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "PilotageAbsSnapshot_frozenAt_idx": {
+          "name": "PilotageAbsSnapshot_frozenAt_idx",
+          "columns": [
+            {
+              "expression": "frozenAt",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "PilotageAbsSnapshot_structure_fkey": {
+          "name": "PilotageAbsSnapshot_structure_fkey",
+          "tableFrom": "PilotageAbsSnapshot",
+          "tableTo": "Structure",
+          "columnsFrom": [
+            "structureId"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "PilotageAbsSnapshot_period_check": {
+          "name": "PilotageAbsSnapshot_period_check",
+          "value": "\"PilotageAbsSnapshot\".\"period\" ~ '^[0-9]{4}-T[1-4]$'"
+        },
+        "PilotageAbsSnapshot_classification_check": {
+          "name": "PilotageAbsSnapshot_classification_check",
+          "value": "\"PilotageAbsSnapshot\".\"classification\" = 'ANONYMOUS_AGGREGATE'"
+        },
+        "PilotageAbsSnapshot_lines_check": {
+          "name": "PilotageAbsSnapshot_lines_check",
+          "value": "jsonb_typeof(\"PilotageAbsSnapshot\".\"lines\") = 'array'"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {

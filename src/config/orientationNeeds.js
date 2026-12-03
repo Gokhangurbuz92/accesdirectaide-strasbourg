@@ -47,12 +47,12 @@ export const BASKET_MODES = Object.freeze({
 });
 /** the need codes that reveal a health, disability, autonomy or residence-status situation (special category or highly sensitive) */
 export const SENSITIVE_NEED_CODES = Object.freeze(['SANTE', 'HANDICAP', 'AUTONOMIE', 'SEJOUR']);
-/** catalogue category terms (folded, matched like `terms`) that imply health or disability — the categoryTone vocabulary (handicap, sante, autonomie…) */
+/** catalogue category terms that imply health or disability — the vocabulary before R12 SEL2, kept as COVERED CASES: every term is a HIGH flag below (tested) */
 export const SENSITIVE_CATEGORY_TERMS = Object.freeze(['handicap', 'mdph', 'esat', 'sante', 'sante-mentale', 'psy', 'addict', 'csapa', 'caarud', 'personnes-agees', 'personnes agees',
   'autonomie', 'aidants', 'aide-domicile', 'accessibilite-mobilite', 'crise-suicide', 'ehpad', 'etranger', 'sejour', 'droits-sans-titre']);
 /**
- * combinations of catalogue categories that, TOGETHER, describe a sensitive situation even when no single record does (owner: « check both explicit need
- * codes and the implications of catalogue references and combinations of information »): every term of `all` present → `need` is implied.
+ * The 5 hand-written combinations before R12 SEL2 (owner: « check both explicit need codes and the implications of catalogue references and combinations
+ * of information »). No longer evaluated as a list: they are COVERED CASES of the CATEGORY_SENSITIVITY rule (tested), which generalises them.
  */
 export const SENSITIVE_COMBINATIONS = Object.freeze([
   Object.freeze({ all: ['adaptation-logement', 'aide'], need: 'AUTONOMIE' }),
@@ -62,12 +62,70 @@ export const SENSITIVE_COMBINATIONS = Object.freeze([
   Object.freeze({ all: ['scolarite-inclusive', 'famille'], need: 'HANDICAP' }),
 ]);
 
-/** the sensitive needs implied by catalogue categories: a sensitive category term, a sensitive need of the categories, or a combination @param {string[]} categories */
+/**
+ * R12 SEL2 (AIPD P8-SEL § 14, residual risk 2) — THE sensitivity flags of catalogue categories (Aide.categorie, Demarche.categorie, Structure.categories_aidees,
+ * the need terms), one data table instead of a list of combinations. A category matches a term when the term's words appear, in order, among the category's
+ * words (split on anything but a letter or a digit, accents and case ignored); a term word of 5 letters or more also matches a longer word it begins
+ * (« violence » → « violences-intrafamiliales »), a shorter one only the same word unless it ends with « * » (« psy* » → « psychiatrie »; « ase » never
+ * matches « base »); a term starting with « = » matches only the whole category (« =pass » is the PASS health service, not « pass-culture »).
+ *   HIGH    one is enough. Special categories (RGPD art. 9: health, disability, addiction, sexual life), offences (art. 10: penal justice), and facts that
+ *           expose the person (residence status, violence suffered, legal protection of an adult, child protection, loss of autonomy). Sources: the
+ *           platform classification of sensitive needs (api/lib/parcours-sensitivity.js SENSITIVE_NEEDS, SENSITIVE_RECORD_CATEGORIES — all covered, tested),
+ *           the former SENSITIVE_CATEGORY_TERMS, the 13 catalogue categories and the 20 need domains (data/reference/social-domains.v1.json).
+ *   SIGNAL  a topic that is harmless as the ONLY element of a selection, but that, in a person-centred preparation, describes that person as soon as anything
+ *           else is there: another category, a chosen need, or another signal (« accessibilité » + « transport » → disability).
+ * `code` is what a refusal reports (a sensitive need code where one exists). A category may carry several flags.
+ * @type {ReadonlyArray<Readonly<{ code: string, level: 'HIGH' | 'SIGNAL', basis: string, terms: ReadonlyArray<string> }>>}
+ */
+export const CATEGORY_SENSITIVITY = Object.freeze(/** @type {Array<{ code: string, level: 'HIGH' | 'SIGNAL', basis: string, terms: string[] }>} */ ([
+  { code: 'SANTE', level: 'HIGH', basis: 'art. 9 — health', terms: ['sante', 'soins', 'psy*', 'suicide', 'crise-suicide', 'grossesse', 'enceinte', 'ivg', 'contraception', 'fin-de-vie',
+    'palliatifs', 'vih', 'sida', 'hepatite', '=pass', 'centres-sante', 'maladie', 'maladies', 'malades', 'apa', 'ehpad', 'hopital', 'medical', 'medicale', 'medico'] },
+  { code: 'HANDICAP', level: 'HIGH', basis: 'art. 9 — health (disability)', terms: ['handicap', 'polyhandicap', 'mdph', 'esat', 'aah', 'rqth', 'pch', 'aeeh', 'savs', 'samsah', 'sessad',
+    'accessibilite-mobilite', 'transport-adapte', 'scolarite-inclusive', 'adaptation-logement', 'travail-handicap', '=vie-sociale', '=adultes-hebergement'] },
+  { code: 'ADDICTION', level: 'HIGH', basis: 'art. 9 — health (addiction)', terms: ['addict', 'csapa', 'caarud', 'alcoologie', 'toxicomanie'] },
+  { code: 'AUTONOMIE', level: 'HIGH', basis: 'loss of autonomy (health)', terms: ['personnes-agees', 'autonomie', 'aidants', 'aide-domicile', 'ehpad', 'apa', 'adaptation-logement',
+    'maison-retraite', 'maison-de-retraite', 'dependance', 'perte-autonomie'] },
+  { code: 'SEJOUR', level: 'HIGH', basis: 'residence status (exposes the person)', terms: ['etranger', 'sejour', 'droits-sans-titre', 'migration', 'migrants', 'asile', 'refugie',
+    'mna', 'protection-temporaire', 'sans-papiers', 'naturalisation'] },
+  { code: 'VIOLENCES', level: 'HIGH', basis: 'violence suffered (exposes the person)', terms: ['violence', 'victime', 'harcelement', 'traite', 'maltraitance', 'emprise', 'exploitation'] },
+  { code: 'JUSTICE_PENALE', level: 'HIGH', basis: 'art. 10 — offences and convictions', terms: ['pjj', 'spip', 'prison', 'detention', 'detenus', 'penal', 'penale', 'probation',
+    'sortants-de-prison', 'placement-exterieur'] },
+  { code: 'PROTECTION_MAJEURS', level: 'HIGH', basis: 'legal protection of an adult (reveals an impairment)', terms: ['protection-majeurs', 'mjpm', 'tutelle', 'curatelle', '=mesures',
+    'sauvegarde-de-justice', 'habilitation-familiale'] },
+  { code: 'PROTECTION_ENFANCE', level: 'HIGH', basis: 'child protection (exposes a minor)', terms: ['protection-enfance', 'protection-de-l-enfance', 'ase', 'aide-sociale-enfance',
+    'aide-sociale-a-l-enfance', 'sortie-ase', 'signalement', 'enfance-en-danger', 'enfant-danger'] },
+  { code: 'VIE_SEXUELLE', level: 'HIGH', basis: 'art. 9 — sex life, sexual orientation', terms: ['lgbt*', 'sante-sexuelle', 'violences-sexuelles', 'prostitution', 'orientation-sexuelle'] },
+  { code: 'HANDICAP', level: 'SIGNAL', basis: 'accessibility: disability as soon as it concerns a person', terms: ['accessibilite'] },
+  { code: 'AUTONOMIE', level: 'SIGNAL', basis: 'old age: loss of autonomy as soon as it concerns a person', terms: ['senior*', 'vieillissement', 'information-seniors'] },
+  { code: 'DISCRIMINATION', level: 'SIGNAL', basis: 'discrimination: its ground is often art. 9 data', terms: ['discrimination', 'defenseur-droits', 'defenseur-des-droits'] },
+]).map((f) => Object.freeze({ ...f, terms: Object.freeze(f.terms) })));
+
+/** @param {string} s */
+const words = (s) => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
+/** @param {string} tw a term word @param {string} cw a category word */
+const wordMatch = (tw, cw) => (tw.endsWith('*') ? cw.startsWith(tw.slice(0, -1)) : cw === tw || (tw.length >= 5 && cw.startsWith(tw)));
+/** does a (folded) category match a term of the table @param {string} cat @param {string} term */
+export function categoryMatches(cat, term) {
+  if (term.startsWith('=')) return words(cat).join('-') === term.slice(1);
+  const cw = words(cat); const tw = term.split(/[^a-z0-9*]+/).filter(Boolean);
+  for (let i = 0; i + tw.length <= cw.length; i += 1) if (tw.every((w, k) => wordMatch(w, cw[i + k]))) return true;
+  return false;
+}
+
+/**
+ * The sensitive needs implied by a list of categories (one record's, or a whole selection's with the chosen needs' terms): every HIGH flag a category
+ * matches (plus SENSITIVE_CATEGORY), every SIGNAL flag a category matches when the list holds anything else (another category, or another signal).
+ * @param {string[]} categories
+ */
 export function sensitiveNeedsOfCategories(categories) {
-  const cats = (categories || []).map(fold).filter(Boolean);
+  const cats = [...new Set((categories || []).map(fold).filter(Boolean))];
   const out = new Set(needsOfCategories(cats).filter((c) => SENSITIVE_NEED_CODES.includes(c)));
-  if (cats.some((c) => SENSITIVE_CATEGORY_TERMS.some((t) => c === t || c.includes(t)))) out.add('SENSITIVE_CATEGORY');
-  for (const combo of SENSITIVE_COMBINATIONS) if (combo.all.every((t) => cats.some((c) => c === t || c.includes(t)))) out.add(combo.need);
+  for (const f of CATEGORY_SENSITIVITY) {
+    const hit = cats.filter((c) => f.terms.some((t) => categoryMatches(c, t)));
+    if (!hit.length) continue;
+    if (f.level === 'HIGH') { out.add(f.code); out.add('SENSITIVE_CATEGORY'); }
+    else if (cats.some((c) => !hit.includes(c))) out.add(f.code);
+  }
   return [...out];
 }
 

@@ -35,6 +35,7 @@ const GUARDED = [
 ];
 /** reviewed: not a citizen-facing content read path (reason in the comment) */
 const REVIEWED_NOT_PUBLIC = {
+  'api/_services/legal-basis.js': 'R12 SEL2: the declared retention of linked selections of the caller\'s own structure — reads and writes Structure.settings_json.selectionLinkedRetention of ctx.structureId (active member; written by an administrator); never a public read path',
   'api/_services/referral-lifecycle.js': 'R11-M: the declared reply window of a receiving structure — reads Structure.settings_json (referralReplyWindow) of one structure by id, inside a referral flow; no content, never a public read path',
   'api/_services/relations.js': 'R11-X M01: the person\'s own relations — reads the name (nom) of the structures that follow HER (her own cases) and of an MJPM service of her own mandates; never a public listing',
   'api/_handlers/cron/gdpr-purge.js': 'CR-01 B5e-1: the daily purge step receptionCountersPruned reads and prunes Structure.settings_json.receptionCounts (counts only, no row returned to anyone); never a public read path',

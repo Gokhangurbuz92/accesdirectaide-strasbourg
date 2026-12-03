@@ -42,7 +42,7 @@ describe('D0303 legal texts (audit corrections)', () => {
     expect(changed(S11, S12)).toEqual(['roles.p2_v12', 'roles.p3_v12', 'roles.p4_v12', 'roles.p5_v12']);
     expect(Object.keys(keysOf(N20)).length).toBe(Object.keys(keysOf(N19)).length + 2);   // R11: P39 complement + event waiting list (inserted); the rest replaced
     expect(Object.keys(keysOf(P15)).length).toBe(Object.keys(keysOf(P14)).length + 1);   // R11: reception (inserted)
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('a8444ca255206737613a50d9bad64a8c932d13694f3b4653f29aedda56fb56d5');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('dc8b8a3ddfd0869444f4bc63cdb5d4c952297a49daa9dd2a22a9e585404ba901');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('45d726f529d3a69c1b504a3c53197861cad988609dffc2328ca7a00fe07aaa71');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('9b30fedfdc50b7807021d98f15dc8f39ecd120e4309896f663bd5804b57b53d7');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V19_NOTICE)).toBe('34784d9540e6f326f568e08fd6c1db01b572ea3ec2742c4f100a47f3e4b22239');
@@ -80,6 +80,8 @@ describe('D0303 legal texts (audit corrections)', () => {
     expect(n['retention.pilotage_v20']).toContain('Les journaux d’export sont conservés pendant douze mois. Les éventuels historiques effectivement anonymisés sont conservés pendant trois ans.');
     expect(n['retention.pilotage_v20']).toMatch(/n’est pas encore activée\.$/);
     expect(n['retention.selections_v20']).toContain('par défaut, 2 ans après le dernier contact dans l’accompagnement');
+    // R12 SEL2: the structure's documented shorter period (src/config/legalBasis.js LINKED_RETENTION_MIN_DAYS 30 / MAX_DAYS 730)
+    expect(n['retention.selections_v20']).toContain('; ou la durée plus courte documentée par la structure (30 jours à 2 ans).');
     expect(n['retention.selections_v20']).not.toMatch(/politique documentée de la structure/);
     expect(n['retention.selections_v20']).toMatch(/La suppression automatique à ces échéances n’est pas encore activée\.$/);
     expect(p['use.selections_v15']).toMatch(/utilisez le parcours sécurisé prévu à cet effet lorsqu’il est disponible ; à défaut, n’enregistrez pas ces informations dans ADA\.$/);
@@ -139,6 +141,7 @@ describe('D0303 legal texts (audit corrections)', () => {
       expect(j['privacyNotice.purposes.p23_v20'], l).toMatch(/^P23/);
       expect(j['privacyNotice.retention.pilotage_v20'], l).toMatch(/5/);
       expect(j['privacyNotice.retention.selections_v20'], l).toMatch(/2/);
+      expect(j['privacyNotice.retention.selections_v20'], l).toMatch(/30/);
       expect(j['privacyNotice.recipients.pro_v20'], l).toMatch(/30|الثلاثين/);   // ar writes « thirty » in words
       expect(j['cguPro.use.selections_v15'], l).toMatch(/ADA/);
       expect(j['privacyNotice.purposes.p41_v20'], l).toMatch(/^P41/); expect(j['privacyNotice.purposes.p41_v20'], l).toMatch(/24/); expect(j['privacyNotice.purposes.p41_v20'], l).not.toMatch(/P35/);

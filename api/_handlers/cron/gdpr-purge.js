@@ -24,6 +24,7 @@ import { appointmentGuestSchema } from '../../_utils/schema-features.js';
 import { GUEST_DECOY_NAME } from '../../_utils/rdv-guest-decoy.js';
 import { expansionSteps } from '../../_services/gdpr-purge-expansion-steps.js';
 import { RETENTION_POLICY, executionGate, ownerChoiceOf, policyDays, policySummary, stepApprovalProblem } from '../../_services/retention-policy.js';
+import { LINKED_RETENTION_KEY, LINKED_RETENTION_MIN_DAYS } from '../../../src/config/legalBasis.js';
 
 /**
  * Per-table RGPD retention constants (read by scripts/gdpr-suite.mjs for REGISTRE_RGPD.json, and by tests).
@@ -346,9 +347,24 @@ const basketArchivedSql = (ctx) => sql`ob.status = 'ARCHIVED' AND ob."caseId" IS
  * the case is untouched. (alias ob)
  * @param {PurgeContext} ctx
  */
+/**
+ * R12 SEL2 — the linked-selection cutoff of ONE structure: its declared, documented duration (Structure.settings_json[LINKED_RETENTION_KEY].days, recorded
+ * with its Sélections legal basis, api/_services/legal-basis.js) clamped to [LINKED_RETENTION_MIN_DAYS, the policy default], else the policy default
+ * ORIENTATION_BASKET_LINKED_DAYS (730). Never longer than the default: a malformed or larger stored value cannot extend it.
+ * @param {PurgeContext} ctx
+ */
+const linkedCutoffSql = (ctx) => {
+  const cutoff = ctx.cutoff('ORIENTATION_BASKET_LINKED_DAYS');
+  const max = Math.round((ctx.now.getTime() - cutoff.getTime()) / 86_400_000);
+  const path = sql.raw(`st.settings_json -> '${LINKED_RETENTION_KEY}'`);
+  const declared = sql`(SELECT CASE WHEN jsonb_typeof(${path} -> 'days') = 'number' THEN round((${path} ->> 'days')::numeric)::int END FROM "Structure" st WHERE st.id = ob."structureId")`;
+  return sql`(${cutoff}::timestamp + make_interval(days => ${max}::int - LEAST(${max}::int, GREATEST(${LINKED_RETENTION_MIN_DAYS}::int, COALESCE(${declared}, ${max}::int)))))`;
+};
 const basketLinkedSql = (ctx) => sql`ob."caseId" IS NOT NULL AND EXISTS (SELECT 1 FROM "ProCase" pc WHERE pc.id = ob."caseId"
-    AND GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = 'HELD'), pc."closedAt", pc."openedAt") < ${ctx.cutoff('ORIENTATION_BASKET_LINKED_DAYS')})
+    AND GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = 'HELD'), pc."closedAt", pc."openedAt") < ${linkedCutoffSql(ctx)})
     AND NOT ${heldSql(sql`ob.id`, sql`ob."structureId"`, sql`ob."ownerProUserId"`, sql`ob."caseId"`)}`;
+/** R11-2-M: an ABS export frozen more than PILOTAGE_ABS_SNAPSHOT_DAYS ago, not held (alias ps) @param {PurgeContext} ctx */
+const absSnapshotSql = (ctx) => sql`ps."frozenAt" < ${ctx.cutoff('PILOTAGE_ABS_SNAPSHOT_DAYS')} AND NOT ${heldSql(sql`ps.id`, sql`ps."structureId"`)}`;
 /**
  * CR-01 B5b: a row (alias) whose appointment is anonymised — no personal data left on it (the negation of notAnonymised) — and not held (appointment, person,
  * organisation). The appointment is read through a sub-select on "ProAppointment" (the drizzle column references of notAnonymised name that table).
@@ -630,13 +646,20 @@ export const PURGE_STEPS = [
         durationKey: 'ORIENTATION_BASKET_ARCHIVED_DAYS', tables: ['ProOrientationBasket', 'LegalHold'],
         count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketArchivedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
         run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketArchivedSql(ctx)}`)) },
-    // 18h. P8-SEL — a selection LINKED to a case, two years after the last contact with the accompanied person (default policy of the owner decision; an
-    //      organisation's shorter documented policy is not modelled yet). Decided, not approved: dry run until its approvedSteps record. On a database
+    // 18h. P8-SEL — a selection LINKED to a case, two years after the last contact with the accompanied person (default policy of the owner decision), or
+    //      after the organisation's own shorter documented duration when it declared one (R12 SEL2, linkedCutoffSql: 30 to 730 days). Decided, not approved: dry run until its approvedSteps record. On a database
     //      without the casework tables (ProCaseContact) the count fails and is reported in count_errors.
     { id: 'orientationBasketsLinkedLastContactDeleted', summaryKey: 'orientation_baskets_linked_last_contact_deleted', ecode: 'P8-SEL', kind: 'delete', table: 'ProOrientationBasket',
         durationKey: 'ORIENTATION_BASKET_LINKED_DAYS', tables: ['ProOrientationBasket', 'ProCase', 'ProCaseContact', 'LegalHold'],
         count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
         run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "ProOrientationBasket" ob WHERE ${basketLinkedSql(ctx)}`)) },
+    // 18i. R11-2-M (décision du responsable 02/12/2026, D-2026-12-02-01 § 1) — an ABS export frozen on its first delivery (anonymous published lines, no
+    //      person key), three years after it was frozen. Kept under a legal hold on the structure or the snapshot. Decided, not approved: dry run until
+    //      its approvedSteps record. On a database without 0071 the count fails and is reported in count_errors.
+    { id: 'pilotageAbsSnapshotsDeleted', summaryKey: 'pilotage_abs_snapshots_deleted', ecode: 'R11-2-M', kind: 'delete', table: 'PilotageAbsSnapshot',
+        durationKey: 'PILOTAGE_ABS_SNAPSHOT_DAYS', tables: ['PilotageAbsSnapshot', 'LegalHold'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "PilotageAbsSnapshot" ps WHERE ${absSnapshotSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "PilotageAbsSnapshot" ps WHERE ${absSnapshotSql(ctx)}`)) },
 
     // 19. R44 / E9b — a closed support request, 12 months after closure
     { id: 'supportRequestsDeleted', summaryKey: 'support_requests_deleted', ecode: 'E9b', kind: 'delete', table: 'SupportRequest', durationKey: 'SUPPORT_REQUEST_DAYS', tables: ['SupportRequest', 'LegalHold'],

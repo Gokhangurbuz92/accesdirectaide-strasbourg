@@ -117,20 +117,27 @@ const off = (id, section, status = 'NOT_MEASURED') => row(id, section, null, { s
 
 /* ------------------------------------------------------------------------------------------------------------------------- distinct people */
 // Owner decision 02/12/2026 §1: the disclosure threshold counts DISTINCT individuals, never events. Each counted item carries a person key computed
-// inside the processing boundary (the citizen account, else the dossier / case, else one shared « unknown » bucket — an item whose person cannot be
-// told apart never makes a cell look more diverse than it is). The keys stay in non-enumerable properties: they are never serialised.
+// inside the processing boundary (the citizen account, else the dossier / case / social referral / guest address, else one shared « unknown » bucket).
+// The keys stay in non-enumerable properties: they are never serialised.
+// AIPD R11-2-M § 12 residual risk 3 (conservative k): only keys that are CERTAINLY distinct people count toward k — the citizen ACCOUNT, one id space
+// for every family (« u:<account id> »). A dossier, a case, a social referral without an account, a guest address or the unknown bucket may be the same
+// person as an account or as each other: such an item still counts as an event (n) but never helps a cell reach k, nor the complement cover k.
 const UNKNOWN_PERSON = '?';
-const CASE_PERSON = (caseCol, ownerCol) => sql`coalesce(${ownerCol}, 'case:' || ${caseCol})`;
-const APPT_PERSON = sql`coalesce(a."citizenUserId", a."guestEmailHash", ${UNKNOWN_PERSON})`;
+/** the prefix of a certainly-distinct person key (a citizen account) */
+export const ACCOUNT_KEY = 'u:';
+/** a person key that certainly names one distinct person (an account) — every other key (case, dossier, social referral, guest, unknown) does not */
+export const certainPerson = (p) => typeof p === 'string' && p.startsWith(ACCOUNT_KEY) && p.length > ACCOUNT_KEY.length;
+const CASE_PERSON = (caseCol, ownerCol) => sql`coalesce('u:' || ${ownerCol}, 'case:' || ${caseCol})`;
+const APPT_PERSON = sql`coalesce('u:' || a."citizenUserId", 'guest:' || a."guestEmailHash", ${UNKNOWN_PERSON})`;
 /** @typedef {{ n: number, set: Set<string>, cells: Record<string, { n: number, set: Set<string> } | null> | null }} Tally */
-/** count items ({ p: person key, n?: weight, code? }) and the distinct people, in total and per code @returns {Tally} */
+/** count items ({ p: person key, n?: weight, code? }): the events, and the CERTAINLY distinct people (accounts only), in total and per code @returns {Tally} */
 export function tally(items = [], codeOf = null, codes = []) {
   const t = { n: 0, set: new Set(), cells: codeOf ? Object.fromEntries(codes.map((c) => [c, { n: 0, set: new Set() }])) : null };
   for (const x of items) {
     const n = Number(x.n ?? 1); if (!(n > 0)) continue;
-    const p = String(x.p ?? UNKNOWN_PERSON);
-    t.n += n; t.set.add(p);
-    if (codeOf) { const c = String(codeOf(x)); const cell = t.cells[c] || (t.cells[c] = { n: 0, set: new Set() }); cell.n += n; cell.set.add(p); }
+    const p = String(x.p ?? UNKNOWN_PERSON); const sure = certainPerson(p);
+    t.n += n; if (sure) t.set.add(p);
+    if (codeOf) { const c = String(codeOf(x)); const cell = t.cells[c] || (t.cells[c] = { n: 0, set: new Set() }); cell.n += n; if (sure) cell.set.add(p); }
   }
   return t;
 }
@@ -145,18 +152,40 @@ function mergeTallies(...list) {
   return out;
 }
 /** the two referral families side by side (a closed family stays null in the breakdown) */
-function familyTally(pro, social) {
+export function familyTally(pro, social) {
   const t = mergeTallies(pro, social); if (!t) return null;
   t.cells = { pro: pro ? { n: pro.n, set: pro.set } : null, social: social ? { n: social.n, set: social.set } : null };
   return t;
 }
 const hide = (obj, key, value) => Object.defineProperty(obj, key, { value, enumerable: false, configurable: true, writable: true });
 /** a row from a tally (value = events, breakdown = events per code; the people stay hidden in _t / _d) */
-function trow(id, section, t, extra = {}, den = null) {
+export function trow(id, section, t, extra = {}, den = null) {
   if (!t) return off(id, section, extra.status || 'NOT_MEASURED');
   const r = row(id, section, t.n, { ...extra, ...(t.cells ? { breakdown: Object.fromEntries(Object.entries(t.cells).map(([c, v]) => [c, v ? v.n : null])) } : {}),
     ...(den ? { denominator: den.n } : {}) });
   hide(r, '_t', t); if (den) hide(r, '_d', den);
+  return r;
+}
+
+/**
+ * The person's own answers per eligible item (one closed episode whose dossier belongs to an account): items [{ p, code | null }] (null = no answer).
+ * The respondents view (eligible / respondents / non-respondents apart, from k respondents) and, hidden in _r for the protected outputs, the eligible
+ * people and the answers with the non-respondents as cells of ONE breakdown of the eligible (« SANS_REPONSE »).
+ * @param {string} id @param {Array<{ p: string, code: string | null }>} items @param {number} k
+ */
+export function answersRow(id, items, k) {
+  const answered = items.filter((x) => x.code !== null && x.code !== undefined);
+  const counts = {}; const persons = {};
+  for (const x of answered) { counts[x.code] = (counts[x.code] || 0) + 1; const set = persons[x.code] || (persons[x.code] = new Set()); if (certainPerson(x.p)) set.add(String(x.p)); }
+  const r = row(id, 'outcomes', null, { respondents: respondentView({ eligible: items.length, counts, persons }, { k, minRespondents: k }) });
+  const none = items.filter((x) => x.code === null || x.code === undefined).map((x) => ({ p: x.p, code: 'SANS_REPONSE' }));
+  hide(r, '_r', { eligible: tally(items.map((x) => ({ p: x.p }))), cells: tally([...answered, ...none], (x) => x.code).cells });
+  return r;
+}
+/** the reply-time distribution of the referrals sent in the period (answered ones only; the unanswered counted apart), its people hidden in _t
+ * @param {{ answered: number[], people: Array<{ p: string }>, unanswered: number }} rh */
+export function replyHoursRow(rh) {
+  const r = row('ref.reply_hours', 'referrals', distribution(rh.answered, DIST_MIN()), { note: { unanswered: rh.unanswered } }); hide(r, '_t', tally(rh.people));
   return r;
 }
 
@@ -194,7 +223,7 @@ const withheldOf = (fam, keys = Object.keys(SOURCE_CAPABILITIES)) => keys.filter
 /* ------------------------------------------------------------------------------------------------------------------------- structure pilotage */
 const REFERRAL_TABLES = (pro) => ({ T: pro ? sql`"Referral"` : sql`"SocialReferral"`, E: pro ? sql`"ReferralEvent"` : sql`"SocialReferralEvent"`,
   J: pro ? sql`LEFT JOIN "SharedDiagnostic" d ON d.id = r."sharedDiagnosticId"` : sql``,
-  P: pro ? sql`coalesce(d."ownerCitizenId", 'dossier:' || r."sharedDiagnosticId")` : sql`coalesce(r."citizenId", 'sref:' || r.id)` });
+  P: pro ? sql`coalesce('u:' || d."ownerCitizenId", 'dossier:' || r."sharedDiagnosticId")` : sql`coalesce('u:' || r."citizenId", 'sref:' || r.id)` });
 /** referral funnel of one family and side, by event (one per referral and stage), each with its distinct people */
 async function funnel(db, family, side, s, from, to, S) {
   const { T, E, J, P } = REFERRAL_TABLES(family === 'pro');
@@ -416,8 +445,7 @@ async function computeStructure(ctx, q = {}, deps = {}) {
     for (const f of ['pro', 'social'].filter((x) => (x === 'pro' ? fam.referrals : fam.social))) {
       const r = await replyHours(db, f, s, from, to, S); rh.answered.push(...r.answered); rh.people.push(...r.people); rh.unanswered += r.unanswered;
     }
-    const r = row('ref.reply_hours', 'referrals', distribution(rh.answered, DIST_MIN()), { note: { unanswered: rh.unanswered } }); hide(r, '_t', tally(rh.people));
-    out.push(r);
+    out.push(replyHoursRow(rh));
   } else out.push(off('ref.reply_hours', 'referrals'));
 
   // ── outcomes of the episodes closed in the period
@@ -464,7 +492,7 @@ async function outcomeRows(db, s, from, to, k, S) {
   const out = [];
   const closed = await all(db, sql`SELECT e.id, e.kind, e."closureReasonCode" AS reason, e."caseId", d."ownerCitizenId" AS owner FROM "ProCaseEpisode" e JOIN "ProCase" c ON c.id = e."caseId"
     JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE e."structureId" = ${s} AND e."closedAt" >= ${from} AND e."closedAt" < ${to} AND ${S.kase(sql`e."caseId"`)}`);
-  const personOf = new Map(closed.map((e) => [e.id, e.owner || `case:${e.caseId}`]));
+  const personOf = new Map(closed.map((e) => [e.id, e.owner ? `${ACCOUNT_KEY}${e.owner}` : `case:${e.caseId}`]));
   const closedT = tally(closed.map((e) => ({ p: personOf.get(e.id), code: e.reason })), (x) => x.code);
   const reopened = await all(db, sql`SELECT ${CASE_PERSON(sql`e."caseId"`, sql`d."ownerCitizenId"`)} AS p FROM "ProCaseEpisode" e LEFT JOIN "ProCase" c ON c.id = e."caseId"
     LEFT JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId" WHERE e."structureId" = ${s} AND e."previousEpisodeId" IS NOT NULL AND e."openedAt" >= ${from} AND e."openedAt" < ${to} AND ${S.kase(sql`e."caseId"`)}`);
@@ -484,7 +512,8 @@ async function outcomeRows(db, s, from, to, k, S) {
     goals.set(key, g);
   }
   const G = [...goals.values()];
-  const setsBy = (list, codeOf) => { const m = {}; for (const x of list) (m[codeOf(x)] || (m[codeOf(x)] = new Set())).add(String(x.p)); return m; };
+  const setsBy = (list, codeOf) => { const m = {}; for (const x of list) { const set = m[codeOf(x)] || (m[codeOf(x)] = new Set()); if (certainPerson(x.p)) set.add(String(x.p)); } return m; };
+  const sure = (list) => new Set(list.map((g) => String(g.p)).filter(certainPerson));
   const countBy = (list, codeOf) => list.reduce((m, x) => ({ ...m, [codeOf(x)]: (m[codeOf(x)] || 0) + 1 }), {});
   if (closedTruncated) {
     for (const id of ['out.goal_achievement_professional', 'out.goal_achievement_citizen', 'out.goal_disagreement', 'out.citizen_receipt', 'out.citizen_feedback']) out.push(off(id, 'outcomes', 'TRUNCATED'));
@@ -495,20 +524,15 @@ async function outcomeRows(db, s, from, to, k, S) {
     out.push(row('out.goal_achievement_citizen', 'outcomes', null, { respondents: respondentView({ eligible: eligibleGoals.length, counts: countBy(citGoals, (g) => g.cit), persons: setsBy(citGoals, (g) => g.cit) }, { k, minRespondents: k }) }));
     const both = G.filter((g) => g.pro && g.cit && !NOT_A_POSITION.includes(g.pro) && !NOT_A_POSITION.includes(g.cit));
     const dis = both.filter((g) => disagree(g.pro, g.cit));
-    const dCells = { d: { n: dis.length, set: new Set(dis.map((g) => String(g.p))) }, a: { n: both.length - dis.length, set: new Set(both.filter((g) => !disagree(g.pro, g.cit)).map((g) => String(g.p))) } };
-    const bothPeople = new Set(both.map((g) => String(g.p))).size;
+    const dCells = { d: { n: dis.length, set: sure(dis) }, a: { n: both.length - dis.length, set: sure(both.filter((g) => !disagree(g.pro, g.cit))) } };
+    const bothPeople = sure(both).size;
     const dv = bothPeople >= k ? protectCells(dCells, k).cells.d : null;
     out.push(row('out.goal_disagreement', 'outcomes', dv, { denominator: both.length, withheldBelow: dv === null && both.length ? k : undefined }));
     // the person's own answers per closed episode (eligible: the dossier belongs to an account that can answer in Mon Espace)
     const eligibleEp = closed.filter((e) => e.owner);
     for (const [id, dim] of [['out.citizen_receipt', 'CITIZEN_REPORTED_RECEIPT'], ['out.citizen_feedback', 'CITIZEN_FEEDBACK']]) {
       const ans = new Map(eff.filter((x) => x.dimension === dim && x.source === 'CITIZEN' && x.episodeId).map((x) => [x.episodeId, x.valueCode]));
-      const answered = eligibleEp.filter((e) => ans.has(e.id)).map((e) => ({ p: personOf.get(e.id), code: ans.get(e.id) }));
-      const r = row(id, 'outcomes', null, { respondents: respondentView({ eligible: eligibleEp.length, counts: countBy(answered, (x) => x.code), persons: setsBy(answered, (x) => x.code) }, { k, minRespondents: k }) });
-      // for the ABS: the answers and the non-respondents as cells of one protected breakdown of the eligible people
-      const none = eligibleEp.filter((e) => !ans.has(e.id)).map((e) => ({ p: personOf.get(e.id), code: 'SANS_REPONSE' }));
-      hide(r, '_r', { eligible: tally(eligibleEp.map((e) => ({ p: personOf.get(e.id) }))), cells: tally([...answered, ...none], (x) => x.code).cells });
-      out.push(r);
+      out.push(answersRow(id, eligibleEp.map((e) => ({ p: personOf.get(e.id), code: ans.has(e.id) ? ans.get(e.id) : null })), k));
     }
   }
   // observations dated in the period (not tied to a closure): service delivered, démarches, official responses — only the rows of [from, to) that no
@@ -550,37 +574,50 @@ async function outcomeRows(db, s, from, to, k, S) {
  * Totals that add up or overlap (owner decision 02/12/2026 « complementary suppression must cover linked totals »): for each group, the parts and the
  * never-published rest (total minus the parts — e.g. referrals sent minus accepted, declined and expired = still pending) form one protected breakdown
  * of the total. A masked part is never recovered by subtraction; when the complement runs out, the total is masked too.
+ * R12 anonymisation validation (tests/unit/r12-pilotage-anonymisation-attacks.test.js) added two subsets an attacker could subtract:
+ *   ref.reply_hours (its n = the answered referrals sent in the period) ⊆ ref.out.sent — « sent − n » gave the UNANSWERED referrals;
+ *   the eligible people of the person's answers (closed episodes whose dossier has an account) ⊆ out.episodes_closed — « closed − eligible » gave the
+ *   closures WITHOUT an account.
  */
 export const LINKED_TOTALS = Object.freeze([
   { total: 'att.appointments_past', parts: ['att.attended', 'att.no_show', 'att.not_recorded'] },
   { total: 'ref.out.sent', parts: ['ref.out.accepted', 'ref.out.declined', 'ref.out.expired'] },
   { total: 'ref.out.sent', parts: ['ref.out.acknowledged'] },
   { total: 'ref.out.sent', parts: ['ref.out.chains'] },
+  { total: 'ref.out.sent', parts: ['ref.reply_hours'] },
   { total: 'ref.in.received', parts: ['ref.in.accepted', 'ref.in.declined', 'ref.in.expired'] },
   { total: 'out.episodes_closed', parts: ['out.interruptions'] },
+  { total: 'out.episodes_closed', parts: ['out.citizen_receipt'] },
+  { total: 'out.episodes_closed', parts: ['out.citizen_feedback'] },
   { total: 'req.received', parts: ['req.refused_by_reason'] },
   { total: 'req.received', parts: ['req.expired'] },
 ]);
+/** the people behind a row: its own tally, or — for the person's answers — the eligible people */
+const peopleOf = (r) => r?._t || r?._r?.eligible || null;
+const isLive = (r) => Boolean(r && peopleOf(r) && (r.respondents || (r.value !== null && r.value !== undefined)));
 /** the ids of the period rows whose TOTAL must be withheld (k distinct people, linked totals, masked denominators) */
 export function maskedTotals(rows, k) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const masked = new Set();
   const small = (t) => t && t.n > 0 && t.set.size < k;
   for (const r of rows) {
-    if (r.value === null || r.value === undefined || r.respondents) continue;
+    // the person's answers: their eligible people must reach k (no people known: withheld — fail closed)
+    if (r.respondents) { if (!r._r || small(r._r.eligible)) masked.add(r.id); continue; }
+    if (r.value === null || r.value === undefined) continue;
     if (!r._t) { masked.add(r.id); continue; }   // no people known for this figure: never published in a protected output (fail closed)
     if (small(r._t) || small(r._d)) masked.add(r.id);
   }
   for (let changed = true, guard = 0; changed && guard < 10; guard += 1) {
     changed = false;
     for (const g of LINKED_TOTALS) {
-      const tot = byId.get(g.total); if (!tot?._t || tot.value === null) continue;
-      const parts = g.parts.map((id) => byId.get(id)).filter((r) => r?._t && r.value !== null);
+      const tot = byId.get(g.total); if (!isLive(tot)) continue;
+      const parts = g.parts.map((id) => byId.get(id)).filter(isLive);
       // a masked total masks its parts, zeros included (a masked denominator masks what is counted over it)
       if (masked.has(g.total)) { for (const r of parts) if (!masked.has(r.id)) { masked.add(r.id); changed = true; } continue; }
-      const cells = Object.fromEntries(parts.map((r) => [r.id, r._t]));
-      const inParts = new Set(parts.flatMap((r) => [...r._t.set]));
-      cells['#rest'] = { n: Math.max(0, tot._t.n - parts.reduce((x, r) => x + r._t.n, 0)), set: new Set([...tot._t.set].filter((p) => !inParts.has(p))) };
+      const T = peopleOf(tot);
+      const cells = Object.fromEntries(parts.map((r) => [r.id, peopleOf(r)]));
+      const inParts = new Set(parts.flatMap((r) => [...peopleOf(r).set]));
+      cells['#rest'] = { n: Math.max(0, T.n - parts.reduce((x, r) => x + peopleOf(r).n, 0)), set: new Set([...T.set].filter((p) => !inParts.has(p))) };
       const res = protectCells(cells, k, { forced: parts.filter((r) => masked.has(r.id)).map((r) => r.id) });
       for (const id of res.masked) if (id !== '#rest' && !masked.has(id)) { masked.add(id); changed = true; }
       if (res.totalMasked && !masked.has(g.total)) { masked.add(g.total); changed = true; }
@@ -588,22 +625,57 @@ export function maskedTotals(rows, k) {
   }
   return masked;
 }
+/**
+ * The publishable part of the person's answers (shared by the ABS export and the running month): the eligible count, the respondents (null when the
+ * non-respondent cell is masked: eligible − respondents would give it back), the answer cells protected TOGETHER with the non-respondents (k distinct
+ * people, complement), or cells null below k respondents. null = no people known (never published); { eligible: null } = withheld entirely.
+ * @returns {{ eligible: number | null, respondents?: number | null, cells?: Record<string, number | null> | null } | null}
+ */
+function protectAnswers(r, k, masked) {
+  const x = r._r; if (!x) return null;
+  if (masked.has(r.id) || (x.eligible.n > 0 && x.eligible.set.size < k)) return { eligible: null };
+  const res = protectCells(x.cells, k);
+  if (res.totalMasked) return { eligible: null };
+  const hidden = res.cells.SANS_REPONSE === null;
+  const v = r.respondents;
+  return { eligible: x.eligible.n, respondents: hidden ? null : v.respondents,
+    cells: v.withheld ? null : Object.fromEntries(Object.entries(res.cells).filter(([c]) => c !== 'SANS_REPONSE')) };
+}
+const WITHHELD_ANSWERS = Object.freeze({ eligible: null, respondents: null, nonRespondents: null, withheld: true, cells: null, shareOfRespondents: null, shareOfEligible: null });
+/** the running month's person's answers, protected like the export (never a share that would give a hidden respondent count back) */
+function answersJson(r, k, masked) {
+  const a = protectAnswers(r, k, masked);
+  if (!a || a.eligible === null) return { ...WITHHELD_ANSWERS };
+  const pct = (n, d) => (n === null || !d ? null : Math.round((1000 * n) / d) / 10);
+  const cells = a.cells ?? null; const resp = a.respondents ?? null;
+  return { eligible: a.eligible, respondents: resp, nonRespondents: resp === null ? null : a.eligible - resp, withheld: cells === null, cells,
+    shareOfRespondents: cells && resp !== null ? Object.fromEntries(Object.entries(cells).map(([c, n]) => [c, pct(n, resp)])) : null,
+    shareOfEligible: cells ? Object.fromEntries(Object.entries(cells).map(([c, n]) => [c, pct(n, a.eligible)])) : null };
+}
 const PERIOD_SECTIONS = ['requests', 'attendance', 'referrals', 'outcomes'];
+/** the rows a running period protects: every period figure, and the quality figures counted over the period's closures (they carry their people) */
+const runningProtected = (r) => PERIOD_SECTIONS.includes(r.section) || (r.section === 'quality' && Boolean(r._t));
 /**
  * The JSON view (INTERNAL_RESTRICTED: restricted internal operational counts, not anonymous statistics): totals of a COMPLETE period are the
  * structure's (or the unit's) own counts; every breakdown is protected (k distinct people, complement, zeros). The running month (month_to_date) is
- * protected like an export — totals included — since polling it twice would give the difference.
+ * protected like an export — totals, the quality figures of its closures and the person's answers included — since polling it twice would give the
+ * difference (each read is protected; the difference of two protected reads is not: the running month is never exported).
  */
-function protectStructureJson(p) {
-  const k = p.smallCell;
-  const masked = p.period.complete ? new Set() : maskedTotals(p.rows.filter((r) => PERIOD_SECTIONS.includes(r.section)), k);
+export function protectStructureJson(p) {
+  const k = p.smallCell; const running = !p.period.complete;
+  const masked = running ? maskedTotals(p.rows.filter(runningProtected), k) : new Set();
   for (const r of p.rows) {
+    if (running && r.respondents) {
+      r.respondents = answersJson(r, k, masked);
+      if (r.respondents.eligible === null) r.withheldBelow = k;
+      continue;
+    }
     if (masked.has(r.id)) {
       r.value = null; r.withheldBelow = k; if (r.breakdown) r.breakdown = Object.fromEntries(Object.keys(r.breakdown).map((c) => [c, null]));
       if (r.denominator !== undefined) r.denominator = null;
       continue;
     }
-    if (!p.period.complete && r._d && r._d.n > 0 && r._d.set.size < k) r.denominator = null;
+    if (running && r._d && r._d.n > 0 && r._d.set.size < k) r.denominator = null;
     if (r.breakdown && r.value !== null) {
       if (!r._t?.cells) {   // a breakdown without its people (current-state referral counts by family): only zero or k-sized events are shown
         const cells = Object.fromEntries(Object.entries(r.breakdown).map(([c, n]) => [c, n === null ? null : { n: Number(n), set: new Set(Array.from({ length: Number(n) }, (_, i) => `${c}#${i}`)) }]));
@@ -615,9 +687,9 @@ function protectStructureJson(p) {
       r.breakdown = res.cells; if (res.masked.length) r.breakdownMasked = res.masked;
     }
   }
-  return { ...p, protection: { smallCellDistinctPeople: k, complementary: true, runningPeriodProtected: !p.period.complete, note: THRESHOLD_NOTE } };
+  return { ...p, protection: { smallCellDistinctPeople: k, certainPeopleOnly: true, complementary: true, runningPeriodProtected: running, note: THRESHOLD_NOTE } };
 }
-export const THRESHOLD_NOTE = 'Seuil de 5 personnes distinctes au minimum, avec masquage complémentaire : ce seuil seul ne prouve pas l’anonymat.';
+export const THRESHOLD_NOTE = 'Seuil de 5 personnes distinctes au minimum (seules les personnes identifiées par leur compte comptent), avec masquage complémentaire : ce seuil seul ne prouve pas l’anonymat.';
 export const CLASSIFICATION = Object.freeze({ internal: 'INTERNAL_RESTRICTED', anonymous: 'ANONYMOUS_AGGREGATE' });
 
 /* ------------------------------------------------------------------------------------------------------------------------- ABS-compatible CSV */
@@ -630,21 +702,16 @@ export const ABS_INDICATORS = Object.freeze(['req.received', 'req.refused_by_rea
  * minus months, or year minus quarters, give back a masked cell) */
 export const ABS_PERIOD = 'quarter';
 /**
- * The ABS CSV of the last COMPLETE calendar quarter — structure administrators only (a unit manager never exports the whole structure). Classification
- * ANONYMOUS_AGGREGATE (one column on every line): every published cell has at least k DISTINCT people (smallCell of the dictionary, ≥ 5), with the
- * complement of linked totals, breakdowns and denominators; masked cells are empty with status MASQUE (never « <5 », which would tell primary from
- * complementary masks); the person's answers only from k respondents; distributions only from 5 / 10 values. No name, no id, no text, no per-professional row.
+ * The protected ABS table of a computed period (pure: the rows with their hidden people) — one entry per CSV line: { id, detail, value, denominator,
+ * status }. Every published cell has at least k CERTAINLY distinct people (accounts), with the complement of linked totals, breakdowns and denominators;
+ * masked cells are empty with status MASQUE (never « <5 », which would tell primary from complementary masks); the person's answers only from k
+ * respondents; distributions only from 5 / 10 values and k people. No name, no id, no text, no per-professional row.
+ * @param {{ smallCell: number, rows: any[] }} p
+ * @returns {Array<{ id: string, detail: string, value: number | string, denominator: number | string, status: string }>}
  */
-export async function absCsv(ctx, q = {}, deps = {}) {
-  if (!isStructureAdmin(ctx)) return { ok: false, status: 403, code: 'PILOTAGE_ABS_ADMINS_ONLY', message: 'L’export est réservé aux administrateurs de la structure.' };
-  if (q.period !== undefined && q.period !== ABS_PERIOD) return { ok: false, status: 400, code: 'ABS_QUARTER_ONLY', message: 'L’export ne porte que sur le dernier trimestre civil complet.' };
-  const p = await computeStructure(ctx, { period: ABS_PERIOD }, deps);
-  if (!p.ok) return p;
-  const k = p.smallCell; const lines = [ABS_COLUMNS];
-  const put = (id, detail, value, denominator, status) => {
-    const d = metricDef(id);
-    lines.push([ABS_SCHEMA, id, d.version, d.unit, p.period.from, p.period.to, TIME_ZONE, detail, value, denominator ?? '', status, CLASSIFICATION.anonymous]);
-  };
+export function absTable(p) {
+  const k = p.smallCell; const out = [];
+  const put = (id, detail, value, denominator, status) => out.push({ id, detail, value, denominator: denominator ?? '', status });
   const rowOf = (id) => p.rows.find((x) => x.id === id);
   const masked = maskedTotals(p.rows.filter((r) => ABS_INDICATORS.includes(r.id) || LINKED_TOTALS.some((g) => g.total === r.id || g.parts.includes(r.id))), k);
   // the interruption reasons are cells of the closure breakdown: a masked closure cell withholds the interruption total and its breakdown
@@ -656,24 +723,22 @@ export async function absCsv(ctx, q = {}, deps = {}) {
     if (!r) continue;
     if (id === 'ref.reply_hours') {
       if (r.value === null) { put(id, 'mediane', '', '', 'NON_MESURE'); continue; }
-      const nMasked = !r._t || (r.value.n > 0 && r._t.set.size < k);
+      // n is a linked part of ref.out.sent (sent − answered = unanswered): masked with it, and below k people
+      const nMasked = masked.has(id) || !r._t || (r.value.n > 0 && r._t.set.size < k);
       put(id, 'n', nMasked ? '' : r.value.n, '', nMasked ? 'MASQUE' : 'PUBLIE');
       put(id, 'mediane', nMasked || r.value.median === null ? '' : r.value.median, '', nMasked ? 'MASQUE' : r.value.median === null ? 'TROP_PEU' : 'PUBLIE');
       put(id, 'p90', nMasked || r.value.p90 === null ? '' : r.value.p90, '', nMasked ? 'MASQUE' : r.value.p90 === null ? 'TROP_PEU' : 'PUBLIE');
       continue;
     }
     if (r.respondents) {
-      const v = r.respondents; const x = r._r;
-      if (!x) { put(id, 'eligibles', '', '', 'NON_MESURE'); continue; }
-      const eligMasked = x.eligible.n > 0 && x.eligible.set.size < k;
-      const res = eligMasked ? null : protectCells(x.cells, k);
-      if (eligMasked || res.totalMasked) { put(id, 'eligibles', '', '', 'MASQUE'); continue; }
-      put(id, 'eligibles', x.eligible.n, '', 'PUBLIE');
+      const a = protectAnswers(r, k, masked);
+      if (!a) { put(id, 'eligibles', '', '', 'NON_MESURE'); continue; }
+      if (a.eligible === null) { put(id, 'eligibles', '', '', 'MASQUE'); continue; }
+      put(id, 'eligibles', a.eligible, '', 'PUBLIE');
       // eligible − respondents = non-respondents: the respondents are published only when the non-respondent cell is (or is empty)
-      const hidden = res.cells.SANS_REPONSE === null;
-      put(id, 'repondants', hidden ? '' : v.respondents, '', hidden ? 'MASQUE' : 'PUBLIE');
-      if (v.withheld) { put(id, 'reponses', '', '', 'TROP_PEU_DE_REPONDANTS'); continue; }
-      for (const [code, n] of Object.entries(res.cells)) if (code !== 'SANS_REPONSE') put(id, code, n === null ? '' : n, n === null || hidden ? '' : v.respondents, n === null ? 'MASQUE' : 'PUBLIE');
+      put(id, 'repondants', a.respondents === null ? '' : a.respondents, '', a.respondents === null ? 'MASQUE' : 'PUBLIE');
+      if (a.cells === null) { put(id, 'reponses', '', '', 'TROP_PEU_DE_REPONDANTS'); continue; }
+      for (const [code, n] of Object.entries(a.cells)) put(id, code, n === null ? '' : n, n === null || a.respondents === null ? '' : a.respondents, n === null ? 'MASQUE' : 'PUBLIE');
       continue;
     }
     if (r.value === null || r.value === undefined) { put(id, 'total', '', '', 'NON_MESURE'); continue; }
@@ -684,23 +749,78 @@ export async function absCsv(ctx, q = {}, deps = {}) {
       for (const [code, n] of Object.entries(res.cells)) put(id, code, n === null ? '' : n, '', n === null ? 'MASQUE' : 'PUBLIE');
     }
   }
-  const csv = `\uFEFF${lines.map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`;
-  return { ok: true, status: 200, csv, period: p.period, rows: lines.length - 1, classification: CLASSIFICATION.anonymous };
+  return out;
+}
+/** the CSV text of ABS lines (header first; BOM; CRLF; formula-safe cells) */
+const absCsvText = (lines) => `\uFEFF${[ABS_COLUMNS, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`;
+/** who may export which period: structure administrators only, the last complete quarter only — checked before any read */
+function absRefusal(ctx, q = {}) {
+  if (!isStructureAdmin(ctx)) return { ok: false, status: 403, code: 'PILOTAGE_ABS_ADMINS_ONLY', message: 'L’export est réservé aux administrateurs de la structure.' };
+  if (q.period !== undefined && q.period !== ABS_PERIOD) return { ok: false, status: 400, code: 'ABS_QUARTER_ONLY', message: 'L’export ne porte que sur le dernier trimestre civil complet.' };
+  return null;
+}
+/**
+ * The LIVE ABS CSV of the last COMPLETE calendar quarter — structure administrators only (a unit manager never exports the whole structure). Classification
+ * ANONYMOUS_AGGREGATE (one column on every line); protection: absTable. Not routed on its own: the route serves exportAbs (journal + freeze).
+ */
+export async function absCsv(ctx, q = {}, deps = {}) {
+  const refused = absRefusal(ctx, q); if (refused) return refused;
+  const p = await computeStructure(ctx, { period: ABS_PERIOD }, deps);
+  if (!p.ok) return p;
+  const lines = absTable(p).map((x) => { const d = metricDef(x.id); return [ABS_SCHEMA, x.id, d.version, d.unit, p.period.from, p.period.to, TIME_ZONE, x.detail, x.value, x.denominator, x.status, CLASSIFICATION.anonymous]; });
+  return { ok: true, status: 200, csv: absCsvText(lines), lines, period: p.period, rows: lines.length, classification: CLASSIFICATION.anonymous };
+}
+
+/* ------------------------------------------------------------------------------------------------------------------------- freeze on first export */
+// AIPD R11-2-M § 12 residual risks 2 and 4 (a late observation, a late answer or an erasure changes an already-exported quarter; two exports of the same
+// quarter compared would give the difference): the FIRST export of a (structure, quarter) stores the protected published lines — the anonymous
+// aggregate only: indicator codes, period bounds, published values and statuses; no person key, no author, no identifier — in "PilotageAbsSnapshot"
+// (migration 0071). Every later export of that quarter returns those frozen lines unchanged: the live figures are not even computed, so nothing (not a
+// number, not a flag) can reveal whether they changed. Owner decision 02/12/2026 (D-2026-12-02-01 § 1): anonymous historical snapshots kept three years
+// (retention PILOTAGE_ABS_SNAPSHOT_DAYS = 1095, purge step pilotageAbsSnapshotsDeleted). Without the table the export is refused (fail closed).
+const FREEZE_FAILED = Object.freeze({ ok: false, status: 503, code: 'PILOTAGE_EXPORT_FREEZE_FAILED', message: 'L’export n’a pas pu être figé : il n’est pas délivré. Réessayez plus tard.' });
+const linesOf = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
+/** the frozen lines of a (structure, quarter), or null */
+async function frozenAbs(db, structureId, label) {
+  const r = await one(db, sql`SELECT lines, "frozenAt" FROM "PilotageAbsSnapshot" WHERE "structureId" = ${structureId} AND period = ${label} AND schema = ${ABS_SCHEMA}`);
+  return Array.isArray(linesOf(r.lines)) ? { lines: linesOf(r.lines), frozenAt: new Date(r.frozenAt) } : null;
+}
+/** freeze the first export; a concurrent first export that won keeps ITS lines (ON CONFLICT DO NOTHING, then read back) */
+async function freezeAbs(db, structureId, label, lines, now) {
+  const r = await one(db, sql`INSERT INTO "PilotageAbsSnapshot" (id, "structureId", period, schema, classification, lines, "frozenAt")
+    VALUES (${crypto.randomUUID()}, ${structureId}, ${label}, ${ABS_SCHEMA}, ${CLASSIFICATION.anonymous}, ${JSON.stringify(lines)}::jsonb, ${now})
+    ON CONFLICT ("structureId", period, schema) DO NOTHING RETURNING lines, "frozenAt"`);
+  return Array.isArray(linesOf(r.lines)) ? { lines: linesOf(r.lines), frozenAt: new Date(r.frozenAt) } : frozenAbs(db, structureId, label);
 }
 
 /**
- * The ABS export with its journal written BEFORE the file leaves (owner decision 02/12/2026: professional export audit records kept 365 days — the
- * AuditLog retention AUDIT_LOG_DAYS = 365 of api/_services/retention-policy.js already covers this row). The row says who, which period and how many
- * lines — never a figure — and only the HASH of the network address (data minimisation: the raw address is never stored next to it). If the row cannot be written the export is refused (fail closed: 503 PILOTAGE_EXPORT_AUDIT_FAILED), never sent unjournalised.
+ * The ABS export, frozen on its first delivery, with its journal written BEFORE the file leaves (owner decision 02/12/2026: professional export audit
+ * records kept 365 days — the AuditLog retention AUDIT_LOG_DAYS = 365 of api/_services/retention-policy.js already covers this row). The row says who,
+ * which period, how many lines and whether the file was the first (freezing) export — never a figure — and only the HASH of the network address (data
+ * minimisation: the raw address is never stored next to it). If the snapshot or the row cannot be written the export is refused (fail closed: 503
+ * PILOTAGE_EXPORT_FREEZE_FAILED / PILOTAGE_EXPORT_AUDIT_FAILED), never sent unfrozen or unjournalised.
  * @param {{ userId: string, structureId: string, role: string }} ctx @param {{ period?: string }} q @param {string | null} ip
  * @param {{ db?: any, env?: Record<string, string | undefined>, now?: Date }} [deps]
  */
 export async function exportAbs(ctx, q, ip, deps = {}) {
-  const out = await absCsv(ctx, q, deps);
-  if (!out.ok) return out;
+  const refused = absRefusal(ctx, q); if (refused) return refused;
+  const db = deps.db || defaultDb; const now = deps.now || new Date();
+  if (!(await isMember(ctx, db))) return { ok: false, status: 403, code: 'PILOTAGE_MANAGERS_ONLY', message: 'Le pilotage est réservé aux responsables de la structure.' };
+  const period = pilotagePeriod(ABS_PERIOD, now);
+  let frozen; let first = false;
+  try { frozen = await frozenAbs(db, ctx.structureId, period.label); } catch { return { ...FREEZE_FAILED }; }
+  if (!frozen) {
+    const live = await absCsv(ctx, q, deps);
+    if (!live.ok) return live;
+    try { frozen = await freezeAbs(db, ctx.structureId, period.label, live.lines, now); } catch { return { ...FREEZE_FAILED }; }
+    if (!frozen) return { ...FREEZE_FAILED };
+    first = true;
+  }
+  const out = { ok: true, status: 200, csv: absCsvText(frozen.lines), period: { kind: period.kind, label: period.label, from: period.from.toISOString(), to: period.to.toISOString(), timeZone: TIME_ZONE, complete: true },
+    rows: frozen.lines.length, classification: CLASSIFICATION.anonymous, frozenAt: frozen.frozenAt.toISOString() };
   try {
-    await (deps.db || defaultDb).insert(AuditLog).values({ action: 'PILOTAGE_ABS_EXPORTED', actor_id: ctx.userId, actor: ctx.userId, entity: 'ProUser',
-      details: { period: out.period.label, rows: out.rows, classification: out.classification, structureId: ctx.structureId }, ip: null, ip_hash: ipHash(ip) });
+    await db.insert(AuditLog).values({ action: 'PILOTAGE_ABS_EXPORTED', actor_id: ctx.userId, actor: ctx.userId, entity: 'ProUser',
+      details: { period: out.period.label, rows: out.rows, classification: out.classification, structureId: ctx.structureId, frozenAt: out.frozenAt, firstExport: first }, ip: null, ip_hash: ipHash(ip) });
   } catch {
     return { ok: false, status: 503, code: 'PILOTAGE_EXPORT_AUDIT_FAILED', message: 'L’export n’a pas pu être journalisé : il n’est pas délivré. Réessayez plus tard.' };
   }

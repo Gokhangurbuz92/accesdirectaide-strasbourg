@@ -87,3 +87,15 @@ describe('a protected selection', () => {
 it('the selection pages keep nothing in browser storage', () => {
   expect(readFileSync('src/pages/pro/Selections.jsx', 'utf8')).not.toMatch(/localStorage|sessionStorage|indexedDB/);
 });
+
+describe('R12 SEL2: a working name that designates a person (AIPD P8-SEL § 14 risk 1)', () => {
+  it('an unprotected creation is stopped on the screen with the LABEL_PERSON message, and nothing is sent', async () => {
+    rdv.proRdvRequest.mockImplementation(async () => ({ baskets: [] }));
+    at('/pro/selections');
+    const input = await screen.findByLabelText(/Nom de la sélection/);
+    fireEvent.change(input, { target: { value: 'Préparation Mme X' } });
+    fireEvent.click(screen.getByRole('button', { name: /Créer la sélection/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/semble désigner une personne/);
+    expect(rdv.proRdvRequest.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(false);
+  });
+});

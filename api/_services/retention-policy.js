@@ -125,6 +125,15 @@ export const D0212_DECISION = 'décision du responsable 02/12/2026, Sélections 
 export const D0212_DECIDED_ON = '2026-12-02';
 export const D0212_DECIDED_STEP_IDS = Object.freeze(['orientationBasketsInactiveDeleted', 'orientationBasketsArchivedDeleted', 'orientationBasketsLinkedLastContactDeleted']);
 const D0212_DECIDED_STEPS = Object.fromEntries(D0212_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: D0212_DECIDED_ON, decision: D0212_DECISION }]));
+/**
+ * R11-2-M Pilotage (02/12/2026): the same owner decision, § 1 (D-2026-12-02-01, « where historical aggregate snapshots are necessary, retain genuinely
+ * anonymous snapshots for three years ») — the ABS exports frozen on their first delivery ("PilotageAbsSnapshot", migration 0071: the protected published
+ * lines only, no person key) are deleted three years after they were frozen. Decided is not approved: the step still needs its approvedSteps record (dry
+ * run read, backup verified) and GDPR_PURGE_APPROVED_STEPS. Policy version unchanged (d0212-2026-12-02-a7-365d is not released yet).
+ */
+export const D0212_PILOTAGE_DECISION = 'décision du responsable 02/12/2026, Pilotage (D-2026-12-02-01 § 1 : historiques agrégés effectivement anonymes, trois ans) (pas une obligation légale)';
+export const D0212_PILOTAGE_DECIDED_STEP_IDS = Object.freeze(['pilotageAbsSnapshotsDeleted']);
+const D0212_PILOTAGE_DECIDED_STEPS = Object.fromEntries(D0212_PILOTAGE_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: D0212_DECIDED_ON, decision: D0212_PILOTAGE_DECISION }]));
 
 /** @type {RetentionPolicy} */
 export const RETENTION_POLICY = deepFreeze({
@@ -209,7 +218,7 @@ export const RETENTION_POLICY = deepFreeze({
   // per-step approval above: D4 still requires, for each step, a dry-run report READ and a VERIFIED backup before it executes, and neither exists yet for
   // these steps (engineering never invents them). `decidedSteps` records the decision per step; the controller adds the step to `approvedSteps` after
   // reading its dry run. X03 steps carry a condition: the dedicated X03 AIPD must be signed first (question 27).
-  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS, ...D0212_DECIDED_STEPS },
+  decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS, ...D0212_DECIDED_STEPS, ...D0212_PILOTAGE_DECIDED_STEPS },
   source: 'R43_DOSSIER_RGPD_ACTIVATION_FR.md § 3.1 — [PROPOSITION — À VALIDER RT]; R44_DECISIONS_RGPD_D1_D6_FR_v2.md annexe A (A7 au choix du responsable); G14_KARAR_FORMU_GENISLETME_TR.md (décision du responsable 22/11/2026, questions 14–28, 32)',
   ownerChoices: {
     A7: { durationKey: 'APPOINTMENT_CONFIRMED_DAYS', options: [365, 730], label: 'rendez-vous confirmés, tenus, absences : 1 an ou 2 ans après startAt (D4 v2, annexe A, ligne A7)' },
@@ -262,7 +271,9 @@ export const RETENTION_POLICY = deepFreeze({
     //                               else its opening; never ProCase.updatedAt (any internal edit bumps it: it is not a contact with the person)
     ORIENTATION_BASKET_ACTIVE_DAYS: { days: 365, anchor: 'ProOrientationBasket.lastUsedAt of an ACTIVE selection not linked to a case (last substantive use or confirmation of need; a read never renews it)', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     ORIENTATION_BASKET_ARCHIVED_DAYS: { days: 90, anchor: 'ProOrientationBasket.archivedAt of an ARCHIVED selection not linked to a case', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
-    ORIENTATION_BASKET_LINKED_DAYS: { days: 730, anchor: 'last contact with the accompanied person of the linked case: GREATEST(max ProCaseContact.occurredAt with attendance HELD, ProCase.closedAt, ProCase.openedAt) — default policy, unless the organisation documents a shorter one', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
+    ORIENTATION_BASKET_LINKED_DAYS: { days: 730, anchor: 'last contact with the accompanied person of the linked case: GREATEST(max ProCaseContact.occurredAt with attendance HELD, ProCase.closedAt, ProCase.openedAt) — default policy; an organisation that declares its own shorter documented duration (30 to 730 days, Structure.settings_json.selectionLinkedRetention, recorded with its Sélections legal basis) has it applied instead (R12 SEL2)', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
+    // R11-2-M (D-2026-12-02-01 § 1): an ABS export frozen on its first delivery (anonymous published lines only), three years after it was frozen
+    PILOTAGE_ABS_SNAPSHOT_DAYS: { days: 1095, anchor: 'PilotageAbsSnapshot.frozenAt (the first export of the structure\'s quarter; anonymous published lines only)', basis: D0212_PILOTAGE_DECISION, ecode: 'R11-2-M', decidedOn: D0212_DECIDED_ON },
     RECEPTION_COUNTER_DAYS: { days: 400, anchor: 'the Paris day of the visits (key of Structure.settings_json.receptionCounts): a day older than 400 calendar days is removed', basis: CR01_DECISION, ecode: 'C7', decidedOn: CR01_DECIDED_ON },
     DSR_REQUEST_DAYS: { days: 1095, anchor: 'completedAt', basis: PROOF, ecode: 'E9b' },
     INACTIVE_ACCOUNT_DAYS: { days: 730, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) — last sign-in, or creation if never signed in', basis: OPS, ecode: 'E7' },

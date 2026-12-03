@@ -227,7 +227,7 @@ describe('linked selections: two years after the last contact with the accompani
     expect(await step.count(db, pctx)).toBe(2);
     const { text, params } = db.calls[0];
     expect(text).toMatch(/^SELECT count\(\*\)::int AS n FROM "ProOrientationBasket" ob WHERE ob."caseId" IS NOT NULL/);
-    expect(text).toContain('GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = \'HELD\'), pc."closedAt", pc."openedAt") < $1');
+    expect(text).toContain('GREATEST((SELECT max(cc."occurredAt") FROM "ProCaseContact" cc WHERE cc."caseId" = pc.id AND cc.attendance = \'HELD\'), pc."closedAt", pc."openedAt") < ($1::timestamp + make_interval(days => $2::int - LEAST(');   // R12 SEL2: a structure's shorter duration
     expect(text).not.toMatch(/pc\."updatedAt"/);
     expect(text).toContain('h."recordId" IN (ob.id, ob."structureId", ob."ownerProUserId", ob."caseId")');
     expect(params[0]).toEqual(new Date('2024-12-02T00:00:00Z'));   // 730 days before NOW

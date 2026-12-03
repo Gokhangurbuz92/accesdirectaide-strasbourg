@@ -28,15 +28,22 @@ const NOW = new Date('2026-12-01T10:00:00Z');
 const ADMIN = { userId: 'me', structureId: 's1', role: 'structure_admin' };
 const ALL = Object.values(M.SOURCE_CAPABILITIES);
 
-/** a runner that records every SQL text and answers from (regex → rows) rules; the member check always passes */
+/** a runner that records every SQL text and answers from (regex → rows) rules; the member check always passes; the ABS snapshots live in a Map */
 function fakeDb(rules = [], { insert } = {}) {
   const texts = [];
+  const snapshots = new Map();
   return {
     texts,
+    snapshots,
     inserts: [],
     async execute(q) {
-      const text = dialect.sqlToQuery(q).sql; texts.push(text);
+      const { sql: text, params } = dialect.sqlToQuery(q); texts.push(text);
       if (/SELECT 1 AS ok WHERE EXISTS/.test(text)) return { rows: [{ ok: 1 }] };
+      if (/FROM "PilotageAbsSnapshot"/.test(text)) { const s = snapshots.get(`${params[0]}|${params[1]}`); return { rows: s ? [s] : [] }; }
+      if (/^INSERT INTO "PilotageAbsSnapshot"/.test(text)) {
+        const key = `${params[1]}|${params[2]}`; if (snapshots.has(key)) return { rows: [] };
+        const s = { lines: JSON.parse(params[5]), frozenAt: params[6] }; snapshots.set(key, s); return { rows: [s] };
+      }
       for (const [re, rows] of rules) if (re.test(text)) return { rows: typeof rows === 'function' ? rows(text) : rows };
       return { rows: [] };
     },

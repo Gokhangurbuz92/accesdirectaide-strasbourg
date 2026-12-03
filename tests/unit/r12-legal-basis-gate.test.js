@@ -175,6 +175,20 @@ describe('Sélections refuse real use until the basis is declared; PROTECTED als
     }
     expect(sel.listBaskets).not.toHaveBeenCalled(); expect(sel.searchCatalogue).not.toHaveBeenCalled(); expect(sel.createBasket).not.toHaveBeenCalled();
   });
+  it('no declaration: deleting one’s own selection is never held back (erasure, art. 17 / minimisation); every other write stays refused', async () => {
+    st.mode = 'PROTECTED';
+    const del = await call(selections, { action: 'delete', id: 'p' });
+    expect(del.statusCode).toBe(200); expect(del.body).toMatchObject({ deleted: true });
+    expect(sel.deleteBasket).toHaveBeenCalledWith('p', ADMIN);
+    st.mode = 'INDIVIDUAL';
+    for (const body of [{ action: 'add', id: 'i', kind: 'aide', refId: 'a1' }, { action: 'update', id: 'i', label: 'Logement' }, { action: 'link_case', id: 'i', caseId: 'c1' }, { action: 'share', id: 'i' }, { action: 'confirm_need', id: 'i' }]) {
+      const res = await call(selections, body);
+      // link / share may be refused even earlier by the case capability (closed by default); either way never by the service
+      expect(res.statusCode, body.action).toBeGreaterThanOrEqual(400);
+      if (!['link_case', 'share'].includes(body.action)) expect(res.body).toMatchObject({ error: 'LEGAL_BASIS_NOT_RECORDED' });
+    }
+    expect(sel.addItem).not.toHaveBeenCalled();
+  });
   it('declared without art. 9: ordinary use works; creating, opening or changing a PROTECTED selection is refused; deleting one stays possible; the list hides its label', async () => {
     st.decl = DECL();
     expect((await call(selections, { action: 'create', mode: 'INDIVIDUAL', label: 'Logement' })).statusCode).toBe(201);

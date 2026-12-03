@@ -7,7 +7,8 @@ import { listDeclarations, recordDeclaration } from '../../_services/legal-basis
 /**
  * R12 (owner decision 02/12/2026, D-2026-12-02-01) — the structure's legal-basis declarations for Pilotage and Sélections (api/_services/legal-basis.js).
  *   GET                                                         -> the structure's declarations (any active member) and whether the caller may declare
- *   POST { capability, legalBasis: e|c|f|b, liaReference?, art9Condition?, art9Reference?, confirmTextVersion, conditionsVersion, annexVersion }
+ *   POST { capability, legalBasis: e|c|f|b, liaReference?, art9Condition?, art9Reference?, linkedRetentionDays?, linkedRetentionReference?, confirmTextVersion,
+ *          conditionsVersion, annexVersion }
  *                                                               -> a structure administrator records or updates one; journalised (AuditLog LEGAL_BASIS_DECLARED:
  *                                                                  codes and versions, never the references' text). No ADA-side approval.
  *                                                                  D0303: conditionsVersion / annexVersion = the structure's acceptance of the
@@ -28,7 +29,7 @@ async function handler(req, res) {
   if (out.ok) {
     const d = out.declaration;
     await logProAudit('LEGAL_BASIS_DECLARED', ctx.userId, ctx.structureId, {
-      capability: d.capability, legalBasis: d.legalBasis, liaRecorded: Boolean(d.liaReference), art9Condition: d.art9Condition, textVersion: d.textVersion,
+      capability: d.capability, legalBasis: d.legalBasis, liaRecorded: Boolean(d.liaReference), art9Condition: d.art9Condition, textVersion: d.textVersion, linkedRetentionDays: d.linkedRetention?.days ?? null,
       conditionsVersion: d.conditionsVersion, annexVersion: d.annexVersion,
       previousLegalBasis: out.previous?.legalBasis ?? null, previousArt9Condition: out.previous?.art9Condition ?? null,
     }, clientIp(req));

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { proRdvRequest } from '@/api/pro-rdv-client';
 import { formatDate, useT } from '@/i18n';
-import { ANNEX_2E_VERSION, LEGAL_BASIS_TEXT_VERSION, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, STRUCTURE_CONDITIONS_PATH } from '@/config/legalBasis';
+import { ANNEX_2E_VERSION, LEGAL_BASIS_TEXT_VERSION, LINKED_RETENTION_MAX_DAYS, LINKED_RETENTION_MIN_DAYS, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, STRUCTURE_CONDITIONS_PATH } from '@/config/legalBasis';
 
 function useLabels() {
   const { t } = useT('pro');
@@ -39,23 +39,27 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
   const { t } = useT('pro');
   const L = useLabels();
   const [state, setState] = useState({ loading: true, data: null, error: '' });
-  const [form, setForm] = useState({ legalBasis: '', liaReference: '', art9Condition: '', art9Reference: '', confirm: false, acceptConditions: false, acceptAnnex: false });
+  const [form, setForm] = useState({ legalBasis: '', liaReference: '', art9Condition: '', art9Reference: '', linkedRetentionDays: '', linkedRetentionReference: '', confirm: false, acceptConditions: false, acceptAnnex: false });
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       const data = await proRdvRequest('/api/pro/legal-basis');
       setState({ loading: false, data, error: '' });
       const d = (data.declarations || []).find((x) => x.capability === capability);
-      if (d) setForm({ legalBasis: d.legalBasis, liaReference: d.liaReference || '', art9Condition: d.art9Condition || '', art9Reference: d.art9Reference || '', confirm: false, acceptConditions: false, acceptAnnex: false });
+      const lr = capability === 'pro.orientation_selections' ? data.linkedRetention : null;
+      if (d) setForm({ legalBasis: d.legalBasis, liaReference: d.liaReference || '', art9Condition: d.art9Condition || '', art9Reference: d.art9Reference || '',
+        linkedRetentionDays: lr?.days ? String(lr.days) : '', linkedRetentionReference: lr?.reference || '', confirm: false, acceptConditions: false, acceptAnnex: false });
     } catch { setState({ loading: false, data: null, error: t('pro:legalbasis.load_error', 'La déclaration de base juridique n’a pas pu être chargée.') }); }
   }, [capability]);   // eslint-disable-line react-hooks/exhaustive-deps -- t only changes the message language
   useEffect(() => { load(); }, [load]);
 
+  const selections = capability === 'pro.orientation_selections';
   const save = async (e) => {
     e.preventDefault(); setBusy(true); setMsg('');
     try {
       await proRdvRequest('/api/pro/legal-basis', { method: 'POST', body: { capability, legalBasis: form.legalBasis, liaReference: form.legalBasis === 'f' ? form.liaReference : undefined,
-        art9Condition: form.art9Condition || undefined, art9Reference: form.art9Condition ? form.art9Reference : undefined, confirmTextVersion: form.confirm ? LEGAL_BASIS_TEXT_VERSION : '',
+        art9Condition: form.art9Condition || undefined, art9Reference: form.art9Condition ? form.art9Reference : undefined,
+        ...(selections && form.linkedRetentionDays ? { linkedRetentionDays: form.linkedRetentionDays, linkedRetentionReference: form.linkedRetentionReference } : {}), confirmTextVersion: form.confirm ? LEGAL_BASIS_TEXT_VERSION : '',
         conditionsVersion: form.acceptConditions ? STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION : '', annexVersion: form.acceptAnnex ? ANNEX_2E_VERSION : '' } });
       setMsg(t('pro:legalbasis.saved', 'Déclaration enregistrée. Elle est journalisée avec votre nom, la date et la version du texte.'));
       await load();
@@ -81,6 +85,9 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
           {d.acceptanceCurrent
             ? <p data-testid="legal-basis-acceptance">{t('pro:legalbasis.current_acceptance', 'Acceptés pour la structure le {{date}} : conditions pour les structures {{conditions}} et annexe 2E {{annex}}.', { date: formatDate(new Date(d.acceptedAt)), conditions: d.conditionsVersion, annex: d.annexVersion })}</p>
             : <p className="font-medium text-ada-ink" data-testid="legal-basis-acceptance-missing">{t('pro:legalbasis.acceptance_missing', 'Votre structure n’a pas encore accepté la version en vigueur des conditions pour les structures et de l’annexe 2E : la fonction reste inutilisable jusqu’à ce qu’un·e administrateur·rice enregistre à nouveau la déclaration en les acceptant.')}</p>}
+          {selections ? <p data-testid="legal-basis-current-retention">{state.data?.linkedRetention?.days
+            ? t('pro:legalbasis.current_linked_retention', 'Sélections reliées à un dossier : conservées {{days}} jours après le dernier contact ({{ref}}).', { days: state.data.linkedRetention.days, ref: state.data.linkedRetention.reference })
+            : t('pro:legalbasis.current_linked_retention_default', 'Sélections reliées à un dossier : durée par défaut, deux ans après le dernier contact.')}</p> : null}
         </div>
       ) : state.data ? <p className="font-medium text-ada-ink" data-testid="legal-basis-missing">{t('pro:legalbasis.missing', 'Aucune base juridique n’est encore déclarée pour cette fonction : elle reste inutilisable.')}</p> : null}
       {state.data && !state.data.canDeclare ? <p data-testid="legal-basis-ask-admin">{t('pro:legalbasis.ask_admin', 'Seul·e un·e administrateur·rice de votre structure peut faire cette déclaration. Demandez-lui de l’enregistrer.')}</p> : null}
@@ -115,6 +122,22 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
               <span>{t('pro:legalbasis.art9_ref_field', 'Référence qui fonde cette condition (texte applicable, organisation du secret professionnel, procédure de consentement…)')}</span>
               <input id={`${id}-art9ref`} className="min-h-11 w-full rounded-md border border-ada-line px-3" maxLength={200} required value={form.art9Reference} onChange={(e) => setForm({ ...form, art9Reference: e.target.value })} />
             </label>
+          ) : null}
+          {selections ? (
+            <div className="space-y-2" data-testid="legal-basis-linked-retention">
+              <label className="block space-y-1" htmlFor={`${id}-lr-days`}>
+                <span>{t('pro:legalbasis.linked_retention_field', 'Durée de conservation des sélections reliées à un dossier, selon la politique documentée de votre structure (en jours après le dernier contact, de {{min}} à {{max}} ; laissez vide pour la durée par défaut de deux ans)', { min: LINKED_RETENTION_MIN_DAYS, max: LINKED_RETENTION_MAX_DAYS })}</span>
+                <input id={`${id}-lr-days`} type="number" inputMode="numeric" min={LINKED_RETENTION_MIN_DAYS} max={LINKED_RETENTION_MAX_DAYS} step={1} className="min-h-11 w-40 rounded-md border border-ada-line px-3"
+                  value={form.linkedRetentionDays} onChange={(e) => setForm({ ...form, linkedRetentionDays: e.target.value })} />
+              </label>
+              {form.linkedRetentionDays ? (
+                <label className="block space-y-1" htmlFor={`${id}-lr-ref`}>
+                  <span>{t('pro:legalbasis.linked_retention_ref_field', 'Référence de la politique de la structure qui fixe cette durée (projet de service, règlement, procédure…)')}</span>
+                  <input id={`${id}-lr-ref`} className="min-h-11 w-full rounded-md border border-ada-line px-3" maxLength={200} required value={form.linkedRetentionReference}
+                    onChange={(e) => setForm({ ...form, linkedRetentionReference: e.target.value })} />
+                </label>
+              ) : null}
+            </div>
           ) : null}
           <label className="flex items-start gap-2" htmlFor={`${id}-confirm`}>
             <input id={`${id}-confirm`} type="checkbox" className="mt-1 h-5 w-5" checked={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.checked })} />

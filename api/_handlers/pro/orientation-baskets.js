@@ -19,7 +19,7 @@ import { LEGAL_BASIS_ART9_NOT_RECORDED, art9NotRecorded, requireLegalBasis } fro
  * A read (GET) never renews a selection's retention (lastUsedAt): only the POST actions above do (api/_services/orientation-basket.js).
  * R12 (owner decision 02/12/2026, « Sélections » Decision 1 / 2 C): nothing is read or written until the structure (controller) has recorded its legal
  * basis for pro.orientation_selections (403 LEGAL_BASIS_NOT_RECORDED, api/_services/legal-basis.js); a PROTECTED selection — creating, opening or changing
- * one — additionally needs the declared art. 9(2) condition (403 LEGAL_BASIS_ART9_NOT_RECORDED). Deleting stays possible (erasure is never held back), and
+ * one — additionally needs the declared art. 9(2) condition (403 LEGAL_BASIS_ART9_NOT_RECORDED). Deleting stays possible, before the legal-basis gate too (erasure is never held back), and
  * the list shows a protected selection without its working label while the condition is missing.
  */
 const ID_ACTIONS = ['update', 'add', 'item', 'remove', 'link_case', 'share', 'confirm_need'];
@@ -47,6 +47,9 @@ async function handler(req, res) {
     const closed = closedCapabilityOfRoute('pro/cases');
     if (closed) return sendCapabilityRefusal(res, closed);
   }
+  // erasure is never held back (RGPD art. 5(1)(c) and 17): deleting one's selection needs no legal-basis declaration — the service still checks that the
+  // caller is the author or an administrator of an active membership (load); every other action stays behind the gate below
+  if (req.method === 'POST' && b.action === 'delete') return send(await deleteBasket(b.id, ctx));
   const basis = await requireLegalBasis(ctx, 'pro.orientation_selections');
   if (!basis.ok) return send(basis);
   const art9 = Boolean(basis.declaration.art9Condition);
@@ -65,7 +68,6 @@ async function handler(req, res) {
     case 'search': return send(await searchCatalogue(ctx, { q: String(b.q || ''), kinds: Array.isArray(b.kinds) ? b.kinds.map(String) : list(b.kinds), needCodes: Array.isArray(b.needCodes) ? b.needCodes.map(String) : [] }));
     case 'create': return send(await createBasket(ctx, b));
     case 'confirm_need': return send(await confirmNeed(b.id, ctx));
-    case 'delete': return send(await deleteBasket(b.id, ctx));
     case 'update': return send(await updateBasket(b.id, ctx, b));
     case 'add': return send(await addItem(b.id, ctx, b));
     case 'item': return send(await updateItem(b.id, ctx, b));
