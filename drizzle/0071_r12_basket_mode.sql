@@ -16,8 +16,14 @@
 -- point e / c / f / b, the LIA reference when f, the art. 9(2) condition and its reference before PROTECTED selections; declaring administrator, date,
 -- text version). One row per (structureId, capability); recorded by a structure administrator, never approved by ADA. Pilotage and Sélections refuse
 -- real use until it exists (api/_services/legal-basis.js). Additive.
--- The three columns, the two CHECKs and the table ARE declared in src/db/schema.ts (snapshot 0071). Rollback: drizzle/rollback/0071_down.sql (refused
--- while a RESOURCE collection, an unlinked PROTECTED selection or a legal-basis declaration exists, which the code before 0071 would misread or lose).
+-- AMENDED again before any application (R12 anonymisation validation, 03/12/2026; 0071 still applied nowhere): the new table "PilotageAbsSnapshot" — the
+-- ABS export of a (structure, quarter) frozen on its first delivery (AIPD R11-2-M § 12 residual risks 2 and 4: a late observation or an erasure must not
+-- show as a difference between two exports of the same quarter). It holds the protected published lines only (classification ANONYMOUS_AGGREGATE; no
+-- person key, no author); one row per (structure, quarter, schema); kept three years after frozenAt (owner decision 02/12/2026, D-2026-12-02-01 § 1:
+-- anonymous historical snapshots; retention PILOTAGE_ABS_SNAPSHOT_DAYS); deleted with the structure. Additive.
+-- The three columns, the two CHECKs and the tables ARE declared in src/db/schema.ts (snapshot 0071). Rollback: drizzle/rollback/0071_down.sql (refused
+-- while a RESOURCE collection, an unlinked PROTECTED selection, a legal-basis declaration or a frozen ABS export exists, which the code before 0071 would
+-- misread or lose).
 ALTER TABLE "ProOrientationBasket" ADD COLUMN "mode" text DEFAULT 'INDIVIDUAL' NOT NULL;--> statement-breakpoint
 ALTER TABLE "ProOrientationBasket" ADD COLUMN "lastUsedAt" timestamp (3);--> statement-breakpoint
 ALTER TABLE "ProOrientationBasket" ADD COLUMN "archivedAt" timestamp (3);--> statement-breakpoint
@@ -45,4 +51,19 @@ CREATE TABLE "StructureLegalBasis" (
 	CONSTRAINT "StructureLegalBasis_art9_check" CHECK (("StructureLegalBasis"."art9Condition" IS NULL OR "StructureLegalBasis"."art9Condition" IN ('a', 'b', 'c', 'g', 'h')) AND ("StructureLegalBasis"."art9Condition" IS NULL) = ("StructureLegalBasis"."art9Reference" IS NULL))
 );--> statement-breakpoint
 ALTER TABLE "StructureLegalBasis" ADD CONSTRAINT "StructureLegalBasis_structure_fkey" FOREIGN KEY ("structureId") REFERENCES "public"."Structure"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-CREATE UNIQUE INDEX "StructureLegalBasis_structure_capability_key" ON "StructureLegalBasis" USING btree ("structureId","capability");
+CREATE UNIQUE INDEX "StructureLegalBasis_structure_capability_key" ON "StructureLegalBasis" USING btree ("structureId","capability");--> statement-breakpoint
+CREATE TABLE "PilotageAbsSnapshot" (
+	"id" text PRIMARY KEY NOT NULL,
+	"structureId" text NOT NULL,
+	"period" text NOT NULL,
+	"schema" text NOT NULL,
+	"classification" text NOT NULL,
+	"lines" jsonb NOT NULL,
+	"frozenAt" timestamp (3) DEFAULT now() NOT NULL,
+	CONSTRAINT "PilotageAbsSnapshot_period_check" CHECK ("PilotageAbsSnapshot"."period" ~ '^[0-9]{4}-T[1-4]$'),
+	CONSTRAINT "PilotageAbsSnapshot_classification_check" CHECK ("PilotageAbsSnapshot"."classification" = 'ANONYMOUS_AGGREGATE'),
+	CONSTRAINT "PilotageAbsSnapshot_lines_check" CHECK (jsonb_typeof("PilotageAbsSnapshot"."lines") = 'array')
+);--> statement-breakpoint
+ALTER TABLE "PilotageAbsSnapshot" ADD CONSTRAINT "PilotageAbsSnapshot_structure_fkey" FOREIGN KEY ("structureId") REFERENCES "public"."Structure"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+CREATE UNIQUE INDEX "PilotageAbsSnapshot_structure_period_key" ON "PilotageAbsSnapshot" USING btree ("structureId","period","schema");--> statement-breakpoint
+CREATE INDEX "PilotageAbsSnapshot_frozenAt_idx" ON "PilotageAbsSnapshot" USING btree ("frozenAt");

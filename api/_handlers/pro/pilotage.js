@@ -6,7 +6,8 @@
  *   GET ?view=structure&period=month|quarter|year|month_to_date   the dashboard: structure administrators read the structure, a unit manager the
  *                                              aggregates of their units' members and cases (same suppression); classification INTERNAL_RESTRICTED
  *   GET ?format=abs[&period=quarter]           the ABS-compatible CSV of the last complete calendar quarter (one time grain: differencing protection) —
- *                                              structure administrators only; ANONYMOUS_AGGREGATE (k distinct people, complementary suppression); export
+ *                                              structure administrators only; ANONYMOUS_AGGREGATE (k distinct people, complementary suppression); FROZEN on
+ *                                              its first export (later exports of the quarter return the same file: PilotageAbsSnapshot); export
  *                                              budget; journalised BEFORE the file leaves, refused (503) if the journal cannot be written — AuditLog
  *                                              rows are kept AUDIT_LOG_DAYS = 365 days (api/_services/retention-policy.js)
  * The aggregate « Impact » report (pro/reports) is unchanged: this is not a second copy of it.

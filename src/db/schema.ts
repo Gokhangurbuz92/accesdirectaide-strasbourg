@@ -3423,6 +3423,30 @@ export const StructureLegalBasis = pgTable('StructureLegalBasis', {
 }));
 
 /**
+ * R12 (0071; AIPD R11-2-M § 12 residual risks 2 and 4) — the ABS export of a (structure, quarter) FROZEN on its first delivery: the protected published
+ * lines only (indicator codes, period bounds, published values, statuses, classification ANONYMOUS_AGGREGATE) — no person key, no author, no identifier.
+ * Every later export of the quarter returns them unchanged (api/_services/outcome-metrics.js exportAbs), so a late observation or an erasure never
+ * shows as a difference between two exports. Kept three years after frozenAt (owner decision 02/12/2026, D-2026-12-02-01 § 1: anonymous historical
+ * snapshots; retention PILOTAGE_ABS_SNAPSHOT_DAYS, purge step pilotageAbsSnapshotsDeleted); deleted with the structure.
+ */
+export const PilotageAbsSnapshot = pgTable('PilotageAbsSnapshot', {
+	id: text('id').notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+	structureId: text('structureId').notNull(),
+	period: text('period').notNull(),
+	schema: text('schema').notNull(),
+	classification: text('classification').notNull(),
+	lines: jsonb('lines').notNull(),
+	frozenAt: timestamp('frozenAt', { precision: 3 }).notNull().defaultNow()
+}, (t) => ({
+	'PilotageAbsSnapshot_period_check': check('PilotageAbsSnapshot_period_check', sql`${t.period} ~ '^[0-9]{4}-T[1-4]$'`),
+	'PilotageAbsSnapshot_classification_check': check('PilotageAbsSnapshot_classification_check', sql`${t.classification} = 'ANONYMOUS_AGGREGATE'`),
+	'PilotageAbsSnapshot_lines_check': check('PilotageAbsSnapshot_lines_check', sql`jsonb_typeof(${t.lines}) = 'array'`),
+	'PilotageAbsSnapshot_structure_fkey': foreignKey({ name: 'PilotageAbsSnapshot_structure_fkey', columns: [t.structureId], foreignColumns: [Structure.id] }).onDelete('cascade').onUpdate('cascade'),
+	'PilotageAbsSnapshot_structure_period_key': uniqueIndex('PilotageAbsSnapshot_structure_period_key').on(t.structureId, t.period, t.schema),
+	'PilotageAbsSnapshot_frozenAt_idx': index('PilotageAbsSnapshot_frozenAt_idx').on(t.frozenAt)
+}));
+
+/**
  * P27 (R31) — the publisher's funding-application workspace (« Dossiers de financement », administrators only). content holds the sections, the budget, the
  * financing plan, milestones and the supporting-document checklist; every save keeps the previous content in FundingDossierVersion. An amount or an award is
  * never assumed: an awarded line needs the funder's decision reference, a confirmed budget line its supporting document (api/_services/funding-dossiers.js).
