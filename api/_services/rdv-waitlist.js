@@ -23,8 +23,10 @@ import { caseworkSchemaInstalled } from '../_utils/schema-features.js';
 import { allocationV2Active, isAllocationCoordinator } from './rdv-allocation.js';
 import { readBookingConfig } from './rdv-booking-config.js';
 import { formatParis, noticeCitizen, noticeStructure } from './appointment-notices.js';
+import { WAITLIST_NOTICE_CURRENT } from '../../src/config/waitlistNotice.js';
 
-export const WAITLIST_NOTICE_VERSION = 'r11-waitlist-2026-12-01';
+// the version of the information shown with « M'inscrire » (src/config/waitlistNotice.js maps every stored id to its text); r11-waitlist-2026-12-01 until 03/12/2026
+export const WAITLIST_NOTICE_VERSION = WAITLIST_NOTICE_CURRENT;
 export const WAITLIST_ENTRY_DAYS = 60;
 /** @type {(r: any) => any[]} */
 const rowsOf = (r) => (Array.isArray(r?.rows) ? r.rows : Array.isArray(r) ? r : []);

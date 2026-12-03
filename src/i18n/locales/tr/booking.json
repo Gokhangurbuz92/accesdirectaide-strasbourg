@@ -415,6 +415,7 @@
  "alternatives.next_day": "Boş randevusu olan bir sonraki gün: {{day}}. Oraya gitmek için « sonraki 14 gün » düğmesini kullanın.",
  "alternatives.waitlist_title": "Bekleme listesi",
  "alternatives.waitlist_rules": "Bu bir randevu değildir. Bir randevu boşalırsa, kayıt sırasına göre size önerilir ve en fazla {{hours}} saat sizin için ayrılır; Randevularım bölümünde kabul eder veya reddedersiniz.",
+ "alternatives.waitlist_notice_v20": "Bu bir randevu değildir. Kaydolarak, kurumdan bu hizmet için boşalan bir randevuyu kayıt sırasına göre size önermesini istersiniz; önerilen bir randevu en fazla {{hours}} saat sizin için ayrılır ve Randevularım bölümünde kabul eder veya reddedersiniz. Hesabınızı, hizmeti, kayıt tarihinizi ve sonraki adımları (öneri, kabul, ret) kaydederiz. Kurum talebinizi bir randevu talebi olarak görür. Kaydınız en geç 60 gün sonra sona erer; ardından kapatılmasından 90 gün sonra silinir (bu otomatik silme henüz etkinleştirilmemiştir). Listeden istediğiniz zaman Randevularım bölümünden çıkabilirsiniz. Daha fazla bilgi: gizlilik bildirimi, bölüm 3 (P35).",
  "alternatives.joined": "Bekleme listesine kaydoldunuz. Takip Randevularım bölümünde.",
  "alternatives.optin": "Bu hizmetin bekleme listesine kaydolmak istiyorum (istediğim zaman ayrılabilirim).",
  "alternatives.join": "Beni kaydet",

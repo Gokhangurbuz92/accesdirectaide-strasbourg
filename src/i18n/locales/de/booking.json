@@ -415,6 +415,7 @@
  "alternatives.next_day": "Nächster Tag mit freiem Termin: {{day}}. Nutzen Sie « nächste 14 Tage », um dorthin zu gelangen.",
  "alternatives.waitlist_title": "Warteliste",
  "alternatives.waitlist_rules": "Dies ist kein Termin. Wird ein Termin frei, wird er Ihnen in der Reihenfolge der Anmeldung angeboten und höchstens {{hours}} Stunden für Sie reserviert; Sie nehmen ihn unter « Meine Termine » an oder lehnen ihn ab.",
+ "alternatives.waitlist_notice_v20": "Dies ist kein Termin. Mit Ihrer Anmeldung bitten Sie die Einrichtung, Ihnen einen frei werdenden Termin für diesen Dienst in der Reihenfolge der Anmeldung anzubieten; ein angebotener Termin wird höchstens {{hours}} Stunden für Sie reserviert, und Sie nehmen ihn unter « Meine Termine » an oder lehnen ihn ab. Wir speichern Ihr Konto, den Dienst, das Datum Ihrer Anmeldung und die weiteren Schritte (Angebot, Annahme, Ablehnung). Die Einrichtung sieht Ihre Anfrage als Terminanfrage. Ihre Anmeldung endet spätestens nach 60 Tagen; sie wird anschließend 90 Tage nach ihrem Abschluss gelöscht (diese automatische Löschung ist noch nicht aktiviert). Sie können die Liste jederzeit unter « Meine Termine » verlassen. Weitere Informationen: Datenschutzerklärung, Abschnitt 3 (P35).",
  "alternatives.joined": "Sie stehen auf der Warteliste. Verfolgen Sie sie unter « Meine Termine ».",
  "alternatives.optin": "Ich möchte auf die Warteliste dieser Leistung gesetzt werden (ich kann sie jederzeit verlassen).",
  "alternatives.join": "Mich anmelden",

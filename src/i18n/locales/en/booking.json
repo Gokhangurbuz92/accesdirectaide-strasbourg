@@ -415,6 +415,7 @@
  "alternatives.next_day": "Next day with a free time slot: {{day}}. Use « 14 next days » to go there.",
  "alternatives.waitlist_title": "Waiting list",
  "alternatives.waitlist_rules": "This is not an appointment. If a time slot becomes free, it is offered to you in order of registration and reserved for you for {{hours}} hours at most; you accept or decline it in My appointments.",
+ "alternatives.waitlist_notice_v20": "This is not an appointment. By joining, you ask the structure to offer you a time slot that becomes free for this service, in order of registration; an offered slot is reserved for you for {{hours}} hours at most and you accept or decline it in My appointments. We record your account, the service, the date you joined and what follows (offer, acceptance, refusal). The structure sees your request as an appointment request. Your registration ends after 60 days at the latest; it is then erased 90 days after it is closed (this automatic erasure is not yet activated). You can leave the list at any time from My appointments. More information: privacy notice, section 3 (P35).",
  "alternatives.joined": "You are on the waiting list. Follow-up in My appointments.",
  "alternatives.optin": "I wish to be put on the waiting list for this service (I can leave it at any time).",
  "alternatives.join": "Sign me up",

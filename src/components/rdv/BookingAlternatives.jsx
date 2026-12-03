@@ -6,6 +6,7 @@ import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import { formatDate, useT } from '@/i18n';
 import { citizenApi } from '@/lib/citizenApi';
+import { WAITLIST_NOTICE_CURRENT, WAITLIST_NOTICE_TEXTS } from '@/config/waitlistNotice';
 
 /** @param {{ alternatives: any, structureSlug: string, serviceId: string }} props */
 export default function BookingAlternatives({ alternatives, structureSlug, serviceId }) {
@@ -16,6 +17,9 @@ export default function BookingAlternatives({ alternatives, structureSlug, servi
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   if (!alternatives) return null;
+  // the information text of the version the server records with the sign-up (src/config/waitlistNotice.js; an unknown id falls back to the current text)
+  const version = alternatives.waitlist?.noticeVersion && WAITLIST_NOTICE_TEXTS[alternatives.waitlist.noticeVersion] ? alternatives.waitlist.noticeVersion : WAITLIST_NOTICE_CURRENT;
+  const notice = { version, ...WAITLIST_NOTICE_TEXTS[version] };
   const join = async () => {
     if (!optIn) { setProblem(t('booking:alternatives.optin_required', 'Cochez la case pour vous inscrire sur la liste d’attente.')); return; }
     setBusy(true); setProblem('');
@@ -30,7 +34,7 @@ export default function BookingAlternatives({ alternatives, structureSlug, servi
       {alternatives.waitlist?.available ? (
         <div className="space-y-2 rounded-md border border-ada-line bg-white p-3">
           <p className="font-medium">{t('booking:alternatives.waitlist_title', 'Liste d’attente')}</p>
-          <p>{t('booking:alternatives.waitlist_rules', 'Ce n’est pas un rendez-vous. Si un créneau se libère, il vous est proposé dans l’ordre d’inscription et réservé pour vous pendant {{hours}} heures au plus ; vous l’acceptez ou le refusez dans Mes rendez-vous.', { hours: alternatives.waitlist.offerHours || 48 })}</p>
+          <p data-testid="booking-waitlist-notice" data-notice-version={notice.version}>{t(notice.key, notice.fr, { hours: alternatives.waitlist.offerHours || 48 })}</p>
           {joined ? <p role="status" className="text-ada-success">{t('booking:alternatives.joined', 'Vous êtes inscrit(e) sur la liste d’attente. Suivi dans Mes rendez-vous.')}</p> : (
             <>
               <label className="flex min-h-11 items-start gap-2"><input type="checkbox" className="mt-1 h-4 w-4" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} aria-describedby={problem ? `${id}-err` : undefined} />
