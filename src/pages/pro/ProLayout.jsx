@@ -20,6 +20,7 @@ import { useT } from '@/i18n';
 import { moduleOfScreen, moduleOpen } from '@/lib/proModules';
 import { NotYetOpenNotice, NotYetOpenBadge } from '@/components/pro/NotYetOpen';
 import { sectionTone } from '@/design/categoryTone';
+import StructureTermsBanner from '@/components/pro/StructureTermsBanner';
 
 export default function ProLayout() {
     const { t } = useT('pro');
@@ -30,6 +31,7 @@ export default function ProLayout() {
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState(null);
     const [modules, setModules] = useState(null);   // G3: the console modules the server serves (/api/pro/me `modules`); null = unknown = all shown
+    const [structureTerms, setStructureTerms] = useState(null);   // R12: the structure's acceptance of the conditions-structures version in force (/api/pro/me)
     const [workspace, setWorkspace] = useState(null);   // R11-P: the composed workspace (/api/pro/workspace); null = not served = the navigation as before
     const [showOnboarding, setShowOnboarding] = useState(false);
     const [unavailable, setUnavailable] = useState(false);   // Q10: the session could not be checked (outage)
@@ -75,6 +77,7 @@ export default function ProLayout() {
                 if (!current) return;
                 setUser(data.user);
                 setModules(data.modules && typeof data.modules === 'object' ? data.modules : null);
+                setStructureTerms(data.structureTerms && typeof data.structureTerms === 'object' ? data.structureTerms : null);
                 // R34: where ADA Pro requires the second factor (production), a password-only session can only set it up — every other route refuses it
                 if (data.session?.mfaRequired && !data.session.mfa && location.pathname !== '/pro/mfa-settings') {
                     navigate('/pro/mfa-settings', { replace: true, state: { mfaRequired: true } });
@@ -228,6 +231,7 @@ export default function ProLayout() {
                 )}
                 <div className="ada-pro-page mx-auto w-full max-w-7xl p-4 sm:p-6 lg:p-8">
                     <ProBreadcrumb />
+                    <StructureTermsBanner terms={structureTerms} onAccepted={setStructureTerms} />
                     {/* G3: a screen of a module the server does not serve says « pas encore ouvert » (not an outage) and is not loaded */}
                     {moduleOpen(modules, moduleOfScreen(location.pathname)) ? <Outlet context={{ user, modules }} /> : <NotYetOpenNotice />}
                 </div>

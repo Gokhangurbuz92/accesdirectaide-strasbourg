@@ -1927,5 +1927,15 @@
  "selections.err_legal_basis_terms": "Selections cannot be used until your organisation has accepted the version in force of the conditions for structures and of annex 2E (section « Base juridique de la structure »).",
  "selections.err_legal_basis_art9": "Protected selections first require your organisation to declare the Article 9 GDPR condition that applies to its activity (section « Legal basis of the organisation »).",
  "selections.locked_protected": "Protected selection (closed until the Article 9 condition is declared)",
- "audit_log.action.legal_basis_declared": "Legal basis of the organisation declared"
+ "audit_log.action.legal_basis_declared": "Legal basis of the organisation declared",
+ "structure_terms.accepted": "Thank you: the conditions for organisations are accepted for your organisation. The acceptance is recorded and logged.",
+ "structure_terms.member_notice": "Your organisation must accept the new version ({{version}}) of the conditions for organisations. Until then, reception, collective actions, internal organisation and v2 allocation cannot be changed: ask an administrator of your organisation to accept them.",
+ "structure_terms.error": "The acceptance could not be recorded. Please try again later.",
+ "structure_terms.title": "New version of the conditions for organisations ({{version}})",
+ "structure_terms.body": "This version sets out AccesDirectAide’s commitments when it acts on behalf of your organisation (Article 28 GDPR): reception, collective actions, v2 appointment allocation and internal organisation. Until an administrator has accepted it on behalf of the organisation, these functions cannot be changed; viewing, exports and deletions remain possible.",
+ "structure_terms.read_link": "Read the conditions for organisations ({{version}})",
+ "structure_terms.new_tab": "(new tab)",
+ "structure_terms.accept": "I accept the conditions {{version}} on behalf of the organisation",
+ "structure_terms.mfa_needed": "To accept on behalf of the organisation, sign in with two-factor authentication.",
+ "structure_terms.mfa_link": "Two-factor authentication"
 }

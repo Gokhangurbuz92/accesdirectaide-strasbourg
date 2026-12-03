@@ -111,6 +111,7 @@ const routeTable = [
     { path: 'pro/reports', match: 'exact', handler: () => import('./_handlers/pro/reports.js') },
     { path: 'pro/pilotage', match: 'exact', handler: () => import('./_handlers/pro/pilotage.js') },   // R11-M: organisation pilotage, own caseload, ABS export (pro.outcome_measurement)
     { path: 'pro/legal-basis', match: 'exact', handler: () => import('./_handlers/pro/legal-basis.js') },   // R12: the structure's legal-basis declarations (Pilotage, Sélections)
+    { path: 'pro/structure-terms', match: 'exact', handler: () => import('./_handlers/pro/structure-terms.js') },   // R12: the structure's acceptance of the conditions-structures version in force (role-3 clauses)
     { path: 'pro/intelligence', match: 'exact', handler: () => import('./_handlers/pro/intelligence.js') },   // R11-E2: ADA Intelligence for professionals (LAB only)
     { path: 'pro/dossier/redeem', match: 'exact', handler: () => import('./_handlers/pro/dossier/redeem.js') },
     { path: 'pro/dossier/upload-secure', match: 'exact', handler: () => import('./_handlers/pro/dossier/upload-secure.js') },

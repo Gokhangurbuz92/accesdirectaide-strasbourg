@@ -16,6 +16,11 @@ import logger from '../../_utils/logger.js';
 import { requireProAuth, requireProStructureContext } from '../../_utils/auth.js';
 import { withProRateLimit } from '../../_utils/pro-rate-limit.js';
 import { collectiveActions } from '../../_services/collective-actions.js';
+import { requireStructureTerms, sendStructureTermsRefusal } from '../../_services/structure-terms.js';
+
+/** R12 (03/12/2026): creating or modifying a session needs the structure's acceptance of the conditions-structures version in force (role-3 clauses);
+ * deleting, cancelling, attendance counts and the waiting list of an existing session (the registered persons' side) never depend on it */
+const TERMS_GATED = new Set(['create', 'update', 'submit']);
 
 const BOM = String.fromCharCode(0xfeff);   // spreadsheet software reads the CSV as UTF-8
 
@@ -50,6 +55,10 @@ async function handler(req, res) {
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     const b = req.body && typeof req.body === 'object' ? req.body : {};
+    if (TERMS_GATED.has(b.action)) {
+      const terms = await requireStructureTerms(ctx);
+      if (!terms.ok) return sendStructureTermsRefusal(res, terms);
+    }
     switch (b.action) {
       case 'create': return send(await svc.create(ctx, b));
       case 'update': return send(await svc.update(ctx, b.id, b));

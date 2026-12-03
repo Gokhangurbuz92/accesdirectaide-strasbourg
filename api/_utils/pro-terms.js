@@ -54,11 +54,16 @@ export const PRO_TERMS_REQUIRED_REFUSAL = Object.freeze({
 
 /**
  * writes the proof rows (inside the caller's transaction) @param {any} dbh @param {string} userId @param {string} role
- * @param {string} [channel] where the acceptance was given: 'register-invite' (invited sign-up) or 'register' (G14: the structure's own sign-up request)
+ * @param {string} [channel] where the acceptance was given: 'register-invite' (invited sign-up), 'register' (G14: the structure's own sign-up request) or
+ *   'structure-reaccept' (R12: an administrator accepts a new version of the structure conditions, api/_services/structure-terms.js)
+ * @param {{ documents?: string[], versions?: Record<string, string> }} [opts] documents: only these of the role's documents (default: all of them);
+ *   versions: the exact version accepted per document (the version in force shown on screen) instead of proTermsReference
  */
-export async function recordProTermsAcceptance(dbh, userId, role, channel = 'register-invite') {
-  const rows = proTermsDocumentsFor(role).map((id) => {
-    const ref = proTermsReference(id);
+export async function recordProTermsAcceptance(dbh, userId, role, channel = 'register-invite', opts = {}) {
+  const docs = proTermsDocumentsFor(role).filter((id) => !opts.documents || opts.documents.includes(id));
+  if (!docs.length) throw new Error('recordProTermsAcceptance: no document to record');
+  const rows = docs.map((id) => {
+    const ref = opts.versions?.[id] ? `${id}@${opts.versions[id]}` : proTermsReference(id);
     const purpose = PRO_TERMS_PURPOSES[/** @type {keyof typeof PRO_TERMS_PURPOSES} */ (id)];
     return { subject_type: 'PRO_USER', subject_id: String(userId), purpose, decision: true, policy_version: ref, policy_hash: `${ref}:${purpose}`,
       collection_channel: channel, guardian_involved: false, proof_level: CONTRACT_ACCEPTANCE };

@@ -416,6 +416,10 @@ async function readBookingPatch(structureId, body) {
     const { caseworkSchemaInstalled } = await import('../../_utils/schema-features.js');
     const { capabilityOpen } = await import('../../_utils/capabilities.js');
     if (!capabilityOpen('rdv.allocation_v2') || !(await caseworkSchemaInstalled(db))) return { error: 'L’allocation v2 n’est pas encore disponible sur ce service.', code: 'ALLOCATION_V2_UNAVAILABLE', status: 409 };
+    // R12 (03/12/2026): the v2 allocation is a role-3 processing (art. 28(3)): opting in needs the structure's acceptance of the conditions in force
+    const { requireStructureTerms } = await import('../../_services/structure-terms.js');
+    const terms = await requireStructureTerms({ structureId }, db);
+    if (!terms.ok) return { error: terms.message, code: terms.code, status: terms.status };
     const unconfirmed = unconfirmedServiceScopes(next);
     if (unconfirmed.length) return { error: 'Avant de passer à l’allocation v2, indiquez pour chaque membre les services qu’il assure (ou confirmez « tous les services »).', code: 'SERVICE_SCOPE_CONFIRMATION_REQUIRED', status: 409, members: unconfirmed };
   }
