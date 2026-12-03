@@ -85,7 +85,8 @@ describe.skipIf(!hasDatabase)('R11-X — carers and representatives, walk-in rec
     // the structure's indicator export counts them
     const { reportCsv } = await import('../../api/_services/org-stats.js');
     const csv = (await reportCsv({ structureId: S.A, userId: P.a2.id, role: 'STRUCTURE_ADMIN' }, 'month')).csv;
-    expect(csv).toMatch(/accueil_passages_total,2/); expect(csv).toMatch(/accueil_passages_anonymes,2/);
+    // R11 opening review (AIPD R11-2-R, R2): 2 visits is a small cell — masked in the export like the outcome cells; the total sums published cells only
+    expect(csv).toMatch(/accueil_passages_anonymes,<5\r\n/); expect(csv).toMatch(/accueil_passages_total,0 \(hors cellules < 5\)\r\n/); expect(csv).not.toMatch(/accueil_passages_\w+,2\b/);
   });
 
   it('M02 identified walk-in: only with the person\'s own code; single use; another organisation cannot use it; no account is created', async () => {
