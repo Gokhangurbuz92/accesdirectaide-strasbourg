@@ -22,11 +22,12 @@ const S10 = L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10[0]; const S11 = L.LEGAL_DRAFT
 const CR01 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v18-2026-12-01,cgu-professionnel@v13-2026-12-01,conditions-structures@v10-2026-12-01';
 const D0212 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v19-2026-12-02,cgu-professionnel@v14-2026-12-02,conditions-structures@v11-2026-12-02';
 const D0303 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v20-2026-12-03,cgu-professionnel@v15-2026-12-03,conditions-structures@v12-2026-12-03';
+const T5 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v21-2026-12-03,cgu-professionnel@v16-2026-12-03,conditions-structures@v13-2026-12-03';
 
 describe('D-2026-12-02-01 legal texts', () => {
   it('three versions after CR-01, signed with reservations (03/12/2026); the rendered default stays CR-01 until the owner names them', () => {
     expect([N19.version, P14.version, S11.version]).toEqual(['v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02']);
-    expect(L.LEGAL_DRAFT_VERSIONS.slice(-6, -3)).toEqual(['v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02']);   // D0303: v20 / v15 / v12 follow
+    expect(L.LEGAL_DRAFT_VERSIONS.slice(-9, -6)).toEqual(['v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02']);   // D0303: v20 / v15 / v12 follow, then R12 T5 v21 / v16 / v13
     expect(L.LEGAL_DRAFTS_D0212_STATUS).toMatch(/^APPROVED WITH RESERVATIONS — dossier consolidé signé le 03\/12\/2026/);
     expect(L.LEGAL_DRAFTS_D0212_STATUS).toMatch(/v20 \/ cgu-professionnel v15 \/ conditions-structures v12/);
     expect(L.approvedVersionOf('notice-confidentialite', CR01)).toBe('v18-2026-12-01');
@@ -76,7 +77,7 @@ describe('D-2026-12-02-01 legal texts', () => {
       expect(j['privacyNotice.purposes.p38_v19'], l).toMatch(/^P38/); expect(j['privacyNotice.purposes.p44_v19'], l).toMatch(/^P44/);
     }
   });
-  it('preflight: Pilotage or Sélections opened under the CR-01 texts or the 02/12 texts (signed with reservations) FAILs; under the 03/12 texts PASSes; closed = no check', () => {
+  it('preflight: Pilotage or Sélections opened under the CR-01 texts or the 02/12 texts (signed with reservations) FAILs; under the signed 03/12 texts FAILs since R12 T5; under v21 / v16 / v13 PASSes; closed = no check', () => {
     const PROD = { VERCEL_ENV: 'production' };
     const getter = (/** @type {string} */ v) => ({ get: (/** @type {string} */ k) => (k === 'VITE_LEGAL_DOCS_APPROVED_VERSION' ? v : '') });
     expect(d0212LegalChecks(PROD, getter(CR01))).toEqual([]);
@@ -84,7 +85,8 @@ describe('D-2026-12-02-01 legal texts', () => {
       const env = { ...PROD, ADA_CAPABILITIES_OPEN: cap };
       expect(d0212LegalChecks(env, getter(CR01))[0][1], cap).toBe('FAIL');
       expect(d0212LegalChecks(env, getter(D0212))[0][1], cap).toBe('FAIL');   // D0303: v19 / v14 / v11 are never published as such
-      expect(d0212LegalChecks(env, getter(D0303))[0][1], cap).toBe('PASS');
+      expect(d0212LegalChecks(env, getter(D0303))[0][1], cap).toBe('FAIL');   // R12 T5: a declaration accepts conditions v13 — v21 / v16 / v13 are the minimum
+      expect(d0212LegalChecks(env, getter(T5))[0][1], cap).toBe('PASS');
     }
   });
 });

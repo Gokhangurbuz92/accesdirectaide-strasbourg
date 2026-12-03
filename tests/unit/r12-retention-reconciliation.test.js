@@ -313,16 +313,21 @@ const sentenceOf = (/** @type {string} */ line, /** @type {string} */ phrase) =>
   return line.slice(start, end < 0 ? line.length : end + 1);
 };
 
-/** every rule-3 finding (activation status vs caveat), as KNOWN_MISMATCHES strings */
-function activationFindings() {
+/**
+ * every rule-3 finding (activation status vs caveat), as KNOWN_MISMATCHES strings. `lines` = the notice's keys → text; `claims` = the claim table;
+ * `generalCaveat` (notice v21 only) = the general sentence of retention.p1_v21 that lists the running deletions exactly and says every other duration
+ * of § 4 is « pas encore activée » — it covers a non-approved step on any line (rule 3 is then checked once, in that sentence, against approvedSteps)
+ * @param {Record<string, string>} [lines] @param {Record<string, { caps: string[], claims: Claim[] }>} [claims] @param {boolean} [generalCaveat]
+ */
+function activationFindings(lines = N, claims = CLAIMS, generalCaveat = false) {
   /** @type {string[]} */ const out = [];
-  for (const [key, { claims }] of Object.entries(CLAIMS)) {
-    const line = N[key];
-    for (const c of claims) {
+  for (const [key, { claims: list }] of Object.entries(claims)) {
+    const line = lines[key];
+    for (const c of list) {
       for (const id of c.steps) {
         const s = STEP[id]; if (!s || s.kind === 'report') continue;
         const approved = APPROVED.has(id);
-        if (!approved && !CAVEAT.test(line)) out.push(`CAVEAT_MISSING:${key}:${id}`);
+        if (!approved && !CAVEAT.test(line) && !generalCaveat) out.push(`CAVEAT_MISSING:${key}:${id}`);
         if (approved && CAVEAT.test(sentenceOf(line, c.phrase))) out.push(`CAVEAT_WRONG:${key}:${id}`);
       }
     }
@@ -432,5 +437,64 @@ describe('R12 retention reconciliation — notice v20 § 4 against the policy an
     expect(src('api/_handlers/pro/team.js')).toContain('orgLinksEnded = await endOrgLinksForMember(');
     // the organisation closure deletes every saved view of the structure
     expect(src('api/_services/org-closure.js')).toContain('DELETE FROM "ProWorkspacePreference" WHERE "structureId" = ${sid}');
+  });
+});
+
+/*
+ * R12 T5 (03/12/2026) — notice v21-2026-12-03 (src/config/legal-drafts.js, PROPOSED) corrects the 42 mismatches above: retention.p1_v21 lists the
+ * deletions actually running (exactly RETENTION_POLICY.approvedSteps, LEGAL_DRAFTS_V21_RUNNING_DELETIONS) and says « pour toutes les autres durées de
+ * cette section, la suppression automatique n'est pas encore activée » (N1); retention.i3_v21 states the daily deletion of expired links (N2). The v20
+ * checks above stay as they are (the signed text and its known list); v21 is checked strictly: no known-mismatch list at all.
+ */
+const N21 = Object.fromEntries(L.draftTextKeys(L.LEGAL_DRAFT_DOCUMENTS_V21_NOTICE[0]));
+/** the § 4 lines v21 replaces, under their new keys (the others keep their v20 key) */
+const V21_KEY = { 'retention.p1': 'retention.p1_v21', 'retention.i3': 'retention.i3_v21', 'retention.pilotage_v20': 'retention.pilotage_v21' };
+const v21Key = (/** @type {string} */ k) => /** @type {Record<string, string>} */ (V21_KEY)[k] || k;
+/** the claim table for v21: same claims under the v21 keys; i3 now states the deletion (the steps are approved) */
+const CLAIMS_V21 = Object.fromEntries(Object.entries(CLAIMS).map(([k, v]) => [v21Key(k), k !== 'retention.i3' ? v : { caps: v.caps, claims: [
+  { phrase: 'ils sont supprimés automatiquement, une fois par jour, après leur expiration', steps: ['deletedTokensCount', 'deletedEmailChangeCount'], note: 'expiry-based: no duration key' },
+] }]));
+const GENERAL_V21 = 'Pour toutes les autres durées de cette section, la suppression automatique n\'est pas encore activée.';
+
+describe('R12 T5 — notice v21 § 4 against the policy and the purge steps (strict: no known mismatch)', () => {
+  it('v20 had 42 known mismatches; every § 4 item of v21 is reconciled or recorded as having no policy key', () => {
+    expect(KNOWN_MISMATCHES.length).toBe(42);
+    const keys = Object.keys(N21).filter((k) => k.startsWith('retention.') && k !== 'retention.title');
+    const mapped = new Set([...Object.keys(CLAIMS_V21), ...Object.keys(NO_POLICY_KEY).map(v21Key)]);
+    expect(keys.filter((k) => !mapped.has(k))).toEqual([]);
+    expect([...mapped].filter((k) => !keys.includes(k))).toEqual([]);
+    // only the three corrected lines differ from v20 in § 4
+    expect(keys.filter((k) => N21[k] !== N[k]).sort()).toEqual(Object.values(V21_KEY).sort());
+  });
+
+  it('each claimed phrase is in its v21 line and states the policy duration (or the code constant)', () => {
+    for (const [key, { claims }] of Object.entries(CLAIMS_V21)) {
+      for (const c of claims) {
+        expect(N21[key], `${key}: « ${c.phrase} »`).toContain(c.phrase);
+        if (c.key) expect(daysOf(c.phrase), `${key} ${c.key}`).toBe(policyDays(RETENTION_POLICY, c.key));
+        else if (c.code !== undefined) expect(daysOf(c.phrase), `${key} ${c.note}`).toBe(c.code);
+      }
+    }
+  });
+
+  it('N1: retention.p1_v21 names exactly the approved steps, each once, and carries the general caveat for every other duration', () => {
+    const p1 = N21['retention.p1_v21'];
+    expect(Object.keys(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS).sort()).toEqual([...APPROVED].sort());
+    for (const [id, phrase] of Object.entries(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS)) { expect(STEP[id], id).toBeTruthy(); expect(p1.split(phrase).length - 1, id).toBe(1); }
+    expect(p1).toContain(GENERAL_V21);
+    expect(p1).toMatch(CAVEAT);
+    // a step not approved is never named among the running deletions
+    for (const id of Object.keys(STEP).filter((x) => !APPROVED.has(x))) expect(Object.keys(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS), id).not.toContain(id);
+  });
+
+  it('all § 4 lines of v21: no activation mismatch (strict); every R12 line still carries its own caveat', () => {
+    const general = N21['retention.p1_v21'].includes(GENERAL_V21) && Object.keys(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS).sort().join() === [...APPROVED].sort().join();
+    expect(general).toBe(true);
+    expect(activationFindings(N21, CLAIMS_V21, general)).toEqual([]);
+    // without the general sentence, the per-line rule alone would still find the 40 CAVEAT_MISSING lines of v20 — i.e. the fix IS p1_v21, and i3 is fixed on its line
+    const perLine = activationFindings(N21, CLAIMS_V21, false);
+    expect(perLine.filter((f) => f.startsWith('CAVEAT_WRONG'))).toEqual([]);
+    expect(perLine).toEqual(KNOWN_MISMATCHES.filter((f) => f.startsWith('CAVEAT_MISSING')).sort());
+    for (const k of R12_LINES.map(v21Key)) expect(N21[k], k).toMatch(CAVEAT);
   });
 });

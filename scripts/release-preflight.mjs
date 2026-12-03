@@ -9,7 +9,7 @@
 import { evaluateMailerConfig } from '../api/_utils/mailer.js';
 import { LEGAL_PLACEHOLDERS } from '../src/config/legal-documents.js';
 import { openSurfaces, openJobs, proSelfRegistrationOpen, accountsScope, accountsExtras } from '../api/_utils/public-beta.js';
-import { LEGAL_DRAFTS_V20_NOTICE, LEGAL_DRAFTS_PRO_V15, LEGAL_DRAFTS_STRUCTURES_V12, LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
+import { LEGAL_DRAFTS_V21_NOTICE, LEGAL_DRAFTS_PRO_V16, LEGAL_DRAFTS_STRUCTURES_V13, LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
 import { externalBookingMode } from '../api/lib/external-booking.js';
 import { partnerAdapterConfig } from '../api/lib/partner-adapter/config.js';
 import { CAPABILITIES, capabilityState, capabilityStates, hdsAttestation, hdsAttestationProvider } from '../api/_utils/capabilities.js';
@@ -114,7 +114,9 @@ export function d0212LegalChecks(env, { get }) {
   const prodEnv = { ...env, VERCEL_ENV: 'production' };
   const approved = get('VITE_LEGAL_DOCS_APPROVED_VERSION');
   /** @type {Record<'notice' | 'pro' | 'structures', [string, string]>} */
-  const DOCS = { notice: ['notice-confidentialite', LEGAL_DRAFTS_V20_NOTICE], pro: ['cgu-professionnel', LEGAL_DRAFTS_PRO_V15], structures: ['conditions-structures', LEGAL_DRAFTS_STRUCTURES_V12] };
+  // R12 T5 (03/12/2026): the reconciliation corrections v21 / v16 / v13 are the minimum — a declaration accepts conditions-structures v13
+  // (src/config/legalBasis.js), so Sélections / Pilotage opened under v12 would refuse every declaration (TERMS_NOT_IN_FORCE)
+  const DOCS = { notice: ['notice-confidentialite', LEGAL_DRAFTS_V21_NOTICE], pro: ['cgu-professionnel', LEGAL_DRAFTS_PRO_V16], structures: ['conditions-structures', LEGAL_DRAFTS_STRUCTURES_V13] };
   const on = Object.keys(D0212_LEGAL_TEXTS).filter((c) => capabilityState(c, prodEnv).open);
   if (!on.length) return [];
   const missing = [...new Set(on.flatMap((c) => D0212_LEGAL_TEXTS[c].map((k) => DOCS[k]).filter(([id, v]) => !approvedAtLeast(id, v, approved)).map(([id, v]) => `${id}@${v}`)))];

@@ -33,7 +33,7 @@ const sel = vi.hoisted(() => ({
 vi.mock('../../api/_services/orientation-basket.js', () => ({ ...sel, confirmNeed: vi.fn(), linkCase: vi.fn(), removeItem: vi.fn(), shareToCase: vi.fn(), updateBasket: vi.fn(), updateItem: vi.fn() }));
 
 const LB = await import('../../api/_services/legal-basis.js');
-const { LEGAL_DRAFTS_STRUCTURES_V12 } = await import('../../src/config/legal-drafts.js');
+const { LEGAL_DRAFTS_STRUCTURES_V13 } = await import('../../src/config/legal-drafts.js');
 const { LEGAL_BASIS_TEXT_VERSION, DECLARABLE_CAPABILITIES, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION: CV, ANNEX_2E_VERSION: AV } = await import('../../src/config/legalBasis.js');
 const pilotage = (await import('../../api/_handlers/pro/pilotage.js')).default;
 const selections = (await import('../../api/_handlers/pro/orientation-baskets.js')).default;
@@ -55,7 +55,7 @@ const valid = (over = {}) => ({ capability: 'pro.orientation_selections', legalB
 afterEach(() => { vi.unstubAllEnvs(); });
 beforeEach(() => {
   // RC-05: the terms a declaration accepts are in force only with the approved legal set putting conditions-structures v12 in force (set explicitly)
-  vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', LEGAL_DRAFTS_STRUCTURES_V12);
+  vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', LEGAL_DRAFTS_STRUCTURES_V13);
   vi.clearAllMocks(); st.decl = null; st.mode = null; st.throwOnBasis = false; st.calls = []; ctxRef.ctx = ADMIN;
   fakeDb.execute = vi.fn(async (/** @type {any} */ q) => {
     const r = dialect.sqlToQuery(q); st.calls.push({ text: r.sql, params: r.params });

@@ -31,12 +31,12 @@ describe('cgu-professionnel v12-2026-11-25', () => {
     const d = L.LEGAL_DRAFT_DOCUMENTS_PRO_V12[0];
     expect(d.status).toBe(L.LEGAL_DRAFT_STATUS.DRAFT_PENDING_OWNER_APPROVAL);
     expect(L.LEGAL_DRAFTS_PRO_V12_STATUS).toMatch(/^APPROVED — approuvée le 25\/11\/2026/);   // CR-01 audit: approved by the owner 25/11/2026 (R5_OWNER_APPROVAL_2026-11-25)
-    expect(L.latestDraftVersionOf('cgu-professionnel')).toBe('v15-2026-12-03');   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (proposed)   // CR-01 (01/12/2026)
+    expect(L.latestDraftVersionOf('cgu-professionnel')).toBe('v16-2026-12-03');   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (proposed)   // CR-01 (01/12/2026)
     expect(L.knownApprovalToken('cgu-professionnel@v12-2026-11-25')).toBe(true);
     expect(L.approvedVersionOf('cgu-professionnel', R4_APPROVED)).toBe('v11-2026-11-24');
     expect(L.approvedVersionOf('cgu-professionnel', WITH_V12)).toBe('v12-2026-11-25');
     expect(L.approvedAtLeast('cgu-professionnel', L.LEGAL_DRAFTS_PRO_V11, WITH_V12)).toBe(true);   // the release-3 preflight stays satisfied
-    expect([...L.LEGAL_DRAFT_VERSIONS].at(-12)).toBe('v12-2026-11-25');   // D0303: notice v20, cgu-professionnel v15, conditions-structures v12 follow   // D-2026-12-02-01: notice v19, cgu-professionnel v14, conditions-structures v11 follow   // CR-01: notice v18, cgu-professionnel v13, conditions-structures v10 follow   // B21: notice v17 follows v16   // TG: notice v16-2026-11-25 follows (tests/unit/tg-notice-v16.test.js)
+    expect([...L.LEGAL_DRAFT_VERSIONS].at(-15)).toBe('v12-2026-11-25');   // R12 T5: notice v21, cgu-professionnel v16, conditions-structures v13 follow   // D0303: notice v20, cgu-professionnel v15, conditions-structures v12 follow   // D-2026-12-02-01: notice v19, cgu-professionnel v14, conditions-structures v11 follow   // CR-01: notice v18, cgu-professionnel v13, conditions-structures v10 follow   // B21: notice v17 follows v16   // TG: notice v16-2026-11-25 follows (tests/unit/tg-notice-v16.test.js)
   });
 
   it('clause 1 states what the code does: personal passphrase, administrator gives access, departure → key change, no recovery by AccesDirectAide', () => {

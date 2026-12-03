@@ -1692,6 +1692,112 @@ export const LEGAL_DRAFTS_STRUCTURES_V12_CHANGES = Object.freeze({
 export const LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12 = [withSections(LEGAL_DRAFTS_STRUCTURES_V12_CHANGES, LEGAL_DRAFTS_STRUCTURES_V12)(docOf(LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11, 'conditions-structures'))];
 
 /*
+ * R12 T5 (03/12/2026) — the reconciliation corrections (CONTROL/master/completion/DIRECTIVES_2026-12-01/R12_RETENTION_ART28_RECONCILIATION_2026-12-03.md
+ * § d, R12_RECONCILIATION_2026-12-03.md RC-14..RC-19, RC-24..RC-26) as NEW versions built on the signed v20 / v15 / v12, which stay byte for byte (hash-pinned
+ * in tests/unit/d0303-legal-texts.test.js). Every passage below is derived from its v20 / v15 / v12 wording by one located replacement (a missing anchor
+ * throws), so the change is exactly the sentence named. Summary for the owner's amendment: R12_TEXTES_V21_V16_V13_CHANGEMENTS_FR.md (same folder).
+ *   notice v21     N1 retention.p1_v21: the automatic deletions actually running = RETENTION_POLICY.approvedSteps (api/_services/retention-policy.js: unverified
+ *                  accounts 7 d, expired AuthToken / EmailChangeRequest, Outlook tokens 30 d after expiry, AiMetric 90 d, PushSubscription failing 30 d,
+ *                  UpdateLog 90 d, expired job listings marked) — every other § 4 duration: « pas encore activée » (pinned by r12-retention-reconciliation);
+ *                  N2 retention.i3_v21 (deletedTokensCount / deletedEmailChangeCount approved 27/11, daily cron 03:00 UTC); N3 processors.microsoft_v21
+ *                  (OUTLOOK_SCOPES api/_services/calendar-outlook.js + app registration Calendars.ReadBasic / User.Read, B6); N6 / A2 processors.i6_v21 (monthly
+ *                  verifier job, separate Scaleway project, restore into a disposable database wiped after the check: ops/cloud-backup/README.md,
+ *                  scripts/cloud-restore-verify.mjs; R2 EU jurisdiction: scripts/lib/backup-bucket.mjs); A4 processors.i2_v21 (Neon via Vercel Marketplace, B6);
+ *                  b-1 recipients.pro_v21 (structure export: member absences, dates only — api/_services/structure-proposals.js exportOrganization);
+ *                  retention.pilotage_v21 (PilotageAbsSnapshot erased at the closure: api/_services/org-closure.js RC-09).
+ *   cgu-pro v16    N5 data.org_access_v16: ProTimeOff.reason (api/_handlers/pro/timeoff.js serialize: the member and schedule managers only; withheld from the
+ *                  structure export).
+ *   structures v13 C1 roles.p3_v13 (reception counters: pruned at write time, daily step not approved); C5 + C9 roles.p4_v13 (art. 28(2) prior information
+ *                  30 days, e-mail and ADA Pro, objection, end of use; art. 28(3)(g) restitution window 30 days after the closure request, waivable, then
+ *                  deletion, journals for their stated duration and legal holds excepted, certificate on request). C9 describes the closure of RC-27
+ *                  (r12-fix-t4): this text may be put in force only together with that code.
+ * PROPOSED: in force only once the owner signs the short amendment and VITE_LEGAL_DOCS_APPROVED_VERSION names them (a release step, not done here).
+ * conditions-structures v13 binds the structure to new obligations: a structure that accepted v12 must accept again (api/_services/structure-terms.js
+ * requires the newest version in force from REACCEPTANCE_FROM on; src/config/legalBasis.js STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION = v13).
+ */
+export const LEGAL_DRAFTS_R12T5_STATUS = 'PROPOSED — corrections du 03/12/2026 issues du rapprochement des textes signés avec le code (R12, conservation, sous-traitants, article 28), en attente de l’avenant signé par le responsable';
+export const LEGAL_DRAFTS_V21_NOTICE = 'v21-2026-12-03';
+export const LEGAL_DRAFTS_PRO_V16 = 'v16-2026-12-03';
+export const LEGAL_DRAFTS_STRUCTURES_V13 = 'v13-2026-12-03';
+/** one located replacement: throws when the signed wording is not found (the new version must differ from the signed one only there) */
+const amend = (/** @type {string} */ text, /** @type {string} */ from, /** @type {string} */ to) => {
+  if (!text.includes(from)) throw new Error(`legal-drafts R12 T5: anchor not found « ${from.slice(0, 60)} »`);
+  return text.replace(from, to);
+};
+const N20_KEYS = Object.fromEntries(draftTextKeys(LEGAL_DRAFT_DOCUMENTS_V20_NOTICE[0]));
+const P15_KEYS = Object.fromEntries(draftTextKeys(LEGAL_DRAFT_DOCUMENTS_PRO_V15[0]));
+/** N1 — the steps of RETENTION_POLICY.approvedSteps, in plain French (pinned one to one by tests/unit/r12-t5-legal-texts.test.js) */
+export const LEGAL_DRAFTS_V21_RUNNING_DELETIONS = Object.freeze({
+  unverifiedAccountsDeleted: 'les comptes jamais activés (7 jours après leur création)',
+  deletedTokensCount: 'les liens, codes et jetons temporaires expirés',
+  deletedEmailChangeCount: 'les demandes de changement d\'adresse expirées',
+  deletedOutlookTokensCount: 'les jetons de connexion Outlook expirés (30 jours après leur expiration)',
+  deletedAiMetricsCount: 'les compteurs techniques anonymes de l\'assistant (90 jours)',
+  pushSubscriptionsFailingDeleted: 'les abonnements aux notifications du navigateur qui ne fonctionnent plus (30 jours)',
+  deletedLogsCount: 'les journaux techniques de mise à jour des fiches, sans donnée personnelle (90 jours)',
+  jobListingsExpiredMarked: 'le passage à l\'état « expirée » des offres d\'emploi dont la date de fin est passée',
+});
+const RUNNING = Object.values(LEGAL_DRAFTS_V21_RUNNING_DELETIONS);
+export const LEGAL_DRAFTS_V21_R_GENERAL = amend(N20_KEYS['retention.p1'],
+  'La suppression automatique à ces échéances n\'est pas encore entièrement activée ; vous pouvez demander l\'effacement à tout moment.',
+  `La suppression automatique n'est aujourd'hui activée, une fois par jour, que pour ${RUNNING.slice(0, -1).join(' ; ')}. S'y ajoute ${RUNNING[RUNNING.length - 1]}. `
+  + 'Pour toutes les autres durées de cette section, la suppression automatique n\'est pas encore activée. Vous pouvez demander l\'effacement à tout moment.');
+export const LEGAL_DRAFTS_V21_R_LINKS = amend(N20_KEYS['retention.i3'], 'leur suppression automatique après expiration n\'est pas encore activée : ils sont supprimés avec le compte.',
+  'ils sont supprimés automatiquement, une fois par jour, après leur expiration, et dans tous les cas avec le compte.');
+export const LEGAL_DRAFTS_V21_R_PILOTAGE = amend(LEGAL_DRAFTS_V20_R_PILOTAGE, 'sont figés (sans aucun identifiant de personne) et conservés pendant trois ans.',
+  'sont figés (sans aucun identifiant de personne) et conservés pendant trois ans ; ils sont effacés à la clôture de l’espace de la structure, au terme de sa convention.');
+export const LEGAL_DRAFTS_V21_MICROSOFT = amend(N20_KEYS['processors.microsoft_v18'], '(autorisation Calendars.ReadBasic)',
+  '(autorisations déléguées Calendars.ReadBasic et User.Read, ainsi que, pour la connexion du compte, openid, profile, email et offline_access)');
+export const LEGAL_DRAFTS_V21_NEON = amend(N20_KEYS['processors.i2'], 'Neon (contrat Databricks, Inc.) :',
+  'Neon (contrat Databricks, Inc.), souscrit et facturé par l\'intermédiaire de la place de marché Vercel :');
+export const LEGAL_DRAFTS_V21_BACKUPS = amend(N20_KEYS['processors.i6_v7'], 'Cloudflare la stocke dans l\'Union européenne sans pouvoir la lire.',
+  'Cloudflare la stocke, chiffrée, dans son service R2, dans la juridiction de l\'Union européenne, sans pouvoir la lire. Une fois par mois, une tâche de contrôle '
+  + 'distincte, dans un autre projet Scaleway à Paris, déchiffre la copie la plus récente, la restaure dans une base de données temporaire réservée à ce contrôle, '
+  + 'chez Neon, vérifie qu\'elle est complète, puis l\'efface.');
+export const LEGAL_DRAFTS_V21_PRO_RECIPIENTS = amend(LEGAL_DRAFTS_V20_PRO_RECIPIENTS, 'et peuvent les exporter (export des données de la structure).',
+  'et peuvent les exporter, avec les dates de vos absences (export des données de la structure ; le motif d\'une absence n\'y figure pas).');
+/** indexes = those of notice v20 (retention paras 0 = p1, items 5 = i3, 52 = pilotage_v20; processors items 1 = i2, 4 = microsoft_v18, 5 = i6_v7; recipients para 2 = pro_v20) */
+export const LEGAL_DRAFTS_V21_NOTICE_CHANGES = Object.freeze({
+  'notice-confidentialite': { sections: {
+    retention: { paras: { replace: { 0: [LEGAL_DRAFTS_V21_R_GENERAL, 'p1_v21'] } },
+      items: { replace: { 5: [LEGAL_DRAFTS_V21_R_LINKS, 'i3_v21'], 52: [LEGAL_DRAFTS_V21_R_PILOTAGE, 'pilotage_v21'] } } },
+    processors: { items: { replace: { 1: [LEGAL_DRAFTS_V21_NEON, 'i2_v21'], 4: [LEGAL_DRAFTS_V21_MICROSOFT, 'microsoft_v21'], 5: [LEGAL_DRAFTS_V21_BACKUPS, 'i6_v21'] } } },
+    recipients: { paras: { replace: { 2: [LEGAL_DRAFTS_V21_PRO_RECIPIENTS, 'pro_v21'] } } },
+  } },
+});
+/** @type {DraftDocument[]} the privacy notice (from v20) — R12 T5: running deletions, link deletion, Microsoft scopes, backups, Neon, absences in the export, Pilotage closure */
+export const LEGAL_DRAFT_DOCUMENTS_V21_NOTICE = [withSections(LEGAL_DRAFTS_V21_NOTICE_CHANGES, LEGAL_DRAFTS_V21_NOTICE)(docOf(LEGAL_DRAFT_DOCUMENTS_V20_NOTICE, 'notice-confidentialite'))];
+export const LEGAL_DRAFTS_PRO_V16_ORG_ACCESS = amend(P15_KEYS['data.org_access_v15'], 'Le motif d\'une absence n\'est jamais enregistré dans l\'organisation.',
+  'Le motif d\'une absence n\'est jamais enregistré dans l\'organisation interne (unités, appartenances, fonctions). Dans l\'agenda, une absence peut porter un '
+  + 'motif facultatif, en texte libre, saisi par vous ou par une personne qui gère le planning : il n\'est visible que de vous, de l\'administrateur de votre '
+  + 'structure et des membres qu\'il a désignés pour gérer le planning, et ne figure pas dans l\'export des données de la structure. N\'y indiquez aucune information de santé.');
+/** @type {DraftDocument[]} the professional terms (from v15) — R12 T5 N5: the agenda's optional absence reason (index: data para 3 = org_access_v15) */
+export const LEGAL_DRAFT_DOCUMENTS_PRO_V16 = [withSections({ 'cgu-professionnel': { sections: {
+  data: { paras: { replace: { 3: [LEGAL_DRAFTS_PRO_V16_ORG_ACCESS, 'org_access_v16'] } } } } } },
+  LEGAL_DRAFTS_PRO_V16)(docOf(LEGAL_DRAFT_DOCUMENTS_PRO_V15, 'cgu-professionnel'))];
+export const LEGAL_DRAFTS_STRUCTURES_V13_ROLE3 = amend(LEGAL_DRAFTS_STRUCTURES_V12_ROLE3, 'sans aucune identité, pendant 400 jours, les lui restitue',
+  'sans aucune identité, pendant 400 jours (les jours plus anciens sont retirés à chaque nouvel enregistrement de la structure ; leur suppression automatique '
+  + 'quotidienne n\'est pas encore activée), les lui restitue');
+export const LEGAL_DRAFTS_STRUCTURES_V13_ROLE4 = amend(amend(LEGAL_DRAFTS_STRUCTURES_V12_ROLE4,
+  'et informe préalablement la structure de tout ajout ou remplacement afin qu\'elle puisse s\'y opposer;',
+  'et informe les administrateur·rice·s de la structure, par courrier électronique et dans ADA Pro, au moins 30 jours avant tout ajout ou remplacement d\'un '
+  + 'sous-traitant ultérieur, afin que la structure puisse s\'y opposer ; si elle s\'y oppose, elle peut cesser d\'utiliser la ou les fonctions concernées;'),
+  'au terme du raccordement, supprime ou restitue les données selon le choix de la structure, sauf obligation légale de conservation;',
+  'au terme du raccordement, selon le choix de la structure, lui restitue les données puis les supprime, ou les supprime sans restitution (à compter de la '
+  + 'demande de clôture, ses administrateur·rice·s peuvent télécharger l\'export des données de la structure pendant 30 jours, délai auquel la structure peut '
+  + 'renoncer) ; la suppression porte sur toutes les données qu\'ADA traite pour elle en qualité de sous-traitant, y compris les indicateurs figés du pilotage, '
+  + 'à l\'exception des journaux, conservés pendant la durée indiquée dans la notice de confidentialité (section 4), et des données dont la loi impose la '
+  + 'conservation ou qui sont placées sous conservation pour un motif légal ; remet à la structure, sur demande, une attestation de suppression;');
+/** indexes = those of conditions-structures v12 (§ 3 roles paras 2 = p3_v12, 3 = p4_v12) */
+export const LEGAL_DRAFTS_STRUCTURES_V13_CHANGES = Object.freeze({
+  'conditions-structures': { sections: {
+    roles: { paras: { replace: { 2: [LEGAL_DRAFTS_STRUCTURES_V13_ROLE3, 'p3_v13'], 3: [LEGAL_DRAFTS_STRUCTURES_V13_ROLE4, 'p4_v13'] } } },
+  } },
+});
+/** @type {DraftDocument[]} the structure conditions (from v12) — R12 T5: C1 reception counters caveat; C5 sub-processor changes (art. 28(2)); C9 end of the connection (art. 28(3)(g)) */
+export const LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13 = [withSections(LEGAL_DRAFTS_STRUCTURES_V13_CHANGES, LEGAL_DRAFTS_STRUCTURES_V13)(docOf(LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12, 'conditions-structures'))];
+
+/*
  * CR-01 file 06 — the other texts, APPROVED 01/12/2026 (D-2026-12-01-10) for technical integration, each with its own activation conditions. They are NOT rendered
  * by this commit: each one goes live only when its conditions are evidenced (CR01_INTEGRATION_REGISTER.csv). Template variables are filled from verified product
  * data at rendering; none may appear unresolved in public (CR-01 06 header). Translations: legaldraft.json « cr01.<key> » (French canonical, AI-drafted).
@@ -1729,7 +1835,7 @@ export const HEALTH_CONSENT_VERSION_CR01 = 'coffre-sante@v2-2026-12-01';
  * of each document (LAB preview, tests); latestDraftVersionOf(id) = its version.
  */
 export const LEGAL_DRAFTS_VERSION = LEGAL_DRAFTS_V7;
-export const LEGAL_DRAFT_DOCUMENTS = LEGAL_DRAFT_DOCUMENTS_V7.map((d) => LEGAL_DRAFT_DOCUMENTS_V20_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V15.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V19_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V14.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V18_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9_PRO.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V8.find((x) => x.id === d.id) || d);
+export const LEGAL_DRAFT_DOCUMENTS = LEGAL_DRAFT_DOCUMENTS_V7.map((d) => LEGAL_DRAFT_DOCUMENTS_V21_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V16.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V20_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V15.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V19_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V14.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V18_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9_PRO.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V8.find((x) => x.id === d.id) || d);
 export const LEGAL_NOTICE_VARIANT_DOCUMENT = LEGAL_NOTICE_VARIANT_DOCUMENT_V7;
 export const LEGAL_DRAFT_VERSIONS = Object.freeze([LEGAL_DRAFTS_V6, LEGAL_DRAFTS_V7, LEGAL_DRAFTS_V8, LEGAL_DRAFTS_V9, LEGAL_DRAFTS_V9_PRO, LEGAL_DRAFTS_V10, LEGAL_DRAFTS_V11, LEGAL_DRAFTS_V12, LEGAL_DRAFTS_V13, LEGAL_DRAFTS_STRUCTURES_V9, LEGAL_DRAFTS_PRO_V10,
   LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_PRO_V11,   // G14-R3 (approved by the owner 24/11/2026)
@@ -1739,7 +1845,8 @@ export const LEGAL_DRAFT_VERSIONS = Object.freeze([LEGAL_DRAFTS_V6, LEGAL_DRAFTS
   LEGAL_DRAFTS_V17_NOTICE,   // B21 (approved 01/12/2026): notice v17 — v16 without the stale « durée proposée, à approuver »
   LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10,
   LEGAL_DRAFTS_V19_NOTICE, LEGAL_DRAFTS_PRO_V14, LEGAL_DRAFTS_STRUCTURES_V11,   // D-2026-12-02-01 (approved with reservations 03/12/2026)
-  LEGAL_DRAFTS_V20_NOTICE, LEGAL_DRAFTS_PRO_V15, LEGAL_DRAFTS_STRUCTURES_V12]);   // D0303 (proposed 03/12/2026, signature pending): the audit corrections lifting the reservations   // D-2026-12-02-01 (proposed 02/12/2026): Pilotage + Sélections   // CR-01 (approved 01/12/2026, in force at activation): notice v18, cgu-professionnel v13, conditions-structures v10
+  LEGAL_DRAFTS_V20_NOTICE, LEGAL_DRAFTS_PRO_V15, LEGAL_DRAFTS_STRUCTURES_V12,
+  LEGAL_DRAFTS_V21_NOTICE, LEGAL_DRAFTS_PRO_V16, LEGAL_DRAFTS_STRUCTURES_V13]);   // R12 T5 (proposed 03/12/2026, amendment pending): reconciliation corrections   // D0303 (proposed 03/12/2026, signature pending): the audit corrections lifting the reservations   // D-2026-12-02-01 (proposed 02/12/2026): Pilotage + Sélections   // CR-01 (approved 01/12/2026, in force at activation): notice v18, cgu-professionnel v13, conditions-structures v10
 /** @type {Readonly<Record<string, ReadonlyArray<{ id: string, version: string, path?: string | null }>>>} */
 const SETS = Object.freeze({ [LEGAL_DRAFTS_V6]: [...LEGAL_DRAFT_DOCUMENTS_V6, LEGAL_NOTICE_VARIANT_DOCUMENT_V6], [LEGAL_DRAFTS_V7]: [...LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_NOTICE_VARIANT_DOCUMENT_V7],
   [LEGAL_DRAFTS_V8]: [...LEGAL_DRAFT_DOCUMENTS_V8], [LEGAL_DRAFTS_V9]: [...LEGAL_DRAFT_DOCUMENTS_V9], [LEGAL_DRAFTS_V9_PRO]: [...LEGAL_DRAFT_DOCUMENTS_V9_PRO],
@@ -1751,7 +1858,8 @@ const SETS = Object.freeze({ [LEGAL_DRAFTS_V6]: [...LEGAL_DRAFT_DOCUMENTS_V6, LE
   [LEGAL_DRAFTS_TG_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_TG_NOTICE], [LEGAL_DRAFTS_V17_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V17_NOTICE],
   [LEGAL_DRAFTS_V18_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V18_NOTICE], [LEGAL_DRAFTS_PRO_V13]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V13], [LEGAL_DRAFTS_STRUCTURES_V10]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10],
   [LEGAL_DRAFTS_V19_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V19_NOTICE], [LEGAL_DRAFTS_PRO_V14]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V14], [LEGAL_DRAFTS_STRUCTURES_V11]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11],
-  [LEGAL_DRAFTS_V20_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V20_NOTICE], [LEGAL_DRAFTS_PRO_V15]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V15], [LEGAL_DRAFTS_STRUCTURES_V12]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12] });
+  [LEGAL_DRAFTS_V20_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V20_NOTICE], [LEGAL_DRAFTS_PRO_V15]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V15], [LEGAL_DRAFTS_STRUCTURES_V12]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12],
+  [LEGAL_DRAFTS_V21_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V21_NOTICE], [LEGAL_DRAFTS_PRO_V16]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V16], [LEGAL_DRAFTS_STRUCTURES_V13]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13] });
 
 /** the newest draft of a document (whatever is approved), or null @param {string} id */
 const latestDraftOf = (id) => {

@@ -28,9 +28,10 @@ const loc = (/** @type {string} */ l) => JSON.parse(readFileSync(`src/i18n/local
 describe('D0303 legal texts (audit corrections)', () => {
   it('three new PROPOSED versions after v19 / v14 / v11, the newest drafts; in force only once named', () => {
     expect([N20.version, P15.version, S12.version]).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03']);
-    expect(L.LEGAL_DRAFT_VERSIONS.slice(-3)).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03']);
+    expect(L.LEGAL_DRAFT_VERSIONS.slice(-6, -3)).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03']);   // R12 T5: v21 / v16 / v13 follow (r12-t5-legal-texts.test.js)
     expect(L.LEGAL_DRAFTS_D0303_STATUS).toMatch(/^PROPOSED/);
-    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v15-2026-12-03', 'conditions-structures@v12-2026-12-03', 'notice-confidentialite@v20-2026-12-03']);
+    // R12 T5: the newest drafts are now v21 / v16 / v13 (r12-t5-legal-texts.test.js); v20 / v15 / v12 stay approvable and pinned below
+    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v16-2026-12-03', 'conditions-structures@v13-2026-12-03', 'notice-confidentialite@v21-2026-12-03']);
     expect([L.approvedVersionOf('notice-confidentialite', D0303), L.approvedVersionOf('cgu-professionnel', D0303), L.approvedVersionOf('conditions-structures', D0303)])
       .toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03']);
     for (const t of D0303.split(',')) expect(L.knownApprovalToken(t), t).toBe(true);
@@ -235,8 +236,8 @@ describe('D0303 legal texts (audit corrections)', () => {
     }
   });
 
-  it('audit 3b: the acceptance a structure gives with its legal-basis declaration names these conditions and annex 2E v2', () => {
-    expect(STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION).toBe(`conditions-structures@${L.LEGAL_DRAFTS_STRUCTURES_V12}`);
+  it('audit 3b: the acceptance a structure gives with its legal-basis declaration names the current conditions (v13 since R12 T5) and annex 2E v2', () => {
+    expect(STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION).toBe(`conditions-structures@${L.LEGAL_DRAFTS_STRUCTURES_V13}`);   // R12 T5: v13 binds the structure to new obligations (C5, C9)
     expect(ANNEX_2E_VERSION).toBe('annexe-2E-art28-v2-2026-12-03');
   });
 });

@@ -22,9 +22,9 @@ const dialect = new PgDialect();
 const TOKEN = `HDS1:lab-synthetic:R12-SWITCHES-NOT-A-CERT:2099-12-31:${'0'.repeat(64)}`;
 /** enforcement on (not deployed), the HDS attestation present, exactly these names listed */
 const env = (/** @type {string[]} */ ...names) => ({ ADA_CAPABILITY_ENFORCEMENT: '1', ADA_HDS_CERTIFIED_HOSTING: TOKEN, ADA_CAPABILITIES_OPEN: names.join(',') });
-const { LEGAL_DRAFTS_STRUCTURES_V12 } = await import('../../src/config/legal-drafts.js');
+const { LEGAL_DRAFTS_STRUCTURES_V13 } = await import('../../src/config/legal-drafts.js');
 /** RC-05: the approved legal set that puts conditions-structures v12 (the version a declaration accepts) in force */
-const V12_APPROVED = { VITE_LEGAL_DOCS_APPROVED_VERSION: LEGAL_DRAFTS_STRUCTURES_V12 };
+const V12_APPROVED = { VITE_LEGAL_DOCS_APPROVED_VERSION: LEGAL_DRAFTS_STRUCTURES_V13 };
 const STAMP = '2026-12-01 10:00:00.000';
 
 /** a recording fake db: `row` is what a basket load() returns; everything else answers empty */
