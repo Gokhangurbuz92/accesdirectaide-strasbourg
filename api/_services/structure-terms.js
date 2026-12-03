@@ -31,7 +31,9 @@ import { PRO_TERMS_PURPOSES, recordProTermsAcceptance } from '../_utils/pro-term
 
 export const STRUCTURE_TERMS_DOCUMENT = 'conditions-structures';
 export const STRUCTURE_TERMS_PURPOSE = PRO_TERMS_PURPOSES[STRUCTURE_TERMS_DOCUMENT];
-/** the first version that a structure which accepted an earlier one must accept again (role-3 clauses, art. 28(3)) */
+/** the first version that a structure which accepted an earlier one must accept again (role-3 clauses, art. 28(3)). From it on, the version required is
+ *  always the NEWEST in force (requiredStructureTermsVersion): R12 T5 v13 (C5 sub-processor changes, C9 end of the connection) is accepted again by a
+ *  structure that accepted v12 — pinned by tests/unit/r12-t5-legal-texts.test.js */
 export const REACCEPTANCE_FROM = LEGAL_DRAFTS_STRUCTURES_V12;
 export const STRUCTURE_TERMS_NOT_ACCEPTED = 'STRUCTURE_TERMS_NOT_ACCEPTED';
 export const STRUCTURE_TERMS_UNVERIFIABLE = 'STRUCTURE_TERMS_UNVERIFIABLE';

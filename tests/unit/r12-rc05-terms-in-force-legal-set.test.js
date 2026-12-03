@@ -11,7 +11,7 @@ vi.mock('../../src/db/index.js', () => ({ db: new Proxy({}, { get() { throw new 
 
 const LB = await import('../../api/_services/legal-basis.js');
 const { LEGAL_BASIS_TEXT_VERSION, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION: CV, ANNEX_2E_VERSION: AV } = await import('../../src/config/legalBasis.js');
-const { LEGAL_DRAFTS_STRUCTURES_V11: V11, LEGAL_DRAFTS_STRUCTURES_V12: V12, LEGAL_DRAFTS_V9: V9 } = await import('../../src/config/legal-drafts.js');
+const { LEGAL_DRAFTS_STRUCTURES_V11: V11, LEGAL_DRAFTS_STRUCTURES_V12: V12, LEGAL_DRAFTS_STRUCTURES_V13: V13, LEGAL_DRAFTS_V9: V9 } = await import('../../src/config/legal-drafts.js');
 
 const dialect = new PgDialect();
 const TOKEN = `HDS1:lab-synthetic:R12-RC05-NOT-A-CERT:2099-12-31:${'0'.repeat(64)}`;
@@ -36,6 +36,7 @@ describe('RC-05 termsInForce needs the approved conditions-structures version', 
     ['empty approved set', ''],
     ['an older set only (v9)', V9],
     ['conditions-structures v11 only', V11],
+    ['conditions-structures v12 only (R12 T5: a declaration now accepts v13)', V12],
     ['an unknown token', 'v99-2099-01-01'],
   ])('%s, Sélections AND Pilotage open → not in force; POST 503 TERMS_NOT_IN_FORCE without any database access', async (_n, approved) => {
     const e = env(approved, 'pro.orientation_selections', 'pro.outcome_measurement');
@@ -48,9 +49,9 @@ describe('RC-05 termsInForce needs the approved conditions-structures version', 
     expect((await LB.listDeclarations(ADMIN, db(), e)).termsInForce).toBe(false);
   });
   it.each([
-    ['v12', V12],
-    ['v11 then v12', `${V11},${V12}`],
-    ['the document token', `conditions-structures@${V12}`],
+    ['v13', V13],   // R12 T5: STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION = v13
+    ['v12 then v13', `${V12},${V13}`],
+    ['the document token', `conditions-structures@${V13}`],
   ])('%s approved + a terms-dependent capability open → in force; the declaration is recorded', async (_n, approved) => {
     for (const cap of ['pro.orientation_selections', 'pro.outcome_measurement']) {
       const e = env(approved, cap);
@@ -59,13 +60,13 @@ describe('RC-05 termsInForce needs the approved conditions-structures version', 
       expect((await LB.listDeclarations(ADMIN, db(), e)).termsInForce).toBe(true);
     }
   });
-  it('v12 approved but neither capability open → still not in force (both conditions are required)', () => {
-    expect(LB.termsInForce(env(V12))).toBe(false);
-    expect(LB.termsInForce(env(V12, 'pro.selections_protected', 'pro.outcome_measurement_export'))).toBe(false);
-    expect(LB.termsInForce({ VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: V12 })).toBe(false);
+  it('v13 approved but neither capability open → still not in force (both conditions are required)', () => {
+    expect(LB.termsInForce(env(V13))).toBe(false);
+    expect(LB.termsInForce(env(V13, 'pro.selections_protected', 'pro.outcome_measurement_export'))).toBe(false);
+    expect(LB.termsInForce({ VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: V13 })).toBe(false);
   });
   it('the LAB (no enforcement) also needs the approved set: no blanket « in force »', () => {
     expect(LB.termsInForce({})).toBe(false);
-    expect(LB.termsInForce({ VITE_LEGAL_DOCS_APPROVED_VERSION: V12 })).toBe(true);
+    expect(LB.termsInForce({ VITE_LEGAL_DOCS_APPROVED_VERSION: V13 })).toBe(true);
   });
 });

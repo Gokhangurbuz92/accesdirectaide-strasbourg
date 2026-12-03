@@ -27,7 +27,7 @@ const db = { execute: vi.fn(async (q) => {
   return { rows: [] };
 }) };
 /** RC-05: the approved legal set puts conditions-structures v12 in force (the LAB, no capability enforcement) */
-const IN_FORCE = { VITE_LEGAL_DOCS_APPROVED_VERSION: (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12 };
+const IN_FORCE = { VITE_LEGAL_DOCS_APPROVED_VERSION: (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V13 };
 const declare = (over = {}) => LB.recordDeclaration(ADMIN, { capability: 'pro.orientation_selections', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION,
   conditionsVersion: STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, annexVersion: ANNEX_2E_VERSION, ...over }, db, IN_FORCE);   // D0303: the structure's acceptance goes with every declaration
 beforeEach(() => { calls = []; settings = {}; });

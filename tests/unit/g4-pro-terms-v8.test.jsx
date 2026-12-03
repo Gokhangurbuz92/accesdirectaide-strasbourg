@@ -46,11 +46,11 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.resetModules(); vi.stubEnv('
 
 describe('legal drafts v8-2026-11-19 — the professional documents only', () => {
   it('three approvable versions; v8 has exactly the two professional documents, still drafts; the others stay at v7', () => {
-    expect(LEGAL_DRAFT_VERSIONS).toEqual(['v6-2026-11-17', 'v7-2026-11-18', 'v8-2026-11-19', 'v9-2026-11-19', 'v9-2026-11-22', 'v10-2026-11-22', 'v11-2026-11-22', 'v12-2026-11-23', 'v13-2026-11-23', 'v9-2026-11-23', 'v10-2026-11-23', 'v13-2026-11-24', 'v14-2026-11-24', 'v11-2026-11-24', 'v15-2026-11-24', 'v12-2026-11-25', 'v16-2026-11-25', 'v17-2026-12-01', 'v18-2026-12-01', 'v13-2026-12-01', 'v10-2026-12-01', 'v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02', 'v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03']);   // CR-01 (approved 01/12/2026)   // R5: cgu-professionnel v12   // G14-R4: notice v15   // G14-R3 (proposed 24/11/2026): cgu-citoyen v13-2026-11-24, notice v14-2026-11-24;   // G8: v9 = the privacy notice only; G14: v9-2026-11-22 = the professional terms only; v10 / v11 = Mon Parcours
+    expect(LEGAL_DRAFT_VERSIONS).toEqual(['v6-2026-11-17', 'v7-2026-11-18', 'v8-2026-11-19', 'v9-2026-11-19', 'v9-2026-11-22', 'v10-2026-11-22', 'v11-2026-11-22', 'v12-2026-11-23', 'v13-2026-11-23', 'v9-2026-11-23', 'v10-2026-11-23', 'v13-2026-11-24', 'v14-2026-11-24', 'v11-2026-11-24', 'v15-2026-11-24', 'v12-2026-11-25', 'v16-2026-11-25', 'v17-2026-12-01', 'v18-2026-12-01', 'v13-2026-12-01', 'v10-2026-12-01', 'v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02', 'v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03', 'v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03']);   // R12 T5 (proposed 03/12/2026): v21 / v16 / v13   // CR-01 (approved 01/12/2026)   // R5: cgu-professionnel v12   // G14-R4: notice v15   // G14-R3 (proposed 24/11/2026): cgu-citoyen v13-2026-11-24, notice v14-2026-11-24;   // G8: v9 = the privacy notice only; G14: v9-2026-11-22 = the professional terms only; v10 / v11 = Mon Parcours
     expect(LEGAL_DRAFT_DOCUMENTS_V8.map((d) => d.id)).toEqual(['cgu-professionnel', 'conditions-structures', 'notice-confidentialite']);
     expect([...LEGAL_DRAFTS_V8_DOCUMENT_IDS]).toEqual(['cgu-professionnel', 'conditions-structures', 'notice-confidentialite']);
     for (const d of LEGAL_DRAFT_DOCUMENTS_V8) { expect(d.version).toBe(LEGAL_DRAFTS_V8); expect(d.status).toBe(LEGAL_DRAFT_STATUS.DRAFT_PENDING_OWNER_APPROVAL); }
-    expect(LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v15-2026-12-03', 'conditions-structures@v12-2026-12-03', 'notice-confidentialite@v20-2026-12-03']);   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (signed with reservations)   // CR-01   // B21   // TG: notice v16   // R5: cgu-professionnel v12   // G14-R4   // G14: the newest draft of each document (expansion v12 / v13)
+    expect(LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v16-2026-12-03', 'conditions-structures@v13-2026-12-03', 'notice-confidentialite@v21-2026-12-03']);   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (signed with reservations)   // CR-01   // B21   // TG: notice v16   // R5: cgu-professionnel v12   // G14-R4   // G14: the newest draft of each document (expansion v12 / v13)
     expect(LEGAL_NOTICE_VARIANT_DOCUMENT.version).toBe(LEGAL_DRAFTS_V7);
     expect(latestDraftVersionOf(LEGAL_NOTICE_VARIANT_DOCUMENT.id)).toBe(LEGAL_DRAFTS_V7);
     expect(latestDraftVersionOf('cgu-citoyen')).toBe('v14-2026-11-24');   // G14-R4   // G14-R3: cgu-citoyen v13-2026-11-24 proposed (G14: v12, expansion X04 / X01 / X02)
@@ -137,7 +137,7 @@ describe('v8 approval: Production, LAB, professional sign-up', () => {
     }
     expect(proTermsInForce({ VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: WITH_V8 })).toBe(true);
     expect(proTermsReference('conditions-structures', { VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: WITH_V8 })).toBe('conditions-structures@v8-2026-11-19');
-    expect(proTermsReference('conditions-structures', { VERCEL_ENV: 'preview' })).toBe('conditions-structures@v12-2026-12-03');   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (signed with reservations)   // CR-01   // G14 ADA Pro opening: the newest draft is v9-2026-11-23   // G14: cgu-professionnel's newest draft is v9-2026-11-22
+    expect(proTermsReference('conditions-structures', { VERCEL_ENV: 'preview' })).toBe('conditions-structures@v13-2026-12-03');   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (signed with reservations)   // CR-01   // G14 ADA Pro opening: the newest draft is v9-2026-11-23   // G14: cgu-professionnel's newest draft is v9-2026-11-22
     expect(approvedVersionOf('cgu-citoyen', WITH_V8)).toBe(LEGAL_DRAFTS_V7);
     expect(approvedVersionOf('notice-confidentialite', WITH_V8)).toBe(LEGAL_DRAFTS_V7);
     // one professional document alone is not enough; an approval of v6 / v7 does not carry over to v8
@@ -147,7 +147,7 @@ describe('v8 approval: Production, LAB, professional sign-up', () => {
 
   it('LAB preview shows the v8 professional drafts and the v7 citizen drafts', () => {
     const lab = { preview: '1', production: false };
-    expect(draftFor('conditions-structures', lab)?.version).toBe('v12-2026-12-03');   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (signed with reservations)   // CR-01   // G14 ADA Pro opening   // G14: cgu-professionnel's newest draft is v9-2026-11-22
+    expect(draftFor('conditions-structures', lab)?.version).toBe('v13-2026-12-03');   // D0303 (proposed 03/12/2026)   // D-2026-12-02-01 (signed with reservations)   // CR-01   // G14 ADA Pro opening   // G14: cgu-professionnel's newest draft is v9-2026-11-22
     expect(draftFor('cgu-citoyen', lab)?.version).toBe('v14-2026-11-24');   // G14-R4   // G14-R3: the newest citizen draft (proposed 24/11/2026)
     expect(draftVisibility(/** @type {any} */ (draftFor('conditions-structures', lab)), lab)).toBe('PREVIEW');
   });
@@ -175,7 +175,7 @@ describe('v8 rendering (LegalDraftDocument.jsx)', () => {
     vi.stubEnv('VITE_LEGAL_DRAFT_PREVIEW', '1');
     const { container } = await renderPage('/cgu/professionnel');
     expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('Projet — non approuvé');
-    expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('cgu-professionnel@v15-2026-12-03');   // D-2026-12-02-01: the newest draft (proposed)   // CR-01: v13   // R5: v12 (v12 proposed); before: (v10: appointments open; v11: release-3 follow-up, proposed)
+    expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('cgu-professionnel@v16-2026-12-03');   // D-2026-12-02-01: the newest draft (proposed)   // CR-01: v13   // R5: v12 (v12 proposed); before: (v10: appointments open; v11: release-3 follow-up, proposed)
     expect(container.textContent).toContain('4. Rendez-vous');
     expect(container.textContent).not.toMatch(/la plateforme traite votre nom|son assistant/);   // CR-01 v13 names « un assistant externe » only to forbid copying a file into it
   });
