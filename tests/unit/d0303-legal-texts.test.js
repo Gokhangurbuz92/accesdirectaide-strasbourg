@@ -37,12 +37,12 @@ describe('D0303 legal texts (audit corrections)', () => {
 
   it('only the corrected passages change; the rendered French texts are pinned; v19 / v14 / v11 stay byte for byte', () => {
     expect(changed(N19, N20)).toEqual(['purposes.p23_v20', 'purposes.p39_structures_v20', 'purposes.p41_v20', 'recipients.pro_v20', 'retention.allocation_v20', 'retention.event_waitlist_v20',
-      'retention.organisation_v20', 'retention.pilotage_v20', 'retention.reception_v20', 'retention.selections_v20', 'retention.waitlist_v20']);
+      'retention.organisation_v20', 'retention.pilotage_v20', 'retention.reception_v20', 'retention.selections_v20', 'retention.vault_v20', 'retention.waitlist_v20']);
     expect(changed(P14, P15)).toEqual(['use.reception_v15', 'use.selections_v15']);
     expect(changed(S11, S12)).toEqual(['roles.p2_v12', 'roles.p3_v12', 'roles.p4_v12', 'roles.p5_v12']);
     expect(Object.keys(keysOf(N20)).length).toBe(Object.keys(keysOf(N19)).length + 2);   // R11: P39 complement + event waiting list (inserted); the rest replaced
     expect(Object.keys(keysOf(P15)).length).toBe(Object.keys(keysOf(P14)).length + 1);   // R11: reception (inserted)
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('dc8b8a3ddfd0869444f4bc63cdb5d4c952297a49daa9dd2a22a9e585404ba901');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('ddd6fe513c4e0a3a371be63240bf00b237da8544fe6ba60dce88b3b762827072');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('45d726f529d3a69c1b504a3c53197861cad988609dffc2328ca7a00fe07aaa71');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('9b30fedfdc50b7807021d98f15dc8f39ecd120e4309896f663bd5804b57b53d7');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V19_NOTICE)).toBe('34784d9540e6f326f568e08fd6c1db01b572ea3ec2742c4f100a47f3e4b22239');
@@ -77,7 +77,10 @@ describe('D0303 legal texts (audit corrections)', () => {
     expect(n['retention.pilotage_v20']).toContain('moins de 5 personnes distinctes est masquée');
     expect(n['retention.pilotage_v20']).toContain('par trimestre civil complet');
     expect(n['retention.pilotage_v20']).toContain('Ce seuil seul ne prouve pas l’anonymat.');
-    expect(n['retention.pilotage_v20']).toContain('Les journaux d’export sont conservés pendant douze mois. Les éventuels historiques effectivement anonymisés sont conservés pendant trois ans.');
+    expect(n['retention.pilotage_v20']).toContain('Les journaux d’export sont conservés pendant douze mois. Lors du premier export d’un trimestre, ses indicateurs anonymes publiés sont figés (sans aucun identifiant de personne) et conservés pendant trois ans.');
+    expect(n['retention.pilotage_v20']).toContain('des journaux d’export et des indicateurs figés à leur échéance n’est pas encore activée.');   // PilotageAbsSnapshot (0071), step pilotageAbsSnapshotsDeleted dry-run
+    expect(n['retention.vault_v20']).not.toMatch(/Scalingo|à confirmer/);   // HDS matrix 03/12: G-HDS-3/4 closed
+    expect(n['retention.vault_v20']).toContain('hébergeur certifié HDS');
     expect(n['retention.pilotage_v20']).toMatch(/n’est pas encore activée\.$/);
     expect(n['retention.selections_v20']).toContain('par défaut, 2 ans après le dernier contact dans l’accompagnement');
     // R12 SEL2: the structure's documented shorter period (src/config/legalBasis.js LINKED_RETENTION_MIN_DAYS 30 / MAX_DAYS 730)
