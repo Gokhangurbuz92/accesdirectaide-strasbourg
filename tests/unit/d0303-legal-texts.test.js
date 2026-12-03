@@ -46,7 +46,7 @@ describe('D0303 legal texts (audit corrections)', () => {
     expect(Object.keys(keysOf(P15)).length).toBe(Object.keys(keysOf(P14)).length + 3);   // R11: reception, collective actions, organisation access (inserted)
     expect(Object.keys(keysOf(S12)).length).toBe(Object.keys(keysOf(S11)).length);   // R11 role-3 additions stay inside p3_v12 (« Il en va de même » refers to its art. 28(3) contract)
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE)).toBe('9b54d7304d0b5e2101f069740dfd567ab5fb00dfc4b5337640f69b4218e65327');
-    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('5d56755010a052f42307c88cdbc8f460397cecf266aabec1dd57694e0d2b5db2');
+    expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V15)).toBe('2e0fdf01b32135d827f19839970960509d48e6f94469da97a85dc3de3c9369b5');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12)).toBe('42d998a678a545704d409fbf89ad989cef7d639ffe92d799059a87cf039330a4');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_V19_NOTICE)).toBe('34784d9540e6f326f568e08fd6c1db01b572ea3ec2742c4f100a47f3e4b22239');
     expect(sha(L.LEGAL_DRAFT_DOCUMENTS_PRO_V14)).toBe('03ff49158deafa437c51568a8c7c8badedaee8485dade183f2b952902d4f52fa');
@@ -128,7 +128,7 @@ describe('D0303 legal texts (audit corrections)', () => {
     const data = P15.sections.find((s) => s.id === 'data').paras;
     expect(data[data.indexOf(p['data.adaptive_v13']) + 1]).toBe(p['data.org_access_v15']);
     expect(p['data.org_access_v15']).toBe(L.LEGAL_DRAFTS_PRO_V15_ORG_ACCESS);
-    expect(p['data.org_access_v15']).toContain('Pour obtenir une copie de ces informations et de leur historique');
+    expect(p['data.org_access_v15']).toContain('Vous pouvez en télécharger vous-même une copie, historique compris, depuis « Mon espace de travail »');   // R12 final: self-service export (GET /api/pro/workspace?export=1, Workspace.jsx button), consistent with notice v20 pro_rights_v20
     expect(p['data.org_access_v15']).toContain('dans le délai d\'un mois prévu par le RGPD. Le motif d\'une absence n\'est jamais enregistré dans l\'organisation.');
     // S-3 right after P36; P36 no longer promises an independent person for a complaint about the operator himself
     const purposes = N20.sections.find((s) => s.id === 'purposes').items.map((x) => String(x.text || x));
