@@ -24,7 +24,7 @@ describe.skipIf(!hasDatabase)('R12 — StructureLegalBasis (real DB)', () => {
 
   beforeAll(async () => {
     // RC-05: the terms a declaration accepts are in force only when the approved legal set puts conditions-structures v12 in force (set explicitly)
-    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12);
+    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V13);
     ({ db } = await import('../../src/db/index.js'));
     schema = await import('../../src/db/schema.js');
     LB = await import('../../api/_services/legal-basis.js');
@@ -66,13 +66,13 @@ describe.skipIf(!hasDatabase)('R12 — StructureLegalBasis (real DB)', () => {
     expect(await LB.requireLegalBasis(admin, 'pro.outcome_measurement')).toMatchObject({ ok: false });
   });
 
-  it('RC-05: without the approved v12 legal set the declaration is refused TERMS_NOT_IN_FORCE and nothing is written', async () => {
-    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V11);
+  it('RC-05: with v12 approved (older than the accepted v13) the declaration is refused TERMS_NOT_IN_FORCE and nothing is written', async () => {
+    vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12);
     try {
       expect(await LB.recordDeclaration(admin, { capability: 'pro.orientation_selections', legalBasis: 'e', confirmTextVersion: TEXT_VERSION, conditionsVersion: CV, annexVersion: AV }))
         .toMatchObject({ ok: false, status: 503, code: 'TERMS_NOT_IN_FORCE' });
       expect((await db.execute(sql`SELECT count(*)::int AS n FROM "StructureLegalBasis" WHERE "structureId" = ${id('s1')}`)).rows[0].n).toBe(0);
-    } finally { vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V12); }
+    } finally { vi.stubEnv('VITE_LEGAL_DOCS_APPROVED_VERSION', (await import('../../src/config/legal-drafts.js')).LEGAL_DRAFTS_STRUCTURES_V13); }
   });
 
   it('an administrator records, then updates in place (one row); the art. 9 condition opens PROTECTED; the author, date and text version are stored', async () => {
