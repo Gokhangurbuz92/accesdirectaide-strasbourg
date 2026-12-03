@@ -7,13 +7,17 @@
  *       capability → 403 LEGAL_BASIS_NOT_RECORDED; a PROTECTED selection without the art. 9(2) condition → 403 LEGAL_BASIS_ART9_NOT_RECORDED. Fail closed: a
  *       database without the table (before 0071) or a read error is « not recorded ».
  *   listDeclarations(ctx)       the structure's declarations (any active member: the console says what is missing and who can record it)
- *   recordDeclaration(ctx, b)   a structure administrator (the controller's representative) records or updates one; ADA never approves it.
+ *   recordDeclaration(ctx, b)   a structure administrator (the controller's representative) records or updates one; ADA never approves it. For Sélections it
+ *                               may carry the structure's documented SHORTER retention of selections linked to a case (linkedRetentionDays 30–730 + the
+ *                               reference of its policy; R12 SEL2), kept in Structure.settings_json[LINKED_RETENTION_KEY] and applied by the purge step
+ *                               orientationBasketsLinkedLastContactDeleted; a declaration without it brings back the default (730 days).
  * Table "StructureLegalBasis" (migration 0071). The handler journalises every recording (AuditLog LEGAL_BASIS_DECLARED, api/_handlers/pro/legal-basis.js).
  */
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
-import { ART9_CONDITIONS, DECLARABLE_CAPABILITIES, LEGAL_BASES, LEGAL_BASIS_TEXT_VERSION, REFERENCE_MAX, REFERENCE_MIN } from '../../src/config/legalBasis.js';
+import { ART9_CONDITIONS, DECLARABLE_CAPABILITIES, LEGAL_BASES, LEGAL_BASIS_TEXT_VERSION, LINKED_RETENTION_KEY, LINKED_RETENTION_MAX_DAYS, LINKED_RETENTION_MIN_DAYS, REFERENCE_MAX, REFERENCE_MIN }
+  from '../../src/config/legalBasis.js';
 import { activeMemberSql } from '../_utils/share-access.js';
 import { PII } from './pilot-measures.js';
 
@@ -61,8 +65,13 @@ export async function listDeclarations(ctx, db = defaultDb) {
   if (!(await db.execute(sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`)).rows.length) return bad('forbidden', 'Accès refusé.', 403);
   let rows = [];
   try { rows = (await db.execute(sql`SELECT * FROM "StructureLegalBasis" WHERE "structureId" = ${ctx.structureId} ORDER BY capability`)).rows; } catch { rows = []; }
+  let linkedRetention = null;
+  try {
+    const v = (await db.execute(sql`SELECT settings_json -> ${LINKED_RETENTION_KEY}::text AS v FROM "Structure" WHERE id = ${ctx.structureId}`)).rows[0]?.v;
+    if (v && Number.isInteger(v.days)) linkedRetention = { days: v.days, reference: v.reference || null, declaredAt: v.declaredAt || null };
+  } catch { linkedRetention = null; }
   return { ok: true, status: 200, canDeclare: isStructureAdmin(ctx), textVersion: LEGAL_BASIS_TEXT_VERSION, capabilities: DECLARABLE_CAPABILITIES,
-    declarations: rows.map((r) => view(r, ctx)) };
+    declarations: rows.map((r) => view(r, ctx)), linkedRetention };
 }
 
 /** a reference (LIA, legal provision, secrecy arrangement): a document reference, never a person's contact data */
@@ -98,6 +107,18 @@ export async function recordDeclaration(ctx, input, db = defaultDb) {
     if (!r.ok) return r.code === 'INVALID_REFERENCE' ? bad('ART9_REFERENCE_REQUIRED', 'Indiquez la référence qui fonde cette condition (texte applicable, organisation du secret professionnel, procédure de consentement…).', 400, { field: 'art9Reference' }) : r;
     art9Reference = r.value;
   }
+  let linkedRetention = null;
+  const lr = input?.linkedRetentionDays;
+  if (lr !== undefined && lr !== null && lr !== '') {
+    if (capability !== 'pro.orientation_selections') return bad('LINKED_RETENTION_NOT_APPLICABLE', 'La durée de conservation des sélections reliées ne concerne que les Sélections.', 400, { field: 'linkedRetentionDays' });
+    const days = typeof lr === 'number' || (typeof lr === 'string' && /^\d+$/.test(lr.trim())) ? Number(lr) : NaN;
+    if (!Number.isInteger(days) || days < LINKED_RETENTION_MIN_DAYS || days > LINKED_RETENTION_MAX_DAYS) {
+      return bad('INVALID_LINKED_RETENTION', `Indiquez une durée en jours, de ${LINKED_RETENTION_MIN_DAYS} à ${LINKED_RETENTION_MAX_DAYS} (au-delà, la durée par défaut de deux ans s’applique).`, 400, { field: 'linkedRetentionDays' });
+    }
+    const r = reference(input?.linkedRetentionReference, 'linkedRetentionReference');
+    if (!r.ok) return r.code === 'INVALID_REFERENCE' ? bad('LINKED_RETENTION_REFERENCE_REQUIRED', 'Indiquez la référence de la politique documentée de la structure qui fixe cette durée (projet de service, règlement, procédure…).', 400, { field: 'linkedRetentionReference' }) : r;
+    linkedRetention = { days, reference: r.value };
+  }
   if (!(await db.execute(sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`)).rows.length) return bad('forbidden', 'Accès refusé.', 403);
   const previous = await declarationOf(ctx.structureId, capability, db);
   const [row] = (await db.execute(sql`INSERT INTO "StructureLegalBasis" (id, "structureId", capability, "legalBasis", "liaReference", "art9Condition", "art9Reference", "declaredByProUserId", "declaredAt", "textVersion")
@@ -105,5 +126,17 @@ export async function recordDeclaration(ctx, input, db = defaultDb) {
     ON CONFLICT ("structureId", capability) DO UPDATE SET "legalBasis" = EXCLUDED."legalBasis", "liaReference" = EXCLUDED."liaReference", "art9Condition" = EXCLUDED."art9Condition",
       "art9Reference" = EXCLUDED."art9Reference", "declaredByProUserId" = EXCLUDED."declaredByProUserId", "declaredAt" = EXCLUDED."declaredAt", "textVersion" = EXCLUDED."textVersion"
     RETURNING *`)).rows;
-  return { ok: true, status: previous ? 200 : 201, declaration: view(row, ctx), previous: previous ? { legalBasis: previous.legalBasis, art9Condition: previous.art9Condition || null } : null };
+  const declaration = view(row, ctx);
+  if (capability === 'pro.orientation_selections') {
+    // the structure's documented retention of linked selections goes with its Sélections declaration: recorded, replaced, or removed (default again)
+    if (linkedRetention) {
+      const stored = { ...linkedRetention, declaredAt: new Date().toISOString(), declaredByProUserId: ctx.userId, textVersion: LEGAL_BASIS_TEXT_VERSION };
+      await db.execute(sql`UPDATE "Structure" SET settings_json = jsonb_set(coalesce(settings_json, '{}'::jsonb), ${sql.raw(`'{${LINKED_RETENTION_KEY}}'`)}, ${JSON.stringify(stored)}::jsonb, true)
+        WHERE id = ${ctx.structureId}`);
+    } else {
+      await db.execute(sql`UPDATE "Structure" SET settings_json = coalesce(settings_json, '{}'::jsonb) - ${LINKED_RETENTION_KEY}::text WHERE id = ${ctx.structureId}`);
+    }
+    declaration.linkedRetention = linkedRetention;
+  }
+  return { ok: true, status: previous ? 200 : 201, declaration, previous: previous ? { legalBasis: previous.legalBasis, art9Condition: previous.art9Condition || null } : null };
 }

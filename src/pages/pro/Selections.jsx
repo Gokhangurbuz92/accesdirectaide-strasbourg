@@ -10,6 +10,7 @@ import { formatDate, useT } from '@/i18n';
 import RecordText from '@/components/i18n/RecordText';
 import LegalBasisDeclaration from '@/components/pro/LegalBasisDeclaration';
 import { isLegalBasisRefusal } from '@/config/legalBasis';
+import { personReference } from '@/lib/personReference';
 
 const day = (d, t) => (d ? formatDate(new Date(d), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: undefined }) : t('pro:selections.unknown_date', 'date inconnue'));
 const API = '/api/pro/selections';
@@ -23,12 +24,13 @@ function useProblemText() {
   return (e, fallback) => {
     const code = e?.payload?.error;
     const known = {
-      SENSITIVE_REQUIRES_PROTECTED: t('pro:selections.err_sensitive', 'Cette sélection n’est pas protégée : elle ne peut pas contenir de besoin, de fiche ou de combinaison d’informations qui révèle une situation de santé, de handicap, d’autonomie ou de droit au séjour. Utilisez une sélection protégée.'),
+      SENSITIVE_REQUIRES_PROTECTED: t('pro:selections.err_sensitive', 'Cette sélection n’est pas protégée : elle ne peut pas contenir de besoin, de fiche ou de combinaison d’informations qui révèle une situation de santé, de handicap, d’autonomie ou de droit au séjour, ou une autre situation sensible (violences subies, justice pénale, mesure de protection, protection de l’enfance, vie sexuelle, addiction, discrimination). Utilisez une sélection protégée.'),
       PROTECTED_PATH_UNAVAILABLE: t('pro:selections.err_protected_unavailable', 'Les sélections protégées ne sont pas disponibles sur ce service pour le moment : rien n’a été lu ni enregistré.'),
       ALREADY_SHARED: t('pro:selections.err_already_shared', 'Ce récapitulatif a déjà été transmis et la sélection n’a pas changé depuis : rien n’a été envoyé une seconde fois.'),
       SHARE_AT_HDS: t('pro:selections.err_share_hds', 'La transmission depuis les sélections n’est pas disponible lorsque les notes sont conservées chez l’hébergeur certifié pour les données de santé. Imprimez le récapitulatif ou rédigez la note depuis le dossier.'),
       FREE_TEXT_REQUIRES_PROTECTED: t('pro:selections.err_free_text', 'Dans une sélection non protégée, choisissez un motif dans la liste.'),
       LABEL_IDENTIFYING: t('pro:selections.err_label_identifying', 'Le nom de la sélection ne doit contenir ni adresse e-mail, ni numéro de téléphone, ni numéro de dossier.'),
+      LABEL_PERSON: t('pro:selections.err_label_person', 'Le nom de la sélection semble désigner une personne (civilité, prénom, nom, initiale ou lien familial). Dans une sélection non protégée, donnez un nom générique qui décrit le besoin, par exemple « Premier entretien logement » ou « Budget et dettes — mars ».'),
       LEGAL_BASIS_NOT_RECORDED: t('pro:selections.err_legal_basis', 'Les sélections restent inutilisables tant que votre structure n’a pas déclaré la base juridique de ce traitement (section « Base juridique de la structure »).'),
       LEGAL_BASIS_ART9_NOT_RECORDED: t('pro:selections.err_legal_basis_art9', 'Les sélections protégées demandent d’abord que votre structure déclare la condition de l’article 9 du RGPD qui s’applique à son activité (section « Base juridique de la structure »).'),
     };
@@ -129,6 +131,8 @@ function SelectionList() {
   useEffect(() => { load(); }, [load]);
   const create = async (e) => {
     e.preventDefault(); setProblem('');
+    // R12 SEL2: an early hint only — the server refuses the same working name (LABEL_PERSON) whatever the client does
+    if (form.mode !== 'PROTECTED' && personReference(form.label)) { setProblem(problemText({ payload: { error: 'LABEL_PERSON' } }, '')); return; }
     try { const out = await proRdvRequest(API, { method: 'POST', body: { action: 'create', ...form } }); navigate(`/pro/selections/${out.basket.id}`); }
     catch (err) { if (isLegalBasisRefusal(err)) setLegalBasisOpen(true); setProblem(problemText(err, t('pro:selections.create_error', 'Création impossible.'))); }
   };

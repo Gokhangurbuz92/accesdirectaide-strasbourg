@@ -38,6 +38,25 @@ describe('LegalBasisDeclaration', () => {
     const body = proRdvRequest.mock.calls.find(([, o]) => o?.method === 'POST')[1].body;
     expect(body).toEqual({ capability: 'pro.orientation_selections', legalBasis: 'f', liaReference: 'LIA-2026-04', art9Condition: 'h', art9Reference: 'Secret professionnel L411-3 CASF', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION });
   });
+  it('R12 SEL2: Sélections — a shorter documented retention of linked selections is prefilled, sent with its reference, and shown; Pilotage has no such field', async () => {
+    proRdvRequest.mockImplementation(async (_p, o) => (o?.method === 'POST' ? { declaration: {} } : { canDeclare: true, textVersion: LEGAL_BASIS_TEXT_VERSION,
+      declarations: [{ capability: 'pro.orientation_selections', legalBasis: 'e', art9Condition: null, declaredAt: '2026-12-02T10:00:00Z' }],
+      linkedRetention: { days: 365, reference: 'Projet de service 2026' } }));
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.orientation_selections', open: true }));
+    expect(await screen.findByTestId('legal-basis-current-retention')).toHaveTextContent('conservées 365 jours après le dernier contact (Projet de service 2026)');
+    const days = screen.getByLabelText(/Durée de conservation des sélections reliées/);
+    await waitFor(() => expect(days).toHaveValue(365));
+    fireEvent.change(days, { target: { value: '180' } });
+    expect(screen.getByLabelText(/Référence de la politique de la structure/)).toHaveValue('Projet de service 2026');
+    fireEvent.click(screen.getByLabelText(/je déclare la base juridique applicable/));
+    fireEvent.click(screen.getByRole('button', { name: 'Mettre à jour la déclaration' }));
+    await waitFor(() => expect(proRdvRequest.mock.calls.some(([, o]) => o?.method === 'POST')).toBe(true));
+    expect(proRdvRequest.mock.calls.find(([, o]) => o?.method === 'POST')[1].body).toMatchObject({ linkedRetentionDays: '180', linkedRetentionReference: 'Projet de service 2026' });
+    cleanup();
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.outcome_measurement', open: true }));
+    await screen.findByTestId('legal-basis-form');
+    expect(screen.queryByTestId('legal-basis-linked-retention')).toBeNull();
+  });
   it('a member sees the current declaration and is told to ask an administrator (no form)', async () => {
     proRdvRequest.mockResolvedValue({ canDeclare: false, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [{ capability: 'pro.orientation_selections', legalBasis: 'e', art9Condition: null, declaredAt: '2026-12-02T10:00:00Z' }] });
     render(createElement(LegalBasisDeclaration, { capability: 'pro.orientation_selections', open: true }));
