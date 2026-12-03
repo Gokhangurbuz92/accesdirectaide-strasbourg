@@ -30,6 +30,9 @@ export const CAPABILITY_NOT_OPEN_MESSAGE = 'Cette fonction n’est pas encore ou
   + '(et, si nécessaire, un hébergement certifié des données de santé) sera en place. Aucune donnée n’a été lue ni enregistrée.';
 
 const M = 'R45_HDS_FEATURE_MATRIX_FR.md § 3';
+/** R12 AIPD review (03/12/2026) — the dedicated switches of two owner conditions (each required TOGETHER with its parent capability; see the entries) */
+export const PROTECTED_SELECTIONS_CAPABILITY = 'pro.selections_protected';
+export const OUTCOME_EXPORT_CAPABILITY = 'pro.outcome_measurement_export';
 
 /**
  * @typedef {{ description: string, aipd: 'in' | 'out', requiresHds: boolean, hdsDependsOnStructure?: boolean, hdsCheckedPerRecord?: boolean, hdsWaiverOnly?: boolean, hdsNote?: string, surface: string, accountsFull?: boolean,
@@ -81,6 +84,13 @@ export const CAPABILITIES = Object.freeze({
   'pro.orientation_selections': { description: 'orientation selections of an organisation (R18; P8-SEL modes RESOURCE / INDIVIDUAL / PROTECTED)', aipd: 'out', requiresHds: false,
     hdsNote: 'not a matrix row; modes A/B (resource collections, ordinary unlinked preparation): public catalogue references and codes only, no HDS; mode C (PROTECTED: health, disability, special category or linked to a dossier): HDS scope — refused until the protected HDS path (pro.case_management, requiresHds) exists',
     surface: 'pro', aipdRef: 'P8-SEL (AIPD annex to sign)' },
+  // R12 AIPD review (03/12/2026, owner condition: one fail-closed switch per condition): context C — PROTECTED selections (health, disability, special
+  // category, or linked to a dossier) — has its OWN switch. Every context-C path (create, read, list label, change, link, transmit) needs BOTH this name
+  // AND pro.case_management (api/_services/orientation-basket.js protectedPath; the route checks of pro/selections link_case / share). Opening
+  // pro.orientation_selections or pro.case_management never opens context C; this name alone opens nothing (it is checked inside the service only).
+  'pro.selections_protected': { description: 'protected orientation selections (P8-SEL context C: health, disability, special category or linked to a dossier); needs pro.case_management too',
+    aipd: 'out', requiresHds: true, hdsNote: 'not a matrix row: context C is HDS scope (health / special-category data, linked dossier) — closed until HDS, and pro.case_management (requiresHds) is required as well',
+    surface: 'pro', aipdRef: 'P8-SEL context C (AIPD annex to sign)' },
   // FA-D7: the signed adapter to a partner organization's OWN tool (ada.partner-referral/1): referral states out, the receiver's answers in — no partner exists
   'partner.referral_adapter': { description: 'partner referral adapter: signed referral events to a connected organization’s own tool and its signed answers (api/_services/partner-adapter.js); needs a partner agreement and ADA_PARTNER_ADAPTERS',
     aipd: 'out', requiresHds: true, hdsNote: `${M} row 10 (referrals): yes / probable — closed until HDS`, surface: 'pro', aipdRef: 'P8' },
@@ -183,6 +193,12 @@ export const CAPABILITIES = Object.freeze({
   // (DEFINED_NOT_PUBLISHED, owner decision D2-§6-04). docs/adr/R11-outcomes-metrics-referral-lifecycle.md.
   'pro.outcome_measurement': { description: 'organisation pilotage and outcome measurement: aggregate indicators of the organisation’s own casework, referrals, appointments and outcome observations; own caseload counts; ABS-compatible aggregate CSV',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: aggregates and codes only (no narrative, no document); the underlying case facts keep their own gates', surface: 'pro', aipdRef: 'R11-2-M (AIPD line to sign)' },
+  // R12 AIPD review (03/12/2026, owner condition: one fail-closed switch per condition): the ABS-compatible export (pro/pilotage format=abs) — a file that
+  // leaves the platform, frozen in "PilotageAbsSnapshot" and journalised — has its OWN switch. Opening pro.outcome_measurement opens the internal views
+  // only; the export (and its freeze and journal row) needs this name AND pro.outcome_measurement (api/_services/outcome-metrics.js absRefusal, and
+  // the route check of api/_handlers/pro/pilotage.js). This name alone opens nothing.
+  'pro.outcome_measurement_export': { description: 'ABS-compatible aggregate CSV export of the organisation pilotage (frozen per quarter, journalised); needs pro.outcome_measurement too',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: anonymous aggregates only (k-suppressed counts, no narrative, no identifier)', surface: 'pro', aipdRef: 'R11-2-M export (AIPD line to sign)' },
   // R11-X (owner programme 01/12/2026, directive 03 M01, M02, M03, §7.8, §7.9, §18 — docs/adr/R11-crosscutting-mechanisms.md). Four NEW processings, each
   // outside the AIPD until its own line is signed, each closed in Production and Preview (the LAB runs them: enforcement off). §7.5 / §7.6 (synthesis
   // meetings, supervision) are case work and stay under pro.case_management (unchanged, closed).
@@ -290,10 +306,13 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   'pro/rdv/allocation': ['pro.agenda', 'rdv.allocation_v2'], 'rdv/waitlist': ['citizen.booking', 'rdv.allocation_v2'],
   // R11-P: the composed workspace of every member (pro.account) and the organisation screen of the structure (pro.structure_admin) — closed with pro.workspace_v2
   'pro/workspace': ['pro.account', 'pro.workspace_v2'], 'pro/org': ['pro.structure_admin', 'pro.workspace_v2'],
-  // R11-M: the organisation pilotage, the member's own caseload counts and the ABS export — closed with pro.outcome_measurement
+  // R11-M: the organisation pilotage, the member's own caseload counts and the ABS export — closed with pro.outcome_measurement (R12: the export ALSO
+  // needs pro.outcome_measurement_export, checked in the handler and the service: the internal views must not need it)
   'pro/pilotage': ['pro.structure_admin', 'pro.outcome_measurement'],
-  // R12 (owner decision 02/12/2026): the controller's legal-basis declarations for Pilotage and Sélections — structure administration only, so that a
-  // structure can record its basis at onboarding BEFORE either capability opens (the two handlers refuse real use until it exists: LEGAL_BASIS_NOT_RECORDED)
+  // R12 (owner decision 02/12/2026): the controller's legal-basis declarations for Pilotage and Sélections — structure administration only, so that the
+  // route always answers GET (the two handlers refuse real use until a declaration exists: LEGAL_BASIS_NOT_RECORDED). R12 AIPD review (03/12/2026): a
+  // declaration (= acceptance of conditions-structures v12 / annex 2E v2) is refused TERMS_NOT_IN_FORCE by the service while neither
+  // pro.orientation_selections nor pro.outcome_measurement is open (api/_services/legal-basis.js termsInForce)
   'pro/legal-basis': ['pro.structure_admin'],
   // X04 (expansion): every route of the « events » surface — public reading included — is refused 503 before its handler while the capability is closed
   events: ['community.events'], 'citizen/events': ['community.events'], 'admin/events': ['community.events'],

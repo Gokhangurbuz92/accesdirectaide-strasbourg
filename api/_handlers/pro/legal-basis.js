@@ -13,8 +13,10 @@ import { listDeclarations, recordDeclaration } from '../../_services/legal-basis
  *                                                                  codes and versions, never the references' text). No ADA-side approval.
  *                                                                  D0303: conditionsVersion / annexVersion = the structure's acceptance of the
  *                                                                  current conditions-structures and annex 2E (required, stored, journalised).
- * Gated on pro.structure_admin only (api/_utils/capabilities.js ROUTE_CAPABILITIES): the declaration is made at onboarding, BEFORE Pilotage or Sélections
- * are opened or used — gating it on those capabilities would make the prerequisite unreachable.
+ * Gated on pro.structure_admin only (api/_utils/capabilities.js ROUTE_CAPABILITIES), so that GET always answers. R12 AIPD review (03/12/2026): a POST
+ * records the acceptance of conditions-structures v12 / annex 2E v2, which are in force only once Sélections or Pilotage is open (they open in the release
+ * that publishes v12): until then it is refused 503 TERMS_NOT_IN_FORCE by the service, before any database access and without a journal row. A structure
+ * declares in that release, before its first real use (the use itself stays behind LEGAL_BASIS_NOT_RECORDED).
  */
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');

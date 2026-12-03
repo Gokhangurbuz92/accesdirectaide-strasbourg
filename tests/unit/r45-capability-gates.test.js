@@ -405,7 +405,10 @@ describe('closed is not removed: every out-of-AIPD handler stays routed', () => 
     // R3: messaging.attachments is checked by the messaging handlers on the file itself (upload / download), not by a route of its own
     // R11 (0067): support.tickets is checked by the support service (the 0026 queue on the same routes stays served while it is closed)
     // R11-E: citizen.action_plan is checked inside the Mon Parcours handler (action « followup », the GET field) and the privacy preference, not by a route
-    const REGISTRY_ONLY = ['citizen.minor_accounts', 'citizen.guardian_access', 'messaging.attachments', 'support.tickets', 'citizen.action_plan'];
+    // R12 AIPD review: pro.selections_protected (context C, checked by the selections service and the link_case / share step of pro/selections) and
+    // pro.outcome_measurement_export (checked by the pilotage handler and service for format=abs) are dedicated switches inside routes of their parent
+    const REGISTRY_ONLY = ['citizen.minor_accounts', 'citizen.guardian_access', 'messaging.attachments', 'support.tickets', 'citizen.action_plan',
+      'pro.selections_protected', 'pro.outcome_measurement_export'];
     for (const n of OUT_OF_AIPD) {
       if (REGISTRY_ONLY.includes(n)) continue;
       const routed = routes.some((r) => capabilitiesOfRoute(r.path.replace(/\/$/, '')).includes(n) || (n === 'video' && r.path === 'rdv'));

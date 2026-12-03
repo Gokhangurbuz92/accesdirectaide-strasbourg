@@ -3,16 +3,19 @@
  * R11-M — real-outcome measurement at four separate levels (directive 01 §9 OWNER:PRO-07, addendum 02 §6, directive 03 §13 « organisation pilotage »
  * and §17 « territory »; register D1-§9-01 … D1-§9-18, D2-§6-01 … 04, D3-§13-01, D3-§17-01, D1-§11C-03).
  *
- * Reads the EXISTING event tables only (no new store, no migration): ProCaseEpisode, OutcomeObservation, ProCaseContact, ProTask, ProCaseGoal,
+ * Reads the EXISTING event tables (ProCaseEpisode, OutcomeObservation, ProCaseContact, ProTask, ProCaseGoal,
  * ProAppointment, AppointmentAllocation / AppointmentRequestAction (through rdv-allocation-indicators.js), ServiceWaitlistEntry, Referral / ReferralEvent,
- * SocialReferral / SocialReferralEvent, ProCaseDocumentVersion, AcknowledgementRequest, OrgUnitMember, ProTimeOff, ProUser. Every figure is a metric of
+ * SocialReferral / SocialReferralEvent, ProCaseDocumentVersion, AcknowledgementRequest, OrgUnitMember, ProTimeOff, ProUser) for its figures — never a
+ * copy of them. Its ONE own store is "PilotageAbsSnapshot" (migration 0071, R12): the anonymous published lines of the FIRST ABS export of a quarter,
+ * frozen and returned unchanged afterwards (freeze on first export, below; retention PILOTAGE_ABS_SNAPSHOT_DAYS). Every figure is a metric of
  * the versioned dictionary (data/reference/metrics.v1.json via api/lib/metric-dictionary.js: unknown ids throw).
  *
  *   caseload       (CASELOAD)  the caller's own counts — any active member; never compared with a colleague;
  *   structurePilotage (STRUCTURE) the organisation dashboard of directive 03 §13 — administrators and unit managers only (isAllocationManager);
  *   absCsv         (STRUCTURE)  the same period figures as a CSV for the CCAS « analyse des besoins sociaux » (ABS) work — aggregates only, every count
  *                              below 5 masked with a complementary mask, formula-safe cells, schema ada.abs-structure.v1. It is « ABS-compatible »
- *                              (indicators a CCAS can use), not an official ABS format: none is prescribed by the texts;
+ *                              (indicators a CCAS can use), not an official ABS format: none is prescribed by the texts. Its own switch
+ *                              pro.outcome_measurement_export (R12 AIPD review): pro.outcome_measurement alone opens the internal views only;
  *   territoryOutcomeAggregates (TERRITORY) new referral-outcome measures over the observatory's single suppressed base — DEFINED_NOT_PUBLISHED: no route
  *                              serves them; publishing needs the disclosure review and the owner's separate decision (D2-§6-04).
  * Case level: api/lib/outcome-observations.js caseOutcomeSummary (in the case sections).
@@ -28,10 +31,12 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { AuditLog } from '../../src/db/schema.js';
 import { activeMemberSql } from '../_utils/share-access.js';
 import { notGuestDecoySql } from '../_utils/rdv-guest-decoy.js';
-import { capabilityOpen } from '../_utils/capabilities.js';
+import { OUTCOME_EXPORT_CAPABILITY, capabilityOpen, capabilityRefusal } from '../_utils/capabilities.js';
 import { caseworkSchemaInstalled, referralChainSchema } from '../_utils/schema-features.js';
 import { definitionsOf, metricDef, metricDictionary } from '../lib/metric-dictionary.js';
 import { NOT_A_POSITION, csvCell, distribution, disagree, effectiveObservations, protectCells, respondentView } from '../lib/outcome-observations.js';
+
+const OUTCOME_MEASUREMENT = 'pro.outcome_measurement';
 
 export const PILOTAGE_VERSION = 'ada.pilotage/1';
 export const ABS_SCHEMA = 'ada.abs-structure.v1';
@@ -469,7 +474,7 @@ async function computeStructure(ctx, q = {}, deps = {}) {
   const { replyWindowOf } = await import('./referral-lifecycle.js');
   return { ok: true, status: 200, version: PILOTAGE_VERSION, dictionaryVersion: metricDictionary().version, classification: CLASSIFICATION.internal, asOf: now.toISOString(),
     period: { kind: period.kind, label: period.label, from: from.toISOString(), to: to.toISOString(), timeZone: TIME_ZONE, complete: period.complete },
-    scope: unit ? 'UNITS' : 'STRUCTURE', absExport: !unit,
+    scope: unit ? 'UNITS' : 'STRUCTURE', absExport: absExportOffered({ unit: Boolean(unit), env }),
     rows: out, definitions: definitionsOf(out.map((r) => r.id)), withheldCapabilities: withheld, smallCell: k,
     stalledScope: scope ? 'UNITS' : 'STRUCTURE',
     // CR-01 C1 / owner decision 02/12/2026: a member is labelled by their display name or « Membre xxxx », never by an e-mail address
@@ -753,8 +758,20 @@ export function absTable(p) {
 }
 /** the CSV text of ABS lines (header first; BOM; CRLF; formula-safe cells) */
 const absCsvText = (lines) => `\uFEFF${[ABS_COLUMNS, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n')}\r\n`;
-/** who may export which period: structure administrators only, the last complete quarter only — checked before any read */
-function absRefusal(ctx, q = {}) {
+/**
+ * R12 AIPD review (03/12/2026, owner condition): the export has its OWN switch. Opening pro.outcome_measurement opens the internal views only; the export
+ * — the live CSV, the PilotageAbsSnapshot freeze and the journal row — needs pro.outcome_measurement_export AND pro.outcome_measurement, checked first,
+ * before any read or write (503 CAPABILITY_NOT_OPEN naming the closed one). @param {Record<string, string | undefined>} env
+ */
+function exportCapabilityRefusal(env) {
+  const closed = [OUTCOME_MEASUREMENT, OUTCOME_EXPORT_CAPABILITY].find((c) => !capabilityOpen(c, env));
+  return closed ? { ok: false, status: 503, ...capabilityRefusal(closed) } : null;
+}
+/** whether the dashboard offers the export: the whole structure (never a unit view) and the export switch open @param {{ unit: boolean, env?: Record<string, string | undefined> }} o */
+export const absExportOffered = ({ unit, env = process.env }) => !unit && exportCapabilityRefusal(env) === null;
+/** who may export which period: the export switch, structure administrators only, the last complete quarter only — checked before any read */
+function absRefusal(ctx, q = {}, env = process.env) {
+  const closed = exportCapabilityRefusal(env); if (closed) return closed;
   if (!isStructureAdmin(ctx)) return { ok: false, status: 403, code: 'PILOTAGE_ABS_ADMINS_ONLY', message: 'L’export est réservé aux administrateurs de la structure.' };
   if (q.period !== undefined && q.period !== ABS_PERIOD) return { ok: false, status: 400, code: 'ABS_QUARTER_ONLY', message: 'L’export ne porte que sur le dernier trimestre civil complet.' };
   return null;
@@ -764,7 +781,7 @@ function absRefusal(ctx, q = {}) {
  * ANONYMOUS_AGGREGATE (one column on every line); protection: absTable. Not routed on its own: the route serves exportAbs (journal + freeze).
  */
 export async function absCsv(ctx, q = {}, deps = {}) {
-  const refused = absRefusal(ctx, q); if (refused) return refused;
+  const refused = absRefusal(ctx, q, deps.env || process.env); if (refused) return refused;
   const p = await computeStructure(ctx, { period: ABS_PERIOD }, deps);
   if (!p.ok) return p;
   const lines = absTable(p).map((x) => { const d = metricDef(x.id); return [ABS_SCHEMA, x.id, d.version, d.unit, p.period.from, p.period.to, TIME_ZONE, x.detail, x.value, x.denominator, x.status, CLASSIFICATION.anonymous]; });
@@ -803,7 +820,7 @@ async function freezeAbs(db, structureId, label, lines, now) {
  * @param {{ db?: any, env?: Record<string, string | undefined>, now?: Date }} [deps]
  */
 export async function exportAbs(ctx, q, ip, deps = {}) {
-  const refused = absRefusal(ctx, q); if (refused) return refused;
+  const refused = absRefusal(ctx, q, deps.env || process.env); if (refused) return refused;   // the export switch first: no freeze, no journal while closed
   const db = deps.db || defaultDb; const now = deps.now || new Date();
   if (!(await isMember(ctx, db))) return { ok: false, status: 403, code: 'PILOTAGE_MANAGERS_ONLY', message: 'Le pilotage est réservé aux responsables de la structure.' };
   const period = pilotagePeriod(ABS_PERIOD, now);

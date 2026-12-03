@@ -418,7 +418,8 @@ function fakeDb(state) {
 const people = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ p: `u:${from + i}`, past: 1, done: 1, noShow: 0, cancelled: 0 }));
 
 describe('attack 3 — differencing between two outputs', () => {
-  beforeEach(() => { OPEN.clear(); OPEN.add('pro.agenda'); });
+  // R12 AIPD review: the export has its own switch (pro.outcome_measurement_export), required with pro.outcome_measurement — both open here
+  beforeEach(() => { OPEN.clear(); OPEN.add('pro.agenda'); OPEN.add('pro.outcome_measurement'); OPEN.add('pro.outcome_measurement_export'); });
 
   it('(a) quarter vs running month or month or year: only the last complete quarter is ever exported (one non-overlapping grain)', async () => {
     const db = fakeDb({ appts: people(6) });

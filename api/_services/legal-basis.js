@@ -8,7 +8,8 @@
  *       database without the table (before 0071) or a read error is « not recorded ». D0303 (03/12/2026): a declaration whose accepted structure conditions
  *       and annex 2E are not the current versions → 403 LEGAL_BASIS_TERMS_NOT_ACCEPTED (checked before the art. 9 condition).
  *   listDeclarations(ctx)       the structure's declarations (any active member: the console says what is missing and who can record it)
- *   recordDeclaration(ctx, b)   a structure administrator (the controller's representative) records or updates one; ADA never approves it. It must
+ *   recordDeclaration(ctx, b)   a structure administrator (the controller's representative) records or updates one; ADA never approves it. Refused 503
+ *       TERMS_NOT_IN_FORCE while neither Sélections nor Pilotage is open (R12 AIPD review: the accepted texts are not in force yet). It must
  *       accept, for the structure, the current conditions-structures and annex 2E ({ conditionsVersion, annexVersion } equal to the current versions),
  *       stored with the accepting administrator and the date (audit D0212 « Corrections needed » 3b). For Sélections it
  *                               may carry the structure's documented SHORTER retention of selections linked to a case (linkedRetentionDays 30–730 + the
@@ -22,11 +23,24 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { ANNEX_2E_VERSION, ART9_CONDITIONS, DECLARABLE_CAPABILITIES, LEGAL_BASES, LEGAL_BASIS_TEXT_VERSION, LINKED_RETENTION_KEY, LINKED_RETENTION_MAX_DAYS, LINKED_RETENTION_MIN_DAYS,
   REFERENCE_MAX, REFERENCE_MIN, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION } from '../../src/config/legalBasis.js';
 import { activeMemberSql } from '../_utils/share-access.js';
+import { capabilityOpen } from '../_utils/capabilities.js';
 import { PII } from './pilot-measures.js';
 
 export const LEGAL_BASIS_NOT_RECORDED = 'LEGAL_BASIS_NOT_RECORDED';   // = LEGAL_BASIS_CODES[0] of src/config/legalBasis.js (the console's list)
 export const LEGAL_BASIS_ART9_NOT_RECORDED = 'LEGAL_BASIS_ART9_NOT_RECORDED';
 export const LEGAL_BASIS_TERMS_NOT_ACCEPTED = 'LEGAL_BASIS_TERMS_NOT_ACCEPTED';
+export const TERMS_NOT_IN_FORCE = 'TERMS_NOT_IN_FORCE';
+/**
+ * R12 AIPD review (03/12/2026, owner condition): a declaration records the structure's ACCEPTANCE of conditions-structures v12 and annex 2E v2. Those
+ * texts are in force only in the release that opens a capability depending on the legal basis (Sélections or Pilotage: both open only with v12 published,
+ * release-preflight legal.d0212_texts). While neither is open, a declaration would accept terms that are not in force (v12 unpublished, the annex a
+ * draft): refused, fail closed. Reads (listDeclarations) stay available; deleting a selection never depends on it (a6a81501).
+ */
+export const TERMS_DEPENDENT_CAPABILITIES = Object.freeze(['pro.orientation_selections', 'pro.outcome_measurement']);
+/** @param {Record<string, string | undefined>} [env] */
+export const termsInForce = (env = process.env) => TERMS_DEPENDENT_CAPABILITIES.some((c) => capabilityOpen(c, env));
+const TERMS_NOT_IN_FORCE_MESSAGE = 'Les conditions pour les structures et l’annexe 2E que cette déclaration fait accepter ne sont pas encore en vigueur : '
+  + 'elles le seront à l’ouverture de Sélections ou de Pilotage. Rien n’a été enregistré.';
 const NOT_RECORDED_MESSAGE = 'Votre structure n’a pas encore déclaré la base juridique de ce traitement. Un·e administrateur·rice de la structure doit '
   + 'l’enregistrer (Pilotage ou Sélections → « Base juridique de la structure ») avant toute utilisation. Aucune donnée n’a été lue ni enregistrée.';
 const ART9_MESSAGE = 'Les sélections protégées peuvent contenir des données de santé, de handicap ou d’autres données particulières : votre structure doit '
@@ -73,7 +87,7 @@ export async function requireLegalBasis(ctx, capability, { protectedMode = false
 /** the refusal of a PROTECTED selection when the structure declared no art. 9(2) condition */
 export const art9NotRecorded = (capability = 'pro.orientation_selections') => bad(LEGAL_BASIS_ART9_NOT_RECORDED, ART9_MESSAGE, 403, { capability });
 
-export async function listDeclarations(ctx, db = defaultDb) {
+export async function listDeclarations(ctx, db = defaultDb, env = process.env) {
   if (!(await db.execute(sql`SELECT 1 AS ok WHERE ${activeMemberSql(ctx)}`)).rows.length) return bad('forbidden', 'Accès refusé.', 403);
   let rows = [];
   try { rows = (await db.execute(sql`SELECT * FROM "StructureLegalBasis" WHERE "structureId" = ${ctx.structureId} ORDER BY capability`)).rows; } catch { rows = []; }
@@ -82,7 +96,7 @@ export async function listDeclarations(ctx, db = defaultDb) {
     const v = (await db.execute(sql`SELECT settings_json -> ${LINKED_RETENTION_KEY}::text AS v FROM "Structure" WHERE id = ${ctx.structureId}`)).rows[0]?.v;
     if (v && Number.isInteger(v.days)) linkedRetention = { days: v.days, reference: v.reference || null, declaredAt: v.declaredAt || null };
   } catch { linkedRetention = null; }
-  return { ok: true, status: 200, canDeclare: isStructureAdmin(ctx), textVersion: LEGAL_BASIS_TEXT_VERSION, capabilities: DECLARABLE_CAPABILITIES,
+  return { ok: true, status: 200, canDeclare: isStructureAdmin(ctx), termsInForce: termsInForce(env), textVersion: LEGAL_BASIS_TEXT_VERSION, capabilities: DECLARABLE_CAPABILITIES,
     conditionsVersion: STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, annexVersion: ANNEX_2E_VERSION,
     declarations: rows.map((r) => view(r, ctx)), linkedRetention };
 }
@@ -99,8 +113,10 @@ function reference(raw, field) {
  * Records or replaces the declaration of the caller's structure for one capability. Administrators of the structure only (the controller's representatives);
  * the caller must confirm the declaration text of LEGAL_BASIS_TEXT_VERSION. @returns the declaration and the previous one (for the journal)
  */
-export async function recordDeclaration(ctx, input, db = defaultDb) {
+export async function recordDeclaration(ctx, input, db = defaultDb, env = process.env) {
   if (!isStructureAdmin(ctx)) return bad('LEGAL_BASIS_ADMINS_ONLY', 'Seul·e un·e administrateur·rice de la structure, qui la représente en tant que responsable du traitement, peut déclarer sa base juridique.', 403);
+  // the terms this declaration accepts must be in force: refused before any validation and any database access otherwise (fail closed)
+  if (!termsInForce(env)) return bad(TERMS_NOT_IN_FORCE, TERMS_NOT_IN_FORCE_MESSAGE, 503);
   const capability = String(input?.capability || '');
   if (!DECLARABLE_CAPABILITIES.includes(capability)) return bad('INVALID_CAPABILITY', 'Fonction inconnue.');
   const legalBasis = String(input?.legalBasis || '');
