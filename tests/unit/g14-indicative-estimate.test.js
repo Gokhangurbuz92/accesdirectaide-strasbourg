@@ -171,7 +171,10 @@ describe('POST /api/diagnostic (AUTHORITATIVE_MODE) and GET estimate-availabilit
     const r = mk(); await handler({ method: 'POST', url: '/api/diagnostic', headers: { host: 'x' }, socket: {}, body: { mode: 'AUTHORITATIVE_MODE', answers: WITH_COMMUNE } }, r);
     expect(r.statusCode).toBe(200);
     const kv = await memoryStore.read(monthKey(Date.now()));
-    const kept = JSON.stringify({ logs: R.logs, sentry: R.sentry, db: R.db, kv });
+    // random identifiers (row UUIDs, diag_ request ids) are generated per run and may contain any digits by chance (a UUID with « 543 » made this test
+    // flaky, 03/12/2026): they are blanked before the search; every other byte of what is kept is still searched
+    const kept = JSON.stringify({ logs: R.logs, sentry: R.sentry, db: R.db, kv })
+      .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<uuid>').replace(/diag_[a-z0-9]+_[a-z0-9]+/gi, '<requestId>');
     for (const v of [SENT.birthDate, String(SENT.salary), String(SENT.rent), SENT.territory, SENT.depcom, '1987', '1234', '543']) expect(kept, v).not.toContain(v);
     expect(JSON.stringify(posts)).toContain(SENT.birthDate);   // the premise: the engine did receive them
     expect(posts[0].menages.men_1.depcom).toEqual({ '2026-11': SENT.depcom });

@@ -47,8 +47,8 @@ describe('AUD-223 — the R11-X citizen screens are reachable from Mon Espace wh
     expect(page).toMatch(/to: '\/compte\/proches', testid: 'tile-proches', part: 'relations'/);
     expect(page).toMatch(/to: '\/compte\/code-passage', testid: 'tile-code-passage', part: 'receptionCode'/);
     const svc = read('api/_services/mon-espace.js');
-    expect(svc).toMatch(/if \(isOpen\('citizen\.relations'\)\) summary\.relations = \{\};/);
-    expect(svc).toMatch(/if \(isOpen\('pro\.reception'\)\) summary\.receptionCode = \{\};/);
+    expect(svc).toMatch(/if \(isOpen\('citizen\.relations'\) && routeServed\('citizen\/relations'\)\) summary\.relations = \{\};/);   // R12: only where the route is served
+    expect(svc).toMatch(/if \(isOpen\('pro\.reception'\) && isOpen\('pro\.case_management'\) && routeServed\('citizen\/reception-code'\)\) summary\.receptionCode = \{\};/);   // R12: identified visit + served route
   });
 });
 
