@@ -15,7 +15,7 @@
  */
 import { sql } from 'drizzle-orm';
 
-const SHARED = 'structure records (the structure is controller, ADA processor under art. 28 — CR-01 C2 / C8, annex 2B)';
+const SHARED = 'structure records (the structure is controller, ADA processor under art. 28 — CR-01 C2 / C8; contract: conditions-structures v12 role 3, art. 28(3) — annex 2B is the art. 26 orientation annex)';
 const isoDay = (/** @type {Date} */ d) => d.toISOString().slice(0, 10);
 
 /**

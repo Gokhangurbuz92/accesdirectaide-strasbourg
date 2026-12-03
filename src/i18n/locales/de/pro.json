@@ -1823,6 +1823,7 @@
  "audit_log.action.org_member_revoked": "Mitglied aus der internen Organisation entfernt",
  "audit_log.action.org_service_pool_applied": "Mitglieder zu einem Dienst hinzugefügt",
  "audit_log.action.pro_workspace_saved": "Arbeitsbereich angepasst",
+ "audit_log.action.pro_workspace_exported": "Kopie der eigenen Organisationsdaten heruntergeladen",
  "audit_log.action.pilotage_abs_exported": "Indikatoren exportiert (Sozialbedarfsanalyse)",
  "audit_log.action.referral_reply_window_declared": "Antwortfrist für Weiterleitungen angegeben",
  "allocation.queue_what": "die Warteschlange der zu bearbeitenden Anfragen",

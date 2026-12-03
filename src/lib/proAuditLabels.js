@@ -56,6 +56,7 @@ export const proAuditActionNames = (t) => ({
     ORG_MEMBER_REVOKED: t('pro:audit_log.action.org_member_revoked', 'Membre retiré de l’organisation interne'),
     ORG_SERVICE_POOL_APPLIED: t('pro:audit_log.action.org_service_pool_applied', 'Membres ajoutés à un service'),
     PRO_WORKSPACE_SAVED: t('pro:audit_log.action.pro_workspace_saved', 'Espace de travail personnalisé'),
+    PRO_WORKSPACE_EXPORTED: t('pro:audit_log.action.pro_workspace_exported', 'Copie de ses données d’organisation téléchargée'),
     RDV_RESOURCE_CREATED: t('pro:audit_log.action.rdv_resource_created', 'Ressource partagée ajoutée'),
     RDV_RESOURCE_UPDATED: t('pro:audit_log.action.rdv_resource_updated', 'Ressource partagée modifiée'),
     RDV_MEMBER_HOURS_CLEARED: t('pro:audit_log.action.rdv_member_hours_cleared', 'Horaires d’un membre effacés'),
