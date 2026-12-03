@@ -49,3 +49,5 @@ fb08fe4b8878d7712c9fd93fc536df18eec7b489:tests/integration/r11c-hds-documents-db
 d47553d25feaed11d35b61fce1b51da3a1979888:tests/integration/r11b-hds-casework-db.test.js:generic-api-key:126
 # 01/12/2026 (R11): the previous wording of the comment above (commit 61b824ef) quoted the variable name itself and was flagged — documentation, not a credential
 61b824ef25a2fa23aa63775c1468fcaee87f5bdc:.gitleaksignore:generic-api-key:44
+# 03/12/2026 (R12-T3): retention reconciliation test, line maps a notice retention item to a plain-language description of its code path; no credential
+d672dfcf3ff49d7d2038eb9ab0ae1011c7f2a0ff:tests/unit/r12-retention-reconciliation.test.js:generic-api-key:229
