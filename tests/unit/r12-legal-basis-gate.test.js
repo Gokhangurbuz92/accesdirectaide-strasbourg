@@ -33,7 +33,7 @@ const sel = vi.hoisted(() => ({
 vi.mock('../../api/_services/orientation-basket.js', () => ({ ...sel, confirmNeed: vi.fn(), linkCase: vi.fn(), removeItem: vi.fn(), shareToCase: vi.fn(), updateBasket: vi.fn(), updateItem: vi.fn() }));
 
 const LB = await import('../../api/_services/legal-basis.js');
-const { LEGAL_BASIS_TEXT_VERSION, DECLARABLE_CAPABILITIES } = await import('../../src/config/legalBasis.js');
+const { LEGAL_BASIS_TEXT_VERSION, DECLARABLE_CAPABILITIES, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION: CV, ANNEX_2E_VERSION: AV } = await import('../../src/config/legalBasis.js');
 const pilotage = (await import('../../api/_handlers/pro/pilotage.js')).default;
 const selections = (await import('../../api/_handlers/pro/orientation-baskets.js')).default;
 const declare = (await import('../../api/_handlers/pro/legal-basis.js')).default;
@@ -41,14 +41,15 @@ const { ROUTE_CAPABILITIES } = await import('../../api/_utils/capabilities.js');
 const { routes } = await import('../../api/routes.js');
 
 const DECL = (over = {}) => ({ id: 'd1', structureId: 's1', capability: 'pro.orientation_selections', legalBasis: 'e', liaReference: null, art9Condition: null, art9Reference: null,
-  declaredByProUserId: 'u0', declaredAt: '2026-12-02T10:00:00.000Z', textVersion: LEGAL_BASIS_TEXT_VERSION, ...over });
+  declaredByProUserId: 'u0', declaredAt: '2026-12-02T10:00:00.000Z', textVersion: LEGAL_BASIS_TEXT_VERSION,
+  conditionsVersion: CV, annexVersion: AV, acceptedByProUserId: 'u0', acceptedAt: '2026-12-03T10:00:00.000Z', ...over });
 const mkRes = () => ({ statusCode: 200, headers: /** @type {Record<string, string>} */ ({}), body: /** @type {any} */ (undefined), headersSent: false,
   setHeader(/** @type {string} */ k, /** @type {string} */ v) { this.headers[k] = v; }, status(/** @type {number} */ c) { this.statusCode = c; return this; },
   json(/** @type {any} */ b) { this.body = b; this.headersSent = true; return this; }, send(/** @type {any} */ b) { this.body = b; return this; } });
 const call = async (/** @type {any} */ h, /** @type {any} */ body, method = 'POST', query = {}) => { const res = mkRes(); await h({ method, url: '/api/pro/x', headers: {}, query, body }, res); return res; };
 const ADMIN = { userId: 'u1', structureId: 's1', role: 'structure_admin' };
 const MEMBER = { userId: 'u2', structureId: 's1', role: 'pro' };
-const valid = (over = {}) => ({ capability: 'pro.orientation_selections', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION, ...over });
+const valid = (over = {}) => ({ capability: 'pro.orientation_selections', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION, conditionsVersion: CV, annexVersion: AV, ...over });
 
 beforeEach(() => {
   vi.clearAllMocks(); st.decl = null; st.mode = null; st.throwOnBasis = false; st.calls = []; ctxRef.ctx = ADMIN;
@@ -57,7 +58,7 @@ beforeEach(() => {
     if (/^SELECT 1 AS ok WHERE/.test(r.sql)) return { rows: [{ ok: 1 }] };
     if (/"StructureLegalBasis"/.test(r.sql)) {
       if (st.throwOnBasis) throw new Error('relation "StructureLegalBasis" does not exist');
-      if (/^INSERT/.test(r.sql)) return { rows: [{ ...DECL(), capability: r.params[2], legalBasis: r.params[3], liaReference: r.params[4], art9Condition: r.params[5], art9Reference: r.params[6], declaredByProUserId: r.params[7] }] };
+      if (/^INSERT/.test(r.sql)) return { rows: [{ ...DECL(), capability: r.params[2], legalBasis: r.params[3], liaReference: r.params[4], art9Condition: r.params[5], art9Reference: r.params[6], declaredByProUserId: r.params[7], conditionsVersion: r.params[9], annexVersion: r.params[10], acceptedByProUserId: r.params[11] }] };
       return { rows: st.decl ? [st.decl] : [] };
     }
     if (/^SELECT mode FROM "ProOrientationBasket"/.test(r.sql)) return { rows: st.mode ? [{ mode: st.mode }] : [] };
@@ -81,6 +82,43 @@ describe('the gate', () => {
     expect(await LB.requireLegalBasis(ADMIN, 'pro.orientation_selections', { protectedMode: true })).toMatchObject({ status: 403, code: LB.LEGAL_BASIS_ART9_NOT_RECORDED });
     st.decl = DECL({ art9Condition: 'h', art9Reference: 'CASF L311-3 ; secret professionnel art. L411-3' });
     expect(await LB.requireLegalBasis(ADMIN, 'pro.orientation_selections', { protectedMode: true })).toMatchObject({ ok: true });
+  });
+});
+
+describe('D0303: the structure accepts the current conditions and annex 2E with its declaration (audit 3b)', () => {
+  it('the gate refuses a declaration without the current accepted versions (403 LEGAL_BASIS_TERMS_NOT_ACCEPTED), before the art. 9 check', async () => {
+    for (const over of [{ conditionsVersion: null, annexVersion: null }, { conditionsVersion: 'conditions-structures@v11-2026-12-02' }, { annexVersion: 'annexe-2E-art28-v1-2026-12-02' }]) {
+      st.decl = DECL(over);
+      expect(await LB.requireLegalBasis(ADMIN, 'pro.outcome_measurement'), JSON.stringify(over)).toMatchObject({ ok: false, status: 403, code: 'LEGAL_BASIS_TERMS_NOT_ACCEPTED', capability: 'pro.outcome_measurement' });
+      expect(await LB.requireLegalBasis(ADMIN, 'pro.orientation_selections', { protectedMode: true })).toMatchObject({ code: 'LEGAL_BASIS_TERMS_NOT_ACCEPTED' });
+    }
+    st.decl = DECL();
+    expect(await LB.requireLegalBasis(ADMIN, 'pro.outcome_measurement')).toMatchObject({ ok: true });
+  });
+  it('recording requires both current versions, explicitly; nothing is read or written otherwise', async () => {
+    for (const over of [{ conditionsVersion: undefined }, { annexVersion: undefined }, { conditionsVersion: 'conditions-structures@v11-2026-12-02' }, { annexVersion: 'annexe-2E-art28-v1-2026-12-02' }, { conditionsVersion: true, annexVersion: true }]) {
+      expect(await LB.recordDeclaration(ADMIN, valid(over)), JSON.stringify(over)).toMatchObject({ ok: false, status: 400, code: 'STRUCTURE_TERMS_NOT_ACCEPTED' });
+    }
+    expect(st.calls).toEqual([]);
+  });
+  it('stores the accepted versions with the accepting administrator and the date (upsert replaces them)', async () => {
+    const out = await LB.recordDeclaration(ADMIN, valid());
+    expect(out).toMatchObject({ ok: true, declaration: { conditionsVersion: CV, annexVersion: AV } });
+    const ins = st.calls.find((c) => c.text.startsWith('INSERT INTO "StructureLegalBasis"'));
+    expect(ins?.text).toMatch(/"conditionsVersion", "annexVersion", "acceptedByProUserId", "acceptedAt"/);
+    expect(ins?.text).toMatch(/"conditionsVersion" = EXCLUDED."conditionsVersion", "annexVersion" = EXCLUDED."annexVersion", "acceptedByProUserId" = EXCLUDED."acceptedByProUserId", "acceptedAt" = EXCLUDED."acceptedAt"/);
+    expect(ins?.params.slice(9, 12)).toEqual([CV, AV, 'u1']);
+  });
+  it('the journal records the accepted versions; Pilotage and Sélections refuse while the acceptance is missing', async () => {
+    const res = await call(declare, valid());
+    expect(res.statusCode).toBe(201);
+    expect(/** @type {any[]} */ (audit.mock.calls[0])[3]).toMatchObject({ conditionsVersion: CV, annexVersion: AV });
+    st.decl = DECL({ conditionsVersion: 'conditions-structures@v11-2026-12-02' });
+    const p = await call(pilotage, undefined, 'GET', { view: 'caseload' });
+    expect(p.statusCode).toBe(403); expect(p.body).toMatchObject({ error: 'LEGAL_BASIS_TERMS_NOT_ACCEPTED' });
+    const s2 = await call(selections, undefined, 'GET');
+    expect(s2.statusCode).toBe(403); expect(s2.body).toMatchObject({ error: 'LEGAL_BASIS_TERMS_NOT_ACCEPTED' });
+    expect(metrics.caseload).not.toHaveBeenCalled(); expect(sel.listBaskets).not.toHaveBeenCalled();
   });
 });
 

@@ -16,7 +16,7 @@ vi.mock('@/api/pro-rdv-client', () => ({ proRdvRequest: (...a) => proRdvRequest(
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 const { default: LegalBasisDeclaration } = await import('../../src/components/pro/LegalBasisDeclaration.jsx');
 const { default: ProSelections } = await import('../../src/pages/pro/Selections.jsx');
-const { LEGAL_BASIS_TEXT, LEGAL_BASIS_TEXT_VERSION } = await import('../../src/config/legalBasis.js');
+const { LEGAL_BASIS_TEXT, LEGAL_BASIS_TEXT_VERSION, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION: CV, ANNEX_2E_VERSION: AV } = await import('../../src/config/legalBasis.js');
 
 afterEach(() => { cleanup(); proRdvRequest.mockReset(); });
 
@@ -33,10 +33,19 @@ describe('LegalBasisDeclaration', () => {
     const confirm = screen.getByLabelText(/je déclare la base juridique applicable/);
     expect(confirm.closest('label')).toHaveTextContent(LEGAL_BASIS_TEXT);   // the confirmed text is the versioned one
     fireEvent.click(confirm);
+    expect(save).toBeDisabled();   // D0303: the structure's acceptance of the conditions and of annex 2E is required too
+    const acceptConditions = screen.getByTestId('legal-basis-accept-conditions');
+    const acceptAnnex = screen.getByTestId('legal-basis-accept-annex');
+    expect(acceptConditions.closest('label')).toHaveTextContent(CV); expect(acceptAnnex.closest('label')).toHaveTextContent(AV);
+    for (const el of [acceptConditions, acceptAnnex]) expect(el.closest('label')?.querySelector('a[href="/conditions-structures"]')).toBeTruthy();
+    fireEvent.click(acceptConditions);
+    expect(save).toBeDisabled();
+    fireEvent.click(acceptAnnex);
     fireEvent.click(save);
     await waitFor(() => expect(proRdvRequest).toHaveBeenCalledWith('/api/pro/legal-basis', expect.objectContaining({ method: 'POST' })));
     const body = proRdvRequest.mock.calls.find(([, o]) => o?.method === 'POST')[1].body;
-    expect(body).toEqual({ capability: 'pro.orientation_selections', legalBasis: 'f', liaReference: 'LIA-2026-04', art9Condition: 'h', art9Reference: 'Secret professionnel L411-3 CASF', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION });
+    expect(body).toEqual({ capability: 'pro.orientation_selections', legalBasis: 'f', liaReference: 'LIA-2026-04', art9Condition: 'h', art9Reference: 'Secret professionnel L411-3 CASF', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION,
+      conditionsVersion: CV, annexVersion: AV });
   });
   it('a member sees the current declaration and is told to ask an administrator (no form)', async () => {
     proRdvRequest.mockResolvedValue({ canDeclare: false, textVersion: LEGAL_BASIS_TEXT_VERSION, declarations: [{ capability: 'pro.orientation_selections', legalBasis: 'e', art9Condition: null, declaredAt: '2026-12-02T10:00:00Z' }] });
@@ -45,6 +54,19 @@ describe('LegalBasisDeclaration', () => {
     expect(screen.getByTestId('legal-basis-current')).toHaveTextContent('les sélections protégées (santé, handicap, données particulières) restent fermées');
     expect(screen.getByTestId('legal-basis-ask-admin')).toBeTruthy();
     expect(screen.queryByTestId('legal-basis-form')).toBeNull();
+  });
+});
+
+describe('LegalBasisDeclaration — D0303 acceptance state', () => {
+  it('a declaration accepted under older versions is shown as needing a new acceptance; a current one shows the accepted versions', async () => {
+    const base = { capability: 'pro.orientation_selections', legalBasis: 'e', art9Condition: null, declaredAt: '2026-12-02T10:00:00Z' };
+    proRdvRequest.mockResolvedValue({ canDeclare: true, declarations: [{ ...base, conditionsVersion: 'conditions-structures@v11-2026-12-02', annexVersion: null, acceptanceCurrent: false }] });
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.orientation_selections', open: true }));
+    expect(await screen.findByTestId('legal-basis-acceptance-missing')).toHaveTextContent('n’a pas encore accepté la version en vigueur');
+    cleanup();
+    proRdvRequest.mockResolvedValue({ canDeclare: false, declarations: [{ ...base, conditionsVersion: CV, annexVersion: AV, acceptedAt: '2026-12-03T10:00:00Z', acceptanceCurrent: true }] });
+    render(createElement(LegalBasisDeclaration, { capability: 'pro.orientation_selections', open: true }));
+    expect(await screen.findByTestId('legal-basis-acceptance')).toHaveTextContent(AV);
   });
 });
 

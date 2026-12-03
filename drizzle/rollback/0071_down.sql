@@ -4,7 +4,8 @@
 -- REFUSED while something recorded would be misread by the older code:
 --   * a RESOURCE collection exists (the older code would treat it as an individual selection, linkable and transmissible);
 --   * a PROTECTED basket is NOT linked to a case (its private text is sealed by the protected-record mechanism, which the older code cannot open).
---   * a legal-basis declaration exists ("StructureLegalBasis": the controller's accountability record — export it first; the older code would not read it).
+--   * a legal-basis declaration exists ("StructureLegalBasis": the controller's accountability record, with the structure's acceptance of the conditions
+--     and annex 2E since D0303 — export it first; the older code would not read it). The acceptance columns go with the table.
 -- Delete or export them first (the refusal names the reason). The foreign key goes back to ON DELETE SET NULL.
 DO $$
 DECLARE has_rows boolean := false;

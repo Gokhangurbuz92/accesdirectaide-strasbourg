@@ -37,11 +37,23 @@ export const LEGAL_BASIS_TEXT = 'En qualité de représentant·e habilité·e de
   + 'activité pour cette fonction (et, pour des données relevant de l’article 9 du RGPD, la condition applicable). Cette déclaration engage la structure ; '
   + 'AccesDirectAide, sous-traitant, ne la choisit ni ne la valide. Elle est conservée avec son auteur, sa date et la version de ce texte.';
 
+/**
+ * D0303 (03/12/2026, audit « Corrections needed » 3b) — with the declaration, the administrator accepts FOR THE STRUCTURE the current structure conditions and
+ * annex 2E (art. 28 agreement for Pilotage and Sélections; INSTITUTIONAL_COOPERATION_AND_DATA_AGREEMENTS_FR/ANNEXE_2E_ART28_PILOTAGE_SELECTIONS_FR_v2.md).
+ * Both versions are stored with the declaration ("StructureLegalBasis"), with the accepting administrator and the date; the gate refuses a declaration whose
+ * accepted versions are not these (a new version of either means a new acceptance). The conditions version is that of src/config/legal-drafts.js
+ * LEGAL_DRAFTS_STRUCTURES_V12 (pinned by tests/unit/d0303-structure-acceptance.test.js; not imported here to keep the legal drafts out of this module).
+ */
+export const STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION = 'conditions-structures@v12-2026-12-03';
+export const ANNEX_2E_VERSION = 'annexe-2E-art28-v2-2026-12-03';
+/** where the administrator reads them: the conditions page (its § 3 describes annex 2E and the art. 28(3) commitments) */
+export const STRUCTURE_CONDITIONS_PATH = '/conditions-structures';
+
 /** a reference (LIA document, legal provision, secrecy arrangement): 3 to 200 characters, not a person's contact data */
 export const REFERENCE_MIN = 3;
 export const REFERENCE_MAX = 200;
 
 /** the refusal codes of api/_services/legal-basis.js: the console shows « Base juridique de la structure » when it meets one */
-export const LEGAL_BASIS_CODES = Object.freeze(['LEGAL_BASIS_NOT_RECORDED', 'LEGAL_BASIS_ART9_NOT_RECORDED']);
+export const LEGAL_BASIS_CODES = Object.freeze(['LEGAL_BASIS_NOT_RECORDED', 'LEGAL_BASIS_ART9_NOT_RECORDED', 'LEGAL_BASIS_TERMS_NOT_ACCEPTED']);
 /** @param {any} e a proRdvRequest error */
 export const isLegalBasisRefusal = (e) => LEGAL_BASIS_CODES.includes(e?.payload?.error) || LEGAL_BASIS_CODES.includes(e?.payload?.code);

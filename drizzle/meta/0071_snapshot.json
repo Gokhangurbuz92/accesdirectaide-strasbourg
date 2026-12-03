@@ -2304,6 +2304,31 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "conditionsVersion": {
+          "name": "conditionsVersion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "annexVersion": {
+          "name": "annexVersion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "acceptedByProUserId": {
+          "name": "acceptedByProUserId",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "acceptedAt": {
+          "name": "acceptedAt",
+          "type": "timestamp (3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {

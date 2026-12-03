@@ -246,5 +246,6 @@
  "d.q_service_unknown": "Gözlemlenen bir hizmet olmadan ya da yalnızca « bilinmiyor » ile kapanan destekler. Tamamlanmış bir işlem veya resmi yanıt verilen hizmet değildir.",
  "m.q_receipt_unconfirmed": "Alınan yardım kişi tarafından doğrulanmadı",
  "d.q_receipt_unconfirmed": "Kişiden yanıt yok, « yanıt vermemeyi tercih ediyor » veya hesabı yok. Tamamlanmış bir idari adım yardımın alındığını kanıtlamaz.",
- "legal_basis_missing": "Kurumunuz bu işlemenin hukuki dayanağını beyan edene kadar yönetim paneli kullanılamaz (aşağıdaki « Kurumun hukuki dayanağı » bölümü)."
+ "legal_basis_missing": "Kurumunuz bu işlemenin hukuki dayanağını beyan edene kadar yönetim paneli kullanılamaz (aşağıdaki « Kurumun hukuki dayanağı » bölümü).",
+ "legal_basis_terms": "Kurumunuz kurumlar için koşulların ve ek 2E'nin yürürlükteki sürümünü kabul etmedikçe yönetim paneli kullanılamaz (aşağıdaki « Base juridique de la structure » bölümü)."
 }

@@ -7,9 +7,11 @@ import { listDeclarations, recordDeclaration } from '../../_services/legal-basis
 /**
  * R12 (owner decision 02/12/2026, D-2026-12-02-01) — the structure's legal-basis declarations for Pilotage and Sélections (api/_services/legal-basis.js).
  *   GET                                                         -> the structure's declarations (any active member) and whether the caller may declare
- *   POST { capability, legalBasis: e|c|f|b, liaReference?, art9Condition?, art9Reference?, confirmTextVersion }
+ *   POST { capability, legalBasis: e|c|f|b, liaReference?, art9Condition?, art9Reference?, confirmTextVersion, conditionsVersion, annexVersion }
  *                                                               -> a structure administrator records or updates one; journalised (AuditLog LEGAL_BASIS_DECLARED:
  *                                                                  codes and versions, never the references' text). No ADA-side approval.
+ *                                                                  D0303: conditionsVersion / annexVersion = the structure's acceptance of the
+ *                                                                  current conditions-structures and annex 2E (required, stored, journalised).
  * Gated on pro.structure_admin only (api/_utils/capabilities.js ROUTE_CAPABILITIES): the declaration is made at onboarding, BEFORE Pilotage or Sélections
  * are opened or used — gating it on those capabilities would make the prerequisite unreachable.
  */
@@ -27,6 +29,7 @@ async function handler(req, res) {
     const d = out.declaration;
     await logProAudit('LEGAL_BASIS_DECLARED', ctx.userId, ctx.structureId, {
       capability: d.capability, legalBasis: d.legalBasis, liaRecorded: Boolean(d.liaReference), art9Condition: d.art9Condition, textVersion: d.textVersion,
+      conditionsVersion: d.conditionsVersion, annexVersion: d.annexVersion,
       previousLegalBasis: out.previous?.legalBasis ?? null, previousArt9Condition: out.previous?.art9Condition ?? null,
     }, clientIp(req));
   }

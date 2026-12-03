@@ -98,7 +98,10 @@ export default function ProPilotage() {
       setWindowDays(data.replyWindow?.social?.declared ? String(data.replyWindow.social.days) : '');
     } catch (e) {
       // R12 (owner decision 02/12/2026): the structure has not declared its legal basis yet — say so and show how to record it
-      if (isLegalBasisRefusal(e)) setState({ loading: false, data: null, denied: t('pilotage:legal_basis_missing', 'Le pilotage reste inutilisable tant que votre structure n’a pas déclaré la base juridique de ce traitement (section « Base juridique de la structure » ci-dessous).'), error: '', legalBasis: true });
+      // D0303: declared, but the current conditions / annex 2E not accepted yet — a distinct message, the same section
+      if (isLegalBasisRefusal(e)) setState({ loading: false, data: null, denied: (e?.payload?.error || e?.payload?.code) === 'LEGAL_BASIS_TERMS_NOT_ACCEPTED'
+        ? t('pilotage:legal_basis_terms', 'Le pilotage reste inutilisable tant que votre structure n’a pas accepté la version en vigueur des conditions pour les structures et de l’annexe 2E (section « Base juridique de la structure » ci-dessous).')
+        : t('pilotage:legal_basis_missing', 'Le pilotage reste inutilisable tant que votre structure n’a pas déclaré la base juridique de ce traitement (section « Base juridique de la structure » ci-dessous).'), error: '', legalBasis: true });
       else if (isNotOpenRefusal(e)) setState({ loading: false, data: null, denied: t('pilotage:not_open', 'Le pilotage n’est pas encore ouvert sur ce service.'), error: '' });
       else if (e?.status === 403) setState({ loading: false, data: null, denied: t('pilotage:managers_only', 'Le tableau de la structure est réservé aux responsables. Vos propres chiffres sont ci-dessus.'), error: '' });
       else setState({ loading: false, data: null, denied: '', error: t('pilotage:failed', 'Le pilotage n’a pas pu être chargé.') });

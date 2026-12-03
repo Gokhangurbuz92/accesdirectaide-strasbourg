@@ -347,8 +347,8 @@ describe.skipIf(!hasDatabase)('R11-M — outcome measurement (real DB, exact fix
       expect([r.statusCode, r.body?.error], JSON.stringify(query)).toEqual([403, 'LEGAL_BASIS_NOT_RECORDED']);
     }
     // the structure administrator records it through the route (member cannot; no ADA approval)
-    const { LEGAL_BASIS_TEXT_VERSION } = await import('../../src/config/legalBasis.js');
-    const declare = async (uid, role) => { const r = mk(); await H.legalBasis({ method: 'POST', url: '/api/pro/legal-basis', body: { capability: 'pro.outcome_measurement', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION }, headers: { host: 'localhost', authorization: `Bearer ${tok(uid, S.M, role)}` } }, r); return r; };
+    const { LEGAL_BASIS_TEXT_VERSION, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, ANNEX_2E_VERSION } = await import('../../src/config/legalBasis.js');   // D0303: with the acceptance of conditions v12 + annex 2E
+    const declare = async (uid, role) => { const r = mk(); await H.legalBasis({ method: 'POST', url: '/api/pro/legal-basis', body: { capability: 'pro.outcome_measurement', legalBasis: 'e', confirmTextVersion: LEGAL_BASIS_TEXT_VERSION, conditionsVersion: STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, annexVersion: ANNEX_2E_VERSION }, headers: { host: 'localhost', authorization: `Bearer ${tok(uid, S.M, role)}` } }, r); return r; };
     expect((await declare(U.mPro, 'PRO')).statusCode, 'a member cannot declare').toBe(403);
     const d = await declare(U.mAdm, 'STRUCTURE_ADMIN');
     expect(d.statusCode, JSON.stringify(d.body)).toBe(201);

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { proRdvRequest } from '@/api/pro-rdv-client';
 import { formatDate, useT } from '@/i18n';
-import { LEGAL_BASIS_TEXT_VERSION } from '@/config/legalBasis';
+import { ANNEX_2E_VERSION, LEGAL_BASIS_TEXT_VERSION, STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, STRUCTURE_CONDITIONS_PATH } from '@/config/legalBasis';
 
 function useLabels() {
   const { t } = useT('pro');
@@ -32,19 +32,21 @@ function useLabels() {
  * R12 (owner decision 02/12/2026) — « Base juridique de la structure » for one capability: what the structure declared, or, for a structure administrator
  * (the controller's representative), the form to record or update it. The structure decides; AccesDirectAide never chooses nor validates it.
  * Server: /api/pro/legal-basis (api/_handlers/pro/legal-basis.js). Shown by Pilotage and Sélections, open when they met a LEGAL_BASIS_* refusal.
+ * D0303 (03/12/2026): the administrator also accepts, for the structure, the current conditions for structures and annex 2E (two explicit checkboxes, the
+ * versions sent and stored with the declaration); a declaration accepted under older versions is shown as needing a new acceptance.
  */
 export default function LegalBasisDeclaration({ capability, open = false, onSaved }) {
   const { t } = useT('pro');
   const L = useLabels();
   const [state, setState] = useState({ loading: true, data: null, error: '' });
-  const [form, setForm] = useState({ legalBasis: '', liaReference: '', art9Condition: '', art9Reference: '', confirm: false });
+  const [form, setForm] = useState({ legalBasis: '', liaReference: '', art9Condition: '', art9Reference: '', confirm: false, acceptConditions: false, acceptAnnex: false });
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
     try {
       const data = await proRdvRequest('/api/pro/legal-basis');
       setState({ loading: false, data, error: '' });
       const d = (data.declarations || []).find((x) => x.capability === capability);
-      if (d) setForm({ legalBasis: d.legalBasis, liaReference: d.liaReference || '', art9Condition: d.art9Condition || '', art9Reference: d.art9Reference || '', confirm: false });
+      if (d) setForm({ legalBasis: d.legalBasis, liaReference: d.liaReference || '', art9Condition: d.art9Condition || '', art9Reference: d.art9Reference || '', confirm: false, acceptConditions: false, acceptAnnex: false });
     } catch { setState({ loading: false, data: null, error: t('pro:legalbasis.load_error', 'La déclaration de base juridique n’a pas pu être chargée.') }); }
   }, [capability]);   // eslint-disable-line react-hooks/exhaustive-deps -- t only changes the message language
   useEffect(() => { load(); }, [load]);
@@ -53,7 +55,8 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
     e.preventDefault(); setBusy(true); setMsg('');
     try {
       await proRdvRequest('/api/pro/legal-basis', { method: 'POST', body: { capability, legalBasis: form.legalBasis, liaReference: form.legalBasis === 'f' ? form.liaReference : undefined,
-        art9Condition: form.art9Condition || undefined, art9Reference: form.art9Condition ? form.art9Reference : undefined, confirmTextVersion: form.confirm ? LEGAL_BASIS_TEXT_VERSION : '' } });
+        art9Condition: form.art9Condition || undefined, art9Reference: form.art9Condition ? form.art9Reference : undefined, confirmTextVersion: form.confirm ? LEGAL_BASIS_TEXT_VERSION : '',
+        conditionsVersion: form.acceptConditions ? STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION : '', annexVersion: form.acceptAnnex ? ANNEX_2E_VERSION : '' } });
       setMsg(t('pro:legalbasis.saved', 'Déclaration enregistrée. Elle est journalisée avec votre nom, la date et la version du texte.'));
       await load();
       if (onSaved) onSaved();
@@ -75,6 +78,9 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
           {d.liaReference ? <p>{t('pro:legalbasis.current_lia', 'Analyse d’intérêt légitime : {{ref}}', { ref: d.liaReference })}</p> : null}
           <p>{d.art9Condition ? t('pro:legalbasis.current_art9', 'Données particulières (article 9) : {{condition}} — {{ref}}', { condition: L.art9[d.art9Condition] || d.art9Condition, ref: d.art9Reference })
             : t('pro:legalbasis.current_no_art9', 'Aucune condition de l’article 9 déclarée : les sélections protégées (santé, handicap, données particulières) restent fermées.')}</p>
+          {d.acceptanceCurrent
+            ? <p data-testid="legal-basis-acceptance">{t('pro:legalbasis.current_acceptance', 'Acceptés pour la structure le {{date}} : conditions pour les structures {{conditions}} et annexe 2E {{annex}}.', { date: formatDate(new Date(d.acceptedAt)), conditions: d.conditionsVersion, annex: d.annexVersion })}</p>
+            : <p className="font-medium text-ada-ink" data-testid="legal-basis-acceptance-missing">{t('pro:legalbasis.acceptance_missing', 'Votre structure n’a pas encore accepté la version en vigueur des conditions pour les structures et de l’annexe 2E : la fonction reste inutilisable jusqu’à ce qu’un·e administrateur·rice enregistre à nouveau la déclaration en les acceptant.')}</p>}
         </div>
       ) : state.data ? <p className="font-medium text-ada-ink" data-testid="legal-basis-missing">{t('pro:legalbasis.missing', 'Aucune base juridique n’est encore déclarée pour cette fonction : elle reste inutilisable.')}</p> : null}
       {state.data && !state.data.canDeclare ? <p data-testid="legal-basis-ask-admin">{t('pro:legalbasis.ask_admin', 'Seul·e un·e administrateur·rice de votre structure peut faire cette déclaration. Demandez-lui de l’enregistrer.')}</p> : null}
@@ -114,7 +120,17 @@ export default function LegalBasisDeclaration({ capability, open = false, onSave
             <input id={`${id}-confirm`} type="checkbox" className="mt-1 h-5 w-5" checked={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.checked })} />
             <span>{t('pro:legalbasis.confirm', 'En qualité de représentant·e habilité·e de la structure, responsable du traitement, je déclare la base juridique applicable à notre activité pour cette fonction (et, pour des données relevant de l’article 9 du RGPD, la condition applicable). Cette déclaration engage la structure ; AccesDirectAide, sous-traitant, ne la choisit ni ne la valide. Elle est conservée avec son auteur, sa date et la version de ce texte.')}</span>
           </label>
-          <Button type="submit" size="sm" disabled={busy || !form.legalBasis || !form.confirm}>{d ? t('pro:legalbasis.update', 'Mettre à jour la déclaration') : t('pro:legalbasis.record', 'Enregistrer la déclaration')}</Button>
+          <label className="flex items-start gap-2" htmlFor={`${id}-accept-conditions`}>
+            <input id={`${id}-accept-conditions`} data-testid="legal-basis-accept-conditions" type="checkbox" className="mt-1 h-5 w-5" checked={form.acceptConditions} onChange={(e) => setForm({ ...form, acceptConditions: e.target.checked })} />
+            <span>{t('pro:legalbasis.accept_conditions', 'J’accepte, pour la structure, les conditions pour les structures (version {{version}}), y compris leurs clauses de sous-traitance (article 28 du RGPD) :', { version: STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION })}{' '}
+              <a className="underline" href={STRUCTURE_CONDITIONS_PATH} target="_blank" rel="noopener">{t('pro:legalbasis.read_conditions', 'lire les conditions pour les structures')}</a></span>
+          </label>
+          <label className="flex items-start gap-2" htmlFor={`${id}-accept-annex`}>
+            <input id={`${id}-accept-annex`} data-testid="legal-basis-accept-annex" type="checkbox" className="mt-1 h-5 w-5" checked={form.acceptAnnex} onChange={(e) => setForm({ ...form, acceptAnnex: e.target.checked })} />
+            <span>{t('pro:legalbasis.accept_annex', 'J’accepte, pour la structure, l’annexe 2E — accord de sous-traitance (article 28 du RGPD) pour le pilotage et les sélections d’orientation (version {{version}}), décrite à la section 3 des conditions et dont le texte intégral est remis par AccesDirectAide :', { version: ANNEX_2E_VERSION })}{' '}
+              <a className="underline" href={STRUCTURE_CONDITIONS_PATH} target="_blank" rel="noopener">{t('pro:legalbasis.read_annex', 'voir la section 3 des conditions')}</a></span>
+          </label>
+          <Button type="submit" size="sm" disabled={busy || !form.legalBasis || !form.confirm || !form.acceptConditions || !form.acceptAnnex}>{d ? t('pro:legalbasis.update', 'Mettre à jour la déclaration') : t('pro:legalbasis.record', 'Enregistrer la déclaration')}</Button>
         </form>
       ) : null}
       {msg ? <p role="status">{msg}</p> : null}

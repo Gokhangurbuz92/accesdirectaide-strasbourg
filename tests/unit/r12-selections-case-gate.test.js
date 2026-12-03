@@ -11,7 +11,10 @@ const svc = vi.hoisted(() => ({
   listBaskets: vi.fn(async () => ({ ok: true, status: 200, baskets: [] })),
   searchCatalogue: vi.fn(async () => ({ ok: true, status: 200, results: [] })),
 }));
-const dbExecute = vi.hoisted(() => vi.fn(async () => ({ rows: [{ nom: 'Structure test' }] })));
+// D0303: the structure's legal-basis row also carries its acceptance of the conditions v12 and annex 2E v2 (api/_services/legal-basis.js acceptanceCurrent;
+// the literals are checked against src/config/legalBasis.js below)
+const ACCEPTED = vi.hoisted(() => ({ conditionsVersion: 'conditions-structures@v12-2026-12-03', annexVersion: 'annexe-2E-art28-v2-2026-12-03' }));
+const dbExecute = vi.hoisted(() => vi.fn(async () => ({ rows: [{ nom: 'Structure test', ...ACCEPTED }] })));
 vi.mock('../../api/_services/orientation-basket.js', () => ({
   addItem: vi.fn(), createBasket: vi.fn(), getBasket: vi.fn(), removeItem: vi.fn(), searchCatalogue: svc.searchCatalogue, updateBasket: vi.fn(), updateItem: vi.fn(),
   confirmNeed: vi.fn(), deleteBasket: vi.fn(),
@@ -28,6 +31,10 @@ const mkRes = () => ({ statusCode: 200, headers: {}, body: undefined, headersSen
 const call = async (body, method = 'POST', query = {}) => { const res = mkRes(); await handler({ method, url: '/api/pro/selections', headers: {}, query, body }, res); return res; };
 
 beforeEach(() => { vi.clearAllMocks(); });
+it('the fake acceptance is the current one', async () => {
+  const L = await import('../../src/config/legalBasis.js');
+  expect(ACCEPTED).toEqual({ conditionsVersion: L.STRUCTURE_CONDITIONS_ACCEPTANCE_VERSION, annexVersion: L.ANNEX_2E_VERSION });
+});
 afterEach(() => { vi.unstubAllEnvs(); });
 
 describe('selections open, case management closed (production)', () => {

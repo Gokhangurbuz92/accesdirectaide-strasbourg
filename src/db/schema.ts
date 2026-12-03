@@ -3412,7 +3412,12 @@ export const StructureLegalBasis = pgTable('StructureLegalBasis', {
 	art9Reference: text('art9Reference'),
 	declaredByProUserId: text('declaredByProUserId').notNull(),
 	declaredAt: timestamp('declaredAt', { precision: 3 }).notNull().defaultNow(),
-	textVersion: text('textVersion').notNull()
+	textVersion: text('textVersion').notNull(),
+	// D0303 (03/12/2026): the structure's acceptance, by the declaring administrator, of the current conditions-structures and annex 2E (art. 28)
+	conditionsVersion: text('conditionsVersion').notNull(),
+	annexVersion: text('annexVersion').notNull(),
+	acceptedByProUserId: text('acceptedByProUserId').notNull(),
+	acceptedAt: timestamp('acceptedAt', { precision: 3 }).notNull().defaultNow()
 }, (t) => ({
 	'StructureLegalBasis_capability_check': check('StructureLegalBasis_capability_check', sql`${t.capability} IN ('pro.outcome_measurement', 'pro.orientation_selections')`),
 	'StructureLegalBasis_basis_check': check('StructureLegalBasis_basis_check', sql`${t.legalBasis} IN ('e', 'c', 'f', 'b')`),

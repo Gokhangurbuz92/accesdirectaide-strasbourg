@@ -16,6 +16,10 @@
 -- point e / c / f / b, the LIA reference when f, the art. 9(2) condition and its reference before PROTECTED selections; declaring administrator, date,
 -- text version). One row per (structureId, capability); recorded by a structure administrator, never approved by ADA. Pilotage and Sélections refuse
 -- real use until it exists (api/_services/legal-basis.js). Additive.
+-- AMENDED again before any application (D0303, 03/12/2026; 0071 still applied nowhere — not in Production): with its declaration the administrator
+-- accepts FOR THE STRUCTURE the current structure conditions and annex 2E (art. 28, Pilotage and Sélections): "conditionsVersion", "annexVersion",
+-- "acceptedByProUserId", "acceptedAt" (audit D0212_TEXT_CONFORMITY_AUDIT_2026-12-03 « Corrections needed » 3b). The gate refuses a declaration whose
+-- accepted versions are not the current ones (403 LEGAL_BASIS_TERMS_NOT_ACCEPTED).
 -- The three columns, the two CHECKs and the table ARE declared in src/db/schema.ts (snapshot 0071). Rollback: drizzle/rollback/0071_down.sql (refused
 -- while a RESOURCE collection, an unlinked PROTECTED selection or a legal-basis declaration exists, which the code before 0071 would misread or lose).
 ALTER TABLE "ProOrientationBasket" ADD COLUMN "mode" text DEFAULT 'INDIVIDUAL' NOT NULL;--> statement-breakpoint
@@ -39,6 +43,10 @@ CREATE TABLE "StructureLegalBasis" (
 	"declaredByProUserId" text NOT NULL,
 	"declaredAt" timestamp (3) DEFAULT now() NOT NULL,
 	"textVersion" text NOT NULL,
+	"conditionsVersion" text NOT NULL,
+	"annexVersion" text NOT NULL,
+	"acceptedByProUserId" text NOT NULL,
+	"acceptedAt" timestamp (3) DEFAULT now() NOT NULL,
 	CONSTRAINT "StructureLegalBasis_capability_check" CHECK ("StructureLegalBasis"."capability" IN ('pro.outcome_measurement', 'pro.orientation_selections')),
 	CONSTRAINT "StructureLegalBasis_basis_check" CHECK ("StructureLegalBasis"."legalBasis" IN ('e', 'c', 'f', 'b')),
 	CONSTRAINT "StructureLegalBasis_lia_check" CHECK ("StructureLegalBasis"."legalBasis" <> 'f' OR length(btrim(COALESCE("StructureLegalBasis"."liaReference", ''))) >= 3),

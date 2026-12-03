@@ -30,6 +30,7 @@ function useProblemText() {
       FREE_TEXT_REQUIRES_PROTECTED: t('pro:selections.err_free_text', 'Dans une sélection non protégée, choisissez un motif dans la liste.'),
       LABEL_IDENTIFYING: t('pro:selections.err_label_identifying', 'Le nom de la sélection ne doit contenir ni adresse e-mail, ni numéro de téléphone, ni numéro de dossier.'),
       LEGAL_BASIS_NOT_RECORDED: t('pro:selections.err_legal_basis', 'Les sélections restent inutilisables tant que votre structure n’a pas déclaré la base juridique de ce traitement (section « Base juridique de la structure »).'),
+      LEGAL_BASIS_TERMS_NOT_ACCEPTED: t('pro:selections.err_legal_basis_terms', 'Les sélections restent inutilisables tant que votre structure n’a pas accepté la version en vigueur des conditions pour les structures et de l’annexe 2E (section « Base juridique de la structure »).'),
       LEGAL_BASIS_ART9_NOT_RECORDED: t('pro:selections.err_legal_basis_art9', 'Les sélections protégées demandent d’abord que votre structure déclare la condition de l’article 9 du RGPD qui s’applique à son activité (section « Base juridique de la structure »).'),
     };
     return known[code] || e?.payload?.message || fallback;
