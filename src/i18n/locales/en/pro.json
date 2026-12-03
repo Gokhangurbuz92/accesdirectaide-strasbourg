@@ -1845,7 +1845,7 @@
  "selections.mode_protected": "Protected selection (health, disability, followed case)",
  "notifications.types.selection_expiring": "A selection is about to expire",
  "notifications.bodies.selection_expiring": "One of your selections has not been used for a long time: it will be deleted in about 30 days unless you confirm it is still useful.",
- "selections.err_sensitive": "This selection is not protected: it cannot contain a need, a record or a combination of information that reveals a health, disability, autonomy or residence-status situation. Use a protected selection.",
+ "selections.err_sensitive": "This selection is not protected: it cannot contain a need, a record or a combination of information that reveals a health, disability, autonomy or residence-status situation, or another sensitive situation (violence suffered, criminal justice, legal protection measure, child protection, sex life, addiction, discrimination). Use a protected selection.",
  "selections.err_protected_unavailable": "Protected selections are not available on this service at the moment: nothing was read or saved.",
  "selections.err_already_shared": "This summary has already been sent and the selection has not changed since: nothing was sent a second time.",
  "selections.err_share_hds": "Sending from selections is not available when notes are kept by the certified health-data host. Print the summary or write the note from the case.",

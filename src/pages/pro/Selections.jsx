@@ -24,7 +24,7 @@ function useProblemText() {
   return (e, fallback) => {
     const code = e?.payload?.error;
     const known = {
-      SENSITIVE_REQUIRES_PROTECTED: t('pro:selections.err_sensitive', 'Cette sélection n’est pas protégée : elle ne peut pas contenir de besoin, de fiche ou de combinaison d’informations qui révèle une situation de santé, de handicap, d’autonomie ou de droit au séjour. Utilisez une sélection protégée.'),
+      SENSITIVE_REQUIRES_PROTECTED: t('pro:selections.err_sensitive', 'Cette sélection n’est pas protégée : elle ne peut pas contenir de besoin, de fiche ou de combinaison d’informations qui révèle une situation de santé, de handicap, d’autonomie ou de droit au séjour, ou une autre situation sensible (violences subies, justice pénale, mesure de protection, protection de l’enfance, vie sexuelle, addiction, discrimination). Utilisez une sélection protégée.'),
       PROTECTED_PATH_UNAVAILABLE: t('pro:selections.err_protected_unavailable', 'Les sélections protégées ne sont pas disponibles sur ce service pour le moment : rien n’a été lu ni enregistré.'),
       ALREADY_SHARED: t('pro:selections.err_already_shared', 'Ce récapitulatif a déjà été transmis et la sélection n’a pas changé depuis : rien n’a été envoyé une seconde fois.'),
       SHARE_AT_HDS: t('pro:selections.err_share_hds', 'La transmission depuis les sélections n’est pas disponible lorsque les notes sont conservées chez l’hébergeur certifié pour les données de santé. Imprimez le récapitulatif ou rédigez la note depuis le dossier.'),

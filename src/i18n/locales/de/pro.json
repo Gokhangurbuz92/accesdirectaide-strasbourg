@@ -1845,7 +1845,7 @@
  "selections.mode_protected": "Geschützte Auswahl (Gesundheit, Behinderung, betreute Akte)",
  "notifications.types.selection_expiring": "Eine Auswahl läuft bald ab",
  "notifications.bodies.selection_expiring": "Eine Ihrer Auswahlen wurde lange nicht genutzt: Sie wird in etwa 30 Tagen gelöscht, sofern Sie nicht bestätigen, dass sie weiterhin nützlich ist.",
- "selections.err_sensitive": "Diese Auswahl ist nicht geschützt: Sie darf keinen Bedarf, keinen Eintrag und keine Kombination von Angaben enthalten, die eine Situation zu Gesundheit, Behinderung, Selbstständigkeit oder Aufenthaltsrecht offenlegt. Verwenden Sie eine geschützte Auswahl.",
+ "selections.err_sensitive": "Diese Auswahl ist nicht geschützt: Sie darf keinen Bedarf, keinen Eintrag und keine Kombination von Angaben enthalten, die eine Situation zu Gesundheit, Behinderung, Selbstständigkeit oder Aufenthaltsrecht oder eine andere sensible Situation (erlittene Gewalt, Strafjustiz, Schutzmaßnahme, Kinderschutz, Sexualleben, Sucht, Diskriminierung) offenlegt. Verwenden Sie eine geschützte Auswahl.",
  "selections.err_protected_unavailable": "Geschützte Auswahlen sind auf diesem Dienst derzeit nicht verfügbar: Es wurde nichts gelesen oder gespeichert.",
  "selections.err_already_shared": "Diese Zusammenfassung wurde bereits übermittelt und die Auswahl hat sich seitdem nicht geändert: Es wurde nichts ein zweites Mal gesendet.",
  "selections.err_share_hds": "Die Übermittlung aus den Auswahlen ist nicht verfügbar, wenn Notizen beim zertifizierten Gesundheitsdaten-Hoster gespeichert werden. Drucken Sie die Zusammenfassung oder verfassen Sie die Notiz in der Akte.",

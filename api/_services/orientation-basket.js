@@ -16,7 +16,8 @@
  *   RESOURCE    a general thematic collection (every catalogue domain, health and disability included): no person, no case link, no transmission;
  *               structured reasons only; a label that carries contact data or an identifier is refused (LABEL_IDENTIFYING), and one that designates a
  *               person — civility + name or initial, a common first name, « fils de Mme K. », « Famille Dupont » — too (LABEL_PERSON, src/lib/personReference.js; R12 SEL2);
- *   INDIVIDUAL  an ordinary unlinked preparation: a sensitive need code (SANTE, HANDICAP, AUTONOMIE, SEJOUR), a record whose categories or title imply
+ *   INDIVIDUAL  an ordinary unlinked preparation: a sensitive need code (SANTE, HANDICAP, AUTONOMIE, SEJOUR), a record whose categories (CATEGORY_SENSITIVITY
+ *               HIGH flags, R12 SEL2) or title (health words + the platform lexicon, sensitiveText) imply
  *               health / disability / autonomy / residence status, a COMBINATION of references or codes that implies one, or a label naming a health
  *               condition is refused (SENSITIVE_REQUIRES_PROTECTED); the same LABEL_IDENTIFYING / LABEL_PERSON rules as RESOURCE; structured reasons only (no free text in ordinary infrastructure);
  *   PROTECTED   everything allowed; the label and the free-text reasons are sealed by the protected-record mechanism (pro-protected-records sealSelection,
@@ -41,13 +42,15 @@ import { proProtectedRecords, protectedRecordsRefusal } from './pro-protected-re
 import { HEALTH, PII } from './pilot-measures.js';
 import { RETENTION_POLICY, policyDays } from './retention-policy.js';
 import { personReference } from '../../src/lib/personReference.js';
+import { sensitiveTextCategories } from '../lib/parcours-sensitivity.js';
 
 export const MAX_ITEMS = 30;
 export const MAX_ACTIVE_BASKETS = 50;
 export const MODES = Object.freeze(Object.keys(BASKET_MODES));
 export const SENSITIVE_REQUIRES_PROTECTED = 'SENSITIVE_REQUIRES_PROTECTED';
 export const SENSITIVE_MESSAGE = 'Cette sélection n’est pas protégée : elle ne peut pas contenir de besoin, de fiche ou de combinaison d’informations qui révèle une situation de santé, '
-  + 'de handicap, d’autonomie ou de droit au séjour. Pour une situation individuelle nécessitant des données protégées, utilisez le parcours sécurisé prévu à cet effet (sélection protégée).';
+  + 'de handicap, d’autonomie ou de droit au séjour, ou une autre situation sensible (violences subies, justice pénale, mesure de protection, protection de l’enfance, '
+  + 'vie sexuelle, addiction, discrimination). Pour une situation individuelle nécessitant des données protégées, utilisez le parcours sécurisé prévu à cet effet (sélection protégée).';
 export const PROTECTED_PATH_UNAVAILABLE = 'PROTECTED_PATH_UNAVAILABLE';
 export const PROTECTED_PATH_MESSAGE = 'Les sélections protégées ne sont pas disponibles sur ce service : le parcours sécurisé (dossiers suivis, stockage protégé) n’est pas ouvert. '
   + 'Rien n’a été lu ni enregistré.';
@@ -110,7 +113,10 @@ function selectFrom(kind, where, limit) {
     FROM ${sql.raw(`"${k.table}" ${k.alias}`)} WHERE ${visibleSql(kind, { alias: k.alias })} AND ${where} LIMIT ${limit}`;
 }
 /** a catalogue record implies a sensitive situation: its categories (or their combination) or its title (health / disability words) */
-export const recordSensitive = (r) => sensitiveNeedsOfCategories((r.categories || []).filter(Boolean)).length > 0 || HEALTH.test(String(r.title || ''));
+/** a text (record title, working label) that names a sensitive situation: the health words, or the platform lexicon (api/lib/parcours-sensitivity.js: health,
+ * disability, addiction, residence status, penal justice, legal protection, sexual life, violence; « assurance maladie », « complémentaire santé » neutral) — R12 SEL2 */
+export const sensitiveText = (text) => HEALTH.test(String(text || '')) || sensitiveTextCategories(String(text || '')).length > 0;
+export const recordSensitive = (r) => sensitiveNeedsOfCategories((r.categories || []).filter(Boolean)).length > 0 || sensitiveText(r.title);
 const publicItem = (r) => ({ kind: r.kind, refId: r.id, title: r.title, summary: r.summary ? clean(r.summary, 220) : null, place: r.place || null, path: `${CATALOGUE[r.kind].path}${r.slug || r.id}`,
   sourceUrl: r.sourceUrl || null, verifiedAt: r.verifiedAt, needs: needsOfCategories((r.categories || []).filter(Boolean)), categories: (r.categories || []).filter(Boolean),
   sensitive: recordSensitive(r) });
@@ -125,11 +131,11 @@ export function sensitivityOf({ needCodes = [], items = [], label = '' } = {}) {
   for (const c of needCodes) if (SENSITIVE_NEED_CODES.includes(c)) out.add(c);
   for (const i of items) {
     for (const n of sensitiveNeedsOfCategories(i.categories || [])) out.add(n);
-    if (HEALTH.test(String(i.title || ''))) out.add('SENSITIVE_RECORD');
+    if (sensitiveText(i.title)) out.add('SENSITIVE_RECORD');
   }
   const needTerms = needCodes.flatMap((c) => ORIENTATION_NEEDS.find((n) => n.code === c)?.terms || []);
   for (const n of sensitiveNeedsOfCategories([...items.flatMap((i) => i.categories || []), ...needTerms])) out.add(n);
-  if (label && HEALTH.test(String(label))) out.add('SENSITIVE_LABEL');
+  if (label && sensitiveText(label)) out.add('SENSITIVE_LABEL');
   return [...out];
 }
 const sensitiveRefusal = (found) => ({ ...bad(SENSITIVE_REQUIRES_PROTECTED, SENSITIVE_MESSAGE, 422), found });

@@ -1845,7 +1845,7 @@
  "selections.mode_protected": "Korumalı seçki (sağlık, engellilik, takip edilen dosya)",
  "notifications.types.selection_expiring": "Bir seçkinin süresi dolmak üzere",
  "notifications.bodies.selection_expiring": "Seçkilerinizden biri uzun süredir kullanılmadı: hâlâ yararlı olduğunu onaylamazsanız yaklaşık 30 gün içinde silinecek.",
- "selections.err_sensitive": "Bu seçki korumalı değil: sağlık, engellilik, özerklik veya oturum hakkı durumunu ortaya koyan bir ihtiyaç, kayıt veya bilgi birleşimi içeremez. Korumalı bir seçki kullanın.",
+ "selections.err_sensitive": "Bu seçki korumalı değil: sağlık, engellilik, özerklik veya oturum hakkı durumunu ya da başka bir hassas durumu (maruz kalınan şiddet, ceza adaleti, koruma tedbiri, çocuk koruma, cinsel yaşam, bağımlılık, ayrımcılık) ortaya koyan bir ihtiyaç, kayıt veya bilgi birleşimi içeremez. Korumalı bir seçki kullanın.",
  "selections.err_protected_unavailable": "Korumalı seçkiler şu anda bu hizmette kullanılamıyor: hiçbir şey okunmadı veya kaydedilmedi.",
  "selections.err_already_shared": "Bu özet zaten iletildi ve seçki o zamandan beri değişmedi: hiçbir şey ikinci kez gönderilmedi.",
  "selections.err_share_hds": "Notlar sağlık verileri için sertifikalı barındırıcıda tutulduğunda seçkilerden iletim yapılamaz. Özeti yazdırın veya notu dosyadan yazın.",
