@@ -46,6 +46,7 @@ describe.skipIf(!hasDatabase)('R12 — ABS export frozen on its first delivery (
     if (!db) return;
     await db.execute(sql`DELETE FROM "AuditLog" WHERE action = 'PILOTAGE_ABS_EXPORTED' AND actor_id = ${ADM}`);
     await db.execute(sql`DELETE FROM "LegalHold" WHERE id = ${`r12fz-hold-${T}`}`);
+    await db.execute(sql`DELETE FROM "DSRRequest" WHERE id = ${`r12fz-close-${T}`}`);
     await db.execute(sql`DELETE FROM "ProAppointment" WHERE "structureId" = ${S}`);
     await db.execute(sql`DELETE FROM "ProRdvService" WHERE "structureId" = ${S}`);
     await db.execute(sql`DELETE FROM "ProUser" WHERE id = ${ADM}`);
@@ -75,6 +76,18 @@ describe.skipIf(!hasDatabase)('R12 — ABS export frozen on its first delivery (
     const q4 = await OM.exportAbs(ctx, {}, null, { db, now: new Date('2027-01-10T10:00:00Z') });
     expect(q4.period.label).toBe('2026-T4');
     expect(Number((await db.execute(sql`SELECT count(*)::int AS n FROM "PilotageAbsSnapshot" WHERE "structureId" = ${S}`)).rows[0].n)).toBe(2);
+  });
+
+  it('RC-10 finding 2: once an organisation closure (completed after the quarter ended) has erased the snapshot, the quarter is never exported again', async () => {
+    // the 2026-T4 snapshot frozen above is erased with the structure's data by a closure completed on 05/01/2027 (RC-09, org-closure.js)
+    await db.execute(sql`INSERT INTO "DSRRequest" (id, "subjectType", "subjectId", "requestType", status, "executionMode", "createdAt", "completedAt")
+      VALUES (${`r12fz-close-${T}`}, 'ORGANIZATION', ${S}, 'ORGANIZATION_CLOSURE', 'COMPLETED', 'TWO_PERSON_REVIEW', ${new Date('2027-01-04T10:00:00Z')}, ${new Date('2027-01-05T10:00:00Z')})`);
+    await db.execute(sql`DELETE FROM "PilotageAbsSnapshot" WHERE "structureId" = ${S} AND period = '2026-T4'`);
+    const again = await OM.exportAbs(ctx, {}, null, { db, now: new Date('2027-01-10T10:00:00Z') });
+    expect(again).toMatchObject({ ok: false, status: 409, code: 'PILOTAGE_EXPORT_AFTER_CLOSURE' });
+    expect(Number((await db.execute(sql`SELECT count(*)::int AS n FROM "PilotageAbsSnapshot" WHERE "structureId" = ${S} AND period = '2026-T4'`)).rows[0].n)).toBe(0);
+    // a quarter that ENDED after the closure has no earlier version: exported as usual (2027-T1, read in April 2027)
+    expect((await OM.exportAbs(ctx, {}, null, { db, now: new Date('2027-04-10T10:00:00Z') })).ok).toBe(true);
   });
 
   it('checks: quarter label, classification, lines an array; one row per (structure, quarter, schema)', async () => {

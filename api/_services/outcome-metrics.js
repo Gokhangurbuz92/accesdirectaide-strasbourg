@@ -796,6 +796,13 @@ export async function absCsv(ctx, q = {}, deps = {}) {
 // number, not a flag) can reveal whether they changed. Owner decision 02/12/2026 (D-2026-12-02-01 § 1): anonymous historical snapshots kept three years
 // (retention PILOTAGE_ABS_SNAPSHOT_DAYS = 1095, purge step pilotageAbsSnapshotsDeleted). Without the table the export is refused (fail closed).
 const FREEZE_FAILED = Object.freeze({ ok: false, status: 503, code: 'PILOTAGE_EXPORT_FREEZE_FAILED', message: 'L’export n’a pas pu être figé : il n’est pas délivré. Réessayez plus tard.' });
+const EXPORTED_BEFORE_CLOSURE = Object.freeze({ ok: false, status: 409, code: 'PILOTAGE_EXPORT_AFTER_CLOSURE',
+  message: 'Ce trimestre ne peut plus être exporté : l’espace de la structure a été fermé depuis, et son export figé a été effacé avec ses données.' });
+/** has an organisation closure of this structure completed at or after `since` (RC-09 erases the structure's snapshots)? throws on a read error */
+async function closedAfter(db, structureId, since) {
+  return Boolean((await one(db, sql`SELECT 1 AS ok FROM "DSRRequest" WHERE "requestType" = ${'ORGANIZATION_CLOSURE'} AND "subjectId" = ${structureId}
+    AND status = 'COMPLETED' AND "completedAt" >= ${since} LIMIT 1`)).ok);
+}
 const linesOf = (v) => (typeof v === 'string' ? JSON.parse(v) : v);
 /** the frozen lines of a (structure, quarter), or null */
 async function frozenAbs(db, structureId, label) {
@@ -827,8 +834,14 @@ export async function exportAbs(ctx, q, ip, deps = {}) {
   let frozen; let first = false;
   try { frozen = await frozenAbs(db, ctx.structureId, period.label); } catch { return { ...FREEZE_FAILED }; }
   if (!frozen) {
-    const live = await absCsv(ctx, q, deps);
+    // RC-10 finding 2: an organisation closure erases the structure's snapshots (RC-09). A closure completed after this quarter ended may have erased its
+    // frozen file: computing it again would hand out a second, different version of an already exported quarter. Refused; unreadable → refused.
+    try { if (await closedAfter(db, ctx.structureId, period.to)) return { ...EXPORTED_BEFORE_CLOSURE }; } catch { return { ...FREEZE_FAILED }; }
+    // RC-10 finding 1: ONE clock reading. The figures are computed at the instant that chose the label — before, computeStructure read the clock again,
+    // and an export straddling the end of a quarter froze the new quarter's figures under the previous quarter's label (then froze the new one twice).
+    const live = await absCsv(ctx, q, { ...deps, db, now });
     if (!live.ok) return live;
+    if (live.period.label !== period.label) return { ...FREEZE_FAILED };   // defence in depth: never freeze a file under another quarter's label
     try { frozen = await freezeAbs(db, ctx.structureId, period.label, live.lines, now); } catch { return { ...FREEZE_FAILED }; }
     if (!frozen) return { ...FREEZE_FAILED };
     first = true;
