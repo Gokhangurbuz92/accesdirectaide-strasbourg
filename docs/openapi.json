@@ -656,6 +656,32 @@
         }
       }
     },
+    "/social-referrals/receipt": {
+      "post": {
+        "tags": [
+          "Core Data"
+        ],
+        "summary": "Vérifier un reçu d'orientation sociale (R12.1 D1-§11B-18 — fermé par défaut)",
+        "description": "Sans compte. { receipt } seulement : le code que la personne a choisi de montrer. Répond { valid, kind (DELIVERED | ACKNOWLEDGED | ACCEPTED), day } ou { valid: false } — rien d'identifiant (ni personne, ni structure, ni motif, ni identifiant d'orientation). Aucune base de données, rien n'est enregistré. Limite par adresse IP (REFERRAL_RECEIPT_VERIFY). Fermé tant que pro.referrals_social et citizen.referral_receipts ne sont pas ouverts.",
+        "responses": {
+          "200": {
+            "description": "{ valid, kind?, day? }"
+          },
+          "400": {
+            "description": "FIELDS_NOT_ALLOWED"
+          },
+          "405": {
+            "description": "METHOD_NOT_ALLOWED (GET)"
+          },
+          "429": {
+            "description": "Trop de vérifications"
+          },
+          "503": {
+            "description": "CAPABILITY_NOT_OPEN, bêta restreinte (surface social_referrals) ou RECEIPT_KEY_MISSING"
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [
