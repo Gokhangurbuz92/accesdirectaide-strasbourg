@@ -51,6 +51,7 @@ export async function trackPipeline(pipelineName, status, details = {}) {
                         body: JSON.stringify({
                             text: `🚨 *Pipeline Failure*: \`${pipelineName}\`\n${JSON.stringify(details)}`,
                         }),
+                        signal: AbortSignal.timeout(5000),   // D3-§29-01: a hung alert channel cannot stall the pipeline
                     });
                 } catch (webhookErr) {
                     log.warn({ msg: 'webhook_send_failed', error: webhookErr.message });

@@ -86,7 +86,7 @@ export async function exchangeCode(code, { env = process.env, fetchImpl = fetch 
   const body = new URLSearchParams();
   body.set('client_id', env.OUTLOOK_CLIENT_ID); body.set('client_' + 'secret', env.OUTLOOK_CLIENT_SECRET);
   body.set('code', String(code)); body.set('redirect_uri', env.OUTLOOK_REDIRECT_URI); body.set('grant_type', 'authorization_code');
-  const r = await fetchImpl(`${authority(env)}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  const r = await fetchImpl(`${authority(env)}/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, signal: AbortSignal.timeout(10_000) });
   const t = await r.json().catch(() => ({}));
   if (!r.ok || t.error || !t.access_token) return { ok: false, code: 'TOKEN_EXCHANGE_FAILED' };
   return { ok: true, tokens: t };

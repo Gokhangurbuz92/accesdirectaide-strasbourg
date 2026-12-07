@@ -384,6 +384,7 @@ export async function generateTTS(text, voice) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(20_000),   // D3-§29-01 (AI providers stay blocked by policy; bounded anyway)
     });
 
     if (!response.ok) {
