@@ -41,8 +41,9 @@ function proRoutes() {
 }
 
 const wrap = (/** @type {any} */ el) => render(h(HelmetProvider, null, el));
-const showConsole = (role = 'PRO') => wrap(h(MemoryRouter, { initialEntries: ['/pro/guide'] },
-  h(Routes, null, h(Route, { path: '/pro', element: h(Outlet, { context: { user: { role, email: 'a@b.fr' }, modules: null } }) },
+const ALL_CLOSED = { cases: false, selections: false, referrals: false, socialReferrals: false };
+const showConsole = (role = 'PRO', modules = /** @type {any} */ (ALL_CLOSED)) => wrap(h(MemoryRouter, { initialEntries: ['/pro/guide'] },
+  h(Routes, null, h(Route, { path: '/pro', element: h(Outlet, { context: { user: { role, email: 'a@b.fr' }, modules } }) },
     h(Route, { path: 'guide', element: h(ProGuide) })))));
 const showPublic = () => wrap(h(MemoryRouter, { initialEntries: ['/pro/guide-public'] },
   h(Routes, null, h(Route, { path: '/pro/guide-public', element: h(ProGuide, { publicView: true }) }))));
@@ -85,6 +86,23 @@ describe('Guide ADA Pro', () => {
     expect(within(closed).queryAllByRole('link')).toHaveLength(0);
     expect(closed).toHaveTextContent(/cadre de protection des données/);
     for (const p of ['/pro/dossiers', '/pro/selections', '/pro/orientations']) expect(globalThis.document.querySelector(`a[href^="${p}"]`)).toBeNull();
+  });
+
+  it('R12.2 audit G-01: the closed list follows the modules the server serves (/api/pro/me), never a fixed list that contradicts Production', () => {
+    showConsole('PRO', { cases: false, selections: true, referrals: true, socialReferrals: true });
+    const items = within(screen.getByTestId('pro-guide-closed')).getAllByTestId('pro-guide-closed-module');
+    expect(items.map((x) => x.textContent)).toEqual([expect.stringMatching(/^Dossiers suivis.*pas encore ouvert/)]);
+    cleanup();
+    showConsole('PRO', { cases: true, selections: true, referrals: true, socialReferrals: true });
+    expect(screen.queryByTestId('pro-guide-closed')).toBeNull();
+    expect(globalThis.document.querySelector('a[href="#pas-encore-ouvert"]')).toBeNull();
+    cleanup();
+    // the module state is unknown (public guide, or an older server without « modules »): nothing is said open or closed
+    showConsole('PRO', null);
+    expect(screen.queryByTestId('pro-guide-closed')).toBeNull();
+    cleanup();
+    showPublic();
+    expect(screen.queryByTestId('pro-guide-closed')).toBeNull();
   });
 
   it('the public version marks account steps « après activation » and links only to sign-up and sign-in', () => {

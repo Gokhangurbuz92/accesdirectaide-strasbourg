@@ -65,7 +65,7 @@ export default function EmptyState({
                         data-testid="empty-reset"
                     >
                         {actionLabel}
-                        <ArrowRight className="h-5 w-5" />
+                        <ArrowRight className="h-5 w-5 rtl-flip" aria-hidden="true" />
                     </Button>
                 </motion.div>
             )}

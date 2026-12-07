@@ -142,7 +142,7 @@
   "suggest.identity_title": "Основні відомості",
   "suggest.identity_intro": "Ідентифікуйте організацію юридично",
   "suggest.name": "Назва організації *",
-  "suggest.name_placeholder": "напр., CCAS de Lyon",
+  "suggest.name_placeholder": "напр., CCAS de Strasbourg",
   "suggest.type": "Тип закладу",
   "suggest.type_public": "Державна (CCAS, мерія...)",
   "suggest.type_association": "Асоціація",

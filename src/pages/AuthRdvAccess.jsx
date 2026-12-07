@@ -202,8 +202,8 @@ export default function AuthRdvAccess({ mode = 'login' }) {
       });
       // R18: « renvoyé » only when the server accepted the request, as on the verification page (a 429, 403 or 500 read as sent)
       const body = res.ok ? await res.json().catch(() => null) : null;
-      if (res.ok && body?.emailDelivery === 'UNAVAILABLE') setError("L’envoi d’e-mails n’est pas disponible sur ce service pour le moment : aucun lien n’a pu être envoyé.");
-      else if (res.ok) setInfo("Si l'email est valide, un lien de vérification vient d'être renvoyé.");
+      if (res.ok && body?.emailDelivery === 'UNAVAILABLE') setError(t('account:verify.mail_unavailable', 'L’envoi d’e-mails n’est pas disponible sur ce service pour le moment : aucun lien n’a pu être envoyé.'));
+      else if (res.ok) setInfo(t('account:verify.resent', "Si l'adresse est valide, un nouveau lien vient d'être envoyé."));
       else if (res.status === 429) setError(t('booking:auth.trop_de_demandes_reessayez_dans', "Trop de demandes : réessayez dans quelques minutes."));
       else setError(t('booking:auth.impossible_de_renvoyer_le_lien', "Impossible de renvoyer le lien pour le moment."));
     } catch {
@@ -389,7 +389,7 @@ export default function AuthRdvAccess({ mode = 'login' }) {
 
             {/* R44 (A5): never disabled for a missing field (a disabled button gave no reason): the summary says what is missing */}
             <Button type="submit" className="w-full" disabled={loading} aria-describedby={isSignupMode ? 'auth-terms' : undefined}>
-              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {loading ? <Loader2 className="me-2 h-4 w-4 animate-spin" /> : null}
               {isSignupMode ? t('booking:auth.creer_mon_compte', "Créer mon compte") : t('booking:auth.se_connecter', "Se connecter")}
             </Button>
           </form>

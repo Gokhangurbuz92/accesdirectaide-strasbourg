@@ -51,7 +51,7 @@ export default function CategoriesSection() {
                 <div className="flex items-center gap-3">
                   <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone.tile}`} aria-hidden="true"><Icon className="h-5 w-5" /></span>
                   <p className="flex-1 font-semibold text-slate-900">{situationLabel(t, category)}</p>
-                  <ChevronRight className="rtl-flip h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
+                  <ChevronRight className="rtl-flip rtl:-scale-x-100 h-4 w-4 text-slate-400 transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 group-hover:text-slate-700" aria-hidden="true" />
                 </div>
                 <p className="mt-3 text-sm text-slate-700">{t('home:situations.see', 'Voir les aides et les lieux d’aide →')}</p>
               </Link>

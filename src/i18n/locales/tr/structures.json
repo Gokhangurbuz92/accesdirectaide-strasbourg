@@ -138,7 +138,7 @@
   "suggest.identity_title": "Temel bilgiler",
   "suggest.identity_intro": "Kuruluşu yasal olarak tanımlayın",
   "suggest.name": "Kuruluşun adı *",
-  "suggest.name_placeholder": "örn. CCAS de Lyon",
+  "suggest.name_placeholder": "örn. CCAS de Strasbourg",
   "suggest.type": "Kurum türü",
   "suggest.type_public": "Kamu (CCAS, belediye...)",
   "suggest.type_association": "Dernek",

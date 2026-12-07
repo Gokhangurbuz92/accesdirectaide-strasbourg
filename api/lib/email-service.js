@@ -213,7 +213,7 @@ export const templates = {
             <tr><td style="padding: 6px 0; color: #94a3b8; font-size: 12px;">Référence</td><td style="padding: 6px 0; font-family: monospace; font-weight: 600; color: #1e293b;">${esc(reference)}</td></tr>
           </table>
         </div>
-        ${ctaButton('Voir mes rendez-vous', appUrl('/compte/rdv'))}
+        ${ctaButton('Voir mes rendez-vous', appUrl('/compte/rendez-vous'))}
       `),
     };
   },
@@ -232,7 +232,7 @@ export const templates = {
           Vous avez un rendez-vous <strong>${esc(service)}</strong> prévu demain
           <strong>${esc(date)}</strong> à <strong>${esc(time)}</strong>.
         </p>
-        ${ctaButton('Accéder à mon espace', appUrl('/compte/rdv'))}
+        ${ctaButton('Accéder à mon espace', appUrl('/compte/rendez-vous'))}
       `),
     };
   },

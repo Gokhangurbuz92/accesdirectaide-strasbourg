@@ -138,7 +138,7 @@
   "suggest.identity_title": "Basic information",
   "suggest.identity_intro": "Identify the structure legally",
   "suggest.name": "Name of the structure *",
-  "suggest.name_placeholder": "e.g. CCAS de Lyon",
+  "suggest.name_placeholder": "e.g. CCAS de Strasbourg",
   "suggest.type": "Type of establishment",
   "suggest.type_public": "Public (CCAS, town hall...)",
   "suggest.type_association": "Association",

@@ -155,8 +155,8 @@ export default function SecureChat({ shareId, senderId, receiverId, authToken })
                         >
                             <div
                                 className={`max-w-[85%] p-3 sm:p-4 rounded-2xl shadow-sm ${msg.senderId === senderId
-                                    ? 'bg-indigo-600 text-white rounded-tr-none shadow-indigo-200'
-                                    : 'bg-white text-slate-800 rounded-tl-none border border-slate-100'
+                                    ? 'bg-indigo-600 text-white rounded-se-none shadow-indigo-200'
+                                    : 'bg-white text-slate-800 rounded-ss-none border border-slate-100'
                                     }`}
                             >
                                 <p className="text-[13px] sm:text-sm leading-relaxed whitespace-pre-wrap">
@@ -224,7 +224,7 @@ export default function SecureChat({ shareId, senderId, receiverId, authToken })
                     {isProcessing ? (
                         <Loader2 size={18} className="animate-spin" />
                     ) : (
-                        <Send size={18} className="ml-1" />
+                        <Send size={18} className="ms-1 rtl-flip" />
                     )}
                 </button>
             </form>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import SEO from '@/components/SEO';
 import { useT, formatDate } from '@/i18n';
 import { READ } from '@/design/layout';
+import { classifyFailure } from '@/lib/degradedState';
 
 /**
  * R11-E2 (CC:OPP-24) — /registre-des-contradictions: official texts that disagree, as reviewed and published by a named administrator (neutral text,
@@ -10,10 +11,19 @@ import { READ } from '@/design/layout';
  */
 export default function ContradictionsRegister() {
   const { t } = useT('journey');
-  // the register is closed unless the owner opens it (the API answers 404 then): say so, never « could not be loaded » (R11 UX review AUD-302)
-  const q = useQuery({ queryKey: ['public-contradictions'], queryFn: async () => { const r = await fetch('/api/public/contradictions'); if (!r.ok) throw Object.assign(new Error(String(r.status)), { status: r.status }); return r.json(); },
-    retry: (n, e) => e?.status !== 404 && n < 2 });
-  const closed = q.error?.status === 404;
+  // the register is closed unless the owner opens it (the API answers 404 then): say so, never « could not be loaded » (R11 UX review AUD-302).
+  // R12.2 audit A-01: during the restricted beta the route is not on the allowlist, so Production answers 503 PUBLIC_BETA_RESTRICTED before the handler —
+  // that refusal (or CAPABILITY_NOT_OPEN) is the same « not open yet » state (classifyFailure NOT_OPEN), not a failure to retry.
+  const q = useQuery({ queryKey: ['public-contradictions'], queryFn: async () => {
+    const r = await fetch('/api/public/contradictions');
+    if (!r.ok) {
+      const body = await r.json().catch(() => ({}));
+      const kind = r.status === 404 ? 'NOT_OPEN' : classifyFailure({ status: r.status, payload: body }).kind;
+      throw Object.assign(new Error(String(r.status)), { status: r.status, closed: kind === 'NOT_OPEN' });
+    }
+    return r.json(); },
+    retry: (n, e) => !e?.closed && n < 2 });
+  const closed = Boolean(q.error?.closed);
   const entries = q.data?.entries || [];
   const STATUS = { UNDER_REVIEW: t('journey:contradictions.under_review', 'En cours d’examen'), RESOLVED: t('journey:contradictions.resolved', 'Examiné') };
   return (

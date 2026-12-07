@@ -10,9 +10,9 @@ import { LEGAL_DOCS_VERSION, LEGAL_DOCS_LABEL, LEGAL_PLACEHOLDERS, PRIVACY_NOTIC
 import ClearDeviceAnswers from '@/components/privacy/ClearDeviceAnswers';
 import { errorTrackingActive, frontendEnv } from "@/config/env";
 import { Link } from 'react-router-dom';
-import { accountsOpened, bookingOpened } from '@/lib/publicBeta';
+import { accountsOpened, assistantOpened, bookingOpened } from '@/lib/publicBeta';
 import { orientationBrowserOnly } from '@/lib/orientationBrowserOnly';
-import { approvedVersionOf, currentDraftContext } from '@/config/legal-drafts';
+import { approvedVersionOf, currentDraftContext, draftFor, draftTextKeys } from '@/config/legal-drafts';
 import i18n, { useLanguage, useT } from '@/i18n';
 
 // Draft text aligned on STRASBOURG_FULL_PRODUCT_PLAN/LEGAL_FR/02_POLITIQUE_CONFIDENTIALITE.md and FAITS_TECHNIQUES.md
@@ -56,11 +56,32 @@ const retentionApplied = (t) => [
   [t('legal:privacy.retention.appointments', 'Rendez-vous'), t('legal:privacy.retention.appointmentsRule', 'confirmés, tenus ou manqués : anonymisés 1 an après leur date ; demandes refusées, expirées ou sans réponse : 90 jours après la date prévue ; annulés : 90 jours après l\'annulation')],
 ];
 
+/**
+ * R12.2 audit (L-01, L-02): a paragraph of the approved notice IN FORCE, as [translation key, French text], or null. The summary page shows such approved
+ * paragraphs word for word (French, or the « legaldraft » translation) where its own older sentences contradicted the notice in force:
+ *   - retention « p1_vNN » (v21 § 4): which daily deletions run — instead of « … pas encore activée : rien n'est supprimé automatiquement »;
+ *   - P19 and « retention.assistant_g14c »: the citizen assistant sends admissible questions to Cloudflare Workers AI and records no conversation — instead of
+ *     « vos questions ne sont envoyées à aucun fournisseur d'IA extérieur » and « conversations … gardées 90 jours ».
+ * @param {string | null} noticeVersion @param {RegExp} keyPattern
+ * @returns {[string, string] | null}
+ */
+const inForceNoticeParagraph = (noticeVersion, keyPattern) => {
+  if (!noticeVersion) return null;
+  const doc = draftFor('notice-confidentialite', currentDraftContext());
+  if (!doc || doc.version !== noticeVersion) return null;
+  const hit = draftTextKeys(doc).find(([key]) => keyPattern.test(key));
+  return hit ? [`legaldraft:${doc.key}.${hit[0]}`, hit[1]] : null;
+};
+
 export default function Confidentialite() {
   const { t } = useT('legal');
   const { isSource } = useLanguage();
   const fr = isSource ? {} : { lang: 'fr', dir: 'ltr' };
   const noticeVersion = approvedVersionOf('notice-confidentialite', currentDraftContext().approved);
+  const retentionStatement = inForceNoticeParagraph(noticeVersion, /^retention\.p1_v\d+$/);
+  // L-02: the assistant is open in this build and the notice in force describes it (P19 names Cloudflare Workers AI, § 4 says no conversation is kept)
+  const assistantNotice = assistantOpened(frontendEnv.flags.publicBeta) ? inForceNoticeParagraph(noticeVersion, /^purposes\.p19_v\d+$/) : null;
+  const assistantRetention = assistantNotice ? inForceNoticeParagraph(noticeVersion, /^retention\.assistant_/) : null;
   const contact = LEGAL_PLACEHOLDERS.dataProtectionContact;
   const contactValue = (/** @type {string} */ key) => <em key={key} {...fr}>{contact}</em>;
   const title = t('legal:privacy.title', 'Politique de confidentialité');
@@ -167,8 +188,13 @@ export default function Confidentialite() {
             <section className="space-y-4">
               <SectionTitle icon={Bot}>{t('legal:privacy.assistant.title', "L'assistant d'information (IA)")}</SectionTitle>
               <div className="space-y-3 text-slate-700 leading-relaxed px-2 text-sm">
-                <p>{t('legal:privacy.assistant.what', "L'assistant est un programme informatique (intelligence artificielle), pas une personne. Il fonctionne sur nos serveurs : vos questions ne sont envoyées à aucun fournisseur d'IA extérieur. Il répond seulement à partir de fiches vérifiées, cite ses sources et s'abstient s'il ne trouve pas de réponse fiable. Il ne décide pas de vos droits.")}</p>
-                <p><Trans i18n={i18n} i18nKey="legal:privacy.assistant.retention" defaults="Les conversations et les mesures de qualité sont gardées <strong>90 jours</strong>." /></p>
+                {assistantNotice ? <>
+                  <p data-testid="privacy-assistant-in-force">{t(assistantNotice[0], assistantNotice[1])}</p>
+                  {assistantRetention && <p>{t(assistantRetention[0], assistantRetention[1])}</p>}
+                </> : <>
+                  <p>{t('legal:privacy.assistant.what', "L'assistant est un programme informatique (intelligence artificielle), pas une personne. Il fonctionne sur nos serveurs : vos questions ne sont envoyées à aucun fournisseur d'IA extérieur. Il répond seulement à partir de fiches vérifiées, cite ses sources et s'abstient s'il ne trouve pas de réponse fiable. Il ne décide pas de vos droits.")}</p>
+                  <p><Trans i18n={i18n} i18nKey="legal:privacy.assistant.retention" defaults="Les conversations et les mesures de qualité sont gardées <strong>90 jours</strong>." /></p>
+                </>}
                 <p><strong>{t('legal:privacy.assistant.never', 'Ne lui transmettez jamais votre numéro de sécurité sociale, ni de données de santé ou bancaires.')}</strong></p>
               </div>
             </section>
@@ -247,7 +273,9 @@ export default function Confidentialite() {
             <section className="space-y-4">
               <SectionTitle icon={Database}>{t('legal:privacy.retention.title', 'Durées de conservation')}</SectionTitle>
               <div className="space-y-3 text-slate-700 leading-relaxed px-2 text-sm">
-                <p>{t('legal:privacy.retention.introDaily', "Durées prévues. Elles seront appliquées par une tâche automatique quotidienne (chaque jour à 3 h, heure UTC), qui n'est pas encore activée : tant qu'elle ne l'est pas, rien n'est supprimé automatiquement.")}</p>
+                {retentionStatement
+                  ? <p data-testid="privacy-retention-in-force">{t(retentionStatement[0], retentionStatement[1])}</p>
+                  : <p>{t('legal:privacy.retention.introDaily', "Durées prévues. Elles seront appliquées par une tâche automatique quotidienne (chaque jour à 3 h, heure UTC), qui n'est pas encore activée : tant qu'elle ne l'est pas, rien n'est supprimé automatiquement.")}</p>}
                 <div className="relative overflow-x-auto">
                   <table className="w-full text-sm text-start border border-slate-200 rounded-lg overflow-hidden">
                     <thead className="bg-slate-50">
@@ -277,7 +305,8 @@ export default function Confidentialite() {
                 <ul className="list-none space-y-3 text-sm">
                   <li className="flex gap-2 items-start"><span className="text-red-500 font-bold">✕</span> <span>{t('legal:privacy.never.sell', 'Vendre vos données ou les utiliser pour de la publicité.')}</span></li>
                   <li className="flex gap-2 items-start"><span className="text-red-500 font-bold">✕</span> <span>{t('legal:privacy.never.transmit', 'Transmettre vos données à un organisme (France Travail, CAF…) sans votre accord, sauf si la loi nous y oblige — nous vérifions alors chaque demande.')}</span></li>
-                  <li className="flex gap-2 items-start"><span className="text-red-500 font-bold">✕</span> <span>{t('legal:privacy.never.ai', "Envoyer vos questions ou vos dossiers à un fournisseur d'IA extérieur.")}</span></li>
+                  {/* L-02: not said while the notice in force names Cloudflare Workers AI for the open assistant */}
+                  {!assistantNotice && <li className="flex gap-2 items-start"><span className="text-red-500 font-bold">✕</span> <span>{t('legal:privacy.never.ai', "Envoyer vos questions ou vos dossiers à un fournisseur d'IA extérieur.")}</span></li>}
                 </ul>
 
                 <p className="text-sm mt-8 text-slate-500 border-t border-slate-100 pt-4" data-legal-version={LEGAL_DOCS_VERSION.version} {...fr}>

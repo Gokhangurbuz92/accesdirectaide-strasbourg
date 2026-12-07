@@ -11,7 +11,7 @@
  */
 import { db as defaultDb } from '../../src/db/index.js';
 import { ConsentLog } from '../../src/db/schema.js';
-import { LEGAL_DRAFTS_VERSION, approvedVersionOf } from '../../src/config/legal-drafts.js';
+import { approvedVersionOf, latestDraftVersionOf } from '../../src/config/legal-drafts.js';
 export { CITIZEN_ACCOUNT_DOCUMENTS, TERMS_NOT_IN_FORCE_REFUSAL, citizenTermsInForce } from './terms-in-force.js';
 
 export const TERMS_ACCEPTANCE_PURPOSE = 'TERMS_ACCEPTANCE_CGU_CITOYEN';
@@ -19,10 +19,11 @@ export const TERMS_DOCUMENT_ID = 'cgu-citoyen';
 export const CONTRACT_ACCEPTANCE = 'CONTRACT_ACCEPTANCE';
 /**
  * the accepted document and version, as recorded (« cgu-citoyen@<version> »): in Production the version IN FORCE (the newest one the approval names —
- * v6 and v7 can coexist since 18/11/2026), elsewhere the newest draft. @param {Record<string, string | undefined>} [env]
+ * v6 and v7 can coexist since 18/11/2026), elsewhere the newest draft OF THE CITIZEN TERMS (R12.2 audit L-08: the shared LEGAL_DRAFTS_VERSION = v7
+ * recorded a version the sign-up screen no longer shows; the same rule as pro-terms.js proTermsReference). @param {Record<string, string | undefined>} [env]
  */
 export const termsReference = (env = process.env) => `${TERMS_DOCUMENT_ID}@${(String(env.VERCEL_ENV || '').toLowerCase() === 'production'
-  && approvedVersionOf(TERMS_DOCUMENT_ID, env.VITE_LEGAL_DOCS_APPROVED_VERSION)) || LEGAL_DRAFTS_VERSION}`;
+  && approvedVersionOf(TERMS_DOCUMENT_ID, env.VITE_LEGAL_DOCS_APPROVED_VERSION)) || latestDraftVersionOf(TERMS_DOCUMENT_ID)}`;
 
 export const TERMS_REQUIRED_REFUSAL = Object.freeze({
   error: 'TERMS_ACCEPTANCE_REQUIRED',

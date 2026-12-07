@@ -86,7 +86,7 @@ export default function Sources() {
                 </p>
             </div>
 
-            <div className="bg-blue-50 p-6 rounded-lg border-l-4 border-blue-600 text-sm">
+            <div className="bg-blue-50 p-6 rounded-lg border-s-4 border-blue-600 text-sm">
                 <strong>{t('about:sourcespage.important', 'Important :')}</strong>{' '}
                 {t('about:sourcespage.notice', "Nous ne sommes pas l'administration. Nous travaillons dur pour ne pas faire d'erreur, mais vérifiez toujours auprès de l'organisme officiel pour votre dossier personnel. Chaque fiche vérifiée indique sa source officielle (« Consulter la source ») et la date de sa dernière vérification.")}
             </div>

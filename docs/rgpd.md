@@ -4,9 +4,12 @@
 
 ## Données collectées
 
-> R44 : « Purge auto ✅ » = une étape existe dans `cron/gdpr-purge` ; elle ne s'exécute pas tant que la politique de conservation
-> versionnée (`api/_services/retention-policy.js`) est « PROPOSED — NOT APPROVED » : le job ne fait qu'un essai à blanc (aucune suppression).
-> Toutes les durées sont des propositions du dossier R43 § 3.1, à valider par le responsable de traitement.
+> R44 : « Purge auto ✅ » = une étape existe dans `cron/gdpr-purge`. R12.2 (audit 07/12/2026) : la politique versionnée
+> (`api/_services/retention-policy.js`) est APPROUVÉE, mais une étape ne supprime que si elle figure dans `approvedSteps` ET dans
+> `GDPR_PURGE_APPROVED_STEPS` (avec `GDPR_PURGE_ENABLED` et `GDPR_PURGE_POLICY_VERSION`). Étapes approuvées à ce jour : unverifiedAccountsDeleted,
+> deletedTokensCount, deletedEmailChangeCount, deletedOutlookTokensCount, deletedAiMetricsCount, deletedLogsCount (UpdateLog),
+> pushSubscriptionsFailingDeleted, jobListingsExpiredMarked — la liste que donne la notice v21 § 4 (retention.p1_v21). Toutes les autres
+> étapes ne font qu'un essai à blanc (aucune suppression).
 
 | Donnée | Base légale | Durée conservation | Purge auto |
 |--------|-----------|-------------------|:---:|
@@ -74,7 +77,7 @@
 
 ## Purge automatique (GDPR Purge Cron)
 
-Le cron `gdpr-purge` s'exécute hebdomadairement et supprime :
+Le cron `gdpr-purge` s'exécute chaque jour à 3 h UTC (`vercel.json` : `0 3 * * *`). Les étapes ci-dessous existent ; seules les étapes approuvées (voir la note R44 en tête) suppriment réellement, les autres font un essai à blanc :
 
 | Table | Condition | Délai |
 |-------|-----------|-------|
@@ -89,11 +92,11 @@ Le cron `gdpr-purge` s'exécute hebdomadairement et supprime :
 | `ProOutlookToken` | `expiresAt < NOW() - 30j` | 30 jours après expiration |
 | `EntityVersion` | `createdAt < 90j` | 90 jours |
 | `AiMetric` | `createdAt < 90j` | 90 jours |
-| `ProAppointment` | `createdAt < 730j` | 2 ans → anonymisation |
+| `ProAppointment` | confirmé / tenu / manqué : `startAt` + 365 j (choix A7 = 365) ; refusé / expiré : `startAt` + 90 j ; annulé : `cancelledAt` + 90 j | anonymisation (étape non approuvée) |
 
 ### Anonymisation ProAppointment
 
-Les rendez-vous de plus de 2 ans sont anonymisés (pas supprimés) :
+Les rendez-vous arrivés à l'échéance ci-dessus sont anonymisés (pas supprimés), une fois l'étape approuvée :
 - `beneficiaryName` → `[anonymisé]`
 - `beneficiaryPhone` → `NULL`
 - `citizenEmailSnapshot` → `NULL`

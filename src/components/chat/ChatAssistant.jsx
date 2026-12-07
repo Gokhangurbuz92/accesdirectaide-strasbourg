@@ -298,7 +298,7 @@ export default function ChatAssistant({ embedded = false }) {
         ref={fabRef}
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className="fixed bottom-[calc(1.5rem+var(--cookie-banner-offset,0px))] right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition-[background-color,transform] hover:bg-teal-800 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 group"
+        className="fixed bottom-[calc(1.5rem+var(--cookie-banner-offset,0px))] end-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition-[background-color,transform] hover:bg-teal-800 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 focus-visible:ring-offset-2 group"
         aria-label={isOpen ? t('shared:chat.close', 'Fermer la Boussole Sociale') : t('shared:chat.open', 'Ouvrir la Boussole Sociale')}
       >
         {isOpen ? (
@@ -314,7 +314,7 @@ export default function ChatAssistant({ embedded = false }) {
           role="dialog"
           aria-modal="true"
           aria-label={t('shared:chat.dialog', 'Fenêtre de discussion avec la Boussole Sociale')}
-          className="fixed bottom-[calc(6rem+var(--cookie-banner-offset,0px))] right-0 z-50 flex h-[540px] w-full max-h-[calc(100dvh-7rem-var(--cookie-banner-offset,0px))] flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl sm:right-6 sm:w-[400px] sm:rounded-2xl safe-area-bottom"
+          className="fixed bottom-[calc(6rem+var(--cookie-banner-offset,0px))] end-0 z-50 flex h-[540px] w-full max-h-[calc(100dvh-7rem-var(--cookie-banner-offset,0px))] flex-col overflow-hidden border border-slate-200 bg-white shadow-2xl sm:end-6 sm:w-[400px] sm:rounded-2xl safe-area-bottom"
         >
           <CompassHeader onClose={() => setIsOpen(false)} territory={territoryLabel} />
           <CompassMessages

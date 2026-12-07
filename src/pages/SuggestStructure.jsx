@@ -283,7 +283,7 @@ export default function SuggestStructure() {
                                                 id="name"
                                                 value={formData.name}
                                                 onChange={(e) => updateField('name', e.target.value)}
-                                                placeholder={t('structures:suggest.name_placeholder', 'ex: CCAS de Lyon')}
+                                                placeholder={t('structures:suggest.name_placeholder', 'ex: CCAS de Strasbourg')}
                                                 required
                                                 {...fieldA11y('name', fieldErrors)}
                                                 className="h-12 rounded-xl bg-slate-50 border-slate-200 focus:bg-white transition-all"
@@ -359,7 +359,7 @@ export default function SuggestStructure() {
                                                     id="zipCode"
                                                     value={formData.zipCode}
                                                     onChange={(e) => updateField('zipCode', e.target.value)}
-                                                    placeholder="75001"
+                                                    placeholder="67000"
                                                     required
                                                     {...fieldA11y('zipCode', fieldErrors)}
                                                     className="h-12 rounded-xl bg-slate-50 border-slate-200"
@@ -374,7 +374,7 @@ export default function SuggestStructure() {
                                                     id="city"
                                                     value={formData.city}
                                                     onChange={(e) => updateField('city', e.target.value)}
-                                                    placeholder="Paris"
+                                                    placeholder="Strasbourg"
                                                     required
                                                     {...fieldA11y('city', fieldErrors)}
                                                     className="h-12 rounded-xl bg-slate-50 border-slate-200"
@@ -408,7 +408,7 @@ export default function SuggestStructure() {
                                                     id="phone"
                                                     value={formData.phone}
                                                     onChange={(e) => updateField('phone', e.target.value)}
-                                                    placeholder="04 XX XX XX XX"
+                                                    placeholder="03 XX XX XX XX"
                                                     className="h-12 rounded-xl bg-slate-50 border-slate-200"
                                                 />
                                             </div>

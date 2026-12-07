@@ -609,7 +609,7 @@ export default function PublicBooking() {
                                             {service.onlineBooking === 'CONTACT_STRUCTURE' ? <p className="text-xs text-slate-700" data-testid={`booking-service-contact-${service.id}`}>{t('booking:sensitive.contact_badge_r45', 'Rendez-vous à prendre directement auprès de la structure')}</p> : null}
                                         </div>
                                     </div>
-                                    <ChevronRight className="text-slate-600 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+                                    <ChevronRight className="rtl-flip text-slate-600 group-hover:text-indigo-600 transition-colors" aria-hidden="true" />
                                 </button>
                             ))}
                             {contactOnly ? <ContactStructureNotice /> : null}
@@ -626,7 +626,7 @@ export default function PublicBooking() {
                 {step === 1.5 && team && (
                     <div className="bg-white p-8 rounded-2xl border border-slate-200 shadow-lg space-y-6">
                         <button type="button" onClick={() => setStep(1)} className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-indigo-600">
-                            <ArrowLeft size={14} /> {t('booking:public.retour_aux_services', "Retour aux services")}
+                            <ArrowLeft size={14} className="rtl-flip" aria-hidden="true" /> {t('booking:public.retour_aux_services', "Retour aux services")}
                         </button>
                         <ProfessionalChoice team={team} value={professional} onChange={setProfessional} />
                         <button type="button" data-testid="booking-professional-continue" onClick={() => goToModality(selectedService, professional)}
@@ -769,7 +769,7 @@ export default function PublicBooking() {
                             onClick={() => setStep(2)}
                             className="flex items-center gap-2 text-xs font-bold text-slate-600 hover:text-indigo-600 mb-6"
                         >
-                            <ArrowLeft size={14} /> {t('booking:public.retour', "Retour")}
+                            <ArrowLeft size={14} className="rtl-flip" aria-hidden="true" /> {t('booking:public.retour', "Retour")}
                         </button>
 
                         <h2 className="text-xl font-bold text-slate-900 mb-2">

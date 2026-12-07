@@ -64,28 +64,8 @@ export default function ChatWindow({ messages, onSendMessage, onUploadFile, load
                                 }`}>
                                 {/* a message stored in the former browser-encrypted format is read in the conversation view, which holds its key */}
                                 <div className="whitespace-pre-wrap">{String(msg.content || '').startsWith('E2EE:') ? t('messaging:chat.legacy', 'Message dans un ancien format : ouvrez la conversation depuis la messagerie pour le lire.') : msg.content}</div>
-                                {msg.attachments && msg.attachments.length > 0 && (
-                                    <div className="mt-2 border-t border-white/20 pt-2">
-                                        {msg.attachments.map(att => (
-                                            <div key={att.id} className="flex items-center gap-2 bg-black/10 p-1 rounded mb-1">
-                                                <span aria-hidden="true">📎</span> <span>{t('messaging:chat.file_received', 'Fichier reçu')}</span>
-                                                <a
-                                                    href={`/api/download?id=${att.id}&token=${msg.accessToken || ''}`}
-                                                    // Note: Token injection depends on context. 
-                                                    // For Beneficiary, we pull token from URL usually. 
-                                                    // For Pro, we rely on session/download endpoint logic? 
-                                                    // Actually, secure download needs token or session.
-                                                    // We'll handle 'onClick' to use proper download logic from parent if needed.
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="underline font-bold"
-                                                >
-                                                    {t('messaging:chat.download', 'Télécharger')}
-                                                </a>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
+                                {/* the appointment thread (GET /api/pro/messages) carries no attachment: files are exchanged in the messaging threads, which download
+                                    through POST /api/download (the capability never in an address). The former GET link here answered 405 and put the token in the URL. */}
                                 <div className={`text-xs mt-1 ${isMe ? 'text-blue-100' : 'text-gray-500'}`}>
                                     {formatDate(msg.createdAt, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}
                                 </div>

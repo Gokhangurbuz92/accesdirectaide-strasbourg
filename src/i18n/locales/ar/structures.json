@@ -146,7 +146,7 @@
   "suggest.identity_title": "المعلومات الأساسية",
   "suggest.identity_intro": "حدّد هوية الجهة قانونيًا",
   "suggest.name": "اسم الجهة *",
-  "suggest.name_placeholder": "مثال: CCAS de Lyon",
+  "suggest.name_placeholder": "مثال: CCAS de Strasbourg",
   "suggest.type": "نوع المؤسسة",
   "suggest.type_public": "عام (CCAS، البلدية...)",
   "suggest.type_association": "جمعية",

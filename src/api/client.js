@@ -461,27 +461,10 @@ export const apiClient = {
         Structure: createEntityClient('structures'),
         Demarche: createEntityClient('demarches'),
         Actualite: createEntityClient('actualites'),
-        Guide: createEntityClient('guides'),
-        UpdateLog: createEntityClient('update-logs'),
-        Source: createEntityClient('sources')
-    },
-    integrations: {
-        Core: {
-            /** @param {string | { prompt: string }} input */
-            InvokeLLM: function (input) {
-                var prompt =
-                    typeof input === 'string'
-                        ? input
-                        : (input && typeof input === 'object' && 'prompt' in input)
-                            ? input.prompt
-                            : '';
-                return apiRequest('/api/integrations/core/invoke', {
-                    method: 'POST',
-                    body: { prompt: prompt }
-                });
-            }
-        }
+        Guide: createEntityClient('guides')
+        // R12.2 audit: the Base44 « UpdateLog » / « Source » entities had no API here (/api/update-logs, /api/sources answer 404) and nothing used them
     }
+    // R12.2 audit: the Base44 « integrations.Core.InvokeLLM » client posted to /api/integrations/core/invoke, which does not exist (ai.* stays closed); removed
 };
 
 export const adminClient = apiClient;
