@@ -94,5 +94,12 @@
   "status.EXPIRED": "Expired",
   "status.PENDING_CITIZEN": "Waiting for the person's agreement",
   "status.SENT": "Sent, waiting for an answer",
-  "status.WITHDRAWN": "Agreement withdrawn by the person"
+  "status.WITHDRAWN": "Agreement withdrawn by the person",
+  "receipt.DELIVERED": "referral passed on to the organisation",
+  "receipt.ACKNOWLEDGED": "receipt confirmed by the organisation",
+  "receipt.ACCEPTED": "referral accepted by the organisation",
+  "receipt.ask": "Get a verifiable receipt:",
+  "receipt.issued": "Receipt: {{kind}}, on {{day}}.",
+  "receipt.code": "Receipt code (to copy)",
+  "receipt.note": "You choose whom you show it to. The code contains neither your name, nor the organisations' names, nor the reasons: checking it shows only the step and the date. It is not a signature nor a decision on your rights."
 }

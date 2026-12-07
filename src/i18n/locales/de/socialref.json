@@ -94,5 +94,12 @@
   "status.EXPIRED": "Abgelaufen",
   "status.PENDING_CITIZEN": "Wartet auf das Einverständnis der Person",
   "status.SENT": "Gesendet, wartet auf Antwort",
-  "status.WITHDRAWN": "Einverständnis von der Person zurückgezogen"
+  "status.WITHDRAWN": "Einverständnis von der Person zurückgezogen",
+  "receipt.DELIVERED": "Vermittlung an die Stelle übermittelt",
+  "receipt.ACKNOWLEDGED": "Eingang von der Stelle bestätigt",
+  "receipt.ACCEPTED": "Vermittlung von der Stelle angenommen",
+  "receipt.ask": "Einen überprüfbaren Beleg erhalten:",
+  "receipt.issued": "Beleg: {{kind}}, am {{day}}.",
+  "receipt.code": "Code des Belegs (zum Kopieren)",
+  "receipt.note": "Sie entscheiden, wem Sie ihn zeigen. Der Code enthält weder Ihren Namen noch den der Stellen noch die Gründe: Seine Überprüfung zeigt nur den Schritt und das Datum. Er ist weder eine Unterschrift noch eine Entscheidung über Ihre Rechte."
 }

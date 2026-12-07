@@ -94,5 +94,12 @@
   "status.EXPIRED": "Süresi doldu",
   "status.PENDING_CITIZEN": "Kişinin onayı bekleniyor",
   "status.SENT": "Gönderildi, cevap bekleniyor",
-  "status.WITHDRAWN": "Onay kişi tarafından geri çekildi"
+  "status.WITHDRAWN": "Onay kişi tarafından geri çekildi",
+  "receipt.DELIVERED": "yönlendirme kuruma iletildi",
+  "receipt.ACKNOWLEDGED": "alındığı kurum tarafından onaylandı",
+  "receipt.ACCEPTED": "yönlendirme kurum tarafından kabul edildi",
+  "receipt.ask": "Doğrulanabilir bir makbuz alın:",
+  "receipt.issued": "Makbuz: {{kind}}, {{day}} tarihinde.",
+  "receipt.code": "Makbuz kodu (kopyalamak için)",
+  "receipt.note": "Kime göstereceğinizi siz seçersiniz. Kod ne adınızı, ne kurumların adını, ne de gerekçeleri içerir: doğrulaması yalnızca aşamayı ve tarihi gösterir. Bir imza veya haklarınız hakkında bir karar değildir."
 }

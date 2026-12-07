@@ -43,6 +43,7 @@ const CONFIG = {
     CONTENT_NOTICE: { limit: 5, window: 3600 }, // G14 / DSA art. 16: account-free notices and notifier appeals, 5 per hour per IP
     SOCIAL_REFERRAL_ASSISTED: { limit: 5, window: 900 },   // G14-PS: the person's re-authentication on a professional's screen, 5 per 15 min per member+ip
     SOCIAL_REFERRAL_CLAIM: { limit: 10, window: 900 },     // G14-PS: one-time referral codes entered by a person, 10 per 15 min
+    REFERRAL_RECEIPT_VERIFY: { limit: 20, window: 900 },   // R12.1 D1-§11B-18: public check of a referral receipt, 20 per 15 min per IP
     CSP_REPORT: { limit: 20, window: 60 },
     PUBLIC_INDICATORS: { limit: 30, window: 60 },   // G8: public indicators (cached 6 h on the server; a page asks once)
     PUBLIC_OBSERVATOIRE: { limit: 30, window: 60 },   // G14-OBS: public observatoire JSON / CSV (cached 1 h on the server)

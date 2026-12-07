@@ -17,11 +17,12 @@ export default function CompteOrientationsSociales() {
   const { t } = useT('socialref');
   const L = socialReferralLabels(t);
   const codeId = useId();
-  const [state, setState] = useState({ loading: true, error: '', auth: false, available: true, referrals: [] });
+  const [state, setState] = useState({ loading: true, error: '', auth: false, available: true, referrals: [], receipts: null });
+  const [receipt, setReceipt] = useState(null);
   const [message, setMessage] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const [share, setShare] = useState({});
   const load = useCallback(async () => {
-    try { const out = await citizenApi.socialReferrals(); setState({ loading: false, error: '', auth: false, available: out.available !== false, referrals: out.referrals || [] }); }
+    try { const out = await citizenApi.socialReferrals(); setState({ loading: false, error: '', auth: false, available: out.available !== false, referrals: out.referrals || [], receipts: out.receipts || null }); }
     catch (err) {
       setState({ loading: false, auth: err.status === 401, available: true, referrals: [],
         error: err.status === 401 ? t('socialref:citizen.login', 'Connectez-vous pour voir vos orientations sociales.') : err.status === 503 ? t('socialref:closed', 'L’orientation sociale n’est pas encore ouverte.') : err.message });
@@ -35,6 +36,15 @@ export default function CompteOrientationsSociales() {
     finally { setBusy(false); }
   };
   const claim = (e) => { e.preventDefault(); const code = String(new FormData(e.currentTarget).get('code') || ''); e.currentTarget.reset(); act({ action: 'claim', code }, t('socialref:citizen.claimed', 'La proposition est ajoutée. Lisez-la et décidez.')); };
+  // R12.1 D1-§11B-18: a verifiable receipt of one event of my referral, on my request; I choose whom I show it to
+  const getReceipt = async (id, kind) => {
+    setBusy(true); setProblem('');
+    try { const out = await citizenApi.socialReferralAction({ action: 'receipt', id, kind }); setReceipt({ id, ...out.receipt }); }
+    catch (err) { setProblem(err.message); }
+    finally { setBusy(false); }
+  };
+  const kindLabel = (k) => ({ DELIVERED: t('socialref:receipt.DELIVERED', 'orientation transmise à la structure'), ACKNOWLEDGED: t('socialref:receipt.ACKNOWLEDGED', 'réception confirmée par la structure'),
+    ACCEPTED: t('socialref:receipt.ACCEPTED', 'orientation acceptée par la structure') }[k] || k);
   const reasons = (r) => (r.reasonCodes || []).map((c) => lbl(L.reason, c)).join(', ');
   if (state.loading) return <div className="container mx-auto max-w-3xl px-4 py-8" role="status">{t('socialref:loading', 'Chargement…')}</div>;
   const pending = state.referrals.filter((r) => r.status === 'PENDING_CITIZEN'); const others = state.referrals.filter((r) => r.status !== 'PENDING_CITIZEN');
@@ -98,6 +108,22 @@ export default function CompteOrientationsSociales() {
                 {r.nextAction && ['RECEIVER_ACKNOWLEDGE', 'RECEIVER_ANSWER'].includes(r.nextAction.code) ? <p className="text-sm" data-testid="social-next">{r.nextAction.dueAt ? t('compte:orientations.next.receiver_answer_due', '{{to}} doit répondre avant le {{date}}', { to: r.to, date: formatDate(r.nextAction.dueAt) }) : t('compte:orientations.next.receiver_answer', '{{to}} doit répondre', { to: r.to })}</p> : null}
                 {r.nextAction?.code === 'RECEIVER_RESULT' ? <p className="text-sm" data-testid="social-next">{t('compte:orientations.next.receiver_result', '{{to}} vous accompagne et indiquera le résultat', { to: r.to })}</p> : null}
                 {r.nextAction?.code === 'SENDER_NEXT' ? <p className="text-sm" data-testid="social-next">{t('compte:orientations.next.sender_next', '{{from}} peut vous proposer une autre orientation', { from: r.from })}</p> : null}
+                {state.receipts?.[r.id]?.length ? (
+                  <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="social-receipts">
+                    <span>{t('socialref:receipt.ask', 'Obtenir un reçu vérifiable :')}</span>
+                    {['DELIVERED', 'ACKNOWLEDGED', 'ACCEPTED'].filter((k) => state.receipts[r.id].includes(k)).map((k) => (
+                      <Button key={k} type="button" size="sm" variant="outline" disabled={busy} onClick={() => getReceipt(r.id, k)} data-testid={`social-receipt-${k}`}>{kindLabel(k)}</Button>
+                    ))}
+                  </div>
+                ) : null}
+                {receipt?.id === r.id ? (
+                  <div className="space-y-1 rounded-md border border-slate-300 bg-slate-50 p-2 text-sm" data-testid="social-receipt">
+                    <p>{t('socialref:receipt.issued', 'Reçu : {{kind}}, le {{day}}.', { kind: kindLabel(receipt.kind), day: formatDate(`${receipt.day}T12:00:00Z`) })}</p>
+                    <label className="block font-medium" htmlFor={`rc-${r.id}`}>{t('socialref:receipt.code', 'Code du reçu (à copier)')}</label>
+                    <textarea id={`rc-${r.id}`} readOnly dir="ltr" rows={3} className="w-full rounded-md border border-slate-300 p-2 font-mono text-xs" value={receipt.code} />
+                    <p className="text-slate-700">{t('socialref:receipt.note', 'Vous choisissez à qui le montrer. Le code ne contient ni votre nom, ni celui des structures, ni les motifs : sa vérification indique seulement l’étape et la date. Ce n’est pas une signature ni une décision sur vos droits.')}</p>
+                  </div>
+                ) : null}
                 {r.canWithdraw ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => act({ action: 'withdraw', id: r.id }, t('socialref:citizen.withdrawn', 'Votre accord est retiré. Les deux structures sont prévenues.'))}>{t('socialref:citizen.withdraw', 'Retirer mon accord')}</Button> : null}
               </li>
             ))}

@@ -157,6 +157,11 @@ export const CAPABILITIES = Object.freeze({
   // referral of a dossier (`pro.referrals`) stays closed. A new processing: outside the AIPD until its line is signed, on its own surface « social_referrals ».
   'pro.referrals_social': { description: 'social referrals (G14-PS): closed-list reasons, no free text or document, between NOT_ESSMS verified organisations, consent and withdrawal by the person, statuses for both organisations',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row 10 referral: no health data by construction (closed non-health reasons, no text, no document) and no ESSMS party (FINESS-registered or unreviewed kinds refused)', surface: 'social_referrals', aipdRef: 'G14-PS (AIPD line to sign)' },
+  // R12.1 D1-§11B-18 (CC:OPP-21): a minimal VERIFIABLE RECEIPT of a social-referral event (delivered / acknowledged / accepted, kept distinct), issued to the
+  // person on her request and checkable by anyone she shows it to — the public answer is { valid, kind, day } only (api/lib/referral-receipt.js). A new
+  // processing beside G14-PS: outside the AIPD until its line is signed; it needs pro.referrals_social too (every route lists both).
+  'citizen.referral_receipts': { description: 'verifiable receipts of social-referral events (delivered, acknowledged, accepted) issued to the person; public check returns validity, kind and day only',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data (an event kind, a day and an opaque reference)', surface: 'social_referrals', aipdRef: 'R12.1 §11B-18 (AIPD line to sign)' },
   // TG (owner 24/11/2026: notifications = Web Push → e-mail → OPTIONAL Telegram, 0 €; WhatsApp rejected): reminders in the person's own Telegram chat.
   // A new processor (Telegram Messenger Inc. / group in Dubai, outside the EU): outside the AIPD until its line is signed (docs/rgpd-r4-aipd-lignes.md
   // « TG-1 »). Needs ADA_BETA_ACCOUNTS_EXTRA=telegram (narrow scope), this name in ADA_CAPABILITIES_OPEN, TELEGRAM_* configured and migration 0065.
@@ -336,6 +341,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   'pro/resources': ['pro.account', 'pro.resource_centre'],
   // G14-PS: both sides of the social referral are refused 503 before their handler while the capability is closed
   'pro/social-referrals': ['pro.referrals_social'], 'citizen/social-referrals': ['pro.referrals_social'],
+  'social-referrals/receipt': ['pro.referrals_social', 'citizen.referral_receipts'],
 });
 const ROUTE_PREFIXES = Object.keys(ROUTE_CAPABILITIES).sort((a, b) => b.length - a.length);
 

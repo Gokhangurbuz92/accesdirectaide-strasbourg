@@ -31,8 +31,9 @@ describe('closed lists', () => {
   });
   it('no action of either side accepts a free-text or file field', () => {
     // R11-M: previousReferralId (an id of the referral a follow-up follows, ID-pattern checked) joined the list — still no text, no file
+    // R12.1 D1-§11B-18: kind (the receipt kind, a closed list of three codes) joined the list — still no text, no file
     for (const fields of [...Object.values(PRO_POST_FIELDS), ...Object.values(CITIZEN_POST_FIELDS)]) {
-      for (const f of fields) expect(['action', 'id', 'toStructureId', 'reasonCodes', 'idempotencyKey', 'responseCode', 'email', 'password', 'decision', 'shareEmail', 'sharePhone', 'code', 'previousReferralId']).toContain(f);
+      for (const f of fields) expect(['action', 'id', 'toStructureId', 'reasonCodes', 'idempotencyKey', 'responseCode', 'email', 'password', 'decision', 'shareEmail', 'sharePhone', 'code', 'previousReferralId', 'kind']).toContain(f);
     }
   });
 });
