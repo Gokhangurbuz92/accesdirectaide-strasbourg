@@ -387,7 +387,8 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'], 
    selections, attestations, case documents and directory lists). */
 @media print {
   body:has(#action-plan) * { visibility: hidden !important; }
-  #action-plan, #action-plan * { visibility: visible !important; }
+  /* same specificity as the hiding rule above (its :has(#action-plan) counts as an id), so the plan itself stays visible */
+  body:has(#action-plan) #action-plan, body:has(#action-plan) #action-plan * { visibility: visible !important; }
   #action-plan { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
   #action-plan .print-hide { display: none !important; }
 }

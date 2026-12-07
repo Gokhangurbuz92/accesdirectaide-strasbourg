@@ -133,4 +133,10 @@ describe('print stylesheet', () => {
     expect(css).not.toMatch(/^\s*body \* \{ visibility: hidden/m);
     expect(css).toMatch(/body:has\(#action-plan\) \* \{ visibility: hidden !important; \}/);
   });
+
+  it('the plan itself stays visible when printed: its visible rule out-specifies the :has() hiding rule (DTA-B10 regression)', () => {
+    const css = fs.readFileSync('src/index.css', 'utf8');
+    expect(css).toMatch(/body:has\(#action-plan\) #action-plan, body:has\(#action-plan\) #action-plan \* \{ visibility: visible !important; \}/);
+    expect(css).not.toMatch(/^\s*#action-plan, #action-plan \* \{ visibility: visible/m);
+  });
 });
