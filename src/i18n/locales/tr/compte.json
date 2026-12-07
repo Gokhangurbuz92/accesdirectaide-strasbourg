@@ -648,6 +648,7 @@
   "notifications.title": "Bildirimler",
   "notifications.unread": "{{n}} okunmamış",
   "notifications.empty": "Şimdilik bildirim yok.",
+  "notifications.group_count": "{{n}} bildirim",
   "notifications.unread_item": "(okunmamış)",
   "notifications.read_all": "Tümünü okundu olarak işaretle",
   "notifications.privacy": "Bildirimler hiçbir mesaj veya isim içermez: ayrıntıları görmek için bağlantıyı açın.",

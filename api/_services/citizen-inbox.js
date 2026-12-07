@@ -34,6 +34,7 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { NotificationPreference } from '../../src/db/schema.js';
 import { capabilityOpen } from '../_utils/capabilities.js';
 import { RETENTION_POLICY, stepWillExecute } from './retention-policy.js';
+import { groupNotifications } from '../lib/notification-centre.js';
 
 export const INBOX_LIMIT = 50;
 export const APPOINTMENT_KINDS = ['BOOKED_BY_STRUCTURE', 'CANCELLED_BY_STRUCTURE', 'RESCHEDULED', 'REMINDER_J1', 'VISIO_APPROVED', 'VISIO_REVOKED', 'REQUEST_ACCEPTED', 'REQUEST_REFUSED', 'BOOKED_BY_CITIZEN', 'REQUEST_RECEIVED'];
@@ -154,7 +155,8 @@ export async function listInbox(userId, db = defaultDb, opts = {}) {
   const seenAt = await seenUpTo(userId, db);
   const list = items.sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, INBOX_LIMIT)
     .map((i) => ({ id: opaque(userId, i.kind, i.ref), kind: i.kind, at: new Date(i.at).toISOString(), link: i.link, unread: !seenAt || new Date(i.at) > seenAt }));
-  return { ok: true, status: 200, notifications: list, unread: list.filter((i) => i.unread).length, seenAt: seenAt ? seenAt.toISOString() : null };
+  // R12.1 (D3-M07): the same items grouped by kind and page (one line for a busy conversation, no overload) — additive, same minimised fields
+  return { ok: true, status: 200, notifications: list, groups: groupNotifications(list), unread: list.filter((i) => i.unread).length, seenAt: seenAt ? seenAt.toISOString() : null };
 }
 
 /** @returns {Promise<Date | null>} */

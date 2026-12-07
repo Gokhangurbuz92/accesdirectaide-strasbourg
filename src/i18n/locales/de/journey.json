@@ -254,5 +254,7 @@
   "contradictions.failed": "Das Register konnte nicht geladen werden.",
   "contradictions.closed": "Dieses Register ist noch nicht geöffnet.",
   "contradictions.empty": "Derzeit ist kein Widerspruch veröffentlicht.",
-  "contradictions.published": "veröffentlicht am {{date}}"
+  "contradictions.published": "veröffentlicht am {{date}}",
+  "discreet.night_label": "Push- und Telegram-Benachrichtigungen auch nachts senden (21–8 Uhr)",
+  "discreet.night_body": "Standardmäßig wird zwischen 21 und 8 Uhr nichts auf Ihr Telefon geschickt: Die E-Mail und Ihr Bereich behalten die Information, die Benachrichtigung kommt am Morgen."
 }

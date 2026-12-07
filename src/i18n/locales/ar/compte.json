@@ -648,6 +648,7 @@
   "notifications.title": "الإشعارات",
   "notifications.unread": "{{n}} غير مقروء",
   "notifications.empty": "لا توجد إشعارات حاليًا.",
+  "notifications.group_count": "{{n}} إشعارات",
   "notifications.unread_item": "(غير مقروء)",
   "notifications.read_all": "وضع علامة «مقروء» على الكل",
   "notifications.privacy": "لا تحتوي الإشعارات على أي رسالة أو اسم: افتح الرابط لرؤية التفاصيل.",

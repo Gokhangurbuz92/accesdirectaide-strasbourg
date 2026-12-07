@@ -254,5 +254,7 @@
   "contradictions.failed": "Kayıt yüklenemedi.",
   "contradictions.closed": "Bu kayıt henüz açık değil.",
   "contradictions.empty": "Şu anda yayımlanmış çelişki yok.",
-  "contradictions.published": "{{date}} tarihinde yayımlandı"
+  "contradictions.published": "{{date}} tarihinde yayımlandı",
+  "discreet.night_label": "Anlık ve Telegram bildirimlerini gece de gönder (21:00 – 08:00)",
+  "discreet.night_body": "Varsayılan olarak 21:00 ile 08:00 arasında telefonunuza hiçbir şey gönderilmez: e-posta ve alanınız bilgiyi saklar, bildirim sabah gelir."
 }

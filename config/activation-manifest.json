@@ -575,6 +575,15 @@
       "format": "^(open)?$",
       "note": "G14-OBS (owner approval 23/11/2026): exactly « open » = GET /api/public/observatoire answers (JSON and ?format=csv, Licence Ouverte 2.0): frozen closed quarters of the anonymous demand signals (cells below 5 masked, complementary suppression, commune breakdown only from 20 searches) and the supply map of the public directory. Unset = 404. Must match VITE_OBSERVATOIRE"
     },
+    "ADA_INTEROP_EXPORT": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^(open)?$",
+      "note": "R12.1 (D1-§11B-06): exactly « open » = GET /api/public/interop answers — versioned interop exports of the PUBLIC directory (data·inclusion, HSDS 3.0, CPSV-AP JSON-LD; Licence Ouverte 2.0, source and attribution per place; no e-mail, no telephone). Unset = 404, nothing read"
+    },
     "ADA_EXTERNAL_BOOKING": {
       "class": "decision",
       "nature": "config",

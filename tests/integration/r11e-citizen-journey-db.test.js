@@ -85,7 +85,7 @@ describe.skipIf(!hasDatabase)('R11-E — Mon plan d’action and privacy choices
     expect([on.statusCode, on.body.error]).toEqual([409, 'CAPABILITY_NOT_OPEN']);
     ok(await call('PUT', '/api/citizen/preferences', { as: A, body: { privacy: 'situation_recheck', enabled: false } }));
     const neutral = ok(await call('PUT', '/api/citizen/preferences', { as: A, body: { privacy: 'neutral_notices', enabled: true } }));
-    expect(neutral.privacy).toEqual({ neutralNotices: true, situationRecheck: false, situationRecheckOffered: false });
+    expect(neutral.privacy).toEqual({ neutralNotices: true, situationRecheck: false, situationRecheckOffered: false, nightNudges: false });
     // the notification options table is unchanged by these rows
     const prefs = ok(await call('GET', '/api/citizen/preferences', { as: A })).preferences;
     expect(Object.keys(prefs).some((k) => k.startsWith('privacy.'))).toBe(false);

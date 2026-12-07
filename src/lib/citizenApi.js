@@ -66,7 +66,7 @@ export const citizenApi = {
   setPreference: (/** @type {Record<string, unknown>} */ pref) => call('/api/citizen/preferences', { method: 'PUT', body: pref }),
   // R11-E: « Messages discrets » and the opt-in re-check prompt (api/_services/citizen-privacy-prefs.js)
   privacyPrefs: () => call('/api/citizen/preferences?privacy=1'),
-  setPrivacyPref: (/** @type {'neutral_notices' | 'situation_recheck'} */ privacy, /** @type {boolean} */ enabled) => call('/api/citizen/preferences', { method: 'PUT', body: { privacy, enabled } }),
+  setPrivacyPref: (/** @type {'neutral_notices' | 'situation_recheck' | 'night_nudges'} */ privacy, /** @type {boolean} */ enabled) => call('/api/citizen/preferences', { method: 'PUT', body: { privacy, enabled } }),
   // R11 / N04: notifications on this device (Web Push)
   pushStatus: () => call('/api/citizen/push'),
   pushSubscribe: (/** @type {unknown} */ subscription) => call('/api/citizen/push', { method: 'POST', body: { subscription } }),

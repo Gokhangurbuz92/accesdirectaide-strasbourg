@@ -648,6 +648,7 @@
   "notifications.title": "Сповіщення",
   "notifications.unread": "Непрочитаних: {{n}}",
   "notifications.empty": "Поки що сповіщень немає.",
+  "notifications.group_count": "{{n}} сповіщень",
   "notifications.unread_item": "(не прочитано)",
   "notifications.read_all": "Позначити все як прочитане",
   "notifications.privacy": "Сповіщення не містять ні повідомлень, ні імен: відкрийте посилання, щоб побачити подробиці.",

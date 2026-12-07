@@ -42,6 +42,7 @@ const routeTable = [
     { path: 'public/indicators', match: 'exact', handler: () => import('./_handlers/public/indicators.js') },
     { path: 'public/contradictions', match: 'exact', handler: () => import('./_handlers/public/contradictions.js') },   // R11-E2 (OPP-24): reviewed public contradiction register   // G8: public indicators of the Observatoire (closed unless ADA_PUBLIC_INDICATORS=open)
     { path: 'public/observatoire', match: 'exact', handler: () => import('./_handlers/public/observatoire.js') },   // G14-OBS: demand signals + supply map, JSON / CSV (closed unless ADA_OBSERVATOIRE=open)
+    { path: 'public/interop', match: 'exact', handler: () => import('./_handlers/public/interop.js') },   // R12.1: versioned interop exports (data·inclusion, HSDS, CPSV-AP); closed unless ADA_INTEROP_EXPORT=open
     { path: 'public/signal', match: 'exact', handler: () => import('./_handlers/public/signal.js') },   // G14-OBS: opt-in situation counter (closed unless ADA_DEMAND_SIGNALS names « situation »)
     { path: 'sitemap', match: 'exact', handler: () => import('./_handlers/sitemap.js') },
     { path: 'login-pro-guard', match: 'exact', handler: () => import('./_handlers/login-pro-guard.js') },

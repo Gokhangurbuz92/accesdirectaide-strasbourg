@@ -648,6 +648,7 @@
   "notifications.title": "Notifications",
   "notifications.unread": "{{n}} unread",
   "notifications.empty": "No notifications for now.",
+  "notifications.group_count": "{{n}} notifications",
   "notifications.unread_item": "(unread)",
   "notifications.read_all": "Mark all as read",
   "notifications.privacy": "Notifications contain no message and no name: open the link to see the details.",

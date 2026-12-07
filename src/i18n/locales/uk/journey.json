@@ -254,5 +254,7 @@
   "contradictions.failed": "Не вдалося завантажити реєстр.",
   "contradictions.closed": "Цей реєстр ще не відкрито.",
   "contradictions.empty": "Наразі жодної суперечності не опубліковано.",
-  "contradictions.published": "опубліковано {{date}}"
+  "contradictions.published": "опубліковано {{date}}",
+  "discreet.night_label": "Надсилати push- і Telegram-сповіщення також уночі (21:00–08:00)",
+  "discreet.night_body": "Типово з 21:00 до 08:00 на ваш телефон нічого не надсилається: електронний лист і ваш простір зберігають інформацію, сповіщення надійде вранці."
 }
