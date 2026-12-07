@@ -8,16 +8,21 @@ import logger from './logger.js';
 
 const memoryStore = new Map();
 
+// D3-§29-01 (07/12/2026): per-request time limit for the Upstash REST client. A signal FACTORY: @upstash/redis rethrows the abort only when `signal` is
+// a function (a shared AbortSignal would turn the abort into a silent null result). Callers already handle KV errors (fail open / closed by action).
+export const KV_REQUEST_TIMEOUT_MS = 5000;
+/** @param {{ url: string, token: string }} c */
+export function kvClientOptions(c) {
+    return { url: c.url, token: c.token, signal: () => AbortSignal.timeout(KV_REQUEST_TIMEOUT_MS) };
+}
+
 /**
  * @type {import("@vercel/kv").VercelKV}
  */
 let kvClient;
 
 if (env.kv.url && env.kv.token) {
-    kvClient = createClient({
-        url: env.kv.url,
-        token: env.kv.token
-    });
+    kvClient = createClient(kvClientOptions({ url: env.kv.url, token: env.kv.token }));
 } else {
     logger.warn("[KV] Missing Credentials - Using Memory Store (Dev Mode)");
 }
