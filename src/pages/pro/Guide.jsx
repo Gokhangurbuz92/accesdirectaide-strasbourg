@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import SEO from '@/components/SEO';
 import ContactLink from '@/components/ContactLink';
+import { PRO_SUPPORT_PATH } from '@/lib/contactEmail';
 import { useT } from '@/i18n';
 import { sectionTone } from '@/design/categoryTone';
 import { ToneBar, ToneChip, ToneIcon } from '@/components/ui/Tone';
@@ -473,7 +474,7 @@ export default function ProGuide({ publicView = false }) {
                     ))}
                 </ul>
                 <p className="mt-4 text-sm text-ada-ink-2">
-                    <ContactLink className="font-semibold text-ada-action underline underline-offset-2">{t('pro:login.contacter_support', 'Contacter le support')}</ContactLink>
+                    <ContactLink to={PRO_SUPPORT_PATH} className="font-semibold text-ada-action underline underline-offset-2">{t('pro:login.contacter_support', 'Contacter le support')}</ContactLink>
                 </p>
             </section>
 

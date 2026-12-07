@@ -80,5 +80,10 @@
  "availability.urgent": "In an emergency, do not wait for our answer: call one of these numbers.",
  "availability.cnil": "You can complain to the CNIL (the French data protection authority) about your personal data at any time (GDPR, Article 77):",
  "availability.falc_label": "Easy to read (draft in French, not yet checked by readers)",
- "request.due_privacy": "As it concerns your personal data, we must answer you by {{date}} at the latest (legal time limit of one month)."
+ "request.due_privacy": "As it concerns your personal data, we must answer you by {{date}} at the latest (legal time limit of one month).",
+ "request.linked_to": "It is linked to your request {{reference}}, so that the team sees both.",
+ "request.duplicate_title": "You already have an open request on this subject.",
+ "request.duplicate_text": "Reference {{reference}}, sent on {{date}}. It is still in progress: we will answer it. There is no need to send another one.",
+ "request.duplicate_send": "It is a different request: send it",
+ "request.duplicate_edit": "Edit my message"
 }

@@ -346,5 +346,26 @@ export function supportTicketSchemaInstalled(database) {
 /** for the tests: forget what was read (a migration applied or rolled back inside one process) */
 export function forgetSupportTicketSchema(database) { supportTicketCache.delete(database); }
 
+/**
+ * R12.2 — migration 0072 (support duplicate detection): "SupportRequest"."requesterKey" and "duplicateOf". Without it requests are created exactly as
+ * before (no requester key, no duplicate lookup). Same caching rules as supportTicketSchemaInstalled.
+ */
+const supportDuplicateCache = new WeakMap();
+/** @param {any} database @returns {Promise<boolean>} */
+export function supportDuplicateSchemaInstalled(database) {
+  if (!database || typeof database.execute !== 'function') return Promise.resolve(false);
+  const hit = supportDuplicateCache.get(database);
+  if (hit && Date.now() - hit.at < GUEST_SCHEMA_TTL_MS) return hit.value;
+  const read = Promise.resolve().then(() => database.execute(sql`SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+      AND table_name = 'SupportRequest' AND column_name = 'requesterKey') AS ok`))
+    .then((res) => ((res?.rows || res || [])[0] || {}).ok === true);
+  const value = read.catch(() => false);
+  supportDuplicateCache.set(database, { at: Date.now(), value });
+  read.catch(() => { if (supportDuplicateCache.get(database)?.value === value) supportDuplicateCache.delete(database); });
+  return value;
+}
+/** for the tests: forget what was read */
+export function forgetSupportDuplicateSchema(database) { supportDuplicateCache.delete(database); }
+
 /** R11 / 0067: the three notice kinds of the request actions and the waiting list (ledger from migration 0067; asked like NOTICE_KINDS_0045) */
 export const NOTICE_KINDS_0067 = Object.freeze(['REQUEST_UPDATE', 'WAITLIST_OFFER', 'WAITLIST_UPDATE']);

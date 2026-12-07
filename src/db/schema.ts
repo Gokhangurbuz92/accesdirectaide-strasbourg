@@ -3244,9 +3244,15 @@ export const SupportRequest = pgTable('SupportRequest', {
 	independentRouting: boolean('independentRouting').notNull().default(false),
 	/** an internal follow-up hint (no SLA, never shown as a promised delay) */
 	followUpAt: timestamp('followUpAt', { precision: 3 }),
-	reopenedAt: timestamp('reopenedAt', { precision: 3 })
+	reopenedAt: timestamp('reopenedAt', { precision: 3 }),
+	/** R12.2 (0072, D4-§24-01 duplicate detection): the signed-in account that sent it, as a keyed HMAC (« citizen » or « pro » + id) — never readable, only
+	 * compared; NULL for an anonymous request. Once the account is deleted, the key points to no one. */
+	requesterKey: text('requesterKey'),
+	/** R12.2 (0072): the earlier open request of the same account this one probably repeats (the requester confirmed it is a new one) */
+	duplicateOf: text('duplicateOf')
 }, (t) => ({
 	'SupportRequest_status_idx': index('SupportRequest_status_idx').on(t.status, t.createdAt),
+	'SupportRequest_requester_idx': index('SupportRequest_requester_idx').on(t.requesterKey, t.category, t.createdAt),
 	'SupportRequest_reference_key': uniqueIndex('SupportRequest_reference_key').on(t.reference),
 	'SupportRequest_priority_check': check('SupportRequest_priority_check', sql`"priority" IN ('LOW', 'NORMAL', 'HIGH', 'URGENT')`),
 	'SupportRequest_assignee_role_check': check('SupportRequest_assignee_role_check', sql`"assigneeRole" IS NULL OR "assigneeRole" IN ('SUPPORT', 'PRIVACY', 'SECURITY', 'ACCESSIBILITY', 'CONTENT')`),

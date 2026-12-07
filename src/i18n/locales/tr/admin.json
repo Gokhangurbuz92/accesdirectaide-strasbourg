@@ -2505,5 +2505,8 @@
  "parametres.citizen_legend": "Sınırlama: bir vatandaş hesabının tüm oturumlarını sonlandır",
  "parametres.citizen_note": "Bir hesap başka biri tarafından kullanılıyor gibi görünüyorsa bunu kullanın. Kişinin yeniden giriş yapması gerekir; parolası değişmez. İşlem kayda geçirilir.",
  "parametres.citizen_address": "Vatandaş hesabının e-posta adresi",
- "parametres.citizen_apply": "Oturumlarını sonlandır"
+ "parametres.citizen_apply": "Oturumlarını sonlandır",
+ "k5.support.duplicate_of": "{{reference}} numaralı talebin olası kopyası (aynı hesap, aynı tür, benzer metin): kişi bunun başka bir talep olduğunu onayladı.",
+ "k5.support.same_requester_one": "Aynı hesabın {{count}} başka açık talebi var.",
+ "k5.support.same_requester_other": "Aynı hesabın {{count}} başka açık talebi var."
 }

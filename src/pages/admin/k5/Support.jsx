@@ -10,6 +10,7 @@ import MailSuppression from './MailSuppression.jsx';
 
 /**
  * PKG-5 / A19 — support requests (/admin/support): read (MFA), take, answer, close with a note. No dossier, case or document is reachable from here.
+ * R12.2 (0072): a probable duplicate (same account, same category, similar text, still open) and the other open requests of the same account are shown.
  * R11 (0067): where the server says « tickets » (capability support.tickets open + migration 0067), each request also shows its reference, priority,
  * queue, independent routing (a complaint about the person's current professional: handled by the platform only) and its thread (internal notes and
  * replies sent through the contact the person left). Otherwise the page is the 0026 queue.
@@ -48,6 +49,9 @@ export default function AdminSupport() {
             {tickets ? <p data-testid="admin-support-ticket-meta">{t('admin:k5.support.meta', 'Priorité : {{p}} · File : {{q}}', { p: PR[r.priority] || r.priority, q: r.assigneeRole ? (ROLE[r.assigneeRole] || r.assigneeRole) : '—' })}{r.reopenedAt ? t('admin:k5.support.reopened', ' · rouverte le {{d}}', { d: formatDateTime(r.reopenedAt) }) : ''}{r.followUpAt ? t('admin:k5.support.follow_up', ' · à revoir le {{d}}', { d: formatDateTime(r.followUpAt) }) : ''}</p> : null}
             {r.routedTo === 'PRIVACY_CONSOLE' ? <p className="text-amber-800">{t('admin:k5.support.privacy_console', 'À traiter dans la console de protection des données.')}</p> : null}
             {r.routedTo === 'PLATFORM_ONLY' ? <p className="font-medium text-amber-800" data-testid="admin-support-independent">{t('admin:k5.support.independent', 'Traitement indépendant : la réclamation concerne le professionnel qui suit la personne. Ne rien transmettre à sa structure ; répondre par le contact laissé.')}</p> : null}
+            {/* R12.2 D4-§24-01 (0072): the same signed-in account repeated an open request (it confirmed it is a new one) / has other open requests */}
+            {r.duplicateOfReference ? <p className="font-medium text-ada-warning" data-testid="admin-support-duplicate">{t('admin:k5.support.duplicate_of', 'Doublon probable de la demande {{reference}} (même compte, même type, texte proche) : la personne a confirmé qu’il s’agit d’une autre demande.', { reference: r.duplicateOfReference })}</p> : null}
+            {r.sameRequesterOpen > 0 ? <p data-testid="admin-support-same-requester">{t('admin:k5.support.same_requester', { count: r.sameRequesterOpen, defaultValue_one: 'Le même compte a {{count}} autre demande ouverte.', defaultValue_other: 'Le même compte a {{count}} autres demandes ouvertes.' })}</p> : null}
             <p className="whitespace-pre-wrap">{r.message ?? t('admin:k5.support.unreadable', '(illisible)')}</p>
             {r.contact ? <p>{t('admin:k5.support.contact', 'Contact : {{contact}}', { contact: r.contact })}</p> : null}
             {/* R12.1 D4-§24-01: fixed help pages by category (api/_services/support.js SUPPORT_HELP_PATHS) — suggestions for the agent, never sent by themselves */}

@@ -14,6 +14,7 @@ import { ensureCsrfHeaders, getCsrfHeaders } from '@/lib/csrf';
 import { useT } from '@/i18n';
 import ProConnectSignIn from '@/components/pro/ProConnectSignIn';
 import ContactLink from '@/components/ContactLink';
+import { PRO_SUPPORT_PATH } from '@/lib/contactEmail';
 /**
  * ProLogin — Page de connexion Espace Professionnel
  * Design avancé avec support MFA.
@@ -291,7 +292,7 @@ export default function ProLogin() {
 
             <p className="mt-8 text-slate-600 text-sm font-medium">
                 {t('pro:login.besoin_aide', 'Besoin d\'aide ?')}{' '}
-                <ContactLink className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">
+                <ContactLink to={PRO_SUPPORT_PATH} className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900">
                     {t('pro:login.contacter_support', 'Contacter le support')}
                 </ContactLink>
             </p>

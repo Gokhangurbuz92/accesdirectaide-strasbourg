@@ -2505,5 +2505,8 @@
  "parametres.citizen_legend": "Containment: end all sessions of a citizen account",
  "parametres.citizen_note": "Use this if an account seems to be used by someone else. The person will have to sign in again; their password does not change. The action is logged.",
  "parametres.citizen_address": "E-mail address of the citizen account",
- "parametres.citizen_apply": "End their sessions"
+ "parametres.citizen_apply": "End their sessions",
+ "k5.support.duplicate_of": "Probable duplicate of request {{reference}} (same account, same type, similar text): the person confirmed it is a different request.",
+ "k5.support.same_requester_one": "The same account has {{count}} other open request.",
+ "k5.support.same_requester_other": "The same account has {{count}} other open requests."
 }
