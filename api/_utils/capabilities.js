@@ -232,6 +232,11 @@ export const CAPABILITIES = Object.freeze({
   // authorised local model host and a code change (docs/adr/R11-trust-and-intelligence.md).
   'ai.pro_intelligence': { description: 'ADA Intelligence for professionals (LAB only): interview preparation, pathway summary, inconsistency checks, assistant métier, draft translation and plain-language rewriting by the local model',
     aipd: 'out', requiresHds: false, hdsNote: 'case data never leave the server for a model; HDS-hosted dossiers are refused (sealed-row mode only)', surface: 'pro', openable: false, aipdRef: 'R11-E2 (AIPD line and model hosting to decide)' },
+  // R12.1 D1-§11B-13: citizen-selected CHANGE SHARING — a bounded LAB prototype. The person tells ONE organisation of her own case that something changed
+  // (closed codes, no text; src/lib/changeSharing.js); only she can start it, she sees the exact preview, can withdraw an unhandled change. To test pressure,
+  // leakage and comprehension before any opening: never openable by a switch (Production / Preview stay closed); opening needs an AIPD line and a code change.
+  'citizen.change_sharing': { description: 'citizen-selected change sharing (LAB prototype): closed change codes sent by the person to the organisation of ONE of her cases, preview, confirmation, withdrawal',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (closed non-sensitive change codes, no text, no document)', surface: 'accounts', accountsFull: true, openable: false, aipdRef: 'R12.1 §11B-13 (LAB prototype; AIPD line before any opening)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
   // R12 / B12: what a VERIFIED legal guardian of a minor may see (purposes ACCOUNT_STATUS, RDV_READ; never health, vault, messages, security). Checked inside

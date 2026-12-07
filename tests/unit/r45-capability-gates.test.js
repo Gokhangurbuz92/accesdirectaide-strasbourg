@@ -407,8 +407,9 @@ describe('closed is not removed: every out-of-AIPD handler stays routed', () => 
     // R11-E: citizen.action_plan is checked inside the Mon Parcours handler (action « followup », the GET field) and the privacy preference, not by a route
     // R12 AIPD review: pro.selections_protected (context C, checked by the selections service and the link_case / share step of pro/selections) and
     // pro.outcome_measurement_export (checked by the pilotage handler and service for format=abs) are dedicated switches inside routes of their parent
+    // R12.1 D1-§11B-13: citizen.change_sharing (LAB prototype) is checked inside the citizen/accompaniments handler (actions share_change / withdraw_change)
     const REGISTRY_ONLY = ['citizen.minor_accounts', 'citizen.guardian_access', 'messaging.attachments', 'support.tickets', 'citizen.action_plan',
-      'pro.selections_protected', 'pro.outcome_measurement_export'];
+      'pro.selections_protected', 'pro.outcome_measurement_export', 'citizen.change_sharing'];
     for (const n of OUT_OF_AIPD) {
       if (REGISTRY_ONLY.includes(n)) continue;
       const routed = routes.some((r) => capabilitiesOfRoute(r.path.replace(/\/$/, '')).includes(n) || (n === 'video' && r.path === 'rdv'));

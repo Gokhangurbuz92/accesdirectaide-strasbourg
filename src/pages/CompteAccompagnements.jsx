@@ -11,6 +11,7 @@ import { useT, formatDate } from '@/i18n';
 import { labelOf, useCaseworkLabels } from '@/lib/caseworkLabels';
 import { listNarratives, putNarrative } from '@/lib/caseworkNarrative';
 import { useFrAttrs } from '@/lib/recordLang';
+import ShareChangeBox from '@/components/casework/ShareChangeBox';
 
 /**
  * R11 phase B — « Mes accompagnements » (/compte/accompagnements; directive 01 §3–4, directive 03 M06, M14). What an organisation proposes or does with
@@ -22,14 +23,14 @@ export default function CompteAccompagnements() {
   const { t } = useT('casework');
   const fr = useFrAttrs();
   const L = useCaseworkLabels();
-  const [state, setState] = useState({ loading: true, error: '', auth: false, list: [], narrative: 'sealed-row' });
+  const [state, setState] = useState({ loading: true, error: '', auth: false, list: [], narrative: 'sealed-row', changeSharing: false, sharedChanges: {} });
   const [texts, setTexts] = useState({});
   const [msg, setMsg] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const [comment, setComment] = useState({});
   const load = useCallback(async () => {
     try {
       const out = await citizenApi.accompaniments();
-      setState({ loading: false, error: '', auth: false, list: out.accompaniments || [], narrative: out.narrative });
+      setState({ loading: false, error: '', auth: false, list: out.accompaniments || [], narrative: out.narrative, changeSharing: out.changeSharing === true, sharedChanges: out.sharedChanges || {} });
       if (out.narrative === 'hds') {
         const all = {};
         for (const a of out.accompaniments || []) Object.assign(all, Object.fromEntries(Object.entries(await listNarratives({ side: 'citizen', caseId: a.caseId }).catch(() => ({}))).map(([k, v]) => [`${a.caseId}|${k}`, v.body])));
@@ -128,6 +129,7 @@ export default function CompteAccompagnements() {
                 {a.changeRequested ? <p className="text-ada-ink-2">{t('casework:citizen.change_pending', 'Votre demande de changement de professionnel·le est en cours d’examen par la structure.')}</p>
                   : <Button size="sm" variant="ghost" disabled={busy} data-testid="accompagnement-other-pro" onClick={() => act({ action: 'other_professional', caseId: a.caseId }, t('casework:citizen.change_sent', 'Votre demande est transmise aux responsables de la structure, sans conséquence pour votre suivi.'))}>{t('casework:citizen.change', 'Demander un·e autre professionnel·le')}</Button>}
               </div>) : null}
+            {a.live && state.changeSharing ? <ShareChangeBox organization={a.organization} caseId={a.caseId} shared={state.sharedChanges[a.caseId] || []} busy={busy} onSend={act} /> : null}
           </CardContent>
         </Card>))}
     </div>

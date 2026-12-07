@@ -22,6 +22,7 @@ import { CASE_ANCHOR_SUBJECT } from '../_utils/share-access.js';
 import { CONSENTED_KINDS, GOAL_ACHIEVEMENT, KEY, bad, caseEvent, observe, one, recordClosureOutcomes, rows, syncCaseStatus } from './casework.js';
 import { narrativeColumn, narrativeState, openNarrative } from './casework-narrative.js';
 import { isRestricted } from './processing-restriction.js';
+import { CHANGE_TASK_PREFIX, changeTaskType, readChanges } from '../../src/lib/changeSharing.js';
 
 const notFound = () => bad('not_found', 'Accompagnement introuvable.', 404);
 export const CITIZEN_RECEIPT = Object.freeze(['RECEIVED', 'PARTLY_RECEIVED', 'NOT_RECEIVED', 'PREFER_NOT_TO_SAY']);
@@ -194,4 +195,55 @@ async function tellTeam(db, c, assigneeId, type) {
     const title = type === 'case_proposal_accepted' ? 'Une proposition d’accompagnement a été acceptée' : type === 'case_proposal_declined' ? 'Une proposition d’accompagnement n’a pas été acceptée' : 'Une personne a mis fin à son accompagnement';
     await notify({ structureId: c.structureId, to, type, title, message: `${title}.`, metadata: { caseId: c.id } });
   } catch { /* best effort */ }
+}
+
+/* ------------------------------------------------------------------------------------- R12.1 D1-§11B-13 — citizen-selected change sharing (LAB prototype) */
+
+/**
+ * The person tells the organisation of ONE of her cases that something changed (closed codes only; src/lib/changeSharing.js). One task per code for the
+ * case's professional (or the team when none is assigned); one open task per code at a time (a second send while the first is open changes nothing).
+ * Capability citizen.change_sharing is checked by the handler. Nothing is shared with any other organisation.
+ */
+export async function citizenShareChange(userId, caseId, input, deps = {}) {
+  const db = deps.db || defaultDb;
+  const r = readChanges(input);
+  if (!r.ok) return bad(r.code, r.code === 'PREVIEW_NOT_CONFIRMED' ? 'Relisez ce que la structure verra et confirmez avant d’envoyer.' : `Choisissez de 1 à 3 changements dans la liste.`, 422);
+  const c = await ownCase(userId, caseId, db);
+  if (!c) return notFound();
+  if (c.status === 'CLOSED') return bad('CASE_CLOSED', 'Ce suivi est terminé : rien n’est transmis.', 409);
+  const created = [];
+  for (const code of r.changes) {
+    const type = changeTaskType(code);
+    const out = await rows(db, sql`INSERT INTO "ProTask" (id, "structureId", "caseId", "taskTypeCode", "assigneeKind", "assigneeProUserId", status, priority, "idempotencyKey", "updatedAt")
+      SELECT ${crypto.randomUUID()}, ${c.structureId}, ${c.id}, ${type}, 'PROFESSIONAL', ${c.assigneeProUserId || null}, 'OPEN', 'NORMAL', ${`chg-${c.id}-${code}-${Date.now()}`.slice(0, 64)}, NOW()
+      WHERE NOT EXISTS (SELECT 1 FROM "ProTask" WHERE "caseId" = ${c.id} AND "taskTypeCode" = ${type} AND status IN ('OPEN', 'IN_PROGRESS', 'WAITING')) RETURNING id`);
+    if (out.length) created.push(code);
+  }
+  if (created.length) {
+    try {
+      const to = c.assigneeProUserId ? [c.assigneeProUserId] : (await rows(db, sql`SELECT id FROM "ProUser" WHERE "structureId" = ${c.structureId} AND status = 'active' AND upper(role) = 'STRUCTURE_ADMIN' LIMIT 50`)).map((a) => a.id);
+      if (to.length) { const { notify } = await import('./pro-notifications.js'); await notify({ structureId: c.structureId, to, type: 'case_change_shared', title: 'Une personne signale un changement', message: 'Une personne que vous suivez signale un changement dans « Tâches & suivi ».', metadata: { caseId: c.id } }); }
+    } catch { /* best effort */ }
+  }
+  return { ok: true, status: created.length ? 201 : 200, shared: created, alreadyOpen: r.changes.filter((x) => !created.includes(x)) };
+}
+
+/** the changes the person shared and that are still open, per case (she may withdraw them) */
+export async function citizenSharedChanges(userId, deps = {}) {
+  const db = deps.db || defaultDb;
+  const r = await rows(db, sql`SELECT t.id, t."caseId", t."taskTypeCode", t.status, t."createdAt" FROM "ProTask" t JOIN "ProCase" c ON c.id = t."caseId" JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
+    WHERE d."ownerCitizenId" = ${userId} AND t."taskTypeCode" LIKE ${`${CHANGE_TASK_PREFIX}%`} AND t.status IN ('OPEN', 'IN_PROGRESS', 'WAITING') ORDER BY t."createdAt" DESC LIMIT 50`);
+  const out = {};
+  for (const x of r) (out[x.caseId] ||= []).push({ id: x.id, code: String(x.taskTypeCode).slice(CHANGE_TASK_PREFIX.length), status: x.status, at: x.createdAt });
+  return out;
+}
+
+/** withdraw a shared change while the organisation has not handled it (OPEN only); a change already being handled stays (it may have been read) */
+export async function citizenWithdrawChange(userId, taskId, deps = {}) {
+  const db = deps.db || defaultDb;
+  const r = await rows(db, sql`UPDATE "ProTask" t SET status = 'CANCELLED', "updatedAt" = NOW() FROM "ProCase" c, "SharedDiagnostic" d
+    WHERE t.id = ${String(taskId || '')} AND c.id = t."caseId" AND d.id = c."sharedDiagnosticId" AND d."ownerCitizenId" = ${userId}
+      AND t."taskTypeCode" LIKE ${`${CHANGE_TASK_PREFIX}%`} AND t.status = 'OPEN' RETURNING t.id`);
+  if (!r.length) return bad('NOT_WITHDRAWABLE', 'Ce changement est déjà pris en compte par la structure (ou introuvable) : il ne peut plus être retiré.', 409);
+  return { ok: true, status: 200, withdrawn: r[0].id };
 }
