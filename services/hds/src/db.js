@@ -6,12 +6,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import { log } from './log.js';
 
 const MIGRATIONS_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
 /** @param {string} databaseUrl @param {{ max?: number }} [o] */
 export function createPool(databaseUrl, o = {}) {
-  return new pg.Pool({ connectionString: databaseUrl, max: o.max ?? 5, idleTimeoutMillis: 30000, application_name: 'ada-hds' });
+  const pool = new pg.Pool({ connectionString: databaseUrl, max: o.max ?? 5, idleTimeoutMillis: 30000, application_name: 'ada-hds' });
+  // an idle connection closed by the database must not crash the process (same defect as Sentry ACCESDIRECTAIDE-WEB-3); log the code only
+  pool.on('error', (err) => log({ evt: 'db_idle_client_error', code: String(err?.code || 'unknown') }));
+  return pool;
 }
 
 /** apply the pending migrations, in order, each in a transaction; returns the names applied @param {pg.Pool} pool */

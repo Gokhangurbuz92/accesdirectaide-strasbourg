@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import pg from 'pg';
 import * as schema from './schema.js';
 import { poolMax } from './pool-size.js';
+import { attachPoolErrorHandler } from './pool-errors.js';
 
 // launch-readiness item 60: the codec of the encrypted columns (src/db/sealed-json.ts) needs the data key: loaded only where it exists — without it (or if
 // it cannot load) a write to such a column FAILS instead of storing it in clear, and the rest of the database keeps working
@@ -46,6 +47,7 @@ if (connectionString) {
     idleTimeoutMillis: 10000,
     connectionTimeoutMillis: 10000,
   });
+  attachPoolErrorHandler(pool);
   db = drizzle(pool, { schema });
 } else if (process.env.USE_MOCKS === 'true' || process.env.VITE_SKIP_DB === 'true') {
   // E2E / Storybook / dev-preview: provide a dummy that won't be used at runtime
