@@ -2518,5 +2518,11 @@
  "k5.deadlines.absence_kind": "طبيعة الغياب",
  "k5.deadlines.absence_save": "تسجيل الغياب",
  "k5.deadlines.conflicts_title": "قبل المغادرة: ردّ على هذه الطلبات أو مدّد مهلها.",
- "k5.deadlines.can_extend": "التمديد لا يزال ممكناً"
+ "k5.deadlines.can_extend": "التمديد لا يزال ممكناً",
+ "parametres.ev.citizen_sessions_revoked": "إنهاء جلسات حساب مواطن (احتواء)",
+ "parametres.citizen_revoked": "انتهت كل جلسات حساب المواطن هذا.",
+ "parametres.citizen_legend": "احتواء: إنهاء كل جلسات حساب مواطن",
+ "parametres.citizen_note": "استخدم هذا إذا بدا أن شخصًا آخر يستخدم الحساب. سيتعيّن على الشخص تسجيل الدخول من جديد؛ ولا تتغيّر كلمة مروره. يُسجَّل هذا الإجراء في السجل.",
+ "parametres.citizen_address": "عنوان البريد الإلكتروني لحساب المواطن",
+ "parametres.citizen_apply": "إنهاء جلساته"
 }

@@ -1174,5 +1174,14 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Hilfe für die Schulkantine beantragen",
   "parcours.type.PASS_CULTURE": "Den pass Culture aktivieren",
   "parcours.type.RETRAITE_DEMANDE": "Die Rente beantragen",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten",
+  "settings.sessions_others_ended": "Ihre anderen Sitzungen wurden beendet. Auf diesem Gerät bleiben Sie angemeldet.",
+  "settings.sessions_others_failed": "Das ist gerade nicht möglich. Bitte versuchen Sie es erneut.",
+  "settings.sessions_no_device_list": "Accès Direct Aide speichert keine Liste Ihrer Geräte, daher kann sie nicht angezeigt werden. Sie können die anderswo geöffneten Sitzungen trotzdem schließen.",
+  "settings.sessions_last_sign_in": "Letzte Anmeldung",
+  "settings.sessions_unknown": "nicht bekannt",
+  "settings.sessions_current_since": "Sitzung auf diesem Gerät geöffnet am",
+  "settings.sessions_last_ended": "Zuletzt alle Sitzungen geschlossen am",
+  "settings.sessions_never": "nie",
+  "settings.deconnecter_autres": "Meine anderen Sitzungen schließen"
 }

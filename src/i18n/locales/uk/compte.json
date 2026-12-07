@@ -1174,5 +1174,14 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Попросити допомогу на шкільну їдальню",
   "parcours.type.PASS_CULTURE": "Активувати pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Подати заяву на пенсію",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Оскаржити рішення адміністративною скаргою"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Оскаржити рішення адміністративною скаргою",
+  "settings.sessions_others_ended": "Ваші інші сеанси завершено. На цьому пристрої ви залишаєтеся в системі.",
+  "settings.sessions_others_failed": "Зараз це неможливо. Спробуйте ще раз.",
+  "settings.sessions_no_device_list": "Accès Direct Aide не зберігає список ваших пристроїв, тому його неможливо показати. Ви все одно можете закрити сеанси, відкриті деінде.",
+  "settings.sessions_last_sign_in": "Останній вхід",
+  "settings.sessions_unknown": "невідомо",
+  "settings.sessions_current_since": "Сеанс на цьому пристрої відкрито",
+  "settings.sessions_last_ended": "Востаннє всі сеанси закрито",
+  "settings.sessions_never": "ніколи",
+  "settings.deconnecter_autres": "Закрити мої інші сеанси"
 }

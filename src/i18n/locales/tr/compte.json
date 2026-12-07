@@ -1174,5 +1174,14 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Okul yemekhanesi için yardım istemek",
   "parcours.type.PASS_CULTURE": "pass Culture'ü etkinleştirmek",
   "parcours.type.RETRAITE_DEMANDE": "Emeklilik başvurusu yapmak",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek",
+  "settings.sessions_others_ended": "Diğer oturumlarınız sonlandırıldı. Bu cihazda oturumunuz açık kalıyor.",
+  "settings.sessions_others_failed": "Bu işlem şu anda yapılamadı. Lütfen tekrar deneyin.",
+  "settings.sessions_no_device_list": "Accès Direct Aide cihazlarınızın listesini tutmaz, bu nedenle liste gösterilemez. Yine de başka yerlerde açık olan oturumları kapatabilirsiniz.",
+  "settings.sessions_last_sign_in": "Son giriş",
+  "settings.sessions_unknown": "bilinmiyor",
+  "settings.sessions_current_since": "Bu cihazdaki oturumun açılış tarihi",
+  "settings.sessions_last_ended": "Tüm oturumların en son kapatıldığı tarih",
+  "settings.sessions_never": "hiç",
+  "settings.deconnecter_autres": "Diğer oturumlarımı kapat"
 }

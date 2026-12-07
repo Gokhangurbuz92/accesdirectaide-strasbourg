@@ -1174,5 +1174,14 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Apply for help with school canteen costs",
   "parcours.type.PASS_CULTURE": "Activate the pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Apply for your retirement pension",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal",
+  "settings.sessions_others_ended": "Your other sessions have ended. You stay signed in on this device.",
+  "settings.sessions_others_failed": "This could not be done right now. Please try again.",
+  "settings.sessions_no_device_list": "Accès Direct Aide does not keep a list of your devices, so it cannot be shown. You can still close the sessions open elsewhere.",
+  "settings.sessions_last_sign_in": "Last sign-in",
+  "settings.sessions_unknown": "not known",
+  "settings.sessions_current_since": "Session on this device opened on",
+  "settings.sessions_last_ended": "Last time all sessions were closed",
+  "settings.sessions_never": "never",
+  "settings.deconnecter_autres": "Close my other sessions"
 }

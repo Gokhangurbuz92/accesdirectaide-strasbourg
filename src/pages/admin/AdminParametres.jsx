@@ -180,10 +180,36 @@ function SecurityTab() {
 const eventLabels = (t) => ({ ADMIN_LOGIN_SUCCEEDED: t('admin:parametres.ev.login_succeeded', 'Connexion'), ADMIN_LOGIN_FAILED: t('admin:parametres.ev.login_failed', 'Échec de connexion'), ADMIN_LOGIN_LOCKED: t('admin:parametres.ev.login_locked', 'Compte verrouillé'), ADMIN_LOGIN_DISABLED: t('admin:parametres.ev.login_disabled', 'Connexion refusée (compte désactivé)'),
     ADMIN_LOGOUT: t('admin:parametres.ev.logout', 'Fin de toutes les sessions'), ADMIN_SESSIONS_REVOKED: t('admin:parametres.ev.sessions_revoked', 'Sessions terminées par un super-administrateur'), ADMIN_DISABLED: t('admin:parametres.ev.disabled', 'Compte désactivé'), ADMIN_ENABLED: t('admin:parametres.ev.enabled', 'Compte réactivé'),
     ADMIN_MFA_ENROLLED: t('admin:parametres.ev.mfa_enrolled', 'MFA configurée'), ADMIN_MFA_VERIFIED: t('admin:parametres.ev.mfa_verified', 'Code MFA validé'), ADMIN_MFA_FAILED: t('admin:parametres.ev.mfa_failed', 'Code MFA refusé'), ADMIN_ACCOUNT_CREATED_LOCAL: t('admin:parametres.ev.account_created_local', 'Compte créé sur cette machine'), ADMIN_ACCOUNT_BOOTSTRAP: t('admin:parametres.ev.account_bootstrap', 'Compte créé par l’amorçage sécurisé'),
-    ADMIN_MFA_RESET_LOCAL: t('admin:parametres.ev.mfa_reset_local', 'MFA réinitialisée sur cette machine'),
+    ADMIN_MFA_RESET_LOCAL: t('admin:parametres.ev.mfa_reset_local', 'MFA réinitialisée sur cette machine'), CITIZEN_SESSIONS_REVOKED: t('admin:parametres.ev.citizen_sessions_revoked', 'Sessions d’un compte citoyen terminées (confinement)'),
     ADMIN_MFA_RECOVERY_CODE_USED: t('admin:parametres.ev.mfa_recovery_used', 'Code de secours utilisé'), ADMIN_MFA_RECOVERY_FAILED: t('admin:parametres.ev.mfa_recovery_failed', 'Code de secours refusé'), ADMIN_MFA_RECOVERY_SETUP: t('admin:parametres.ev.mfa_recovery_setup', 'Nouvelle application d’authentification (secours)'),
     ADMIN_MFA_REENROLLED: t('admin:parametres.ev.mfa_reenrolled', 'MFA reconfigurée après un code de secours'), ADMIN_MFA_RECOVERY_CODES_ISSUED: t('admin:parametres.ev.mfa_recovery_issued', 'Codes de secours créés'), ADMIN_PASSWORD_RESET_LOCAL: t('admin:parametres.ev.password_reset_local', 'Mot de passe remplacé sur cette machine') });
 const when = (d) => (d ? formatDateTime(d) : '—');
+
+/**
+ * R12.2 D4-§19-02 — containment of a CITIZEN account: an MFA administrator ends every session of that account (stolen cookie, compromised account). The person
+ * signs in again; the password is not changed. A written reason is required; the server journals it (CITIZEN_SESSIONS_REVOKED, account id only).
+ */
+function CitizenContainment({ onDone }) {
+    const { t } = useT('admin');
+    const [form, setForm] = useState({ email: '', reason: '' }); const [msg, setMsg] = useState(''); const [refused, setRefused] = useState(false);
+    const act = async () => {
+        setMsg(''); setRefused(false);
+        try { await adminClient.admin.sessions({ action: 'revoke_citizen', email: form.email, reason: form.reason }); setMsg(t('admin:parametres.citizen_revoked', 'Toutes les sessions de ce compte citoyen sont terminées.')); setForm({ email: '', reason: '' }); onDone?.(); }
+        catch (e) { setRefused(true); setMsg(e?.payload?.message || t('admin:parametres.action_refused', 'Action refusée.')); }
+    };
+    return (
+        <fieldset className="space-y-2 rounded border p-3" data-testid="admin-citizen-containment">
+            <legend className="text-sm font-medium px-1">{t('admin:parametres.citizen_legend', 'Confinement : terminer toutes les sessions d’un compte citoyen')}</legend>
+            <p className="text-sm text-ada-ink-2">{t('admin:parametres.citizen_note', 'À utiliser si un compte semble utilisé par quelqu’un d’autre. La personne devra se reconnecter ; son mot de passe ne change pas. L’action est journalisée.')}</p>
+            {msg && <p id="admin-citizen-message" role={refused ? 'alert' : 'status'} className={refused ? 'text-sm font-medium text-ada-danger' : 'text-sm text-ada-ink'}>{msg}</p>}
+            <Label htmlFor="cit-email">{t('admin:parametres.citizen_address', 'Adresse e-mail du compte citoyen')}</Label>
+            <input id="cit-email" type="email" autoComplete="off" className="w-full rounded border p-2" aria-required="true" {...(refused ? { 'aria-describedby': 'admin-citizen-message' } : {})} value={form.email} onChange={(e) => { setRefused(false); setForm({ ...form, email: e.target.value }); }} />
+            <Label htmlFor="cit-reason">{t('admin:parametres.reason', 'Raison (au moins 10 caractères)')}</Label>
+            <input id="cit-reason" className="w-full rounded border p-2" aria-required="true" {...(refused ? { 'aria-describedby': 'admin-citizen-message' } : {})} value={form.reason} onChange={(e) => { setRefused(false); setForm({ ...form, reason: e.target.value }); }} />
+            <Button onClick={act} disabled={!form.email.trim() || form.reason.trim().length < 10} data-testid="admin-citizen-revoke">{t('admin:parametres.citizen_apply', 'Terminer ses sessions')}</Button>
+        </fieldset>
+    );
+}
 
 function SessionsTab() {
     const { t } = useT('admin');
@@ -224,6 +250,7 @@ function SessionsTab() {
                         <input id="sess-reason" className="w-full rounded border p-2" aria-required="true" {...(refused ? { 'aria-describedby': 'admin-sessions-message' } : {})} value={form.reason} onChange={(e) => { setRefused(false); setForm({ ...form, reason: e.target.value }); }} />
                         <Button onClick={act} disabled={!form.email || form.reason.trim().length < 10}>{t('admin:parametres.apply', 'Appliquer')}</Button>
                     </fieldset>
+                    <CitizenContainment onDone={load} />
                     <table className="w-full text-sm" data-testid="admin-session-events">
                         <caption className="text-start font-medium mb-2">{t('admin:parametres.events_caption', 'Événements de session récents')}</caption>
                         <thead><tr className="text-start"><th scope="col">{t('admin:parametres.col_date', 'Date')}</th><th scope="col">{t('admin:parametres.col_event', 'Événement')}</th><th scope="col">{t('admin:parametres.col_by', 'Par')}</th><th scope="col">{t('admin:parametres.col_target', 'Concerné')}</th></tr></thead>

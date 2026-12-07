@@ -2499,5 +2499,11 @@
  "k5.deadlines.absence_kind": "Yokluğun niteliği",
  "k5.deadlines.absence_save": "Yokluğu kaydet",
  "k5.deadlines.conflicts_title": "Ayrılmadan önce yapılacaklar: bu talepleri yanıtlayın veya sürelerini uzatın.",
- "k5.deadlines.can_extend": "uzatma hâlâ mümkün"
+ "k5.deadlines.can_extend": "uzatma hâlâ mümkün",
+ "parametres.ev.citizen_sessions_revoked": "Bir vatandaş hesabının oturumları sonlandırıldı (sınırlama)",
+ "parametres.citizen_revoked": "Bu vatandaş hesabının tüm oturumları sonlandırıldı.",
+ "parametres.citizen_legend": "Sınırlama: bir vatandaş hesabının tüm oturumlarını sonlandır",
+ "parametres.citizen_note": "Bir hesap başka biri tarafından kullanılıyor gibi görünüyorsa bunu kullanın. Kişinin yeniden giriş yapması gerekir; parolası değişmez. İşlem kayda geçirilir.",
+ "parametres.citizen_address": "Vatandaş hesabının e-posta adresi",
+ "parametres.citizen_apply": "Oturumlarını sonlandır"
 }

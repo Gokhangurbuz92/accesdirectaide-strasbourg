@@ -2499,5 +2499,11 @@
  "k5.deadlines.absence_kind": "Type of absence",
  "k5.deadlines.absence_save": "Record the absence",
  "k5.deadlines.conflicts_title": "To deal with before leaving: answer these requests or extend them.",
- "k5.deadlines.can_extend": "extension still possible"
+ "k5.deadlines.can_extend": "extension still possible",
+ "parametres.ev.citizen_sessions_revoked": "Sessions of a citizen account ended (containment)",
+ "parametres.citizen_revoked": "All sessions of this citizen account have ended.",
+ "parametres.citizen_legend": "Containment: end all sessions of a citizen account",
+ "parametres.citizen_note": "Use this if an account seems to be used by someone else. The person will have to sign in again; their password does not change. The action is logged.",
+ "parametres.citizen_address": "E-mail address of the citizen account",
+ "parametres.citizen_apply": "End their sessions"
 }

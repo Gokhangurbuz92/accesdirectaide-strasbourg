@@ -37,7 +37,7 @@ import { csrfFetch } from '@/lib/csrf';
 import { logoutOnServer } from '@/lib/citizenSession';
 import { ACCESSIBILITY_EVENT, applyDisplayPreferences, readDisplayPreferences } from '@/lib/accountAccessibility';
 import DeviceDisplayPreferences from '@/components/account/DeviceDisplayPreferences';
-import { formatDate, useT } from '@/i18n';
+import { formatDate, formatDateTime, useT } from '@/i18n';
 import FalcPageDraft from '@/components/FalcPageDraft';
 import ContactLink from '@/components/ContactLink';
 import { contactFormOpen, publicContactEmail } from '@/lib/contactEmail';
@@ -178,6 +178,51 @@ function NotificationsTab() {
     );
 }
 
+/**
+ * R12.2 D4-§19-02 — my sessions. A session is a signed cookie, not a record kept per device: the list of devices cannot be shown, and the panel says so.
+ * It shows what the server knows (last sign-in, when this session started, when every session was last ended) and offers two actions: end every OTHER
+ * session (this browser stays signed in, GET/POST /api/auth/sessions) and sign out everywhere (/api/auth/logout).
+ */
+function SessionsPanel() {
+    const { t } = useT('compte');
+    const [info, setInfo] = useState(null); const [msg, setMsg] = useState(null); const [busy, setBusy] = useState(false);
+    const load = () => citizenApi.sessions().then(setInfo).catch(() => setInfo(null));
+    useEffect(() => { citizenApi.sessions().then(setInfo).catch(() => setInfo(null)); }, []);
+    const endOthers = async () => {
+        setBusy(true); setMsg(null);
+        try { await citizenApi.endOtherSessions(); setMsg({ ok: true, text: t('compte:settings.sessions_others_ended', 'Vos autres sessions sont terminées. Vous restez connecté·e sur cet appareil.') }); await load(); }
+        catch (e) { setMsg({ ok: false, text: e?.message || t('compte:settings.sessions_others_failed', 'Action impossible pour le moment. Réessayez.') }); }
+        finally { setBusy(false); }
+    };
+    const when = (d) => (d ? formatDateTime(d) : null);
+    return (
+        <div className="rounded-xl border border-ada-line p-4 sm:p-5" data-testid="compte-sessions">
+            <div className="flex items-start gap-4 mb-3">
+                <Eye className="h-5 w-5 text-ada-link mt-0.5 flex-shrink-0" />
+                <div className="flex-1">
+                    <h3 className="text-base font-semibold text-ada-ink">{t('compte:settings.sessions', 'Sessions')}</h3>
+                    {/* R18: the panel claimed to list the connected devices but only showed this browser; what the server really does is said instead */}
+                    <p className="text-sm text-ada-ink-3 mt-0.5">{t('compte:settings.sessions_no_device_list', 'Accès Direct Aide ne garde pas la liste de vos appareils : elle ne peut pas être affichée. Vous pouvez quand même fermer vos sessions ouvertes ailleurs.')}</p>
+                    {info ? (
+                        <dl className="mt-3 grid gap-1 text-sm text-ada-ink-2 sm:grid-cols-[auto_1fr] sm:gap-x-4" data-testid="compte-sessions-facts">
+                            <dt className="font-medium">{t('compte:settings.sessions_last_sign_in', 'Dernière connexion')}</dt><dd>{when(info.lastSignInAt) || t('compte:settings.sessions_unknown', 'non connue')}</dd>
+                            <dt className="font-medium">{t('compte:settings.sessions_current_since', 'Session de cet appareil ouverte le')}</dt><dd>{when(info.currentSessionStartedAt) || t('compte:settings.sessions_unknown', 'non connue')}</dd>
+                            <dt className="font-medium">{t('compte:settings.sessions_last_ended', 'Dernière fermeture de toutes les sessions')}</dt><dd>{when(info.sessionsEndedAt) || t('compte:settings.sessions_never', 'jamais')}</dd>
+                        </dl>
+                    ) : null}
+                </div>
+            </div>
+            {msg ? <p role={msg.ok ? 'status' : 'alert'} className={`ms-9 mb-3 text-sm ${msg.ok ? 'text-ada-success' : 'text-ada-danger'}`} data-testid="compte-sessions-message">{msg.text}</p> : null}
+            <div className="ms-9 flex flex-wrap items-center gap-3 rounded bg-ada-sunken p-3 text-sm text-ada-ink-2">
+                <span className="w-full">{t('compte:settings.cet_appareil', 'Cet appareil —')} {typeof navigator !== 'undefined' ? navigator.userAgent.split('(')[1]?.split(')')[0] || t('compte:settings.browser', 'Navigateur') : t('compte:settings.browser', 'Navigateur')}</span>
+                <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} data-testid="compte-logout-others" onClick={endOthers}>{t('compte:settings.deconnecter_autres', 'Fermer mes autres sessions')}</Button>
+                <Button type="button" variant="outline" size="sm" className="min-h-11" data-testid="compte-logout-everywhere" onClick={async () => { if (await logoutOnServer()) window.location.assign('/auth/login'); }}>{t('compte:settings.deconnecter_partout', 'Me déconnecter partout')}</Button>
+                <p className="w-full text-xs text-ada-ink-3">{t('compte:settings.logout_all_before', 'Se déconnecter met fin à votre session sur')} <strong>{t('compte:settings.logout_all_strong', 'tous')}</strong> {t('compte:settings.logout_all_after', 'les appareils où vous êtes connecté·e (téléphone, ordinateur partagé…).')}</p>
+            </div>
+        </div>
+    );
+}
+
 function SecurityTab({ user }) {
     const { t } = useT('compte');
     return (
@@ -229,20 +274,7 @@ function SecurityTab({ user }) {
                     </div>
 
                     {/* Sessions */}
-                    <div className="rounded-xl border border-ada-line p-4 sm:p-5">
-                        <div className="flex items-start gap-4 mb-3">
-                            <Eye className="h-5 w-5 text-ada-link mt-0.5 flex-shrink-0" />
-                            <div className="flex-1">
-                                <span className="text-base font-semibold text-ada-ink">{t('compte:settings.sessions', 'Sessions')}</span>
-                                {/* R18: the panel claimed to list the connected devices but only showed this browser; what the server really does is said instead */}
-                                <p className="text-sm text-ada-ink-3 mt-0.5">{t('compte:settings.logout_all_before', 'Se déconnecter met fin à votre session sur')} <strong>{t('compte:settings.logout_all_strong', 'tous')}</strong> {t('compte:settings.logout_all_after', 'les appareils où vous êtes connecté·e (téléphone, ordinateur partagé…).')}</p>
-                            </div>
-                        </div>
-                        <div className="ms-9 flex flex-wrap items-center gap-3 p-3 bg-slate-50 rounded text-sm text-slate-700">
-                            <span>{t('compte:settings.cet_appareil', 'Cet appareil —')} {typeof navigator !== 'undefined' ? navigator.userAgent.split('(')[1]?.split(')')[0] || t('compte:settings.browser', 'Navigateur') : t('compte:settings.browser', 'Navigateur')}</span>
-                            <Button type="button" variant="outline" size="sm" className="min-h-11" data-testid="compte-logout-everywhere" onClick={async () => { if (await logoutOnServer()) window.location.assign('/auth/login'); }}>{t('compte:settings.deconnecter_partout', 'Me déconnecter partout')}</Button>
-                        </div>
-                    </div>
+                    <SessionsPanel />
                 </div>
             </div>
         </div>

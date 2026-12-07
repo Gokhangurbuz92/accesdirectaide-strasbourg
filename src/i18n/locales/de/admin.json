@@ -2499,5 +2499,11 @@
  "k5.deadlines.absence_kind": "Art der Abwesenheit",
  "k5.deadlines.absence_save": "Abwesenheit erfassen",
  "k5.deadlines.conflicts_title": "Vor der Abreise zu erledigen: Beantworten Sie diese Anfragen oder verlängern Sie sie.",
- "k5.deadlines.can_extend": "Verlängerung noch möglich"
+ "k5.deadlines.can_extend": "Verlängerung noch möglich",
+ "parametres.ev.citizen_sessions_revoked": "Sitzungen eines Bürgerkontos beendet (Eindämmung)",
+ "parametres.citizen_revoked": "Alle Sitzungen dieses Bürgerkontos wurden beendet.",
+ "parametres.citizen_legend": "Eindämmung: alle Sitzungen eines Bürgerkontos beenden",
+ "parametres.citizen_note": "Verwenden Sie dies, wenn ein Konto anscheinend von jemand anderem benutzt wird. Die Person muss sich erneut anmelden; ihr Passwort ändert sich nicht. Die Aktion wird protokolliert.",
+ "parametres.citizen_address": "E-Mail-Adresse des Bürgerkontos",
+ "parametres.citizen_apply": "Ihre Sitzungen beenden"
 }

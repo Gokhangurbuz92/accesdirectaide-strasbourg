@@ -1174,5 +1174,14 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "طلب مساعدة لمطعم المدرسة",
   "parcours.type.PASS_CULTURE": "تفعيل pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "طلب التقاعد",
-  "parcours.type.RECOURS_ADMINISTRATIF": "الطعن في قرار عبر تظلّم إداري"
+  "parcours.type.RECOURS_ADMINISTRATIF": "الطعن في قرار عبر تظلّم إداري",
+  "settings.sessions_others_ended": "انتهت جلساتك الأخرى. تبقى متصلًا على هذا الجهاز.",
+  "settings.sessions_others_failed": "تعذّر تنفيذ ذلك الآن. يُرجى المحاولة مرة أخرى.",
+  "settings.sessions_no_device_list": "لا يحتفظ موقع Accès Direct Aide بقائمة أجهزتك، لذلك لا يمكن عرضها. ومع ذلك يمكنك إغلاق الجلسات المفتوحة في أماكن أخرى.",
+  "settings.sessions_last_sign_in": "آخر تسجيل دخول",
+  "settings.sessions_unknown": "غير معروف",
+  "settings.sessions_current_since": "تاريخ فتح الجلسة على هذا الجهاز",
+  "settings.sessions_last_ended": "آخر مرة أُغلقت فيها كل الجلسات",
+  "settings.sessions_never": "أبدًا",
+  "settings.deconnecter_autres": "إغلاق جلساتي الأخرى"
 }

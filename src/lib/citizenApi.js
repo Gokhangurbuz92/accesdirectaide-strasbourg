@@ -81,6 +81,9 @@ export const citizenApi = {
   notifications: () => call('/api/citizen/notifications'),
   markNotificationsRead: () => call('/api/citizen/notifications', { method: 'POST', body: { action: 'read-all' } }),
   // R46 / N08: FranceConnect (OIDC adapter, not live): status line, link / unlink, logout through the provider
+  // R12.2 D4-§19-02: what the server knows of my sessions; end every other session (this browser receives a fresh one)
+  sessions: () => call('/api/auth/sessions'),
+  endOtherSessions: () => call('/api/auth/sessions', { method: 'POST', body: { action: 'end_others' } }),
   franceConnectStatus: () => call('/api/auth/franceconnect/status'),
   franceConnectUnlink: () => call('/api/auth/franceconnect/unlink', { method: 'POST', body: {} }),
   // PKG-11 / C21 restriction of processing (art. 18) and A-20 objection (art. 21): one route; A-13 remainder: refusals in the interface language
