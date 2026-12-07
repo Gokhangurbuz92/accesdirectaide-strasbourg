@@ -14,6 +14,7 @@ import { PLAN_CLOSURES } from '@/lib/parcoursPlan';
 import ActionPlanSummary from '@/components/parcours/ActionPlanSummary';
 import StepFollowUp from '@/components/parcours/StepFollowUp';
 import LifeChangeCheck from '@/components/parcours/LifeChangeCheck';
+import EffortBudget from '@/components/parcours/EffortBudget';
 import FalcPageDraft from '@/components/FalcPageDraft';
 
 /** the longest personal note the server keeps (api/_services/mon-espace.js MAX_PARCOURS_NOTE) */
@@ -152,6 +153,7 @@ export default function CompteParcoursLimited({ data, reload }) {
 
       <FalcPageDraft id="actionPlan" />
       <ActionPlanSummary items={data.items} typeLabel={typeLabel} domainOf={(code) => typeOf(code)?.domain || null} domainLabel={domainLabel} />
+      <EffortBudget items={data.items} typeLabel={typeLabel} />
 
       <Card>
         <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:parcours.limited.add_title', 'Ajouter une démarche')}</CardTitle></CardHeader>
