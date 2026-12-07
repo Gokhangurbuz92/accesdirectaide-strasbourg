@@ -46,7 +46,7 @@ const brand = {
 
     // — Logos —
     logo: '/logo.svg',
-    favicon: '/favicon.ico',
+    favicon: '/favicon.svg',   // R12.2 audit: /favicon.ico does not exist (public/ holds favicon.svg; live /favicon.ico answers 404)
 
     // — Contact —
     contact: {

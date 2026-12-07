@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEGAL_DRAFT_DOCUMENTS_V6, LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_DRAFTS_V6, LEGAL_DRAFTS_V7, LEGAL_DRAFTS_V7_SENTENCE, LEGAL_DRAFTS_V7_PROCESSOR_SENTENCE, LEGAL_DRAFTS_V7_UPSTASH_SENTENCE, LEGAL_DRAFTS_VERSION, LEGAL_DRAFT_VERSIONS,
+import { latestDraftVersionOf, LEGAL_DRAFT_DOCUMENTS_V6, LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_DRAFTS_V6, LEGAL_DRAFTS_V7, LEGAL_DRAFTS_V7_SENTENCE, LEGAL_DRAFTS_V7_PROCESSOR_SENTENCE, LEGAL_DRAFTS_V7_UPSTASH_SENTENCE, LEGAL_DRAFTS_VERSION, LEGAL_DRAFT_VERSIONS,
   LEGAL_NOTICE_VARIANT_DOCUMENT_V6, LEGAL_NOTICE_VARIANT_DOCUMENT_V7, LEGAL_DRAFT_STATUS, draftFor, draftByPath, draftVisibility, approvedVersionOf, approvedAtLeast } from '../../src/config/legal-drafts.js';
 import { citizenTermsInForce } from '../../api/_utils/terms-in-force.js';
 import { termsReference } from '../../api/_utils/terms-acceptance.js';
@@ -92,7 +92,7 @@ describe('v7 — approval by name, coexistence with v6', () => {
     expect(citizenTermsInForce({ VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: 'v5-2026-11-15' })).toBe(false);
     expect(termsReference({ VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: V6 })).toBe(`cgu-citoyen@${LEGAL_DRAFTS_V6}`);
     expect(termsReference({ VERCEL_ENV: 'production', VITE_LEGAL_DOCS_APPROVED_VERSION: V7 })).toBe(`cgu-citoyen@${LEGAL_DRAFTS_V7}`);
-    expect(termsReference({})).toBe(`cgu-citoyen@${LEGAL_DRAFTS_V7}`);
+    expect(termsReference({})).toBe(`cgu-citoyen@${latestDraftVersionOf('cgu-citoyen')}`);   // R12.2 L-08: outside Production, the newest draft of the citizen terms
   });
   it('the legal publisher knows both versions (no « unknown token » warning for v6 or v7)', () => {
     for (const a of [V6, V7]) {

@@ -66,6 +66,14 @@ describe('AUD-302 — contradiction register states', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(f).toHaveBeenCalledTimes(1);
   });
+  it('R12.2 audit A-01: the restricted beta refusal (503 PUBLIC_BETA_RESTRICTED, live Production) is the closed state, not a failure', async () => {
+    const f = vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: 'PUBLIC_BETA_RESTRICTED' }) }));
+    vi.stubGlobal('fetch', f);
+    await mount();
+    await waitFor(() => expect(screen.getByTestId('contradictions-closed').textContent).toMatch(/pas encore ouvert/));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
   it('a real failure (503) still raises an alert', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) })));
     await mount();

@@ -138,7 +138,7 @@
   "suggest.identity_title": "Grundangaben",
   "suggest.identity_intro": "Die Einrichtung rechtlich identifizieren",
   "suggest.name": "Name der Einrichtung *",
-  "suggest.name_placeholder": "z. B. CCAS de Lyon",
+  "suggest.name_placeholder": "z. B. CCAS de Strasbourg",
   "suggest.type": "Art der Einrichtung",
   "suggest.type_public": "Öffentlich (CCAS, Rathaus...)",
   "suggest.type_association": "Verein",

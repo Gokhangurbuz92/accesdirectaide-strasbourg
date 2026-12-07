@@ -54,7 +54,7 @@ export default function Sources() {
                 </ul>
 
                 <h3 className="font-bold text-lg mb-4 text-red-700">{t('about:sourcespage.refused', "Ce que nous REFUSONS d'utiliser :")}</h3>
-                <ul className="list-disc pl-6 space-y-2 text-gray-700">
+                <ul className="list-disc ps-6 space-y-2 text-gray-700">
                     <li>{t('about:sourcespage.refused.forums', 'Les forums de discussion (avis personnels).')}</li>
                     <li>{t('about:sourcespage.refused.social', 'Les réseaux sociaux (sauf comptes certifiés officiels).')}</li>
                     <li>{t('about:sourcespage.refused.blogs', 'Les blogs sans auteur expert identifié.')}</li>
@@ -86,7 +86,7 @@ export default function Sources() {
                 </p>
             </div>
 
-            <div className="bg-blue-50 p-6 rounded-lg border-l-4 border-blue-600 text-sm">
+            <div className="bg-blue-50 p-6 rounded-lg border-s-4 border-blue-600 text-sm">
                 <strong>{t('about:sourcespage.important', 'Important :')}</strong>{' '}
                 {t('about:sourcespage.notice', "Nous ne sommes pas l'administration. Nous travaillons dur pour ne pas faire d'erreur, mais vérifiez toujours auprès de l'organisme officiel pour votre dossier personnel. Chaque fiche vérifiée indique sa source officielle (« Consulter la source ») et la date de sa dernière vérification.")}
             </div>

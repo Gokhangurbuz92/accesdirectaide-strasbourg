@@ -13,6 +13,7 @@ import { ToneBar, ToneChip, ToneIcon } from '@/components/ui/Tone';
 import { PAGE } from '@/design/layout';
 import { MAX_NEEDS } from '@/lib/socialNeeds';
 import { isBetaRestrictedPath } from '@/lib/publicBeta';
+import { moduleOpen } from '@/lib/proModules';
 import { cn } from '@/lib/utils';
 
 /**
@@ -312,15 +313,20 @@ function buildTrouble(t) {
     ];
 }
 
-/** the modules of the console that the public beta keeps closed (src/lib/proModules.js; the menu lists them under « Pas encore ouvert ») */
-/** @param {(k: string, d?: any, o?: any) => string} t */
-function buildClosed(t) {
-    return [
-        t('pro:layout.dossiers_suivis', 'Dossiers suivis'),
-        t('pro:layout.selections_orientation', 'Sélections d’orientation'),
-        t('pro:layout.orientations', 'Orientations'),
-        t('socialref:pro.title', 'Orientations sociales'),
-    ];
+/**
+ * the modules of the console that this deployment does NOT serve (src/lib/proModules.js; the menu lists them under « Pas encore ouvert »). R12.2 audit
+ * G-01: from the `modules` of GET /api/pro/me (the server's own gates), never a fixed list — the fixed list said « Orientations sociales » closed while
+ * Production served it. Unknown state (public guide, older server): nothing is said open or closed (empty list, section hidden).
+ * @param {(k: string, d?: any, o?: any) => string} t @param {Record<string, boolean> | null | undefined} modules
+ */
+function buildClosed(t, modules) {
+    if (!modules || typeof modules !== 'object') return [];
+    return /** @type {[string, string][]} */ ([
+        ['cases', t('pro:layout.dossiers_suivis', 'Dossiers suivis')],
+        ['selections', t('pro:layout.selections_orientation', 'Sélections d’orientation')],
+        ['referrals', t('pro:layout.orientations', 'Orientations')],
+        ['socialReferrals', t('socialref:pro.title', 'Orientations sociales')],
+    ]).filter(([name]) => !moduleOpen(modules, name)).map(([, label]) => label);
 }
 
 /** @param {{ publicView?: boolean }} props */
@@ -339,7 +345,7 @@ export default function ProGuide({ publicView = false }) {
     const sections = buildSections(t);
     const faq = buildFaq(t);
     const trouble = buildTrouble(t);
-    const closed = buildClosed(t);
+    const closed = buildClosed(t, publicView ? null : ctx?.modules);
     const whoLabel = {
         all: t('proguide:who.all', 'Tous les membres'),
         admin: t('proguide:who.admin', 'Administrateurs'),
@@ -349,7 +355,7 @@ export default function ProGuide({ publicView = false }) {
     const isAdmin = ['STRUCTURE_ADMIN', 'SUPERADMIN'].includes(ctx?.user?.role);
     const toc = [
         ...sections.map((s) => ({ id: s.id, title: s.title, tone: sectionTone(s.tone), icon: s.icon })),
-        { id: 'pas-encore-ouvert', title: t('proguide:closed.title', 'Modules pas encore ouverts'), tone: sectionTone('journal'), icon: Lock },
+        ...(closed.length ? [{ id: 'pas-encore-ouvert', title: t('proguide:closed.title', 'Modules pas encore ouverts'), tone: sectionTone('journal'), icon: Lock }] : []),
         { id: 'questions', title: t('proguide:faq.title', 'Questions fréquentes'), tone: sectionTone('support'), icon: CircleHelp },
         { id: 'messages-ecran', title: t('proguide:trouble.title', 'Messages affichés et que faire'), tone: sectionTone('notifications'), icon: TriangleAlert },
     ];
@@ -434,7 +440,7 @@ export default function ProGuide({ publicView = false }) {
                 );
             })}
 
-            <section id="pas-encore-ouvert" aria-labelledby="pas-encore-ouvert-title" className="scroll-mt-24" data-testid="pro-guide-closed">
+            {closed.length > 0 && <section id="pas-encore-ouvert" aria-labelledby="pas-encore-ouvert-title" className="scroll-mt-24" data-testid="pro-guide-closed">
                 <div className="flex items-start gap-3">
                     <ToneIcon tone={sectionTone('journal')} icon={Lock} />
                     <div className="min-w-0">
@@ -452,7 +458,7 @@ export default function ProGuide({ publicView = false }) {
                     ))}
                 </ul>
                 <p className="mt-3 rounded-xl border border-ada-line bg-ada-sunken p-4 text-sm text-ada-ink-2">{t('pro:not_open.body', 'Cette partie de l’espace professionnel n’est pas encore ouverte. Elle le sera lorsque son cadre de protection des données (et, si nécessaire, un hébergement certifié des données de santé) sera en place. Ce n’est pas une panne : aucune donnée n’a été lue.')}</p>
-            </section>
+            </section>}
 
             <section id="questions" aria-labelledby="questions-title" className="scroll-mt-24" data-testid="pro-guide-faq">
                 <div className="flex items-start gap-3">

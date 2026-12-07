@@ -381,7 +381,7 @@
   },
   {
    "file": "src/pages/SuggestStructure.jsx",
-   "text": "Paris",
+   "text": "Strasbourg",
    "category": "example-value",
    "reason": "Example city name (proper name)."
   },
@@ -393,7 +393,7 @@
   },
   {
    "file": "src/pages/SuggestStructure.jsx",
-   "text": "04 XX XX XX XX",
+   "text": "03 XX XX XX XX",
    "category": "example-value",
    "reason": "French telephone number format (the structures are in France)."
   }

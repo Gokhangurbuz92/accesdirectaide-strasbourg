@@ -27,12 +27,13 @@ const cookieRows = (t) => [
 const localStorageRows = (t) => [
   ['ada_cookie_consent', t('legal:cookies.store.banner.purpose', 'Se souvenir que vous avez fermé le bandeau d\'information (ce n\'est pas un consentement)'), t('legal:cookies.store.banner.duration', '6 mois, puis le bandeau s\'affiche de nouveau')],
   ['ada-theme, accessibilitySettings', t('legal:cookies.store.theme.purpose', 'Thème et réglages d\'accessibilité'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
-  ['falc-mode, falc-mode-preference', t('legal:cookies.store.falc.purpose', 'Lecture « Facile à lire et à comprendre »'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
+  ['falc-mode', t('legal:cookies.store.falc.purpose', 'Lecture « Facile à lire et à comprendre »'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
   ['ada_lang', t('legal:cookies.store.lang.purpose', 'La langue de l\'interface que vous avez choisie (ou « français » si vous avez refusé la suggestion de langue)'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
   ['ada_reader_prefs', t('legal:cookies.store.reader.purpose', 'Vos réglages de lecture à voix haute (vitesse, voix, surlignage)'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
   ['ada_onboarding_done, ada_chatbot_rgpd_dismissed', t('legal:cookies.store.onboarding.purpose', 'Ne plus afficher la visite guidée ou l\'information de l\'assistant'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
   ['ada_install_dismissed', t('legal:cookies.store.install.purpose', 'Ne plus proposer l\'installation de l\'application sur cet appareil'), t('legal:cookies.store.install.duration', 'Jusqu\'à effacement (n\'est plus pris en compte après 60 jours)')],
-  ['ada_citizen_prefs, ada_pro_prefs, ada_admin_prefs', t('legal:cookies.store.prefs.purpose', 'Préférences d\'affichage de chaque espace'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
+  ['ada_citizen_prefs',   // R12.2 audit L-07: « ada_pro_prefs », « ada_admin_prefs » and « falc-mode-preference » are written by no code (removed from the list)
+    t('legal:cookies.store.prefs.purpose', 'Préférences d\'affichage de chaque espace'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
   ['ada_diagnostic_state', t('legal:cookies.store.diagnostic.purpose', 'Vos réponses au questionnaire, gardées sur l\'appareil'), t('legal:cookies.store.diagnostic.duration', '24 heures au plus, ou jusqu\'à « Recommencer »')],
   ['pro_token', t('legal:cookies.store.pro.purpose', 'Connexion à l\'espace professionnel'), t('legal:cookies.store.pro.duration', 'Jusqu\'à effacement ou déconnexion')],
   [AUDIENCE_OBJECTION_KEY, t('legal:cookies.store.objection.purpose', 'Garder votre opposition à la mesure d\'audience (rien n\'est envoyé)'), t('legal:cookies.store.objection.duration', 'Jusqu\'à effacement ou retrait de l\'opposition')],

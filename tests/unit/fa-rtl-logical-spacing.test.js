@@ -30,7 +30,6 @@ const UNUSED_SIDEBAR = 'shadcn Sidebar (not imported anywhere): its side="left"|
 const ALLOWED = [
   { file: 'src/pages/pro/Login.jsx', near: 'absolute -top-1 -right-1', tokens: ['-right-1'], why: 'shield badge on the brand icon (Building2): a non-directional pictogram, not mirrored' },
   { file: 'src/pages/pro/MfaSettings.jsx', near: 'absolute top-2 right-2', tokens: ['right-2'], why: 'copy button over the TOTP secret, a centred left-to-right code block (font-mono) — anchored to the code, not to the reading direction' },
-  { file: 'src/components/ui/HideScreenButton.jsx', near: 'right-4 z-[40] sm:right-6', tokens: ['right-4', 'right-6'], why: 'stacked above the assistant launcher (src/components/chat/ChatAssistant.jsx, fixed right-6): both floating buttons must share one edge — move them together or not at all' },
   { file: 'src/components/ui/dialog.jsx', near: 'fixed left-[50%] top-[50%]', tokens: ['left-[50%]'], why: 'centring (left 50 % + translate-x -50 %): symmetric, identical in both directions' },
   { file: 'src/components/ui/alert-dialog.jsx', near: 'fixed left-[50%] top-[50%]', tokens: ['left-[50%]'], why: 'centring (left 50 % + translate-x -50 %): symmetric, identical in both directions' },
   { file: 'src/components/ui/carousel.jsx', near: '"-ml-4"', tokens: ['-ml-4'], why: 'shadcn Carousel (not imported): Embla scrolls along the physical x axis unless direction:"rtl" is passed; track offset and slide gutters must stay physical with it' },

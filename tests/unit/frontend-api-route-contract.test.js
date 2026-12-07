@@ -16,7 +16,8 @@ const KNOWN_UNROUTED = new Set([
   // PublicRdvEntry pages. R26: 'public/stats' is no longer called (the impact page shows the live published counts)
   // (PKG-4 batch 3, 2026-10-20: 'pro/regional-stats' and 'pro/team/stats' are routed)
   // dev/diagnostic or non-existent endpoints referenced by code paths not reachable in the Stage 6 scope
-  'endpoint', 'ratelimit-test', 'integrations/core/invoke',
+  'endpoint', 'ratelimit-test',
+  // (R12.2 audit: 'integrations/core/invoke' no longer called — the dead Base44 InvokeLLM client was removed from src/api/client.js)
   // (overlay 2026-10-23, A02_ADMIN_CONTENT_OVERLAY_V1.md: 'admin/versions' no longer called — the broken EntityHistory panel now reads the routed 'admin/content-versions')
   // (overlay 2026-10-22, SECURECHAT_AI_REMOVAL_OVERLAY_V1.md: 'pro/ai/assist' no longer called — the fake « IA Gemini » panel of SecureChat was removed)
   // (PKG-4, 2026-10-20: 'pro/structure' is routed — Espace Structure proposals)

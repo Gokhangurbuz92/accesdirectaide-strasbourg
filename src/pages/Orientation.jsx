@@ -34,7 +34,7 @@ export default function Orientation() {
           <Link to="/annuaire">
             <Button variant="outline" className="gap-2">
               {t('diagnostic:orientation.voir_l_annuaire', "Voir l'annuaire")}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4 rtl-flip" aria-hidden="true" />
             </Button>
           </Link>
         </div>

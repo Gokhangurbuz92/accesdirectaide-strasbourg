@@ -81,7 +81,7 @@ export default function VisioWindow({ join, onClose }) {
           <p className="max-w-md text-white">{t('booking:visio.le_service_de_visio_n', "Le service de visio n’a pas pu être chargé sur cet environnement. Votre rendez-vous n’est pas annulé : contactez la structure si besoin.")}</p>
         </div>
       ) : null}
-      {status === 'loading' ? <p className="p-4 text-center text-sm text-slate-200" role="status"><Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden="true" />{t('booking:visio.connexion_au_service_de_visio', "Connexion au service de visio…")}</p> : null}
+      {status === 'loading' ? <p className="p-4 text-center text-sm text-slate-200" role="status"><Loader2 className="me-2 inline h-4 w-4 animate-spin" aria-hidden="true" />{t('booking:visio.connexion_au_service_de_visio', "Connexion au service de visio…")}</p> : null}
       <div ref={containerRef} className={status === 'error' ? 'hidden' : 'flex-1'} />
     </div>
   );

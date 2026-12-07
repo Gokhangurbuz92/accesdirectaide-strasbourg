@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { termsAcceptanceGiven, termsReference, TERMS_ACCEPTANCE_PURPOSE, CONTRACT_ACCEPTANCE, TERMS_REQUIRED_REFUSAL } from '../../api/_utils/terms-acceptance.js';
 import { phoneCollectionOpen } from '../../api/_utils/phone-collection.js';
-import { LEGAL_DRAFTS_VERSION } from '../../src/config/legal-drafts.js';
+import { latestDraftVersionOf } from '../../src/config/legal-drafts.js';
 
 describe('Release B — terms acceptance', () => {
   it('only the boolean true accepts', () => {
@@ -13,7 +13,7 @@ describe('Release B — terms acceptance', () => {
     for (const v of [undefined, null, false, 'true', 1, 'yes', {}, []]) expect(termsAcceptanceGiven(v), JSON.stringify(v)).toBe(false);
   });
   it('records the document and its current version, as a contract acceptance (not a consent)', () => {
-    expect(termsReference()).toBe(`cgu-citoyen@${LEGAL_DRAFTS_VERSION}`);
+    expect(termsReference()).toBe(`cgu-citoyen@${latestDraftVersionOf('cgu-citoyen')}`);   // R12.2 L-08: the version the screen shows, not the shared v7
     expect(TERMS_ACCEPTANCE_PURPOSE).toBe('TERMS_ACCEPTANCE_CGU_CITOYEN');
     expect(CONTRACT_ACCEPTANCE).toBe('CONTRACT_ACCEPTANCE');
     expect(TERMS_REQUIRED_REFUSAL.code).toBe('TERMS_ACCEPTANCE_REQUIRED');
