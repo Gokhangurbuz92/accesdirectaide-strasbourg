@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { proRdvRequest } from '@/api/pro-rdv-client';
 import { formatDate, useT } from '@/i18n';
@@ -37,6 +37,9 @@ export default function Directory() {
   useEffect(() => { load(); }, [load]);
 
   const submit = (e) => { e.preventDefault(); setPage(1); setFilters({ q: draft.q.trim(), commune: draft.commune.trim() }); };
+  // R122-C: one click back to the whole directory (before: each field had to be emptied and the search sent again)
+  const reset = () => { setDraft({ q: '', commune: '' }); setPage(1); setFilters({ q: '', commune: '' }); };
+  const searched = Boolean(filters.q || filters.commune);
   const pathLabel = (pid) => ({
     referral: t('proresources:collab.referral', 'Orienter une personne (avec son accord)'),
     social_referral: t('proresources:collab.social_referral', 'Orientation sociale (codes fermés, sans texte libre)'),
@@ -48,12 +51,12 @@ export default function Directory() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
+      <div className="space-y-2">
         <h1 className="text-2xl font-bold text-ada-ink">{t('proresources:directory.title', 'Annuaire des services')}</h1>
         <p className="max-w-3xl text-ada-ink-2">{t('proresources:directory.intro', 'Services vérifiés et contacts des organisations uniquement. Aucun nom, contact personnel ni planning de professionnel n’est affiché. Pour collaborer, utilisez les parcours d’orientation existants : consulter cet annuaire n’envoie aucune donnée.')}</p>
-      </header>
+      </div>
 
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3" role="search" aria-label={t('proresources:directory.search_label', 'Rechercher un service')}>
+      <form onSubmit={submit} className="no-print flex flex-wrap items-end gap-3" role="search" aria-label={t('proresources:directory.search_label', 'Rechercher un service')}>
         <div className="flex flex-col gap-1">
           <label htmlFor={`${id}-q`} className="text-sm font-medium text-ada-ink">{t('proresources:directory.q_label', 'Nom ou description')}</label>
           <input id={`${id}-q`} type="search" maxLength={80} className="min-h-11 rounded-md border border-ada-line bg-ada-surface px-3" value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
@@ -63,6 +66,7 @@ export default function Directory() {
           <input id={`${id}-commune`} type="text" maxLength={60} className="min-h-11 rounded-md border border-ada-line bg-ada-surface px-3" value={draft.commune} onChange={(e) => setDraft({ ...draft, commune: e.target.value })} />
         </div>
         <Button type="submit" className="min-h-11">{t('proresources:common.search', 'Rechercher')}</Button>
+        {searched && <Button type="button" variant="outline" className="min-h-11" onClick={reset} data-testid="directory-reset">{t('proresources:directory.reset', 'Effacer la recherche')}</Button>}
       </form>
 
       {state === 'loading' && <p role="status">{t('proresources:common.loading', 'Chargement…')}</p>}
@@ -70,14 +74,23 @@ export default function Directory() {
 
       {state === 'ready' && data && (
         <>
-          <section aria-labelledby={`${id}-collab`} className="rounded-xl border border-ada-line bg-ada-sunken p-4">
+          <section aria-labelledby={`${id}-collab`} className="no-print rounded-xl border border-ada-line bg-ada-sunken p-4">
             <h2 id={`${id}-collab`} className="font-semibold text-ada-ink">{t('proresources:collab.title', 'Collaborer avec un service')}</h2>
             <ul className="mt-2 flex flex-wrap gap-3">
               {data.collaboration.map((c) => <li key={c.id}><Link to={c.to} className="inline-flex min-h-11 items-center text-ada-link underline">{pathLabel(c.id)}</Link></li>)}
             </ul>
           </section>
-          <p role="status" className="text-sm text-ada-ink-2">{t('proresources:common.count', '{{count}} résultat(s)', { count: data.total })}</p>
-          {data.services.length === 0 ? <p>{t('proresources:directory.empty', 'Aucun service vérifié ne correspond à cette recherche.')}</p> : (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p role="status" className="text-sm text-ada-ink-2">{t('proresources:common.count', '{{count}} résultat(s)', { count: data.total })}</p>
+            {/* R122-C: an accueil hands the person a paper list of the organisations' contacts (public, verified data; the sidebar and the search do not print) */}
+            {data.services.length > 0 && <Button type="button" variant="outline" className="min-h-11" onClick={() => window.print()} data-testid="directory-print"><Printer className="me-2 h-4 w-4" aria-hidden="true" />{t('proresources:directory.print', 'Imprimer cette page de résultats')}</Button>}
+          </div>
+          {data.services.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-ada-line p-4" data-testid="directory-empty">
+              <p>{t('proresources:directory.empty', 'Aucun service vérifié ne correspond à cette recherche.')}</p>
+              {searched && <p className="mt-1 text-sm text-ada-ink-2">{t('proresources:directory.empty_hint', 'Essayez un mot plus court, le code postal seul ou une commune voisine, ou effacez la recherche.')}</p>}
+            </div>
+          ) : (
             <ul className="grid gap-3 md:grid-cols-2">
               {data.services.map((s) => (
                 <li key={s.id} className="rounded-xl border border-ada-line bg-ada-surface p-4">

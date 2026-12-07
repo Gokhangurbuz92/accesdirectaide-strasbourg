@@ -1978,5 +1978,7 @@
  "structure_terms.new_tab": "(علامة تبويب جديدة)",
  "structure_terms.accept": "أقبل الشروط {{version}} باسم الهيئة",
  "structure_terms.mfa_needed": "لقبول الشروط باسم الهيئة، سجّلوا الدخول باستخدام المصادقة الثنائية.",
- "structure_terms.mfa_link": "المصادقة الثنائية"
+ "structure_terms.mfa_link": "المصادقة الثنائية",
+ "appointments.empty_filtered": "لا يوجد موعد يطابق عوامل التصفية هذه في هذه الفترة.",
+ "appointments.reset_filters": "إعادة ضبط عوامل التصفية"
 }

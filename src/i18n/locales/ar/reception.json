@@ -61,5 +61,14 @@
   "code.place": "المؤسسة التي أنت فيها",
   "code.place_choose": "اختر المؤسسة",
   "code.place_hint": "لن يعمل الرمز إلا في هذه المؤسسة.",
-  "code.for": "فقط لـ: {{name}}"
+  "code.for": "فقط لـ: {{name}}",
+  "counts.period_n": "آخر {{n}} يومًا",
+  "period.label": "الفترة المعروضة",
+  "breakdown.purpose": "حسب موضوع الزيارة",
+  "breakdown.channel": "حسب مكان الاستقبال",
+  "breakdown.unit": "حسب الموقع أو الفريق",
+  "breakdown.unit_inactive": "موقع أو فريق معطّل",
+  "breakdown.empty": "لم تُحسب أي زيارة في هذه الفترة. ستظهر هنا الزيارات المحسوبة أدناه، حسب الموضوع والمكان.",
+  "breakdown.item": "الفئة",
+  "breakdown.visits": "الزيارات"
 }

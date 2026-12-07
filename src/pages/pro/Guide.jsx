@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Link, useLocation, useOutletContext } from 'react-router-dom';
 import {
     Rocket, Building2, ListChecks, Clock3, Globe, CalendarDays, CalendarOff, MessageCircle, Users, ShieldCheck, Shield, BarChart3, Map as MapIcon,
-    Settings, Lock, CircleHelp, TriangleAlert, BookOpen, ArrowRight, LogIn, UserPlus,
+    Settings, Lock, CircleHelp, TriangleAlert, BookOpen, ArrowRight, LogIn, UserPlus, Compass,
 } from 'lucide-react';
 import SEO from '@/components/SEO';
 import ContactLink from '@/components/ContactLink';
@@ -45,6 +45,9 @@ function screenNames(t) {
         audit: t('pro:layout.journal_audit', 'Journal d\'audit'),
         regional: t('pro:layout.observatoire_territorial', 'Observatoire territorial'),
         settings: t('pro:layout.parametres', 'Paramètres'),
+        reception: t('reception:nav.title', 'Accueil et permanences'),
+        directory: t('proresources:nav.directory', 'Annuaire des services'),
+        pilotage: t('pilotage:nav', 'Pilotage'),
     };
 }
 
@@ -76,6 +79,32 @@ function buildSections(t) {
                 { who: 'all', account: true,
                     title: t('proguide:start.s5.title', 'Rejoindre une structure sur invitation'),
                     body: t('proguide:start.s5.body', 'Un administrateur de la structure vous invite depuis « Mon équipe ». Le lien reçu par e-mail ouvre la page « Rejoindre l’équipe » : vous créez votre mot de passe et acceptez les conditions d’utilisation.') },
+            ],
+        },
+        {
+            // R122-C (docs/product/PRO_NEEDS_GAP_STUDY_R122.md): the daily tasks of an accueil / orientation team, each mapped to the screen that does it
+            id: 'missions', tone: 'guide', icon: Compass,
+            title: t('proguide:missions.title', 'Vos tâches du quotidien : quel écran utiliser'),
+            intro: t('proguide:missions.intro', 'Pour une équipe d’accueil, d’orientation ou d’accompagnement (CCAS, France services, association, centre socio-culturel…). Un écran n’apparaît dans le menu que si son module est ouvert pour votre structure ; sinon, il indique « pas encore ouvert ».'),
+            steps: [
+                { who: 'all', account: true, to: '/pro/accueil', screen: s.reception,
+                    title: t('proguide:missions.s1.title', 'Accueil physique et permanences'),
+                    body: t('proguide:missions.s1.body', 'Comptez chaque passage sans aucune identité : lieu d’accueil, objet du passage et nombre. La page montre les passages par objet, par lieu et par site sur 7, 30 ou 90 jours.') },
+                { who: 'all', account: true, to: '/pro/annuaire', screen: s.directory,
+                    title: t('proguide:missions.s2.title', 'Trouver un service partenaire'),
+                    body: t('proguide:missions.s2.body', 'Cherchez un service vérifié par nom, commune ou code postal. Seuls les contacts de l’organisation sont affichés, jamais ceux d’un professionnel. Vous pouvez imprimer la liste des résultats pour la remettre à la personne.') },
+                { who: 'all', account: true, to: '/pro/rdv/agenda', screen: s.agenda,
+                    title: t('proguide:missions.s4.title', 'Suivre l’agenda de l’équipe'),
+                    body: t('proguide:missions.s4.body', 'Filtrez les rendez-vous par service, statut et période ; « Réinitialiser les filtres » revient à la semaine en cours. L’agenda s’exporte dans un fichier .ics pour votre calendrier.') },
+                { who: 'admin', account: true, to: '/pro/team', screen: s.team,
+                    title: t('proguide:missions.s5.title', 'Gérer les accès de l’équipe'),
+                    body: t('proguide:missions.s5.body', 'Invitez chaque membre nominativement, choisissez qui gère le planning et désactivez le compte d’un membre qui quitte la structure.') },
+                { who: 'all', account: true, to: '/pro/pilotage', screen: s.pilotage,
+                    title: t('proguide:missions.s6.title', 'Préparer un rapport d’activité'),
+                    body: t('proguide:missions.s6.body', 'Chaque membre voit ses propres chiffres. Les administrateurs et responsables d’unité voient les indicateurs de la structure, chacun avec sa définition ; seules des données agrégées en sortent, jamais une personne.') },
+                { who: 'admin', account: true, to: '/pro/audit', screen: s.audit,
+                    title: t('proguide:missions.s7.title', 'Vérifier qui a consulté quoi'),
+                    body: t('proguide:missions.s7.body', 'Le journal d’audit de la structure, réservé aux administrateurs, retrace les consultations et les actions des membres.') },
             ],
         },
         {
@@ -325,7 +354,7 @@ function buildClosed(t) {
 
 /** @param {{ publicView?: boolean }} props */
 export default function ProGuide({ publicView = false }) {
-    const { t } = useT(['proguide', 'pro', 'socialref']);
+    const { t } = useT(['proguide', 'pro', 'socialref', 'reception', 'proresources', 'pilotage']);
     const ctx = useOutletContext();
     const { hash } = useLocation();
     // a link to a section (« /pro/guide#demarrer » from the dashboard) opens the page at that section

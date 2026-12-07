@@ -61,5 +61,14 @@
   "code.place": "Організація, де ви зараз",
   "code.place_choose": "Оберіть організацію",
   "code.place_hint": "Код працюватиме лише в цій організації.",
-  "code.for": "Лише для: {{name}}"
+  "code.for": "Лише для: {{name}}",
+  "counts.period_n": "Останні {{n}} днів",
+  "period.label": "Показаний період",
+  "breakdown.purpose": "За метою візиту",
+  "breakdown.channel": "За місцем прийому",
+  "breakdown.unit": "За підрозділом або командою",
+  "breakdown.unit_inactive": "Вимкнений підрозділ або команда",
+  "breakdown.empty": "За цей період не враховано жодного візиту. Візити, враховані нижче, з’являться тут за метою та місцем.",
+  "breakdown.item": "Категорія",
+  "breakdown.visits": "Візити"
 }

@@ -86,5 +86,8 @@
  "space.method.organisations": "Bir kuruluş yalnızca bir kez sayılır: aynı tüzel kişiliğin (aynı SIREN numarası) birimleri ve başka bir kaydın kopyası olarak kaydedilmiş bir kayıt tek bir kuruluş oluşturur; bu, belediye başına en az 3 kuruluş eşiği için de aşağıdaki katkı kuralı için de geçerlidir.",
  "space.method.dominance": "Bir değer, çok az kuruluştan geliyorsa da gizlenir: iki kuruluş kendi rakamlarını çıkararak en büyük kuruluşun rakamını %20 yakınlıkla tahmin edebiliyorsa değer gizlenir (koalisyonlu « p % » kuralı). Bu nedenle üç veya daha az kuruluştan gelen bir değer hiçbir zaman yayımlanmaz.",
  "space.method.frozen_v2": "Kapanmış bir çeyrek, yayımlandıktan sonra sabitlenir: geç gelen yanıtlar, kuruluş değişiklikleri veya yeni kayıtlar artık değerlerini değiştirmez (aksi halde art arda iki okuma değişikliği ortaya çıkarırdı). Canlı ortamda kapanmış bir çeyrek ancak sabitlendikten sonra yayımlanır; öncesinde hiçbir değeri yayımlanmaz.",
- "space.method.single_base": "Tüm tablolar için tek bir yayımlanmış temel (kurumların gözlemevi, dışa aktarım, yöneticilerin ön izlemesi, profesyonellerin gözlemevi): her belediyeler birliği (intercommunalité) aynı maskelerle bir kez yayımlanır ve her görünüm yalnızca bu yayımlanmış değerleri toplar. Bu nedenle gizli bir değeri bulmak için iki görünüm birbirinden çıkarılamaz."
+ "space.method.single_base": "Tüm tablolar için tek bir yayımlanmış temel (kurumların gözlemevi, dışa aktarım, yöneticilerin ön izlemesi, profesyonellerin gözlemevi): her belediyeler birliği (intercommunalité) aynı maskelerle bir kez yayımlanır ve her görünüm yalnızca bu yayımlanmış değerleri toplar. Bu nedenle gizli bir değeri bulmak için iki görünüm birbirinden çıkarılamaz.",
+ "space.no_value": "Bu dönem için yayımlanmış değer yok.",
+ "space.print": "Yazdır veya PDF olarak kaydet",
+ "space.retry": "Yeniden dene"
 }

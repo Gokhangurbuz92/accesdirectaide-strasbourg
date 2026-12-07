@@ -53,5 +53,8 @@
   "directory.website": "Kurumun web sitesi",
   "directory.source": "Kaydın resmî kaynağı",
   "nav.resources": "Kaynak merkezi",
-  "nav.directory": "Hizmet rehberi"
+  "nav.directory": "Hizmet rehberi",
+  "directory.reset": "Aramayı temizle",
+  "directory.print": "Bu sonuç sayfasını yazdır",
+  "directory.empty_hint": "Daha kısa bir kelime, yalnızca posta kodu veya komşu bir belde deneyin ya da aramayı temizleyin."
 }

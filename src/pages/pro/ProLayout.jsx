@@ -173,7 +173,7 @@ export default function ProLayout() {
             )}
             {/* Sidebar */}
             {/* UI modernisation: a wider sidebar (labels on one line) that stays in view while the page scrolls; drawer below 1024 px */}
-            <div className="w-72 shrink-0 bg-ada-surface border-e border-ada-line hidden lg:block">
+            <div className="w-72 shrink-0 bg-ada-surface border-e border-ada-line hidden lg:block print:hidden">{/* R122-C: a printed pro page (directory list, selection) carries no sidebar */}
             <aside className="flex flex-col sticky top-0 h-screen overflow-y-auto">{/* 24/11/2026: the whole sidebar scrolls (a short screen used to cut the menu under « Pilotage » above a fixed footer) */}
                 <div className="px-5 py-5 border-b border-ada-line flex items-center justify-between gap-2">
                     <p className="font-bold text-lg text-ada-ink"><span className="ada-wordmark">{t('pro:layout.accesdirect_pro', 'AccesDirect Pro')}</span></p>{/* Q10: the brand is not the page heading — each page has its own h1 */}

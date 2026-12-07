@@ -61,5 +61,14 @@
   "code.place": "Organisation where you are",
   "code.place_choose": "Choose the organisation",
   "code.place_hint": "The code will only work at this organisation.",
-  "code.for": "Only for: {{name}}"
+  "code.for": "Only for: {{name}}",
+  "counts.period_n": "Last {{n}} days",
+  "period.label": "Period shown",
+  "breakdown.purpose": "By purpose of the visit",
+  "breakdown.channel": "By place of reception",
+  "breakdown.unit": "By site or team",
+  "breakdown.unit_inactive": "Deactivated site or team",
+  "breakdown.empty": "No visit counted over this period. The visits counted below will appear here, by purpose and by place.",
+  "breakdown.item": "Category",
+  "breakdown.visits": "Visits"
 }

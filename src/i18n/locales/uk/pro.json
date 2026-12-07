@@ -1964,5 +1964,7 @@
  "structure_terms.new_tab": "(нова вкладка)",
  "structure_terms.accept": "Я приймаю умови {{version}} від імені організації",
  "structure_terms.mfa_needed": "Щоб прийняти від імені організації, увійдіть із двофакторною автентифікацією.",
- "structure_terms.mfa_link": "Двофакторна автентифікація"
+ "structure_terms.mfa_link": "Двофакторна автентифікація",
+ "appointments.empty_filtered": "За цей період жодна зустріч не відповідає цим фільтрам.",
+ "appointments.reset_filters": "Скинути фільтри"
 }

@@ -53,5 +53,8 @@
   "directory.website": "الموقع الإلكتروني للهيئة",
   "directory.source": "المصدر الرسمي للبطاقة",
   "nav.resources": "مركز الموارد",
-  "nav.directory": "دليل الخدمات"
+  "nav.directory": "دليل الخدمات",
+  "directory.reset": "مسح البحث",
+  "directory.print": "طباعة صفحة النتائج هذه",
+  "directory.empty_hint": "جرّب كلمة أقصر، أو الرمز البريدي وحده، أو بلدية مجاورة، أو امسح البحث."
 }

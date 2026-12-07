@@ -86,5 +86,8 @@
  "space.method.organisations": "An organisation counts only once: the establishments of the same legal entity (same SIREN number) and a record registered as a duplicate of another record form a single organisation, both for the threshold of at least 3 organisations per municipality and for the contribution rule below.",
  "space.method.dominance": "A value is also hidden when it comes from too few organisations: if two organisations, by removing their own figures, could estimate the figure of the largest one to within 20 %, the value is hidden (« p % » rule with coalition). A value that comes from three organisations or fewer is therefore never published.",
  "space.method.frozen_v2": "A closed quarter is frozen once published: late answers, changes of organisations or new registrations no longer change its values (otherwise two successive readings would isolate the change). In production, a closed quarter is published only once frozen; before that, none of its values is published.",
- "space.method.single_base": "One single published base for every table (institutions’ observatory, export, administrators’ preview, professionals’ observatory): each intermunicipal body (intercommunalité) is published once, with the same masks, and each view adds up only these published values. Two views therefore cannot be subtracted from each other to recover a hidden value."
+ "space.method.single_base": "One single published base for every table (institutions’ observatory, export, administrators’ preview, professionals’ observatory): each intermunicipal body (intercommunalité) is published once, with the same masks, and each view adds up only these published values. Two views therefore cannot be subtracted from each other to recover a hidden value.",
+ "space.no_value": "No value published for this period.",
+ "space.print": "Print or save as PDF",
+ "space.retry": "Try again"
 }

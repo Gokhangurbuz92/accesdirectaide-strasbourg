@@ -1950,5 +1950,7 @@
  "structure_terms.new_tab": "(yeni sekme)",
  "structure_terms.accept": "{{version}} koşullarını kuruluş adına kabul ediyorum",
  "structure_terms.mfa_needed": "Kuruluş adına kabul etmek için iki aşamalı doğrulama ile oturum açın.",
- "structure_terms.mfa_link": "İki aşamalı doğrulama"
+ "structure_terms.mfa_link": "İki aşamalı doğrulama",
+ "appointments.empty_filtered": "Bu dönemde bu filtrelere uyan randevu yok.",
+ "appointments.reset_filters": "Filtreleri sıfırla"
 }

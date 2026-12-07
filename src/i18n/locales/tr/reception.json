@@ -61,5 +61,14 @@
   "code.place": "Bulunduğunuz kurum",
   "code.place_choose": "Kurumu seçin",
   "code.place_hint": "Kod yalnızca bu kurumda çalışır.",
-  "code.for": "Yalnızca şunun için: {{name}}"
+  "code.for": "Yalnızca şunun için: {{name}}",
+  "counts.period_n": "Son {{n}} gün",
+  "period.label": "Gösterilen dönem",
+  "breakdown.purpose": "Ziyaretin konusuna göre",
+  "breakdown.channel": "Karşılama yerine göre",
+  "breakdown.unit": "Birime veya ekibe göre",
+  "breakdown.unit_inactive": "Devre dışı birim veya ekip",
+  "breakdown.empty": "Bu dönemde sayılmış ziyaret yok. Aşağıda sayılan ziyaretler burada konuya ve yere göre görünecek.",
+  "breakdown.item": "Kategori",
+  "breakdown.visits": "Ziyaretler"
 }

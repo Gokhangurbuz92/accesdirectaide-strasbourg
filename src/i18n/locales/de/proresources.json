@@ -53,5 +53,8 @@
   "directory.website": "Website der Einrichtung",
   "directory.source": "Amtliche Quelle des Eintrags",
   "nav.resources": "Ressourcenzentrum",
-  "nav.directory": "Verzeichnis der Dienste"
+  "nav.directory": "Verzeichnis der Dienste",
+  "directory.reset": "Suche löschen",
+  "directory.print": "Diese Ergebnisseite drucken",
+  "directory.empty_hint": "Versuchen Sie ein kürzeres Wort, nur die Postleitzahl oder eine Nachbargemeinde, oder löschen Sie die Suche."
 }

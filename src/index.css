@@ -382,9 +382,11 @@ input:is([type='date'], [type='time'], [type='datetime-local'], [type='month'], 
   white-space: nowrap;
   border-width: 0;
 }
-/* DTA S2A: the account-free action plan prints on its own (window.print from the plan section) */
+/* DTA S2A: the account-free action plan prints on its own (window.print from the plan section).
+   R122-C: scoped to a page that HAS the plan — unscoped, this rule hid every element of every other printed page (a blank sheet for the pro
+   selections, attestations, case documents and directory lists). */
 @media print {
-  body * { visibility: hidden !important; }
+  body:has(#action-plan) * { visibility: hidden !important; }
   #action-plan, #action-plan * { visibility: visible !important; }
   #action-plan { position: absolute; left: 0; top: 0; width: 100%; border: 0; }
   #action-plan .print-hide { display: none !important; }

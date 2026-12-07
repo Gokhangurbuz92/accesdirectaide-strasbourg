@@ -23,6 +23,7 @@ export default function Reception() {
   const [form, setForm] = useState({ channel: 'RECEPTION_DESK', purpose: '', unitId: '', count: 1 });
   const [code, setCode] = useState('');
   const [correct, setCorrect] = useState({ reason: '', count: 1 });
+  const [days, setDays] = useState(30);   // R122-C: the server serves 7, 30 or 90 days (receptionOverview); the breakdowns below follow it
 
   const CHANNEL = { RECEPTION_DESK: t('reception:channel.desk', 'Accueil physique'), PERMANENCE: t('reception:channel.permanence', 'Permanence'), OUTREACH: t('reception:channel.outreach', 'Hors les murs') };
   const PURPOSE = {
@@ -34,8 +35,8 @@ export default function Reception() {
 
   const load = useCallback(async () => {
     setFailure(null);
-    try { setOv(await retryRead(() => proRdvRequest('/api/pro/reception', { query: { days: 30 } }))); } catch (e) { setFailure(classifyFailure(e)); }
-  }, []);
+    try { setOv(await retryRead(() => proRdvRequest('/api/pro/reception', { query: { days } }))); } catch (e) { setFailure(classifyFailure(e)); }
+  }, [days]);
   useEffect(() => { load(); }, [load]);
 
   const post = async (body, done) => {
@@ -62,10 +63,22 @@ export default function Reception() {
           <h2 id={`${uid}-counts`} className="text-lg font-semibold">{t('reception:counts.title', 'Passages')}</h2>
           <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div><dt className="text-sm text-ada-ink-2">{t('reception:counts.today', 'Aujourd’hui')}</dt><dd className="text-2xl font-bold" data-testid="reception-today">{ov.todayCounts.total}</dd></div>
-            <div><dt className="text-sm text-ada-ink-2">{t('reception:counts.period', '30 derniers jours')}</dt><dd className="text-2xl font-bold">{ov.periodCounts.total}</dd></div>
+            <div><dt className="text-sm text-ada-ink-2">{t('reception:counts.period_n', '{{n}} derniers jours', { n: ov.period?.days || days })}</dt><dd className="text-2xl font-bold" data-testid="reception-period-total">{ov.periodCounts.total}</dd></div>
             <div><dt className="text-sm text-ada-ink-2">{t('reception:counts.anonymous', 'dont anonymes')}</dt><dd className="text-2xl font-bold">{ov.periodCounts.anonymous}</dd></div>
             <div><dt className="text-sm text-ada-ink-2">{t('reception:counts.identified', 'dont notés dans un suivi')}</dt><dd className="text-2xl font-bold">{ov.periodCounts.identified}</dd></div>
           </dl>
+          <label className="mt-4 block max-w-xs space-y-1"><span className="block text-sm font-medium">{t('reception:period.label', 'Période affichée')}</span>
+            <select className={sel} value={days} onChange={(e) => setDays(Number(e.target.value))} data-testid="reception-period">
+              {[7, 30, 90].map((d) => <option key={d} value={d}>{t('reception:counts.period_n', '{{n}} derniers jours', { n: d })}</option>)}
+            </select></label>
+          {/* R122-C: the structure's own anonymous counts by purpose, place and site (the activity report of an accueil); aggregates only, never a person */}
+          {ov.periodCounts.total > 0 ? (
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              <Breakdown id={`${uid}-by-purpose`} caption={t('reception:breakdown.purpose', 'Par objet du passage')} counts={ov.periodCounts.byPurpose} label={(k) => PURPOSE[k] || k} t={t} />
+              <Breakdown id={`${uid}-by-channel`} caption={t('reception:breakdown.channel', 'Par lieu d’accueil')} counts={ov.periodCounts.byChannel} label={(k) => CHANNEL[k] || k} t={t} />
+              {ov.units.length > 0 && <Breakdown id={`${uid}-by-unit`} caption={t('reception:breakdown.unit', 'Par site ou équipe')} counts={ov.periodCounts.byUnit} label={(k) => (k === '_' ? t('reception:form.no_unit', 'Toute la structure') : ov.units.find((u) => u.id === k)?.name || t('reception:breakdown.unit_inactive', 'Site ou équipe désactivé'))} t={t} />}
+            </div>
+          ) : <p className="mt-4 text-ada-ink-2" data-testid="reception-empty">{t('reception:breakdown.empty', 'Aucun passage compté sur cette période. Les passages comptés ci-dessous apparaîtront ici, par objet et par lieu.')}</p>}
         </section>
 
         <form className="space-y-4 rounded-xl border border-ada-line bg-ada-surface p-4" onSubmit={async (e) => { e.preventDefault(); const ok = await post({ action: 'count', ...base(), count: Number(form.count) }, t('reception:counted', 'Passage compté (sans identité).')); if (ok) setForm({ ...form, count: 1 }); }}>
@@ -106,5 +119,18 @@ export default function Reception() {
         </form>
       </>)}
     </div>
+  );
+}
+
+/** one breakdown table of the period's counts (largest first); zero rows are left out */
+function Breakdown({ id, caption, counts, label, t }) {
+  const rows = Object.entries(counts || {}).filter(([, v]) => Number(v) > 0).sort((a, b) => b[1] - a[1]);
+  if (!rows.length) return null;
+  return (
+    <table className="w-full text-sm" aria-labelledby={id} data-testid="reception-breakdown">
+      <caption id={id} className="mb-1 text-start font-medium text-ada-ink">{caption}</caption>
+      <thead><tr><th scope="col" className="pe-3 text-start font-medium text-ada-ink-2">{t('reception:breakdown.item', 'Catégorie')}</th><th scope="col" className="text-end font-medium text-ada-ink-2">{t('reception:breakdown.visits', 'Passages')}</th></tr></thead>
+      <tbody>{rows.map(([k, v]) => <tr key={k} className="border-t border-ada-line"><th scope="row" className="py-1 pe-3 text-start font-normal">{label(k)}</th><td className="py-1 text-end tabular-nums">{v}</td></tr>)}</tbody>
+    </table>
   );
 }

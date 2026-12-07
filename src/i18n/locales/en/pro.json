@@ -1950,5 +1950,7 @@
  "structure_terms.new_tab": "(new tab)",
  "structure_terms.accept": "I accept the conditions {{version}} on behalf of the organisation",
  "structure_terms.mfa_needed": "To accept on behalf of the organisation, sign in with two-factor authentication.",
- "structure_terms.mfa_link": "Two-factor authentication"
+ "structure_terms.mfa_link": "Two-factor authentication",
+ "appointments.empty_filtered": "No appointment matches these filters over this period.",
+ "appointments.reset_filters": "Reset filters"
 }

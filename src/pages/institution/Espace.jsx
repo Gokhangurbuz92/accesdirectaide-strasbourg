@@ -90,13 +90,15 @@ export default function InstitutionEspace() {
   const fr = useFrAttrs();   // R47: the organisation's name and territory stay French (lang="fr" outside French)
   const [logged, setLogged] = useState(Boolean(get())); const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [me, setMe] = useState(null); const [obs, setObs] = useState(null); const [noScope, setNoScope] = useState(false); const [problem, setProblem] = useState(''); const [notice, setNotice] = useState(''); const period = 'quarter';
+  const [loadFailed, setLoadFailed] = useState(false);   // R122-C: a failed read said « Chargement… » for ever; it now offers a retry
   const ended = useCallback(() => { try { sessionStorage.removeItem(KEY); } catch { /* ignore */ } setLogged(false); setMe(null); setObs(null);
     setNotice(t('institution:space.session_ended', 'Votre session a pris fin (déconnexion, changement de mot de passe, fin de convention ou 8 heures écoulées). Reconnectez-vous.')); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- t: the message follows the language when it is shown
   // the server refuses everything but « me » and the password change to a temporary password (403 PASSWORD_CHANGE_REQUIRED): show the form, not an error
   const passwordRequired = useCallback(() => { setObs(null); setMe((m) => ({ ...(m || {}), temporaryPassword: true })); }, []);
   const load = useCallback(async () => {
+    setLoadFailed(false);
     try { const m = await call('/api/institution/me'); setMe(m); setNoScope(m.territoryScope?.defined === false); setObs(m.temporaryPassword || m.territoryScope?.defined === false ? null : await call('/api/institution/observatoire')); }
-    catch (e) { if (e.status === 401) ended(); else if (mustChoosePassword(e)) passwordRequired(); else if (scopeUndefined(e)) { setObs(null); setNoScope(true); } else setProblem(t('institution:space.load_failed', 'Chargement impossible.')); }
+    catch (e) { if (e.status === 401) ended(); else if (mustChoosePassword(e)) passwordRequired(); else if (scopeUndefined(e)) { setObs(null); setNoScope(true); } else { setProblem(t('institution:space.load_failed', 'Chargement impossible.')); setLoadFailed(true); } }
   }, [ended, passwordRequired]);   // eslint-disable-line react-hooks/exhaustive-deps -- t: the message follows the language when it is shown
   useEffect(() => { if (logged) load(); }, [logged, load]);
   const loginErr = useFormErrors();
@@ -154,14 +156,17 @@ export default function InstitutionEspace() {
               {obs.scope?.byNeed === 'PARTIAL' ? <p className="text-sm" data-testid="institution-by-need-partial">{t('institution:space.by_need_partial', 'Le tableau par besoin compte seulement les intercommunalités entièrement situées dans votre territoire.')}</p> : null}
               <table className="text-sm" data-testid="institution-by-need"><caption className="text-start font-medium">{t('institution:space.par_besoin', 'Par besoin')}</caption>
                 <thead><tr><th scope="col" className="pe-4 text-start">{t('institution:space.besoin', 'Besoin')}</th><th scope="col" className="pe-4 text-start">{t('institution:space.orientations', 'Orientations')}</th><th scope="col" className="pe-4 text-start">{t('institution:space.refusees_capacite', 'Refusées faute de capacité')}</th><th scope="col" className="text-start">{t('institution:space.hors_perimetre', 'Hors périmètre')}</th></tr></thead>
-                <tbody>{obs.byNeed.map((r) => <tr key={r.need}><th scope="row" className="pe-4 text-start font-normal" data-need={r.need}><span aria-hidden="true" className={`me-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${topicTone(r.need).dot}`} />{needLabel[r.need] || r.need}</th><td className="pe-4">{n(r.sent)}</td><td className="pe-4">{n(r.unmet)}</td><td>{n(r.outOfScope)}</td></tr>)}</tbody></table>
+                <tbody>{obs.byNeed.length === 0 ? <tr><td colSpan={4} className="py-1 text-ada-ink-2" data-testid="institution-by-need-empty">{t('institution:space.no_value', 'Aucune valeur publiée pour cette période.')}</td></tr> : null}{obs.byNeed.map((r) => <tr key={r.need}><th scope="row" className="pe-4 text-start font-normal" data-need={r.need}><span aria-hidden="true" className={`me-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${topicTone(r.need).dot}`} />{needLabel[r.need] || r.need}</th><td className="pe-4">{n(r.sent)}</td><td className="pe-4">{n(r.unmet)}</td><td>{n(r.outOfScope)}</td></tr>)}</tbody></table>
               <table className="text-sm" data-testid="institution-by-commune"><caption className="text-start font-medium">{t('institution:space.par_commune_moins_3', 'Par commune (au moins 3 structures vérifiées)')}</caption>
                 <thead><tr><th scope="col" className="pe-4 text-start">{t('institution:space.commune', 'Commune')}</th><th scope="col" className="pe-4 text-start">{t('institution:space.orientations', 'Orientations')}</th><th scope="col" className="pe-4 text-start">{t('institution:space.refusees_capacite', 'Refusées faute de capacité')}</th><th scope="col" className="text-start">{t('institution:space.hors_perimetre', 'Hors périmètre')}</th></tr></thead>
-                <tbody>{obs.byCommune.map((r) => <tr key={r.commune}><th scope="row" className="pe-4 text-start font-normal">{r.commune}</th><td className="pe-4">{n(r.sent)}</td><td className="pe-4">{n(r.unmet)}</td><td>{n(r.outOfScope)}</td></tr>)}</tbody></table>
+                <tbody>{obs.byCommune.length === 0 ? <tr><td colSpan={4} className="py-1 text-ada-ink-2" data-testid="institution-by-commune-empty">{t('institution:space.no_value', 'Aucune valeur publiée pour cette période.')}</td></tr> : null}{obs.byCommune.map((r) => <tr key={r.commune}><th scope="row" className="pe-4 text-start font-normal">{r.commune}</th><td className="pe-4">{n(r.sent)}</td><td className="pe-4">{n(r.unmet)}</td><td>{n(r.outOfScope)}</td></tr>)}</tbody></table>
               <h3 className="font-semibold">{t('institution:space.methode', 'Méthode')}</h3>
               <ul className="list-disc ps-5 text-sm" data-testid="institution-method">{Object.entries(obs.methodology).map(([k, v]) => <li key={k}>{methodText(t)[k] || v}</li>)}</ul>
+              {/* R122-C: a rapport / a meeting needs the page on paper or as a PDF (the buttons do not print) */}
+              <Button size="sm" variant="outline" onClick={() => window.print()} data-testid="institution-print">{t('institution:space.print', 'Imprimer ou enregistrer en PDF')}</Button>
             </section>
-          ) : <p role="status">{t('institution:space.chargement', 'Chargement…')}</p>}
+          ) : loadFailed ? <Button variant="outline" onClick={() => { setProblem(''); load(); }} data-testid="institution-retry">{t('institution:space.retry', 'Réessayer')}</Button>
+            : <p role="status">{t('institution:space.chargement', 'Chargement…')}</p>}
           {me?.temporaryPassword || noScope ? null : <section className="space-y-2" aria-labelledby="exp-h">
             <h2 id="exp-h" className="text-xl font-semibold">{t('institution:space.export_territorial', 'Export territorial')}</h2>
             <p className="text-sm">{t('institution:space.periode_dernier_trimestre_civil', 'Période : le dernier trimestre civil complet (seule période publiée, pour qu’aucune valeur masquée ne se déduise de deux périodes emboîtées).')}</p>

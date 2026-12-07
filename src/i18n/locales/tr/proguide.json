@@ -177,5 +177,19 @@
  "screen_label": "Ekran: {{screen}}",
  "closed.intro": "Herkese açık betada bu modüller kullanılamaz: menü onları bağlantısız olarak “Henüz açılmadı” altında listeler. Bu nedenle kılavuz işleyişlerini anlatmaz.",
  "trouble.intro": "Aşağıdaki mesajlar, mesleki alanın kelimesi kelimesine gösterdiği mesajlardır.",
- "trouble.quoted": "“{{message}}”"
+ "trouble.quoted": "“{{message}}”",
+ "missions.title": "Günlük işleriniz: hangi ekranı kullanmalı",
+ "missions.intro": "Karşılama, yönlendirme veya destek ekibi için (CCAS, France services, dernek, sosyo-kültürel merkez…). Bir ekran, modülü yapınız için açıksa menüde görünür; değilse « henüz açık değil » ibaresini gösterir.",
+ "missions.s1.title": "Yüz yüze karşılama ve danışma saatleri",
+ "missions.s1.body": "Her ziyareti hiçbir kimlik bilgisi olmadan sayın: karşılama yeri, ziyaretin konusu ve sayı. Sayfa ziyaretleri 7, 30 veya 90 gün üzerinden konuya, yere ve birime göre gösterir.",
+ "missions.s2.title": "Ortak bir hizmet bulmak",
+ "missions.s2.body": "Doğrulanmış bir hizmeti ad, belde veya posta koduyla arayın. Yalnızca kuruluşun iletişim bilgileri gösterilir, hiçbir zaman bir profesyonelinki gösterilmez. Sonuç listesini yazdırıp kişiye verebilirsiniz.",
+ "missions.s4.title": "Ekibin ajandasını izlemek",
+ "missions.s4.body": "Randevuları hizmete, duruma ve döneme göre filtreleyin; « Filtreleri sıfırla » içinde bulunulan haftaya döner. Ajanda, kendi takviminiz için bir .ics dosyasına aktarılabilir.",
+ "missions.s5.title": "Ekibin erişimlerini yönetmek",
+ "missions.s5.body": "Her üyeyi adıyla davet edin, planlamayı kimin yöneteceğini seçin ve yapıdan ayrılan bir üyenin hesabını devre dışı bırakın.",
+ "missions.s6.title": "Faaliyet raporu hazırlamak",
+ "missions.s6.body": "Her üye kendi rakamlarını görür. Yöneticiler ve birim sorumluları yapının göstergelerini, her birini tanımıyla birlikte görür; dışarıya yalnızca toplu veriler çıkar, hiçbir zaman bir kişi çıkmaz.",
+ "missions.s7.title": "Kimin neye baktığını kontrol etmek",
+ "missions.s7.body": "Yalnızca yöneticilere açık olan yapının denetim kaydı, üyelerin görüntülemelerini ve işlemlerini kaydeder."
 }

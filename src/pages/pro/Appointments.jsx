@@ -60,6 +60,14 @@ const STATUS_STYLES = {
   expired: 'border-slate-300 bg-slate-100 text-slate-800',
 };
 
+/** the agenda's default view: every service and status, this week (today + 7 days) */
+const defaultFilters = () => ({
+  serviceId: '',
+  status: '',
+  fromDate: new Date().toISOString().slice(0, 10),
+  toDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
+});
+
 export default function ProAppointments() {
   const { t } = useT('pro');
   const fr = useFrAttrs();   // R47: service names (the structure's words) and the person's name stay as written (lang="fr" outside French)
@@ -76,12 +84,9 @@ export default function ProAppointments() {
   const [members, setMembers] = useState([]);
   const [panel, setPanel] = useState({ id: '', kind: '' });
   const [appointments, setAppointments] = useState([]);
-  const [filters, setFilters] = useState({
-    serviceId: '',
-    status: '',
-    fromDate: new Date().toISOString().slice(0, 10),
-    toDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
-  });
+  const [filters, setFilters] = useState(defaultFilters);
+  // R122-C: a service or status filter that hides every appointment said « configure your availability » — misleading; it now says so and offers a reset
+  const narrowed = Boolean(filters.serviceId || filters.status);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -198,7 +203,7 @@ export default function ProAppointments() {
         <CardHeader>
           <CardTitle>{t('pro:appointments.filters', 'Filtres')}</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 md:grid-cols-4">
+        <CardContent className="grid gap-3 md:grid-cols-4 xl:grid-cols-5">
           <label className="space-y-1 text-sm">
             <span className="text-slate-700">{t('pro:appointments.filter_service', 'Service')}</span>
             <select
@@ -248,6 +253,9 @@ export default function ProAppointments() {
               onChange={(event) => setFilters((prev) => ({ ...prev, toDate: event.target.value }))}
             />
           </label>
+          <div className="flex items-end">
+            <Button type="button" variant="outline" className="min-h-11" data-testid="pro-agenda-reset" onClick={() => setFilters(defaultFilters())}>{t('pro:appointments.reset_filters', 'Réinitialiser les filtres')}</Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -260,6 +268,14 @@ export default function ProAppointments() {
 
       {loading ? (
         <ListSkeleton count={4} />
+      ) : appointments.length === 0 && narrowed ? (
+        <Card className="border-dashed" data-testid="pro-agenda-empty-filtered">
+          <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
+            <Calendar className="mb-2 h-12 w-12 text-ada-ink-3" aria-hidden="true" />
+            <p className="text-sm font-medium text-ada-ink-2">{t('pro:appointments.empty_filtered', 'Aucun rendez-vous ne correspond à ces filtres sur cette période.')}</p>
+            <Button size="sm" variant="outline" className="mt-3 min-h-11" onClick={() => setFilters(defaultFilters())}>{t('pro:appointments.reset_filters', 'Réinitialiser les filtres')}</Button>
+          </CardContent>
+        </Card>
       ) : appointments.length === 0 ? (
         <Card className="border-dashed">
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
@@ -302,7 +318,7 @@ export default function ProAppointments() {
                     <p className="text-sm text-slate-700">
                       {appointment.serviceName ? <span {...fr}>{appointment.serviceName}</span> : t('pro:appointments.service_fallback', 'Service')}
                       {' - '}
-                      {appointment.beneficiaryName ? <span {...fr}>{appointment.beneficiaryName}</span> : t('pro:appointments.beneficiary_fallback', 'Beneficiaire')}
+                      {appointment.beneficiaryName ? <span {...fr}>{appointment.beneficiaryName}</span> : t('pro:appointments.beneficiary_fallback', 'Bénéficiaire')}
                     </p>
                     {appointment.citizenMessage ? (
                       <p className="text-xs text-slate-800" data-testid="pro-agenda-citizen-message"><span className="font-medium">{t('pro:appointments.citizen_message', 'Message de la personne :')}</span>{' '}<span className="whitespace-pre-line">{appointment.citizenMessage}</span></p>

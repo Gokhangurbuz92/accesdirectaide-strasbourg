@@ -177,5 +177,19 @@
  "screen_label": "Screen: {{screen}}",
  "closed.intro": "In the public beta these modules cannot be used: the menu lists them under “Not open yet”, without a link. The guide therefore does not describe how they work.",
  "trouble.intro": "The messages below are the ones the professional space shows, word for word.",
- "trouble.quoted": "“{{message}}”"
+ "trouble.quoted": "“{{message}}”",
+ "missions.title": "Your daily tasks: which screen to use",
+ "missions.intro": "For a reception, referral or support team (CCAS, France services, association, community centre…). A screen appears in the menu only if its module is open for your organisation; otherwise it says « not yet open ».",
+ "missions.s1.title": "Walk-in reception and drop-in sessions",
+ "missions.s1.body": "Count each visit without any identity: place of reception, purpose of the visit and number. The page shows visits by purpose, by place and by site over 7, 30 or 90 days.",
+ "missions.s2.title": "Find a partner service",
+ "missions.s2.body": "Search for a verified service by name, town or postcode. Only the organisation's contacts are shown, never a professional's. You can print the list of results to give to the person.",
+ "missions.s4.title": "Follow the team's calendar",
+ "missions.s4.body": "Filter appointments by service, status and period; « Reset filters » returns to the current week. The calendar can be exported to an .ics file for your own calendar.",
+ "missions.s5.title": "Manage the team's access",
+ "missions.s5.body": "Invite each member by name, choose who manages the schedule and deactivate the account of a member who leaves the organisation.",
+ "missions.s6.title": "Prepare an activity report",
+ "missions.s6.body": "Each member sees their own figures. Administrators and unit managers see the organisation's indicators, each with its definition; only aggregate data leaves, never a person.",
+ "missions.s7.title": "Check who viewed what",
+ "missions.s7.body": "The organisation's audit log, reserved for administrators, records the members' views and actions."
 }

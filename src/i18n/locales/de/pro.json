@@ -1950,5 +1950,7 @@
  "structure_terms.new_tab": "(neuer Tab)",
  "structure_terms.accept": "Ich nehme die Bedingungen {{version}} im Namen der Einrichtung an",
  "structure_terms.mfa_needed": "Um im Namen der Einrichtung anzunehmen, melden Sie sich mit Zwei-Faktor-Authentifizierung an.",
- "structure_terms.mfa_link": "Zwei-Faktor-Authentifizierung"
+ "structure_terms.mfa_link": "Zwei-Faktor-Authentifizierung",
+ "appointments.empty_filtered": "Kein Termin entspricht diesen Filtern in diesem Zeitraum.",
+ "appointments.reset_filters": "Filter zurücksetzen"
 }

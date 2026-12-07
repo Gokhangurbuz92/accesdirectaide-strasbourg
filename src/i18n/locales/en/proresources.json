@@ -53,5 +53,8 @@
   "directory.website": "Organisation website",
   "directory.source": "Official source of the record",
   "nav.resources": "Resource centre",
-  "nav.directory": "Directory of services"
+  "nav.directory": "Directory of services",
+  "directory.reset": "Clear the search",
+  "directory.print": "Print this page of results",
+  "directory.empty_hint": "Try a shorter word, the postcode alone or a neighbouring town, or clear the search."
 }

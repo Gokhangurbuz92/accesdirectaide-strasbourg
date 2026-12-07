@@ -61,5 +61,14 @@
   "code.place": "Einrichtung, in der Sie sind",
   "code.place_choose": "Einrichtung wählen",
   "code.place_hint": "Der Code funktioniert nur in dieser Einrichtung.",
-  "code.for": "Nur für: {{name}}"
+  "code.for": "Nur für: {{name}}",
+  "counts.period_n": "Letzte {{n}} Tage",
+  "period.label": "Angezeigter Zeitraum",
+  "breakdown.purpose": "Nach Anlass des Besuchs",
+  "breakdown.channel": "Nach Empfangsort",
+  "breakdown.unit": "Nach Standort oder Team",
+  "breakdown.unit_inactive": "Deaktivierter Standort oder deaktiviertes Team",
+  "breakdown.empty": "In diesem Zeitraum wurde kein Besuch gezählt. Die unten gezählten Besuche erscheinen hier, nach Anlass und nach Ort.",
+  "breakdown.item": "Kategorie",
+  "breakdown.visits": "Besuche"
 }
