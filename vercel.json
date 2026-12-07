@@ -64,6 +64,7 @@
       "destination": "/$1",
       "permanent": true
     },
+    { "source": "/favicon.ico", "destination": "/favicon.svg", "permanent": true },
     {
       "source": "/guide/:slug",
       "destination": "/demarches",
