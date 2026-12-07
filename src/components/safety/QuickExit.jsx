@@ -1,6 +1,7 @@
+import { useEffect } from 'react';
 import { LogOut, Phone } from 'lucide-react';
 import { formatDate, useT } from '@/i18n';
-import { EMERGENCY_FICHE, EMERGENCY_NUMBERS, QUICK_EXIT_URL, SAFETY_NUMBERS, quickExit } from '@/lib/safety';
+import { EMERGENCY_FICHE, EMERGENCY_NUMBERS, QUICK_EXIT_URL, SAFETY_NUMBERS, quickExit, quickExitShortcut } from '@/lib/safety';
 
 /**
  * R11-E (CC:OPP-10, directive 03 §5) — « Quitter rapidement », on safety-sensitive pages. A real link (works without JavaScript) whose click replaces this
@@ -9,6 +10,14 @@ import { EMERGENCY_FICHE, EMERGENCY_NUMBERS, QUICK_EXIT_URL, SAFETY_NUMBERS, qui
  */
 export function QuickExitButton({ className = '' }) {
   const { t } = useT('journey');
+  // R12.2-D: the same way out from the keyboard (Shift three times in a row), only while this button is on the page
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const pressed = quickExitShortcut();
+    const onKey = (/** @type {KeyboardEvent} */ e) => { if (pressed(e)) quickExit(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   return (
     <div className={`print:hidden ${className}`.trim()} data-testid="quick-exit">
       <a href={QUICK_EXIT_URL} rel="noreferrer" data-testid="quick-exit-button"
@@ -18,6 +27,9 @@ export function QuickExitButton({ className = '' }) {
       </a>
       <p className="mt-1 max-w-prose text-xs text-ada-ink-2" data-testid="quick-exit-note">
         {t('journey:exit.note', 'Ce bouton ouvre un site météo à la place de cette page. Il n’efface pas votre historique de navigation : pour ne pas laisser de trace, utilisez la navigation privée ou effacez l’historique ensuite.')}
+      </p>
+      <p className="mt-1 max-w-prose text-xs text-ada-ink-2" data-testid="quick-exit-shortcut">
+        {t('journey:exit.shortcut', 'Au clavier : appuyez 3 fois de suite sur la touche Maj (⇧).')}
       </p>
     </div>
   );

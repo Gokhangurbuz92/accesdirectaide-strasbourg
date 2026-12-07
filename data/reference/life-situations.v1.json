@@ -325,7 +325,10 @@
           "nulle part ou dormir",
           "hebergement d urgence",
           "115",
-          "dormir ce soir"
+          "dormir ce soir",
+          "siao",
+          "squat",
+          "mise a l abri"
         ],
         "en": [
           "homeless",
@@ -1174,6 +1177,8 @@
           "sans revenu",
           "aucun revenu",
           "rsa",
+          "revenu de solidarite",
+          "minima sociaux",
           "fin de mois",
           "ressources",
           "pauvre"
@@ -1208,6 +1213,7 @@
           "ليس لدي مال",
           "بدون دخل",
           "لا دخل",
+          "دخل",
           "دخل منخفض",
           "فقير"
         ],
@@ -1980,6 +1986,7 @@
           "faire garder",
           "creche",
           "nounou",
+          "nourrice",
           "assistante maternelle",
           "halte garderie",
           "mode de garde",
@@ -2556,8 +2563,16 @@
           "jeune sans emploi",
           "decrocheur",
           "sans diplome",
+          "j ai 16 ans",
+          "j ai 17 ans",
           "j ai 18 ans",
+          "j ai 19 ans",
           "j ai 20 ans",
+          "j ai 21 ans",
+          "j ai 22 ans",
+          "j ai 23 ans",
+          "j ai 24 ans",
+          "j ai 25 ans",
           "premier emploi"
         ],
         "en": [
@@ -2590,6 +2605,7 @@
         ],
         "uk": [
           "молодий без роботи",
+          "молодь",
           "без навчання",
           "перша робота",
           "кинув школу"
@@ -3162,7 +3178,9 @@
           "pas de couverture",
           "soins trop chers",
           "medecin",
-          "ame"
+          "ame",
+          "permanence d acces aux soins",
+          "soins gratuits"
         ],
         "en": [
           "health insurance",
@@ -3195,6 +3213,7 @@
         ],
         "uk": [
           "медичне страхування",
+          "страхуван",
           "немає страховки",
           "лікар",
           "лікування",
@@ -3628,7 +3647,9 @@
           "großvater",
           "zu hause bleiben",
           "haushaltshilfe",
-          "pflegedienst"
+          "pflegedienst",
+          "pflegegrad",
+          "pflegebedürftig"
         ],
         "tr": [
           "yasli",
@@ -3640,9 +3661,13 @@
         ],
         "ar": [
           "مسن",
+          "مسنة",
           "كبير السن",
+          "كبيرة السن",
           "امي",
           "ابي",
+          "والدتي",
+          "والدي",
           "جدتي",
           "جدي",
           "البقاء في المنزل",
@@ -4385,6 +4410,7 @@
           "تصريح الاقامة",
           "بطاقة الاقامة",
           "تجديد الاقامة",
+          "اقامة",
           "المحافظة"
         ],
         "uk": [
@@ -4416,6 +4442,7 @@
           "demandeur d asile",
           "refugie",
           "ofpra",
+          "ofii",
           "cnda",
           "cada",
           "guda"
@@ -4534,7 +4561,9 @@
           "parler francais",
           "fle",
           "alphabetisation",
-          "contrat d integration"
+          "contrat d integration",
+          "ofii",
+          "cir"
         ],
         "en": [
           "learn french",
@@ -5014,7 +5043,8 @@
           "courrier",
           "lettre",
           "remplir",
-          "administration"
+          "administration",
+          "ecrivain public"
         ],
         "en": [
           "paperwork",

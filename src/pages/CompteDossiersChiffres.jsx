@@ -140,7 +140,7 @@ export default function CompteDossiersChiffres() {
               {state.dossiers.map((d) => (
                 <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-2 text-sm" data-testid="hds-dossier-item">
                   <span>{t('compte:hds_dossiers.item', 'Dossier du {{date}}', { date: formatDate(d.createdAt) })} — {t('compte:hds_dossiers.shared_with', 'partagé avec {{n}} structure(s)', { n: d.grants.filter((g) => g.status === 'active').length })}
-                    {d.grants.some((g) => g.status === 'pending_citizen') ? <strong className="ml-1 text-amber-900"> — {t('compte:hds_dossiers.has_pending', 'une proposition attend votre réponse')}</strong> : null}</span>
+                    {d.grants.some((g) => g.status === 'pending_citizen') ? <strong className="ms-1 text-amber-900"> — {t('compte:hds_dossiers.has_pending', 'une proposition attend votre réponse')}</strong> : null}</span>
                   <Button type="button" size="sm" variant="outline" onClick={() => openDossier(d.id)} data-testid="hds-dossier-open">{t('compte:hds_dossiers.open', 'Ouvrir')}</Button>
                 </li>))}
             </ul>) : <p className="text-sm text-slate-700">{t('compte:hds_dossiers.empty', 'Aucun dossier pour le moment.')}</p>}

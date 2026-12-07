@@ -30,7 +30,7 @@ export function RecoveryCodePanel({ code, onDone }) {
         <p className="text-sm text-slate-800">{t('compte:recovery.intro', 'Ce code ouvre Mon Coffre si vous oubliez votre phrase secrète. Il s’affiche une seule fois. Imprimez-le ou enregistrez-le, puis rangez-le dans un endroit sûr.')}</p>
         <p className="rounded-md border border-slate-300 bg-slate-50 p-3 text-center font-mono text-xl tracking-wider text-slate-900" dir="ltr" lang="fr" data-testid="coffre-recovery-value"
           aria-label={t('compte:recovery.code_label', 'Code de secours : {{spelled}}', { spelled: code.split('').join(' ') })}>{code}</p>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-800">
+        <ul className="list-disc space-y-1 ps-5 text-sm text-slate-800">
           <li>{t('compte:recovery.rule_once', 'Il ne sert qu’une fois : après l’avoir utilisé, vous recevrez un nouveau code.')}</li>
           <li>{t('compte:recovery.rule_secret', 'Ne le donnez à personne. AccèsDirectAide ne vous le demandera jamais.')}</li>
           <li>{t('compte:recovery.rule_lost', 'Si vous perdez à la fois votre phrase secrète et ce code, personne ne pourra ouvrir vos documents.')}</li>
