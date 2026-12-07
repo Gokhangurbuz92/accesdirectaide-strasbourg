@@ -57,7 +57,7 @@ describe.skipIf(!hasDatabase)('Telegram link (real DB, Bot API stand-in)', () =>
     const fetchImpl = async (url, init) => { calls.push({ url: String(url), body: JSON.parse(init.body) }); return new Response('{"ok":true}', { status: 200 }); };
     const due = new Date(Date.now() + 1 * 86400000 - 3600000);
     await db.execute(sql`INSERT INTO "ParcoursItem" (id, "userId", origin, "stepKind", title, "dueDate", "dueSourceUrl", "updatedAt") VALUES (${`${U}-i`}, ${U}, 'MANUAL', 'custom', 'Étape', ${due}, 'https://www.service-public.fr/x', NOW())`);
-    await parcours.runParcoursReminders({ deps: { sendMail: async () => ({ ok: true, status: 'TEST_RECORDED', provider: 'test' }), sendToUser: async () => ({ status: 'NO_SUBSCRIPTION' }),
+    await parcours.runParcoursReminders({ deps: { allowsNightNudges: async () => true /* R12.1 quiet hours: hour-independent */, sendMail: async () => ({ ok: true, status: 'TEST_RECORDED', provider: 'test' }), sendToUser: async () => ({ status: 'NO_SUBSCRIPTION' }),
       sendTelegram: (userId, text) => tg.sendTelegram(userId, text, { db, fetchImpl, rateLimit: null }) } });
     const ledger = (await db.execute(sql`SELECT channel, status FROM "ParcoursReminder" WHERE "itemId" = ${`${U}-i`} AND channel = 'telegram'`)).rows;
     expect(ledger).toEqual([{ channel: 'telegram', status: 'PROVIDER_ACCEPTED' }]);

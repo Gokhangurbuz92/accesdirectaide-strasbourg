@@ -71,7 +71,7 @@ describe.skipIf(!hasDatabase)('web push (real DB, local push-service simulator)'
     vi.stubGlobal('fetch', simulator);
     const tomorrow = new Date(Date.now() + 18 * 3600000);
     await db.execute(sql`INSERT INTO "ParcoursItem" (id, "userId", origin, "stepKind", title, "dueDate", "dueSourceUrl", "updatedAt") VALUES (${`${U}-item`}, ${U}, 'MANUAL', 'custom', 'Dossier APL de Jeanne Martin', ${tomorrow}, 'https://www.service-public.fr/particuliers/vosdroits/F1', NOW())`);
-    await parcours.runParcoursReminders();
+    await parcours.runParcoursReminders({ deps: { allowsNightNudges: async () => true } });   // R12.1 quiet hours: the person allows night nudges, so the result does not depend on the hour the suite runs
     const mine = received.filter((r) => r.url === endpoint);
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ valid: true, encoding: 'aes128gcm', ttl: '86400', k: process.env.WEB_PUSH_VAPID_PUBLIC_KEY, claims: { aud: 'https://fcm.googleapis.com', sub: 'mailto:contact@example.test' } });
@@ -105,7 +105,7 @@ describe.skipIf(!hasDatabase)('web push (real DB, local push-service simulator)'
       expect(await wp.saveSubscription(U, subscription())).toMatchObject({ ok: true });
       await db.execute(sql`INSERT INTO "ParcoursItem" (id, "userId", origin, "stepKind", title, "dueDate", "dueSourceUrl", "updatedAt") VALUES (${`${U}-${suffix}`}, ${U}, 'MANUAL', 'custom', 'Étape fictive', ${due}, 'https://www.service-public.fr/particuliers/vosdroits/F1', NOW())`);
       answer = code;
-      await parcours.runParcoursReminders();
+      await parcours.runParcoursReminders({ deps: { allowsNightNudges: async () => true } });   // R12.1 quiet hours: the person allows night nudges, so the result does not depend on the hour the suite runs
       await wp.removeSubscriptions(U);
     }
     answer = 201;
