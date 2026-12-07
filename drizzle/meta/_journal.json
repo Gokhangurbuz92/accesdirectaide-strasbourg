@@ -505,6 +505,13 @@
       "when": 1795130000000,
       "tag": "0071_r12_basket_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795140000000,
+      "tag": "0072_r122_support_requester",
+      "breakpoints": true
     }
   ]
 }

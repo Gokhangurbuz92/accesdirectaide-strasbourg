@@ -2518,5 +2518,18 @@
  "k5.deadlines.absence_kind": "طبيعة الغياب",
  "k5.deadlines.absence_save": "تسجيل الغياب",
  "k5.deadlines.conflicts_title": "قبل المغادرة: ردّ على هذه الطلبات أو مدّد مهلها.",
- "k5.deadlines.can_extend": "التمديد لا يزال ممكناً"
+ "k5.deadlines.can_extend": "التمديد لا يزال ممكناً",
+ "parametres.ev.citizen_sessions_revoked": "إنهاء جلسات حساب مواطن (احتواء)",
+ "parametres.citizen_revoked": "انتهت كل جلسات حساب المواطن هذا.",
+ "parametres.citizen_legend": "احتواء: إنهاء كل جلسات حساب مواطن",
+ "parametres.citizen_note": "استخدم هذا إذا بدا أن شخصًا آخر يستخدم الحساب. سيتعيّن على الشخص تسجيل الدخول من جديد؛ ولا تتغيّر كلمة مروره. يُسجَّل هذا الإجراء في السجل.",
+ "parametres.citizen_address": "عنوان البريد الإلكتروني لحساب المواطن",
+ "parametres.citizen_apply": "إنهاء جلساته",
+ "k5.support.duplicate_of": "تكرار محتمل للطلب {{reference}} (الحساب نفسه، النوع نفسه، نص متقارب): أكّد الشخص أنه طلب مختلف.",
+ "k5.support.same_requester_zero": "ليس للحساب نفسه أي طلب مفتوح آخر ({{count}}).",
+ "k5.support.same_requester_one": "للحساب نفسه طلب مفتوح آخر واحد ({{count}}).",
+ "k5.support.same_requester_two": "للحساب نفسه طلبان مفتوحان آخران ({{count}}).",
+ "k5.support.same_requester_few": "للحساب نفسه {{count}} طلبات مفتوحة أخرى.",
+ "k5.support.same_requester_many": "للحساب نفسه {{count}} طلبًا مفتوحًا آخر.",
+ "k5.support.same_requester_other": "للحساب نفسه {{count}} طلب مفتوح آخر."
 }

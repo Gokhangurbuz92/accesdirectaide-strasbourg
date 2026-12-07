@@ -80,5 +80,10 @@
  "availability.urgent": "Warten Sie in einem Notfall nicht auf unsere Antwort: Rufen Sie eine dieser Nummern an.",
  "availability.cnil": "Sie können sich jederzeit wegen Ihrer personenbezogenen Daten bei der CNIL (französische Datenschutzbehörde) beschweren (DSGVO, Artikel 77):",
  "availability.falc_label": "Leicht lesbar (Entwurf auf Französisch, noch nicht von Lesenden geprüft)",
- "request.due_privacy": "Da sie Ihre personenbezogenen Daten betrifft, müssen wir Ihnen spätestens am {{date}} antworten (gesetzliche Frist von einem Monat)."
+ "request.due_privacy": "Da sie Ihre personenbezogenen Daten betrifft, müssen wir Ihnen spätestens am {{date}} antworten (gesetzliche Frist von einem Monat).",
+ "request.linked_to": "Sie ist mit Ihrer Anfrage {{reference}} verknüpft, damit das Team beide sieht.",
+ "request.duplicate_title": "Sie haben bereits eine offene Anfrage zu diesem Thema.",
+ "request.duplicate_text": "Referenz {{reference}}, gesendet am {{date}}. Sie wird noch bearbeitet: Wir werden darauf antworten. Sie müssen keine weitere senden.",
+ "request.duplicate_send": "Es ist eine andere Anfrage: senden",
+ "request.duplicate_edit": "Meine Nachricht ändern"
 }

@@ -14,3 +14,10 @@ export const mailtoWithSubject = (/** @type {string} */ email, /** @type {string
 export function contactFormOpen(to = '/contact', beta = frontendEnv.flags.publicBeta) {
   return !beta || !isBetaRestrictedPath(to);
 }
+
+/**
+ * R12.2 D4-§24-01: the ADA Pro « Contacter le support » links go to the help-request form, which STORES the request for the support team (/contact stores
+ * nothing and answers 503 without a mailer); `from=pro` lets that form recognise the professional's own open requests. While the form is closed in the
+ * beta, ContactLink falls back to the published address like every other contact link.
+ */
+export const PRO_SUPPORT_PATH = '/demande-aide?from=pro';

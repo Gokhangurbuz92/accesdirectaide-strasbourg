@@ -59,6 +59,7 @@ const routeTable = [
     { path: 'auth/login', match: 'exact', handler: () => import('./_handlers/auth/login.js') },
     { path: 'auth/signup', match: 'exact', handler: () => import('./_handlers/auth/signup.js') },
     { path: 'auth/logout', match: 'exact', handler: () => import('./_handlers/auth/logout.js') },
+    { path: 'auth/sessions', match: 'exact', handler: () => import('./_handlers/auth/sessions.js') },   // R12.2 D4-§19-02: my sessions (summary, end the other sessions)
     { path: 'auth/me', match: 'exact', handler: () => import('./_handlers/auth/me.js') },
     { path: 'auth/verify-email', match: 'exact', handler: () => import('./_handlers/auth/verify-email.js') },
     { path: 'auth/resend-verification', match: 'exact', handler: () => import('./_handlers/auth/resend-verification.js') },

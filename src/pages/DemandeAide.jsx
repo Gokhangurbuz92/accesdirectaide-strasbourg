@@ -8,14 +8,17 @@ import OperatorAvailabilityNotice from '@/components/support/OperatorAvailabilit
 import ComplaintRecourse from '@/components/support/ComplaintRecourse';
 import { formatDueDate } from '@/components/support/dueDate';
 
-import { useT } from '@/i18n';
+import { formatDate, useT } from '@/i18n';
 // the category values sent to the server; their labels are in the interface language (R40, namespace `contact`)
 const CATS = ['ACCOUNT', 'BOOKING', 'CONTENT', 'PRIVACY', 'ACCESSIBILITY', 'OTHER'];
 
 /** PKG-5 / A19 — public help request (/demande-aide). Stored for the ADA support team; no account needed; never asks for documents or dossier content.
  * R12 S2 (support AIPD risk S2): the operator's absence or backlog is said before the form (GET /api/support), the acknowledgement of a personal-data
  * request carries its legal due date (no other category is promised a delay), and the complaint route says plainly that no independent person exists
- * inside ADA (approved text p36_operator_v20) with the CNIL route — and, for accessibility, the Défenseur des droits route. */
+ * inside ADA (approved text p36_operator_v20) with the CNIL route — and, for accessibility, the Défenseur des droits route.
+ * R12.2 D4-§24-01: when the server finds an open request of the same signed-in account on the same subject, nothing is created and that request is shown
+ * (reference, date), with « C’est une autre demande » to send it anyway (linked to the earlier one for support staff). `?from=pro` (the ADA Pro « Contacter
+ * le support » links) sends the professional session too, so a professional's own requests are recognised; nothing else of the session is used. */
 export default function DemandeAide() {
   const { t } = useT('contact');
   const CAT_LABELS = {
@@ -30,18 +33,24 @@ export default function DemandeAide() {
   const [cat, setCat] = useState(CATS.includes(asked) ? asked : ''); const [message, setMessage] = useState(''); const [contact, setContact] = useState(''); const [website, setWebsite] = useState('');
   const [done, setDone] = useState(null); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const [availability, setAvailability] = useState(null);
+  const [duplicate, setDuplicate] = useState(null);
+  const fromPro = params.get('from') === 'pro';
   useEffect(() => {
     let alive = true;
     fetch('/api/support', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.availability) setAvailability(d.availability); }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
-  const submit = async (e) => {
-    e.preventDefault(); setProblem(''); setBusy(true);
+  const submit = async (e, confirmNew = false) => {
+    e?.preventDefault?.(); setProblem(''); setBusy(true);
     try {
-      const r = await csrfFetch('/api/support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ category: cat, message, contact, website }) });
+      let proToken = null;
+      try { proToken = fromPro ? localStorage.getItem('pro_token') : null; } catch { proToken = null; }
+      const headers = { 'Content-Type': 'application/json', ...(proToken ? { Authorization: `Bearer ${proToken}` } : {}) };
+      const r = await csrfFetch('/api/support', { method: 'POST', headers, body: JSON.stringify({ category: cat, message, contact, website, ...(confirmNew ? { confirmNew: true } : {}) }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) { setProblem(body.message || t('contact:request.envoi_impossible_pour_le_moment', "Envoi impossible pour le moment. Réessayez plus tard.")); return; }
-      setDone(body);
+      if (body.duplicate && body.existing) { setDuplicate(body.existing); return; }
+      setDuplicate(null); setDone(body);
     } catch { setProblem(t('contact:request.envoi_impossible_pour_le_moment', "Envoi impossible pour le moment. Réessayez plus tard.")); } finally { setBusy(false); }
   };
   return (
@@ -52,6 +61,7 @@ export default function DemandeAide() {
       {done ? (
         <div role="status" className="rounded border border-green-300 bg-green-50 p-3" data-testid="support-done">
           <p>{done.reference ? t('contact:request.saved_with_reference', 'Votre demande est enregistrée (référence {{reference}}).', { reference: done.reference }) : t('contact:request.saved', 'Votre demande est enregistrée.')}</p>
+          {done.duplicateOf ? <p data-testid="support-done-linked">{t('contact:request.linked_to', 'Elle est reliée à votre demande {{reference}}, pour que l’équipe voie les deux.', { reference: done.duplicateOf })}</p> : null}
           {done.privacy ? <p>{t('contact:request.elle_est_transmise_a_la', "Elle est transmise à la personne chargée de la protection des données.")}</p> : null}
           {done.privacy && done.dueAt ? <p data-testid="support-done-due">{t('contact:request.due_privacy', 'Comme elle concerne vos données personnelles, nous devons vous répondre au plus tard le {{date}} (délai légal d’un mois).', { date: formatDueDate(done.dueAt) })}</p> : null}
           <p>{t('contact:request.nous_repondons_seulement_si_vous', "Nous répondons seulement si vous avez laissé un moyen de vous joindre.")}</p>
@@ -59,6 +69,16 @@ export default function DemandeAide() {
       ) : (
         <>
         <OperatorAvailabilityNotice availability={availability} testid="support-availability" />
+        {duplicate ? (
+          <div role="status" className="space-y-2 rounded border border-ada-line bg-ada-info-soft p-3 text-ada-ink" data-testid="support-duplicate">
+            <p className="font-semibold">{t('contact:request.duplicate_title', 'Vous avez déjà une demande ouverte sur ce sujet.')}</p>
+            <p>{t('contact:request.duplicate_text', 'Référence {{reference}}, envoyée le {{date}}. Elle est toujours en cours : nous y répondrons. Inutile d’en envoyer une autre.', { reference: duplicate.reference, date: formatDate(duplicate.createdAt) })}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="outline" disabled={busy} onClick={(e) => submit(e, true)} data-testid="support-duplicate-send">{t('contact:request.duplicate_send', 'C’est une autre demande : l’envoyer')}</Button>
+              <Button type="button" variant="ghost" onClick={() => setDuplicate(null)}>{t('contact:request.duplicate_edit', 'Modifier mon message')}</Button>
+            </div>
+          </div>
+        ) : null}
         <form onSubmit={submit} className="space-y-3" noValidate>
           {fromRecovery && cat === 'ACCOUNT' ? (
             <p data-testid="support-recovery-help" className="rounded border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">

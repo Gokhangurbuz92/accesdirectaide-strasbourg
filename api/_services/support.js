@@ -14,6 +14,13 @@
  *     forwarded (support never reaches a structure; the flag makes it explicit in the queue and binds any future forwarding);
  *   - a thread (SupportMessage, append-only): INTERNAL notes and REPLY records (what was answered through the contact the person left; there is no
  *     requester view — no new public exposure). Sealed (context « support-message:<requestId> »); reading it is journaled (ids only).
+ *
+ * R12.2 (migration 0072, D4-§24-01) — duplicate detection, in ticket mode only and where 0072 is applied. A request sent from a signed-in account (a verified
+ * citizen session or an active professional session; never an assisted session) carries a keyed HMAC of that account (requesterKey — pseudonymous, never
+ * returned). When the same account already has an OPEN request (not answered or closed) of the same category, made in the last DUPLICATE_WINDOW_DAYS, whose
+ * text is similar (deterministic word overlap, no AI), nothing is created: the requester is shown that request's reference and date. If they confirm it
+ * is a different request, it is created with "duplicateOf" pointing to the earlier one; support staff see the link and how many other open requests the
+ * same account has. Anonymous requests are never compared.
  */
 import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
@@ -21,7 +28,8 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { AuditLog } from '../../src/db/schema.js';
 import { sealText, openText } from '../lib/data-keys.js';
 import { capabilityOpen } from '../_utils/capabilities.js';
-import { supportTicketSchemaInstalled } from '../_utils/schema-features.js';
+import { supportDuplicateSchemaInstalled, supportTicketSchemaInstalled } from '../_utils/schema-features.js';
+import { env as appEnv } from '../_utils/env.js';
 
 /** the six categories of the public form (0026) */
 export const CATEGORIES = ['ACCOUNT', 'BOOKING', 'CONTENT', 'PRIVACY', 'ACCESSIBILITY', 'OTHER'];
@@ -54,8 +62,58 @@ export function defaultRole(cat) {
   return { PRIVACY: 'PRIVACY', SECURITY: 'SECURITY', ACCESSIBILITY: 'ACCESSIBILITY', CONTENT: 'CONTENT', CORRECTION: 'CONTENT' }[cat] || 'SUPPORT';
 }
 
-/** @param {{ category?: unknown, message?: unknown, contact?: unknown, concernsCurrentProfessional?: unknown }} input @param {any} [db] @param {Record<string, string | undefined>} [env] */
-export async function createRequest({ category, message, contact, concernsCurrentProfessional }, db = defaultDb, env = process.env) {
+/** R12.2: how far back an open request of the same account is compared, and the states that count as still open */
+export const DUPLICATE_WINDOW_DAYS = 30;
+const OPEN_STATES = ['OPEN', 'IN_PROGRESS', 'AWAITING_REQUESTER', 'ESCALATED'];
+const keySecret = () => appEnv.auth?.secret || appEnv.secrets?.jwtSecret || '';
+/** the pseudonymous key of a signed-in requester (null when anonymous or no secret) @param {{ kind?: string, id?: string } | null | undefined} requester */
+export function requesterKeyOf(requester, secret = keySecret()) {
+  const kind = String(requester?.kind || ''); const id = String(requester?.id || '').trim();
+  if (!['citizen', 'pro'].includes(kind) || !id || !secret) return null;
+  return crypto.createHmac('sha256', String(secret)).update(`ada-support-requester|v1|${kind}:${id}`).digest('hex');
+}
+/** common short French (and English) words that say nothing about the subject */
+const STOP_WORDS = new Set(['les', 'des', 'une', 'pour', 'avec', 'dans', 'sur', 'pas', 'mon', 'mes', 'est', 'sont', 'que', 'qui', 'par', 'plus', 'vous', 'nous',
+  'votre', 'vos', 'notre', 'mais', 'ont', 'ete', 'fait', 'faire', 'tres', 'bien', 'aux', 'ces', 'son', 'ses', 'leur', 'cette', 'cet', 'elle', 'ils', 'avoir',
+  'etre', 'suis', 'ai', 'bonjour', 'merci', 'the', 'and', 'for', 'you', 'not', 'this', 'that', 'with']);
+const wordsOf = (text) => new Set(String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/)
+  .filter((w) => w.length >= 3 && !STOP_WORDS.has(w)));
+/**
+ * Deterministic similarity of two messages (no AI), over their meaningful words (3+ letters, accents, case and common words ignored): the Jaccard index,
+ * or — when one text repeats the other with more detail — the overlap with the shorter one (counted from 4 words and 80 % up). @returns {number} 0..1
+ */
+export function messageSimilarity(a, b) {
+  const A = wordsOf(a); const B = wordsOf(b);
+  if (!A.size || !B.size) return 0;
+  let common = 0; for (const w of A) if (B.has(w)) common += 1;
+  const jaccard = common / (A.size + B.size - common);
+  const shorter = Math.min(A.size, B.size);
+  const overlap = shorter >= 4 ? common / shorter : 0;
+  return Math.max(jaccard, overlap >= 0.8 ? overlap : 0);
+}
+/** at or above this, a request repeats an earlier open one (a false match costs one click: « it is a different request ») */
+export const SIMILARITY_THRESHOLD = 0.5;
+
+/** the earlier open request of the same account that this text probably repeats, or null @returns {Promise<{ id: string, reference: string, createdAt: any } | null>} */
+export async function findLikelyDuplicate(db, { key, category, text }) {
+  if (!key) return null;
+  const rows = (await db.execute(sql`SELECT id, COALESCE(reference, left(id, 8)) AS reference, "createdAt", "messageEncrypted" AS m FROM "SupportRequest"
+    WHERE "requesterKey" = ${key} AND category = ${category} AND status IN (${sql.join(OPEN_STATES.map((x) => sql`${x}`), sql`, `)})
+      AND "createdAt" > NOW() - make_interval(days => ${DUPLICATE_WINDOW_DAYS}) ORDER BY "createdAt" DESC LIMIT 10`)).rows;
+  for (const r of rows) {
+    let previous = '';
+    try { previous = openText(r.m, { purpose: 'support-request', context: `support:${r.id}` }); } catch { continue; }
+    if (messageSimilarity(previous, text) >= SIMILARITY_THRESHOLD) return { id: r.id, reference: r.reference, createdAt: r.createdAt };
+  }
+  return null;
+}
+
+/**
+ * @param {{ category?: unknown, message?: unknown, contact?: unknown, concernsCurrentProfessional?: unknown, confirmNew?: unknown }} input @param {any} [db]
+ * @param {Record<string, string | undefined>} [env] @param {{ requester?: { kind: 'citizen' | 'pro', id: string } | null }} [opts] the signed-in account (set by the
+ *   handler from the session, never from the body)
+ */
+export async function createRequest({ category, message, contact, concernsCurrentProfessional, confirmNew }, db = defaultDb, env = process.env, { requester = null } = {}) {
   const cat = String(category || '').toUpperCase(); const text = String(message || '').trim(); const who = String(contact || '').trim();
   const tickets = await ticketMode(db, env);
   if (!(tickets ? TICKET_CATEGORIES : CATEGORIES).includes(cat)) return bad(400, 'INVALID_CATEGORY', 'Choisissez un type de demande.');
@@ -71,9 +129,18 @@ export async function createRequest({ category, message, contact, concernsCurren
   }
   const reference = newReference();
   const independent = cat === 'COMPLAINT' && concernsCurrentProfessional === true;
-  await db.execute(sql`INSERT INTO "SupportRequest" (id, category, "messageEncrypted", "contactEncrypted", status, priority, reference, "assigneeRole", "independentRouting", "createdAt", "updatedAt")
-    VALUES (${id}, ${cat}, ${sealedMessage}, ${sealedContact}, 'OPEN', ${cat === 'SECURITY' ? 'HIGH' : 'NORMAL'}, ${reference}, ${defaultRole(cat)}, ${independent}, NOW(), NOW())`);
-  return { ok: true, id, reference, privacy: cat === 'PRIVACY', independentRouting: independent };
+  // R12.2 (0072): a signed-in requester's earlier open request on the same subject is shown instead of creating a second one (unless they confirm)
+  const key = (await supportDuplicateSchemaInstalled(db)) ? requesterKeyOf(requester) : null;
+  const duplicate = key ? await findLikelyDuplicate(db, { key, category: cat, text }) : null;
+  if (duplicate && confirmNew !== true) return { ok: true, duplicate: true, existing: { reference: duplicate.reference, createdAt: duplicate.createdAt } };
+  if (key) {
+    await db.execute(sql`INSERT INTO "SupportRequest" (id, category, "messageEncrypted", "contactEncrypted", status, priority, reference, "assigneeRole", "independentRouting", "requesterKey", "duplicateOf", "createdAt", "updatedAt")
+      VALUES (${id}, ${cat}, ${sealedMessage}, ${sealedContact}, 'OPEN', ${cat === 'SECURITY' ? 'HIGH' : 'NORMAL'}, ${reference}, ${defaultRole(cat)}, ${independent}, ${key}, ${duplicate?.id ?? null}, NOW(), NOW())`);
+  } else {
+    await db.execute(sql`INSERT INTO "SupportRequest" (id, category, "messageEncrypted", "contactEncrypted", status, priority, reference, "assigneeRole", "independentRouting", "createdAt", "updatedAt")
+      VALUES (${id}, ${cat}, ${sealedMessage}, ${sealedContact}, 'OPEN', ${cat === 'SECURITY' ? 'HIGH' : 'NORMAL'}, ${reference}, ${defaultRole(cat)}, ${independent}, NOW(), NOW())`);
+  }
+  return { ok: true, id, reference, privacy: cat === 'PRIVACY', independentRouting: independent, ...(duplicate ? { duplicateOf: duplicate.reference } : {}) };
 }
 
 /**
@@ -102,10 +169,15 @@ export async function listRequests({ status, actor = null, role = null } = {}, d
   const known = tickets ? TICKET_STATUSES : STATUSES;
   const st = known.includes(String(status || '').toUpperCase()) ? String(status).toUpperCase() : null;
   const rl = tickets && ASSIGNEE_ROLES.includes(String(role || '').toUpperCase()) ? String(role).toUpperCase() : null;
+  // R12.2 (0072): the duplicate link and the number of other open requests of the same account (never the key itself)
+  const dup = tickets && (await supportDuplicateSchemaInstalled(db));
   const rows = tickets
     ? (await db.execute(sql`SELECT id, category, "messageEncrypted" AS m, "contactEncrypted" AS c, status, "assignedTo", "resolutionNote", "createdAt", "closedAt",
         priority, COALESCE(reference, left(id, 8)) AS reference, "assigneeRole", "independentRouting", "followUpAt", "reopenedAt",
         (SELECT count(*)::int FROM "SupportMessage" sm WHERE sm."requestId" = r.id) AS "messageCount"
+        ${dup ? sql`, (SELECT COALESCE(d.reference, left(d.id, 8)) FROM "SupportRequest" d WHERE d.id = r."duplicateOf") AS "duplicateOfReference",
+        CASE WHEN r."requesterKey" IS NULL THEN 0 ELSE (SELECT count(*)::int FROM "SupportRequest" o WHERE o."requesterKey" = r."requesterKey" AND o.id <> r.id
+          AND o.status IN (${sql.join(OPEN_STATES.map((x) => sql`${x}`), sql`, `)})) END AS "sameRequesterOpen"` : sql``}
       FROM "SupportRequest" r WHERE ${st ? sql`status = ${st}` : sql`status <> 'CLOSED'`} AND ${rl ? sql`"assigneeRole" = ${rl}` : sql`TRUE`}
       ORDER BY array_position(ARRAY['URGENT', 'HIGH', 'NORMAL', 'LOW'], priority), "createdAt" LIMIT 200`)).rows
     : (await db.execute(sql`SELECT id, category, "messageEncrypted" AS m, "contactEncrypted" AS c, status, "assignedTo", "resolutionNote", "createdAt", "closedAt" FROM "SupportRequest"
@@ -115,7 +187,8 @@ export async function listRequests({ status, actor = null, role = null } = {}, d
   return { ok: true, tickets, requests: rows.map((r) => ({ id: r.id, category: r.category, status: r.status, assignedTo: r.assignedTo, resolutionNote: r.resolutionNote, createdAt: r.createdAt, closedAt: r.closedAt,
     message: openText(r.m, { purpose: 'support-request', context: `support:${r.id}` }), contact: r.c ? openText(r.c, { purpose: 'support-request', context: `support-contact:${r.id}` }) : null,
     routedTo: routedTo(r), helpPaths: helpPathsOf(r.category),
-    ...(tickets ? { reference: r.reference, priority: r.priority, assigneeRole: r.assigneeRole, independentRouting: r.independentRouting === true, followUpAt: r.followUpAt, reopenedAt: r.reopenedAt, messageCount: Number(r.messageCount || 0) } : {}) })) };
+    ...(tickets ? { reference: r.reference, priority: r.priority, assigneeRole: r.assigneeRole, independentRouting: r.independentRouting === true, followUpAt: r.followUpAt, reopenedAt: r.reopenedAt, messageCount: Number(r.messageCount || 0) } : {}),
+    ...(dup ? { duplicateOfReference: r.duplicateOfReference || null, sameRequesterOpen: Number(r.sameRequesterOpen || 0) } : {}) })) };
 }
 
 /** the thread of one request (ticket mode; journaled: ids only) */

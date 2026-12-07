@@ -137,7 +137,8 @@ export async function reviewBreakGlass(auth, { id, note }, { db = defaultDb, sol
 }
 
 export const SESSION_EVENTS = ['ADMIN_LOGIN_SUCCEEDED', 'ADMIN_LOGIN_FAILED', 'ADMIN_LOGIN_LOCKED', 'ADMIN_LOGIN_DISABLED', 'ADMIN_LOGOUT', 'ADMIN_SESSIONS_REVOKED', 'ADMIN_DISABLED', 'ADMIN_ENABLED',
-  'ADMIN_MFA_ENROLLED', 'ADMIN_MFA_VERIFIED', 'ADMIN_MFA_FAILED', 'ADMIN_ACCOUNT_CREATED_LOCAL', 'ADMIN_ACCOUNT_BOOTSTRAP', 'ADMIN_MFA_RESET_LOCAL', 'ADMIN_PASSWORD_RESET_LOCAL'];
+  'ADMIN_MFA_ENROLLED', 'ADMIN_MFA_VERIFIED', 'ADMIN_MFA_FAILED', 'ADMIN_ACCOUNT_CREATED_LOCAL', 'ADMIN_ACCOUNT_BOOTSTRAP', 'ADMIN_MFA_RESET_LOCAL', 'ADMIN_PASSWORD_RESET_LOCAL',
+  'CITIZEN_SESSIONS_REVOKED'];   // R12.2 D4-§19-02: containment of a citizen account (details.target = « citizen:<id prefix> », never the address)
 
 /** ADM-10: the administrator ends every one of their sessions (this one included). */
 export async function logoutAll(auth, { db = defaultDb } = {}) {

@@ -802,6 +802,63 @@
         }
       }
     },
+    "/auth/sessions": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Mes sessions (citoyen) : dernière connexion, dernière fin de toutes les sessions, début de cette session. Aucune liste d’appareils (les sessions ne sont pas enregistrées par appareil).",
+        "responses": {
+          "200": {
+            "description": "{ ok, deviceListAvailable: false, lastSignInAt, sessionsEndedAt, currentSessionStartedAt }"
+          },
+          "401": {
+            "description": "Pas de session citoyenne"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Terminer toutes mes autres sessions (citoyen) — cette session reçoit un nouveau cookie. Refusé en mode accompagnant.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "end_others"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "{ ok, sessionsEndedAt } + Set-Cookie (nouvelle session)"
+          },
+          "400": {
+            "description": "Action inconnue"
+          },
+          "401": {
+            "description": "Pas de session citoyenne"
+          },
+          "403": {
+            "description": "Mode accompagnant ou CSRF"
+          }
+        }
+      }
+    },
     "/auth/me": {
       "get": {
         "tags": [

@@ -80,5 +80,10 @@
  "availability.urgent": "Acil bir durumda yanıtımızı beklemeyin: bu numaralardan birini arayın.",
  "availability.cnil": "Kişisel verileriniz konusunda istediğiniz zaman CNIL’e (Fransız veri koruma kurumu) şikâyette bulunabilirsiniz (GDPR, madde 77):",
  "availability.falc_label": "Kolay okunur metin (Fransızca taslak, henüz okuyucular tarafından gözden geçirilmedi)",
- "request.due_privacy": "Talebiniz kişisel verilerinizle ilgili olduğundan, size en geç {{date}} tarihinde yanıt vermemiz gerekiyor (bir aylık yasal süre)."
+ "request.due_privacy": "Talebiniz kişisel verilerinizle ilgili olduğundan, size en geç {{date}} tarihinde yanıt vermemiz gerekiyor (bir aylık yasal süre).",
+ "request.linked_to": "Ekibin ikisini birlikte görmesi için {{reference}} numaralı talebinize bağlandı.",
+ "request.duplicate_title": "Bu konuda zaten açık bir talebiniz var.",
+ "request.duplicate_text": "Referans {{reference}}, gönderilme tarihi {{date}}. Hâlâ işlemde: ona yanıt vereceğiz. Yeni bir talep göndermenize gerek yok.",
+ "request.duplicate_send": "Bu başka bir talep: gönder",
+ "request.duplicate_edit": "Mesajımı düzenle"
 }
