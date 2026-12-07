@@ -9,6 +9,8 @@ import { canNotify as defaultCanNotify } from '../../_services/citizen-account.j
 import { pushLedgerStatus, sendToUser as defaultSendToUser } from '../../_services/web-push.js';
 import { parcoursReminderText, sendTelegram as defaultSendTelegram, telegramInstalled, telegramLedgerStatus, telegramLinked, telegramOptionOpen } from '../../_services/telegram.js';
 import { isSmsSendWindow, optOutReady, withOptOut } from '../../lib/sms-policy.js';
+import { inQuietHours } from '../../lib/notification-centre.js';
+import { allowsNightNudges } from '../../_services/citizen-privacy-prefs.js';
 import { formatParisDate } from '../../_services/appointment-notices.js';
 import { sendTwilioSms } from '../../_utils/twilio-sms.js';
 import { finishCronRun, startCronRun } from '../../_utils/cron-run.js';
@@ -78,6 +80,7 @@ export async function runParcoursReminders({ now = new Date(), deps = {} } = {})
   const telegramOpen = await Promise.resolve().then(deps.telegramOpen || (() => telegramOptionOpen())).catch(() => false);
   const channels = reminderChannels(Boolean(telegramOpen) && await (deps.telegramInstalled || (() => telegramInstalled(db)))().catch(() => false));
   const isLinked = deps.telegramLinked || ((userId) => telegramLinked(userId, { db }));
+  const nightAllowed = deps.allowsNightNudges || ((userId) => allowsNightNudges(userId, db));   // R12.1: the person's « night nudges » choice (off by default)
   const summary = { considered: 0, providerAccepted: 0, testRecorded: 0, notDelivered: 0, noConsent: 0, failed: 0, alreadySent: 0, deferredQuietHours: 0, takenOver: 0, cancelled: 0 };
   const staleBefore = new Date(now.getTime() - STALE_CLAIM_MINUTES * 60000);
   const retryBefore = new Date(now.getTime() - RETRY_BACKOFF_HOURS * 3600000);
@@ -94,7 +97,12 @@ export async function runParcoursReminders({ now = new Date(), deps = {} } = {})
         if (channel === 'telegram' && !(consent && await isLinked(r.userId).catch(() => false))) continue;   // TG: never a telegram row without consent + link
         summary.considered += 1;
         const status = consent && (channel !== 'sms' || r.phone) ? 'CLAIMED' : 'NO_CONSENT';
-        if (channel === 'sms' && status === 'CLAIMED' && !isSmsSendWindow(now)) { summary.deferredQuietHours += 1; continue; }   // PKG-11 / N02: no SMS 20:00-08:00 Paris; not claimed — a later run (catch-up window) sends it
+        if (channel === 'sms' && status === 'CLAIMED' && !isSmsSendWindow(now)) { summary.deferredQuietHours += 1; continue; }
+        // R12.1 (D1-§6-09): push and Telegram nudges wait for the end of the quiet hours (21:00-08:00 Paris) unless the person allowed night nudges;
+        // not claimed — a later run inside the catch-up window sends them (the e-mail is never held back)
+        if ((channel === 'push' || channel === 'telegram') && status === 'CLAIMED' && inQuietHours(now) && !(await Promise.resolve().then(() => nightAllowed(r.userId)).catch(() => false))) {
+          summary.deferredQuietHours += 1; continue;
+        }   // PKG-11 / N02: no SMS 20:00-08:00 Paris; not claimed — a later run (catch-up window) sends it
         // R12 (C08): NO_CONSENT is not final — a person who opts in before the threshold has passed is reminded then (atomically claimed once, as before).
         // R41-E / G5: one statement claims (or takes over a stale CLAIMED / a FAILED past its backoff) only while the step is still open, sourced and due that day
         const claim = (await db.execute(sql`INSERT INTO "ParcoursReminder" ("itemId", threshold, channel, status, "createdAt")

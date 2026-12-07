@@ -254,5 +254,7 @@
   "contradictions.failed": "تعذّر تحميل السجل.",
   "contradictions.closed": "هذا السجل غير مفتوح بعد.",
   "contradictions.empty": "لا توجد تناقضات منشورة حاليًا.",
-  "contradictions.published": "نُشر في {{date}}"
+  "contradictions.published": "نُشر في {{date}}",
+  "discreet.night_label": "إرسال الإشعارات الفورية وإشعارات تيليغرام ليلاً أيضاً (من 21:00 إلى 08:00)",
+  "discreet.night_body": "افتراضياً لا يُرسل أي شيء إلى هاتفك بين الساعة 21:00 و08:00: يحتفظ البريد الإلكتروني ومساحتك بالمعلومة، ويصل الإشعار في الصباح."
 }

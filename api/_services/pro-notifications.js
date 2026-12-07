@@ -14,6 +14,7 @@ import { ProNotification, ProUser } from '../../src/db/schema.js';
 import { mailLedgerStatus, sendMail as defaultSendMail } from '../_utils/mailer.js';
 import { buildAppUrl } from '../_utils/user-auth.js';
 import logger from '../_utils/logger.js';
+import { dedupKeyOf } from '../lib/notification-centre.js';
 
 export const CATEGORIES = Object.freeze({
   cases: 'Dossiers suivis', referrals: 'Orientations', appointments: 'Rendez-vous', team: 'Équipe', structure: 'Fiche de la structure', content: 'Veille des aides',
@@ -98,7 +99,7 @@ export const emailWanted = (member, category) => Boolean(member?.notificationEma
 /**
  * Notify members of ONE organization. `to`: an array of user ids (only ACTIVE members of `structureId` are reached), 'members' (every active member, read page
  * by page — no cap) or 'admins' (every active STRUCTURE_ADMIN); `also`: user ids reached in addition to 'admins'. `coalesceUnread: true`: a member who still has
- * an UNREAD notice of the same type for the same appointment gets no second one (and no second e-mail) — used for conversation messages.
+ * an UNREAD notice of the same type for the same record (appointment, referral, case, selection) gets no second one (and no second e-mail) — used for conversation messages.
  * Returns { recipients, inApp, email: { PROVIDER_ACCEPTED, TEST_RECORDED, NOT_DELIVERED, OFF_BY_PREFERENCE, NOT_EMAILABLE, FAILED } } (recipients = active
  * members matched, before coalescing).
  */
@@ -124,9 +125,12 @@ export async function notify({ structureId, to = 'members', also, type, title, m
       after = members[members.length - 1].id;
       summary.recipients += members.length;
       let already = new Set();
-      if (coalesceUnread && meta?.appointmentId) {
+      // R12.1 (D1-§6-09): coalesced on the record the notice is about — appointment, referral, case or selection (api/lib/notification-centre.js);
+      // before, only an appointment id was read, so a case task reminder asked to coalesce was repeated
+      const dedup = coalesceUnread ? dedupKeyOf(meta) : null;
+      if (dedup) {
         const rows = await db.select({ userId: ProNotification.userId }).from(ProNotification).where(and(eq(ProNotification.structureId, structureId), eq(ProNotification.type, type),
-          isNull(ProNotification.readAt), inArray(ProNotification.userId, members.map((m) => m.id)), sql`${ProNotification.metadata}->>'appointmentId' = ${String(meta.appointmentId)}`));
+          isNull(ProNotification.readAt), inArray(ProNotification.userId, members.map((m) => m.id)), sql`${ProNotification.metadata}->>${dedup[0]} = ${dedup[1]}`));
         already = new Set(rows.map((r) => r.userId));
       }
       for (const m of members) {

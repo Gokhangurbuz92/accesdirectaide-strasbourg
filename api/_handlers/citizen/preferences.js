@@ -5,7 +5,7 @@ import { getPrivacyPrefs, setPrivacyPref } from '../../_services/citizen-privacy
 
 /**
  * GET /api/citizen/preferences   PUT /api/citizen/preferences { channel, category, enabled, consentGiven? }  (SMS, push and every marketing option need consentGiven:true and are recorded in the consent ledger)
- * R11-E: GET ?privacy=1 → { privacy: { neutralNotices, situationRecheck, situationRecheckOffered } }; PUT { privacy: 'neutral_notices' | 'situation_recheck', enabled }
+ * R11-E: GET ?privacy=1 → { privacy: { neutralNotices, situationRecheck, situationRecheckOffered, nightNudges } }; PUT { privacy: 'neutral_notices' | 'situation_recheck' | 'night_nudges', enabled }
  * (api/_services/citizen-privacy-prefs.js — both off by default; « situation_recheck » can be switched on only while citizen.action_plan is open).
  */
 export default citizenHandler('preferences', ['GET', 'PUT'], async (citizen, req) => {

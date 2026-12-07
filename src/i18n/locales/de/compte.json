@@ -1173,5 +1173,6 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Hilfe für die Schulkantine beantragen",
   "parcours.type.PASS_CULTURE": "Den pass Culture aktivieren",
   "parcours.type.RETRAITE_DEMANDE": "Die Rente beantragen",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten",
+  "notifications.group_count": "{{n}} Benachrichtigungen"
 }

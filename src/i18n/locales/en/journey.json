@@ -254,5 +254,7 @@
   "contradictions.failed": "The register could not be loaded.",
   "contradictions.closed": "This register is not open yet.",
   "contradictions.empty": "No contradiction published at the moment.",
-  "contradictions.published": "published on {{date}}"
+  "contradictions.published": "published on {{date}}",
+  "discreet.night_label": "Also send push and Telegram notifications at night (9 pm – 8 am)",
+  "discreet.night_body": "By default nothing is pushed to your phone between 9 pm and 8 am: the e-mail and your space keep the information, the notification comes in the morning."
 }

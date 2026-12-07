@@ -58,7 +58,11 @@ export default function NotificationCenter() {
   const load = useCallback(() => Promise.resolve().then(() => citizenApi.notifications()).then(setData, () => setData({ error: true })), []);
   useEffect(() => { load(); }, [load]);
   if (!data || data.error) return null;
-  const items = /** @type {any[]} */ (data.notifications || []).filter((n) => LABELS[n.kind]);
+  // R12.1 (D3-M07): one line per kind and page when the server groups them (a busy conversation is one line, with its count), else one per item
+  const grouped = Array.isArray(data.groups);
+  const items = /** @type {any[]} */ (grouped
+    ? data.groups.map((/** @type {any} */ g) => ({ id: g.ids[0], kind: g.kind, link: g.link, at: g.latestAt, unread: g.unread > 0, count: g.count }))
+    : (data.notifications || [])).filter((n) => LABELS[n.kind]);
   const readAll = async () => {
     setNote('');
     try { await citizenApi.markNotificationsRead(); await load(); setNote(t('compte:notifications.all_read', 'Toutes les notifications sont marquées comme lues.')); }
@@ -80,6 +84,7 @@ export default function NotificationCenter() {
               <li key={n.id} className={`rounded-md border p-2 ${n.unread ? 'border-blue-300 bg-blue-50' : 'border-slate-200'}`} data-testid="notification-item" data-kind={n.kind}>
                 <Link to={n.link} className="font-medium text-blue-900 underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">{LABELS[n.kind]}</Link>
                 <span className="ms-2 text-xs text-slate-700">{formatDate(n.at, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                {n.count > 1 ? <span className="ms-2 text-xs font-semibold text-slate-800" data-testid="notification-count">{t('compte:notifications.group_count', '{{n}} notifications', { n: n.count })}</span> : null}
                 {n.unread ? <span className="sr-only">{t('compte:notifications.unread_item', '(non lue)')}</span> : null}
               </li>
             ))}

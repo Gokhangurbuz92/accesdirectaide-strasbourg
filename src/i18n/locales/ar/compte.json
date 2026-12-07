@@ -1173,5 +1173,6 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "طلب مساعدة لمطعم المدرسة",
   "parcours.type.PASS_CULTURE": "تفعيل pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "طلب التقاعد",
-  "parcours.type.RECOURS_ADMINISTRATIF": "الطعن في قرار عبر تظلّم إداري"
+  "parcours.type.RECOURS_ADMINISTRATIF": "الطعن في قرار عبر تظلّم إداري",
+  "notifications.group_count": "{{n}} إشعارات"
 }
