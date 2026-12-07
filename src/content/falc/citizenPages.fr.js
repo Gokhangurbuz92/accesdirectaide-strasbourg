@@ -231,4 +231,54 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
       ] },
     ],
   },
+  // R12.2 D4-§22-02: the questions people ask about the site (/questions-frequentes) — how the site works only (account, search, appointments, personal
+  // information, help), never a rule of law; every line was checked against src/components/help/faqContent.js (07/12/2026). Same rules, same status.
+  faq: {
+    id: 'faq', page: '/questions-frequentes', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-07',
+    title: 'Les questions sur le site, en facile à lire',
+    blocks: [
+      { heading: 'Le site', lines: [
+        'Le site est gratuit.',
+        'Vous pouvez lire les fiches sans compte.',
+        'Le site donne des informations.',
+        'Le site ne décide pas pour votre aide.',
+        'C’est l’organisme qui décide.',
+        'Par exemple : la CAF ou la mairie.',
+      ] },
+      { heading: 'Chercher une information', lines: [
+        'Écrivez un mot dans la case de recherche.',
+        'Par exemple : « loyer ».',
+        'Vous pouvez choisir votre commune.',
+        'Le site montre alors d’abord les lieux de votre commune.',
+      ] },
+      { heading: 'Votre compte', lines: [
+        'Un compte sert à suivre vos démarches et vos rendez-vous.',
+        'Pour créer un compte, il faut une adresse e-mail.',
+        'Il faut aussi avoir 18 ans ou plus.',
+        'Vous avez oublié votre mot de passe ?',
+        'Appuyez sur « Mot de passe oublié ».',
+        'Certaines parties du compte ne sont pas encore ouvertes.',
+      ] },
+      { heading: 'Les rendez-vous', lines: [
+        'Certaines structures proposent des rendez-vous sur le site.',
+        'Sur leur fiche, appuyez sur « Voir les créneaux disponibles ».',
+        'Sinon, contactez directement la structure.',
+        'Pour déplacer ou annuler, allez dans « Mes rendez-vous ».',
+      ] },
+      { heading: 'Vos informations personnelles', lines: [
+        'Pour lire le site, nous ne vous demandons rien.',
+        'Avec un compte, nous gardons ce que vous enregistrez.',
+        'Il n’y a pas de publicité.',
+        'Nous ne vendons pas vos informations.',
+        'N’écrivez pas d’informations sur votre santé dans un message.',
+        'Vous pouvez demander la suppression de votre compte.',
+      ] },
+      { heading: 'Besoin d’aide ?', lines: [
+        'Le site ne s’occupe pas de votre dossier.',
+        'Une personne peut vous aider dans un lieu d’accueil.',
+        'Par exemple : le CCAS ou France Services.',
+        'En cas de danger, appelez le 112.',
+      ] },
+    ],
+  },
 });

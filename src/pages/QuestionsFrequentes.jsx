@@ -10,11 +10,13 @@ import { generateFAQSchema } from '@/lib/jsonld';
 import { buildFaq } from '@/components/help/faqContent';
 import { foldText, helpLinks } from '@/components/help/helpRoutes';
 import EmergencyNumbers from '@/components/help/EmergencyNumbers';
+import FaqEasyRead from '@/components/help/FaqEasyRead';
 
 /**
  * « Questions fréquentes » (/questions-frequentes; /faq redirects here) — the questions people ask about the site, in sections. Native
  * <details>/<summary> accordions (keyboard and screen readers for free), a search box that filters the questions in the browser, a section menu that
  * stays visible on a wide screen, and the FAQPage structured data. Content: src/components/help/faqContent.js.
+ * R12.2 D4-§22-02: a switch above the questions shows the easy-to-read version (src/components/help/FaqEasyRead.jsx).
  */
 export default function QuestionsFrequentes() {
   const { t } = useT('help');
@@ -68,6 +70,9 @@ export default function QuestionsFrequentes() {
           </form>
         </div>
       </header>
+
+      {/* R12.2 D4-§22-02: the easy-to-read version (French simplified draft; plain-language equivalent in the other languages) */}
+      <div className={PAGE}><FaqEasyRead /></div>
 
       <div className={`${PAGE} py-10`}>
         <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[17rem_minmax(0,1fr)]">

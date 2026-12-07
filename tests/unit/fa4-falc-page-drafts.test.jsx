@@ -22,7 +22,7 @@ const words = (s) => s.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
 describe('FA-D4 FALC drafts — content contract', () => {
   it('covers home, orientation result, rights-record template, account / data rights, error and empty states', () => {
     // R11-E: + the critical steps of the citizen journey (start here, Mon Espace, action plan, appointment preparation)
-    expect(Object.keys(FALC_PAGE_DRAFTS).sort()).toEqual(['accountData', 'actionPlan', 'appointmentPrep', 'emptyResults', 'home', 'monEspace', 'notFound', 'orientationResult', 'rightDetail', 'serviceError', 'startHere'].sort());
+    expect(Object.keys(FALC_PAGE_DRAFTS).sort()).toEqual(['accountData', 'actionPlan', 'appointmentPrep', 'emptyResults', 'faq', 'home', 'monEspace', 'notFound', 'orientationResult', 'rightDetail', 'serviceError', 'startHere'].sort());   // R12.2 D4-§22-02: + the FAQ (/questions-frequentes)
   });
   it('every draft awaits participatory validation; the rules source and its read date are recorded', () => {
     expect(FALC_DRAFT_STATUS).toBe('simplified-draft-awaiting-participatory-validation');
