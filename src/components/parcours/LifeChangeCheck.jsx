@@ -7,6 +7,8 @@ import { formatDate, useT } from '@/i18n';
 import { LIFE_EVENTS } from '@/lib/startProfiles';
 import { SITUATION_BY_ID } from '@/lib/lifeSituations';
 import { useJourneyLabels } from '@/lib/journeyLabels';
+import { documentReuse, portablePlan, recheckAfter } from '@/lib/lifeEventPortability';
+import { parisDay } from '@/lib/parcoursFollowup';
 
 const FR = { lang: 'fr', dir: 'ltr' };
 const day = (d) => (d ? formatDate(`${d}T12:00:00Z`) : '');
@@ -27,6 +29,7 @@ export default function LifeChangeCheck({ items, onAdded }) {
   const [eventId, setEventId] = useState('');
   const [state, setState] = useState({});
   const [prefs, setPrefs] = useState(null);
+  const [docs, setDocs] = useState(null);
   useEffect(() => { let live = true; Promise.resolve().then(() => citizenApi.privacyPrefs()).then((p) => { if (live) setPrefs(p.privacy || null); }).catch(() => {}); return () => { live = false; }; }, []);
   const ev = LIFE_EVENTS.find((e) => e.id === eventId) || null;
   const situation = ev ? SITUATION_BY_ID.get(ev.situation) : null;
@@ -36,6 +39,25 @@ export default function LifeChangeCheck({ items, onAdded }) {
     setState((s) => ({ ...s, [code]: 'busy' }));
     try { await citizenApi.parcours({ action: 'add', stepType: code }); setState((s) => ({ ...s, [code]: 'added' })); onAdded?.(); } catch { setState((s) => ({ ...s, [code]: 'failed' })); }
   };
+  // R12.1 D1-§11A-14: portability (a file the person downloads herself) and the reuse limits of her own Mon Coffre documents — both on her click only
+  const download = () => {
+    const blob = new Blob([JSON.stringify(portablePlan(items, parisDay()), null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `mon-plan-${parisDay()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const checkDocs = async () => {
+    setDocs('busy');
+    try { const out = await citizenApi.listCoffre(); setDocs(Array.isArray(out?.documents) ? out.documents : []); } catch { setDocs('failed'); }
+  };
+  const reuseLabel = (code) => ({
+    VALID: t('journey:reuse.VALID', 'encore valide : vous pouvez le réutiliser si l’organisme le demande'),
+    EXPIRES_SOON: t('journey:reuse.EXPIRES_SOON', 'expire bientôt : prévoyez de le renouveler'),
+    CHECK_VALIDITY: t('journey:reuse.CHECK_VALIDITY', 'date de validité inconnue : vérifiez-la avant de le réutiliser'),
+    EXPIRED: t('journey:reuse.EXPIRED', 'expiré : ne le réutilisez pas'),
+    OUTDATED_BY_CHANGE: t('journey:reuse.OUTDATED_BY_CHANGE', 'ne correspond plus à votre nouvelle situation : un document récent sera demandé'),
+    NOT_RELEVANT: t('journey:reuse.NOT_RELEVANT', 'pas habituellement demandé pour ce changement'),
+  }[code] || t('journey:reuse.NOT_SUGGESTED', 'non proposé ici'));
   const togglePrompt = async (on) => {
     try { const out = await citizenApi.setPrivacyPref('situation_recheck', on); setPrefs(out.privacy); } catch { /* the checkbox keeps the server's value */ }
   };
@@ -81,8 +103,27 @@ export default function LifeChangeCheck({ items, onAdded }) {
               <h3 className="text-sm font-semibold text-ada-ink">{t('journey:life.recheck', 'À revérifier dans votre plan')}</h3>
               <p className="text-sm text-ada-ink-2">{t('journey:life.recheck_body', 'Un changement de situation peut changer les documents, les conditions ou l’organisme compétent, surtout si vous changez de commune ou de département. Vérifiez chaque démarche sur sa fiche officielle ou auprès de l’organisme : rien n’a été modifié automatiquement.')}</p>
               <ul className="mt-1 list-disc ps-5 text-sm">{open.map((i) => <li key={i.id}>{i.title}</li>)}</ul>
+              {recheckAfter(eventId, open).some((r) => r.authority === 'TO_CONFIRM') ? (
+                <p className="mt-1 text-sm font-medium text-ada-ink" data-testid="life-authority-to-confirm">{t('journey:portability.authority', 'L’organisme compétent est à confirmer pour chaque démarche : il n’est pas supposé le même après ce changement.')}</p>
+              ) : null}
             </div>
           ) : null}
+          <div data-testid="life-portability">
+            <h3 className="text-sm font-semibold text-ada-ink">{t('journey:portability.title', 'Emporter mon plan')}</h3>
+            <p className="text-sm text-ada-ink-2">{t('journey:portability.body', 'Téléchargez vos démarches dans un fichier, pour vous ou pour une personne qui vous aide. Rien n’est envoyé à un organisme.')}</p>
+            <Button type="button" size="sm" variant="outline" className="mt-1" onClick={download} data-testid="life-download-plan">{t('journey:portability.download', 'Télécharger mon plan')}</Button>
+          </div>
+          <div data-testid="life-documents">
+            <h3 className="text-sm font-semibold text-ada-ink">{t('journey:portability.docs_title', 'Mes documents déjà enregistrés')}</h3>
+            <p className="text-sm text-ada-ink-2">{t('journey:portability.docs_body', 'Vérifiez lesquels de vos documents de Mon Coffre peuvent encore servir. Rien n’est partagé : vous choisissez vous-même, document par document, ce que vous transmettez.')}</p>
+            <Button type="button" size="sm" variant="outline" className="mt-1" disabled={docs === 'busy'} onClick={checkDocs} data-testid="life-check-documents">{t('journey:portability.docs_check', 'Vérifier mes documents')}</Button>
+            {docs === 'failed' ? <p role="alert" className="text-sm text-ada-danger">{t('journey:portability.docs_failed', 'Vos documents ne sont pas disponibles pour le moment.')}</p> : null}
+            {Array.isArray(docs) ? (docs.length ? (
+              <ul className="mt-1 list-disc ps-5 text-sm" data-testid="life-documents-list">
+                {docs.map((d) => <li key={d.id} data-testid="life-document">{d.name} — {reuseLabel(documentReuse({ category: d.category, expiresAt: d.expiresAt, source: 'OWN' }, eventId, parisDay()).reuse)}</li>)}
+              </ul>
+            ) : <p className="text-sm text-ada-ink-2">{t('journey:portability.docs_none', 'Aucun document dans Mon Coffre.')}</p>) : null}
+          </div>
         </div>
       ) : null}
       {prefs && prefs.situationRecheckOffered ? (
