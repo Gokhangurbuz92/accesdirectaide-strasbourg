@@ -304,7 +304,7 @@ dom-helpers@5.2.1 — MIT — https://github.com/react-bootstrap/dom-helpers.git
 dom-serializer@2.0.0 — MIT — git://github.com/cheeriojs/dom-serializer.git — texte n° 83
 domelementtype@2.3.0 — BSD-2-Clause — git://github.com/fb55/domelementtype.git — texte n° 54
 domhandler@5.0.3 — BSD-2-Clause — git://github.com/fb55/domhandler.git — texte n° 54
-dompurify@3.4.17 — Apache-2.0 (choisie parmi (MPL-2.0 OR Apache-2.0)) — git://github.com/cure53/DOMPurify.git — texte n° 84
+dompurify@3.5.1 — Apache-2.0 (choisie parmi (MPL-2.0 OR Apache-2.0)) — git://github.com/cure53/DOMPurify.git — texte n° 84
 domutils@3.2.2 — BSD-2-Clause — git://github.com/fb55/domutils.git — texte n° 54
 dotenv@17.3.1 — BSD-2-Clause — git://github.com/motdotla/dotenv.git — texte n° 85
 drizzle-orm@0.45.2 — Apache-2.0 — https://github.com/drizzle-team/drizzle-orm.git — aucun texte de licence fourni dans le paquet
