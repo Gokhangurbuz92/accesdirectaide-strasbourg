@@ -18,7 +18,7 @@ B4 structure A ↔ structure B (referrals, grants) · B5 citizen ↔ structure (
 
 | # | Threat | Boundary | Control in code | Residual |
 |---|---|---|---|---|
-| S1 | Spoofed professional (stolen session) reads caseloads | B1 | pro session + MFA for structure accounts; `requireProStructureContext`; capability closed (`withCapability('pro.case_management', …)` refuses before auth and DB) | session theft on an unlocked shared device → session lifetime and logout-everywhere matter (D4 § 19-02 containment) |
+| S1 | Spoofed professional (stolen session) reads caseloads | B1 | pro session; second factor enrolled only through a verified institutional invitation (`pro-mfa-enrolment.js`, R42-A08) and sessions marked `mfa` after the factor (`auth.js`) — whether every casework route requires an `mfa` session must be checked before opening; `requireProStructureContext`; capability closed (`withCapability('pro.case_management', …)` refuses before auth and DB) | session theft on an unlocked shared device → session lifetime and logout-everywhere matter (D4 § 19-02 containment) |
 | S2 | Forged HDS ticket to read narrative text | B3 | signed tickets (`api/lib/hds-ticket.js`, HDS verifies public keys `HDS_TICKET_PUBLIC_KEYS`), 10 s timeout | key rotation is manual (owner) |
 | T1 | Tampering with closure/outcomes to inflate results | B2 | closure keeps reason + per-dimension outcomes; UNKNOWN explicit, never default success; reopening = new episode (AUD-007); `correctObservation` keeps history | an author can still record a false outcome — only review/supervision detects it |
 | T2 | Episode forced on a person without consent | B5 | FOLLOW_UP/ONGOING are PROPOSALS until the person accepts in Mon Espace (`casework-citizen.js citizenDecide`); refusal closes the proposal only | a person under pressure may accept; no technical control |
@@ -30,7 +30,7 @@ B4 structure A ↔ structure B (referrals, grants) · B5 citizen ↔ structure (
 | I5 | ADA operator reads dossiers through support | B6 | support has no automatic dossier access (to be proven by D4 § 23-03 test); ADA is processor (art. 28) on documented instructions | operator holds DB credentials (single founder) — organisational control only |
 | D1 | Bulk queries exhaust the database | B2 | paginated caseload/tasks, tenant read/write quotas and per-member budgets (`pro-rate-limit.js`, `PRO_EXPORT`), bounded KV/DB timeouts (R12.1) | free-tier quotas (Neon, Upstash) |
 | D2 | HDS outage blocks follow-up | B3 | codes-only rows stay usable; narrative refused with an honest message | follow-up text unavailable during outage |
-| E1 | Member escalates to admin actions | B2 | role checks in `pro-account-admin.js`; admin-only exports; MFA | no second administrator (Y05 « no ») → owner is the recovery path |
+| E1 | Member escalates to admin actions | B2 | role checks in `pro-account-admin.js`; admin-only exports; invitation-bound MFA enrolment | no second administrator (Y05 « no ») → owner is the recovery path |
 | E2 | Citizen endpoints used to read the professional view | B5 | citizen side reads only its own accompaniments (`citizenAccompaniments(userId)`), shared items chosen at intake (`SHARED_ITEMS`) | — |
 
 ## 4. Conditions before opening `pro.case_management`
