@@ -40,13 +40,26 @@ const Item = ({ title, children }) => (
   </div>
 );
 
-/** What the weekly purge applies today, as [data, duration] (translated at render; the French text is the default). @param {(key: string, fr: string) => string} t */
+/**
+ * What the weekly purge applies today, as [data, duration] (translated at render; the French text is the default). R12.2 audit L-05: with a notice in
+ * force, the rows it states differently are replaced by its approved paragraph, as [paragraph] (one cell): the audit log (§ 4 « 12 mois », not automated)
+ * and the assistant (no conversation recorded; anonymous counters 90 days) instead of « 365 jours » and « Conversations avec l'assistant 90 jours ».
+ * @param {(key: string, fr: string) => string} t @param {{ securityLogs?: [string, string] | null, assistant?: [string, string] | null }} [inForce]
+ * @returns {string[][]}
+ */
+const retentionRows = (t, inForce = {}) => retentionApplied(t).flatMap(([what, how, id]) => {
+  const approved = id === 'audit' ? inForce.securityLogs : (id === 'conversations' || id === 'aiQuality') ? inForce.assistant : null;
+  if (!approved) return [[what, how]];
+  return id === 'aiQuality' ? [] : [[t(approved[0], approved[1])]];   // the assistant paragraph covers both assistant rows: shown once
+});
+
+/** [data, duration, row id] @param {(key: string, fr: string) => string} t @returns {string[][]} */
 const retentionApplied = (t) => [
-  [t('legal:privacy.retention.audit', 'Journal d\'audit (sécurité, contient l\'adresse IP)'), t('legal:privacy.retention.d365', '365 jours')],
+  [t('legal:privacy.retention.audit', 'Journal d\'audit (sécurité, contient l\'adresse IP)'), t('legal:privacy.retention.d365', '365 jours'), 'audit'],
   [t('legal:privacy.retention.proActions', 'Journal des actions des professionnels'), t('legal:privacy.retention.d365', '365 jours')],
   [t('legal:privacy.retention.consents', 'Preuves de consentement'), t('legal:privacy.retention.d1095', '1 095 jours (3 ans)')],
-  [t('legal:privacy.retention.conversations', 'Conversations avec l\'assistant'), t('legal:privacy.retention.d90', '90 jours')],
-  [t('legal:privacy.retention.aiQuality', 'Mesures de qualité de l\'IA'), t('legal:privacy.retention.d90', '90 jours')],
+  [t('legal:privacy.retention.conversations', 'Conversations avec l\'assistant'), t('legal:privacy.retention.d90', '90 jours'), 'conversations'],
+  [t('legal:privacy.retention.aiQuality', 'Mesures de qualité de l\'IA'), t('legal:privacy.retention.d90', '90 jours'), 'aiQuality'],
   [t('legal:privacy.retention.versions', 'Historique des versions d\'enregistrements'), t('legal:privacy.retention.d90', '90 jours')],
   [t('legal:privacy.retention.updates', 'Journal des mises à jour'), t('legal:privacy.retention.d90', '90 jours')],
   [t('legal:privacy.retention.sharedCopy', 'Copie partagée du questionnaire'), t('legal:privacy.retention.sharedCopyDuration', 'à l\'expiration du lien (7 jours) ou au plus 90 jours, sauf conservation légale en cas de litige')],
@@ -65,13 +78,23 @@ const retentionApplied = (t) => [
  * @param {string | null} noticeVersion @param {RegExp} keyPattern
  * @returns {[string, string] | null}
  */
-const inForceNoticeParagraph = (noticeVersion, keyPattern) => {
-  if (!noticeVersion) return null;
+const inForceNoticeParagraph = (noticeVersion, keyPattern) => inForceNoticeParagraphs(noticeVersion, keyPattern)[0] || null;
+
+/**
+ * Every paragraph of the approved notice IN FORCE whose key matches, in the notice's order, as [translation key, French text] (empty when no notice is in
+ * force). R12.2 audit L-10: the summary's processor list is the notice's § 6 list, word for word (names exactly as approved).
+ * @param {string | null} noticeVersion @param {RegExp} keyPattern
+ * @returns {[string, string][]}
+ */
+const inForceNoticeParagraphs = (noticeVersion, keyPattern) => {
+  if (!noticeVersion) return [];
   const doc = draftFor('notice-confidentialite', currentDraftContext());
-  if (!doc || doc.version !== noticeVersion) return null;
-  const hit = draftTextKeys(doc).find(([key]) => keyPattern.test(key));
-  return hit ? [`legaldraft:${doc.key}.${hit[0]}`, hit[1]] : null;
+  if (!doc || doc.version !== noticeVersion) return [];
+  return draftTextKeys(doc).filter(([key]) => keyPattern.test(key)).map(([key, text]) => /** @type {[string, string]} */ ([`legaldraft:${doc.key}.${key}`, text]));
 };
+
+/** L-10: the § 6 paragraphs that name a processor (not the general § 6 statements on video, HDS hosting or the processors' own processing) */
+const PROCESSOR_ITEM = /^processors\.(i\d+|microsoft|provider|cloudflare|scaleway|scalingo|sentry)(_|$)/;
 
 export default function Confidentialite() {
   const { t } = useT('legal');
@@ -81,7 +104,16 @@ export default function Confidentialite() {
   const retentionStatement = inForceNoticeParagraph(noticeVersion, /^retention\.p1_v\d+$/);
   // L-02: the assistant is open in this build and the notice in force describes it (P19 names Cloudflare Workers AI, § 4 says no conversation is kept)
   const assistantNotice = assistantOpened(frontendEnv.flags.publicBeta) ? inForceNoticeParagraph(noticeVersion, /^purposes\.p19_v\d+$/) : null;
-  const assistantRetention = assistantNotice ? inForceNoticeParagraph(noticeVersion, /^retention\.assistant_/) : null;
+  // L-05: what the notice in force says about the assistant's data (no conversation recorded; anonymous counters 90 days) is true whether or not the
+  // assistant is open: it replaces « conversations … gardées 90 jours » in both cases
+  const assistantRetention = inForceNoticeParagraph(noticeVersion, /^retention\.assistant_/);
+  // L-05: administration and security logs — the notice in force (§ 4) says « 12 mois », and § 4 (retention.p1_vNN) says that deletion is not automated yet
+  const securityLogs = inForceNoticeParagraph(noticeVersion, /^retention\.i10$/);
+  // L-10: the processors named by the notice in force (§ 6), its general processor statement and its transfer paragraph
+  const processors = inForceNoticeParagraphs(noticeVersion, PROCESSOR_ITEM);
+  const processorsTitle = processors.length ? inForceNoticeParagraph(noticeVersion, /^processors\.title$/) : null;
+  const processorsGeneral = processors.length ? inForceNoticeParagraph(noticeVersion, /^processors\.p1$/) : null;
+  const transfers = processors.length ? inForceNoticeParagraph(noticeVersion, /^transfers\.p1$/) : null;
   const contact = LEGAL_PLACEHOLDERS.dataProtectionContact;
   const contactValue = (/** @type {string} */ key) => <em key={key} {...fr}>{contact}</em>;
   const title = t('legal:privacy.title', 'Politique de confidentialité');
@@ -153,7 +185,9 @@ export default function Confidentialite() {
                     : !frontendEnv.flags.audienceMeasurement
                       ? <Trans i18n={i18n} i18nKey="legal:privacy.data.reading.noAudience" defaults="Nous ne mesurons pas l&apos;audience ; nous enregistrons les erreurs techniques." />
                       : t('legal:privacy.data.reading.audience', "Nous mesurons l'audience pour notre seul usage (pages vues, actions principales) et enregistrons les erreurs techniques.")}{' '}
-                  {t('legal:privacy.data.reading.securityLogs', "Les journaux de sécurité contiennent l'adresse IP ; ils sont gardés 365 jours.")}
+                  {securityLogs
+                    ? <span data-testid="privacy-security-logs-in-force">{t(securityLogs[0], securityLogs[1])}</span>
+                    : t('legal:privacy.data.reading.securityLogs', "Les journaux de sécurité contiennent l'adresse IP ; ils sont gardés 365 jours.")}
                 </Item>
                 <Item title={t('legal:privacy.data.questionnaire.title', '2. Le questionnaire')}>
                   {/* G8 (live check 19/11): since the G4 opening the questionnaire runs in the browser — the server/24 h text was no longer true. The text shown
@@ -190,10 +224,12 @@ export default function Confidentialite() {
               <div className="space-y-3 text-slate-700 leading-relaxed px-2 text-sm">
                 {assistantNotice ? <>
                   <p data-testid="privacy-assistant-in-force">{t(assistantNotice[0], assistantNotice[1])}</p>
-                  {assistantRetention && <p>{t(assistantRetention[0], assistantRetention[1])}</p>}
+                  {assistantRetention && <p data-testid="privacy-assistant-retention-in-force">{t(assistantRetention[0], assistantRetention[1])}</p>}
                 </> : <>
                   <p>{t('legal:privacy.assistant.what', "L'assistant est un programme informatique (intelligence artificielle), pas une personne. Il fonctionne sur nos serveurs : vos questions ne sont envoyées à aucun fournisseur d'IA extérieur. Il répond seulement à partir de fiches vérifiées, cite ses sources et s'abstient s'il ne trouve pas de réponse fiable. Il ne décide pas de vos droits.")}</p>
-                  <p><Trans i18n={i18n} i18nKey="legal:privacy.assistant.retention" defaults="Les conversations et les mesures de qualité sont gardées <strong>90 jours</strong>." /></p>
+                  {assistantRetention
+                    ? <p data-testid="privacy-assistant-retention-in-force">{t(assistantRetention[0], assistantRetention[1])}</p>
+                    : <p><Trans i18n={i18n} i18nKey="legal:privacy.assistant.retention" defaults="Les conversations et les mesures de qualité sont gardées <strong>90 jours</strong>." /></p>}
                 </>}
                 <p><strong>{t('legal:privacy.assistant.never', 'Ne lui transmettez jamais votre numéro de sécurité sociale, ni de données de santé ou bancaires.')}</strong></p>
               </div>
@@ -209,7 +245,18 @@ export default function Confidentialite() {
                 {errorTrackingActive()
                   ? <p data-testid="sentry-active"><Trans i18n={i18n} i18nKey="legal:privacy.measurement.sentryActive" defaults="<strong>Suivi des erreurs techniques : Sentry, actif.</strong> Prestataire : Functional Software, Inc. (Sentry), société américaine. Les données sont stockées dans l'Union européenne (Francfort, Allemagne, région « EU » de Sentry). Un accès depuis les États-Unis ne peut pas être exclu : il est encadré par l'accord de traitement des données de Sentry, qui intègre les clauses contractuelles types de la Commission européenne, et Sentry déclare adhérer au Data Privacy Framework UE–États-Unis (pages du prestataire lues le 24/11/2026). Quand une erreur se produit sur le site (dans votre navigateur) ou sur nos serveurs, nous envoyons seulement : la description de l'erreur, le type de navigateur et de système, et le chemin de la page sans ses paramètres. Avant l'envoi, nous retirons votre e-mail, votre adresse IP, les paramètres et fragments d'adresse, les cookies et les en-têtes de connexion, les identifiants et jetons présents dans l'adresse (liens de partage, passeport, mot de passe, rendez-vous) et tout ce que vous tapez dans les formulaires. Aucune trace de performance n'est envoyée, ni par le site ni par les serveurs. <strong>L'enregistrement des sessions (Session Replay) est désactivé par défaut et n'est pas utilisé.</strong> Durée de conservation chez Sentry : 30 jours (offre gratuite du prestataire). Base : intérêt légitime (faire fonctionner le service et corriger ses erreurs). Ces données ne permettent pas, en principe, de vous identifier ; vous pouvez néanmoins vous opposer à ce traitement ou exercer vos autres droits en nous écrivant (voir « Vos droits »), et vous plaindre à la CNIL." /></p>
                   : <p data-testid="sentry-off"><Trans i18n={i18n} i18nKey="legal:privacy.measurement.sentryOff" defaults="<strong>Sentry</strong> (Functional Software, Inc., société américaine), suivi des erreurs techniques : <strong>il n'est pas activé</strong> sur ce site, aucune donnée ne lui est envoyée. S'il l'était, seules les erreurs seraient envoyées, sans votre e-mail, votre adresse IP, les paramètres de l'adresse de la page, les cookies ni les en-têtes de connexion, et cette page le dirait. <strong>L'enregistrement des sessions (Session Replay) est désactivé par défaut.</strong>" /></p>}
-                {frontendEnv.flags.publicBeta && accountsOpened() ? (
+                {processors.length ? (
+                  // L-10: the notice in force lists its processors (§ 6): the summary shows that list as approved, not its own older list
+                  <div className="space-y-2" data-testid="privacy-processors-in-force">
+                    {processorsTitle && <p><strong>{t(processorsTitle[0], processorsTitle[1]).replace(/^\d+\.\s*/, '')}</strong></p>}
+                    <ul className="list-disc ps-5 space-y-1">
+                      {processors.map(([key, text]) => <li key={key}>{t(key, text)}</li>)}
+                    </ul>
+                    {processorsGeneral && <p>{t(processorsGeneral[0], processorsGeneral[1])}</p>}
+                    {transfers && <p>{t(transfers[0], transfers[1])}</p>}
+                    <p>{t('legal:privacy.measurement.mapTiles', "Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun.")}</p>
+                  </div>
+                ) : frontendEnv.flags.publicBeta && accountsOpened() ? (
                   <p data-testid="beta-processors-accounts">{errorTrackingActive()
                     ? <Trans i18n={i18n} i18nKey="legal:privacy.measurement.betaProcessorsAccountsErrors" defaults="Pendant la bêta publique, la mesure d'audience n'est <strong>pas activée</strong> ; le suivi des erreurs (Sentry, données stockées dans l'Union européenne) est actif, comme décrit ci-dessus. Les autres prestataires sont : Vercel Inc. (hébergement : fonctions exécutées à Francfort, pages publiques distribuées par son réseau mondial) ; Neon, LLC (groupe Databricks, base de données hébergée à Francfort) ; Upstash, Inc. (limitation de débit, données à Francfort) ; pour les comptes personnels, Mailjet (groupe Sinch : envoi des e-mails du compte, données dans l'Union européenne). Chacun agit selon un accord de traitement des données intégré à ses conditions. Un accès depuis les États-Unis ne peut pas être exclu : il est encadré par les clauses contractuelles types de la Commission européenne et, selon le prestataire, par le Data Privacy Framework UE–États-Unis ; le détail figure dans la <0>notice des comptes</0>. Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun. Copies de sauvegarde chiffrées : Scaleway SAS (tâche de sauvegarde, à Paris) et Cloudflare, Inc. (stockage dans l'Union européenne, sans pouvoir les lire)."
                       components={[<Link key="notice" to="/confidentialite/notice" className="underline underline-offset-2" />]} />
@@ -285,8 +332,9 @@ export default function Confidentialite() {
                       </tr>
                     </thead>
                     <tbody className="text-slate-700 divide-y divide-slate-100">
-                      {retentionApplied(t).map(([what, how]) => (
-                        <tr key={what}><td className="px-4 py-2">{what}</td><td className="px-4 py-2">{how}</td></tr>
+                      {retentionRows(t, { securityLogs, assistant: assistantRetention }).map(([what, how]) => (how === undefined
+                        ? <tr key={what} data-testid="privacy-retention-row-in-force"><td className="px-4 py-2" colSpan={2}>{what}</td></tr>
+                        : <tr key={what}><td className="px-4 py-2">{what}</td><td className="px-4 py-2">{how}</td></tr>
                       ))}
                     </tbody>
                   </table>

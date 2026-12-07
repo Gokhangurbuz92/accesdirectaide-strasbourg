@@ -9,7 +9,8 @@ import { FileCheck, Users, ShieldCheck, AlertTriangle, Ban, RefreshCw, Mail } fr
 import { Card, CardContent } from "@/components/ui/card";
 import { LEGAL_DOCS_VERSION, LEGAL_DOCS_LABEL } from '@/config/legal-documents';
 import i18n, { useLanguage, useT } from '@/i18n';
-import { accountsOpened } from '@/lib/publicBeta';
+import { accountsOpened, bookingOpened } from '@/lib/publicBeta';
+import { frontendEnv } from '@/config/env';
 import { contactFormOpen } from '@/lib/contactEmail';
 import { approvedVersionOf, currentDraftContext } from '@/config/legal-drafts';
 
@@ -73,13 +74,18 @@ export default function CGU() {
                 <ul className="list-disc ps-5 mt-2 space-y-2">
                   <li><Trans i18n={i18n} i18nKey="legal:terms.service.search" defaults="Un <strong>moteur de recherche</strong> des aides sociales disponibles (nationales, régionales, locales)." /></li>
                   <li><Trans i18n={i18n} i18nKey="legal:terms.service.directory" defaults="Un <strong>annuaire</strong> des structures d'accompagnement social de proximité." /></li>
-                  <li><Trans i18n={i18n} i18nKey="legal:terms.service.assistant" defaults="Un <strong>assistant d'orientation</strong> (IA) pour guider les usagers vers les aides pertinentes." /></li>
+                  <li><Trans i18n={i18n} i18nKey="legal:terms.service.assistant" defaults="Un <strong>assistant d'orientation</strong> (IA) pour guider les usagers vers les aides pertinentes, lorsque l'assistant est ouvert." /></li>
                   <li><Trans i18n={i18n} i18nKey="legal:terms.service.procedures" defaults="Des <strong>fiches démarches</strong> détaillant les procédures administratives." /></li>
                   <li><Trans i18n={i18n} i18nKey="legal:terms.service.pro" defaults="Un <strong>espace professionnel</strong> pour les travailleurs sociaux (gestion de rendez-vous, dossiers)." /></li>
                 </ul>
-                {/* R42-LEGAL: decided product rules (DEC-R42-01, R42-A02, R42-A07); 19/11/2026: once 6B opens the accounts, the adult-only account rule is stated as in force (appointments stay planned) */}
+                {/* R42-LEGAL: decided product rules (DEC-R42-01, R42-A02, R42-A07); 19/11/2026: once 6B opens the accounts, the adult-only account rule is stated as in force (appointments stay planned)
+                    R12.2 audit L-15: with appointment requests open in this build (same rule as the privacy page: beta build + bookingOpened), « pas encore ouverte » is not said */}
                 <p className="mt-3" data-testid="cgu-accounts">
-                  {accountsOpened() ? t('legal:terms.service.accountsOpen', "Les personnes majeures peuvent créer un compte personnel. La prise de rendez-vous n'est pas encore ouverte : à son ouverture, un compte personnel sera nécessaire pour prendre rendez-vous.") : t('legal:terms.service.accountsPlanned', "La création de compte et la prise de rendez-vous ne sont pas encore ouvertes. À leur ouverture, un compte personnel sera nécessaire pour prendre rendez-vous, et seules les personnes majeures pourront créer un compte.")}
+                  {!accountsOpened()
+                    ? t('legal:terms.service.accountsPlanned', "La création de compte et la prise de rendez-vous ne sont pas encore ouvertes. À leur ouverture, un compte personnel sera nécessaire pour prendre rendez-vous, et seules les personnes majeures pourront créer un compte.")
+                    : frontendEnv.flags.publicBeta && bookingOpened(frontendEnv.flags.publicBeta)
+                      ? t('legal:terms.service.accountsBookingOpen', "Les personnes majeures peuvent créer un compte personnel. La demande de rendez-vous est ouverte, depuis un compte personnel.")
+                      : t('legal:terms.service.accountsOpen', "Les personnes majeures peuvent créer un compte personnel. La prise de rendez-vous n'est pas encore ouverte : à son ouverture, un compte personnel sera nécessaire pour prendre rendez-vous.")}
                 </p>
                 <p className="mt-3">
                   <Trans i18n={i18n} i18nKey="legal:terms.service.free" defaults="Le Service est <strong>gratuit</strong>, <strong>sans publicité</strong> et <strong>sans revente de données</strong>." />

@@ -21,6 +21,13 @@ import i18n, { useLanguage, useT } from '@/i18n';
 const cookieRows = (t) => [
   ['ada_user_session', t('legal:cookies.store.session.purpose', 'Vous garder connecté(e) à votre espace'), t('legal:cookies.store.session.duration', '7 jours')],
   ['__csrf', t('legal:cookies.store.csrf.purpose', 'Protéger les formulaires contre la falsification de requêtes (une valeur tirée au hasard, que le site n’enregistre pas et ne relie pas à votre identité)'), t('legal:cookies.store.csrf.duration', '24 heures')],
+  // R12.2 audit L-06: every other cookie the server sets (api/_handlers/auth/franceconnect.js, api/_handlers/pro/auth/proconnect.js, api/_services/calendar-outlook.js)
+  ['ada_fc_flow', t('legal:cookies.store.fcFlow.purpose', 'Connexion avec FranceConnect : vérifier que le retour de FranceConnect répond à votre demande (valeur signée, à usage unique)'), t('legal:cookies.store.fcFlow.duration', '10 minutes, effacé au retour de FranceConnect')],
+  ['ada_fc_idt, ada_fc', t('legal:cookies.store.fcLogout.purpose', 'Après une connexion avec FranceConnect : vous déconnecter aussi de FranceConnect quand vous vous déconnectez'), t('legal:cookies.store.until12h', '12 heures, ou jusqu’à la déconnexion')],
+  ['ada_pc_state', t('legal:cookies.store.pcState.purpose', 'Connexion d’un professionnel avec ProConnect : vérifier que le retour de ProConnect répond à sa demande (valeur signée)'), t('legal:cookies.store.pcState.duration', '10 minutes, effacé au retour de ProConnect')],
+  ['ada_pc_handoff', t('legal:cookies.store.pcHandoff.purpose', 'Connexion d’un professionnel avec ProConnect : terminer l’ouverture de l’espace professionnel (usage unique)'), t('legal:cookies.store.pcHandoff.duration', '5 minutes, effacé à l’usage')],
+  ['ada_pc_idt', t('legal:cookies.store.pcLogout.purpose', 'Après une connexion avec ProConnect : déconnecter aussi le professionnel de ProConnect'), t('legal:cookies.store.until12h', '12 heures, ou jusqu’à la déconnexion')],
+  ['__ada_outlook_state', t('legal:cookies.store.outlook.purpose', 'Liaison d’un agenda Outlook par un professionnel : vérifier que le retour de Microsoft répond à sa demande'), t('legal:cookies.store.outlook.duration', '10 minutes, effacé au retour de Microsoft')],
 ];
 
 /** @param {(key: string, fr: string) => string} t */
@@ -37,6 +44,13 @@ const localStorageRows = (t) => [
   ['ada_diagnostic_state', t('legal:cookies.store.diagnostic.purpose', 'Vos réponses au questionnaire, gardées sur l\'appareil'), t('legal:cookies.store.diagnostic.duration', '24 heures au plus, ou jusqu\'à « Recommencer »')],
   ['pro_token', t('legal:cookies.store.pro.purpose', 'Connexion à l\'espace professionnel'), t('legal:cookies.store.pro.duration', 'Jusqu\'à effacement ou déconnexion')],
   [AUDIENCE_OBJECTION_KEY, t('legal:cookies.store.objection.purpose', 'Garder votre opposition à la mesure d\'audience (rien n\'est envoyé)'), t('legal:cookies.store.objection.duration', 'Jusqu\'à effacement ou retrait de l\'opposition')],
+  // R12.2 audit L-06: the other keys the code writes (src/pages/pro/*, src/lib/offlineParcours.js, src/lib/shareOwner.js, src/lib/termsChange.js, src/hooks/useNews*)
+  ['pro_login_via', t('legal:cookies.store.proVia.purpose', 'Retenir qu’un professionnel s’est connecté avec ProConnect, pour le déconnecter aussi de ProConnect'), t('legal:cookies.store.untilLogout', 'Jusqu’à la déconnexion')],
+  ['ada_offline_parcours', t('legal:cookies.store.offlineHint.purpose', 'Indiquer qu’une copie de Mon Parcours est gardée sur cet appareil, à votre demande (ne contient aucune étape)'), t('legal:cookies.store.offlineCopy.duration', 'Jusqu’à ce que vous arrêtiez la copie, à la déconnexion ou à la connexion d’un autre compte')],
+  ['ada_share_owner_…', t('legal:cookies.store.shareOwner.purpose', 'Le code qui vous permet de gérer un dossier que vous avez partagé (arrêter le partage)'), t('legal:cookies.store.shareOwner.duration', 'Jusqu’à l’arrêt du partage ; après son expiration, effacé à la prochaine utilisation d’un partage sur cet appareil')],
+  ['ada:terms-change-seen:…', t('legal:cookies.store.termsChange.purpose', 'Ne plus afficher dans Mon Espace l’avis « nos conditions ont changé » une fois que vous l’avez fermé'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
+  ['ada_news_saved_v1', t('legal:cookies.store.newsSaved.purpose', 'Les actualités que vous avez enregistrées (100 au plus), seulement sur cet appareil'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
+  ['ada_news_reader_v1', t('legal:cookies.store.newsReader.purpose', 'Le mode de lecture confortable des actualités'), t('legal:cookies.store.untilCleared', 'Jusqu\'à effacement')],
 ];
 
 /** PKG-11 / C21 · C22: self-service objection to audience measurement, kept on this device; the measurement stops at once and is not loaded afterwards. */
@@ -82,6 +96,26 @@ function AudienceObjection() {
 const sessionStorageRows = (t) => [
   ['access_token', t('legal:cookies.store.admin.purpose', 'Connexion administrateur'), t('legal:cookies.store.tabClosed', 'Fermeture de l\'onglet')],
   ['institution_token', t('legal:cookies.store.institution.purpose', 'Connexion d\'un partenaire institutionnel'), t('legal:cookies.store.tabClosed', 'Fermeture de l\'onglet')],
+  // R12.2 audit L-06: the other keys the code writes for this tab only (src/lib/storage.js, src/pages/AuthRdvAccess.jsx, src/pages/pro/*, src/lib/pendingInvite.js,
+  // src/lib/accountLanguage.js)
+  ['ada_wizard_state', t('legal:cookies.store.wizard.purpose', 'Les choix des premières étapes du questionnaire d’orientation (besoin, code postal, situation, urgence), pour reprendre où vous en étiez ; jamais la date de naissance, les revenus ni le logement'), t('legal:cookies.store.wizard.duration', 'Fermeture de l’onglet, 24 heures au plus')],
+  ['ada_pending_verify_email', t('legal:cookies.store.pendingEmail.purpose', 'Votre adresse e-mail en attente de confirmation, pour renvoyer le lien sans vous la redemander'), t('legal:cookies.store.tabClosed', 'Fermeture de l\'onglet')],
+  ['ada_email_unavailable', t('legal:cookies.store.emailUnavailable.purpose', 'Vous indiquer que l’envoi des e-mails est momentanément indisponible'), t('legal:cookies.store.tabClosed', 'Fermeture de l\'onglet')],
+  ['ada_pro_mfa_enrolment', t('legal:cookies.store.mfaEnrolment.purpose', 'Autorisation à usage unique pour configurer la double authentification d’un compte professionnel'), t('legal:cookies.store.tabClosedOrUsed', 'Fermeture de l’onglet, ou dès son usage')],
+  ['ada_pending_invite', t('legal:cookies.store.pendingInvite.purpose', 'Une invitation reçue par un professionnel, gardée le temps qu’il se connecte'), t('legal:cookies.store.pendingInvite.duration', '30 minutes au plus ; effacée dès son usage ou à la fermeture de l’onglet')],
+  ['ada_account_lang_applied', t('legal:cookies.store.accountLang.purpose', 'Appliquer une seule fois, après la connexion, la langue choisie dans votre compte (identifiant technique du compte)'), t('legal:cookies.store.tabClosed', 'Fermeture de l\'onglet')],
+];
+
+/** R12.2 audit L-06: the browser databases (IndexedDB), each written only when the person uses the feature @param {(key: string, fr: string) => string} t */
+const indexedDbRows = (t) => [
+  ['ada-offline-parcours', t('legal:cookies.store.offlineCopy.purpose', 'Mon Parcours lisible sans Internet, seulement si vous l’avez demandé : nom, état, échéance et lieu choisi de chaque étape ; jamais vos notes, documents ni messages'), t('legal:cookies.store.offlineCopy.duration', 'Jusqu’à ce que vous arrêtiez la copie, à la déconnexion ou à la connexion d’un autre compte')],
+  ['ada-passeport-social-v1', t('legal:cookies.store.passeport.purpose', 'Passeport social : les documents et le résumé de situation que vous y mettez, chiffrés avec votre phrase secrète, seulement sur cet appareil'), t('legal:cookies.store.passeport.duration', 'Jusqu’à ce que vous les supprimiez')],
+];
+
+/** R12.2 audit L-06: the caches of the service worker (public/sw.js, Production build): static files of the site only @param {(key: string, fr: string) => string} t */
+const cacheRows = (t) => [
+  ['ada-static-shell-v1', t('legal:cookies.store.shell.purpose', 'Les fichiers du site et la page « hors connexion », sans aucune donnée personnelle'), t('legal:cookies.store.shell.duration', 'Remplacés à chaque nouvelle version du site')],
+  ['ada-offline-parcours-shell-v1', t('legal:cookies.store.offlineShell.purpose', 'Les fichiers du site nécessaires pour ouvrir Mon Parcours sans Internet, sans aucune donnée personnelle, seulement si vous l’avez demandé'), t('legal:cookies.store.offlineCopy.duration', 'Jusqu’à ce que vous arrêtiez la copie, à la déconnexion ou à la connexion d’un autre compte')],
 ];
 
 /** @param {{ caption: string, rows: string[][] }} props */
@@ -181,6 +215,8 @@ export default function Cookies() {
                 <TrackerTable caption={t('legal:cookies.needed.cookies', 'Cookies')} rows={cookieRows(t)} />
                 <TrackerTable caption={t('legal:cookies.needed.localStorage', 'Stockage local du navigateur (localStorage)')} rows={localStorageRows(t)} />
                 <TrackerTable caption={t('legal:cookies.needed.sessionStorage', 'Stockage de session (sessionStorage)')} rows={sessionStorageRows(t)} />
+                <TrackerTable caption={t('legal:cookies.needed.indexedDb', 'Base de données du navigateur (IndexedDB)')} rows={indexedDbRows(t)} />
+                <TrackerTable caption={t('legal:cookies.needed.cache', 'Fichiers gardés pour l’usage hors connexion (Cache Storage)')} rows={cacheRows(t)} />
                 {/* G8: in browser-only orientation (G4) the questionnaire keeps nothing on the device (approved notice v8, P3); the warning applied to the
                     server questionnaire only, which is closed — not shown then, no new wording */}
                 {!orientationBrowserOnly() && (
