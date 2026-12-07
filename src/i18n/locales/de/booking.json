@@ -426,5 +426,8 @@
  "auth.minors_public_aides": "Hilfen und Behördengänge",
  "auth.minors_public_besoins": "Hilfe nach Ihrem Bedarf finden",
  "auth.minors_public_tools": "Offizielle Werkzeuge und Rechner",
- "auth.minors_public_structures": "Verzeichnis der Anlaufstellen"
+ "auth.minors_public_structures": "Verzeichnis der Anlaufstellen",
+ "gate.not_found_title": "Ort nicht gefunden",
+ "gate.not_found_text": "Dieser Link entspricht keinem auf AccesDirectAide verzeichneten Ort. Er wurde möglicherweise geändert oder entfernt.",
+ "gate.not_found_link": "Im Verzeichnis suchen"
 }

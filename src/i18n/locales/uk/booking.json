@@ -426,5 +426,8 @@
  "auth.minors_public_aides": "Допомога та процедури",
  "auth.minors_public_besoins": "Знайти допомогу за вашою потребою",
  "auth.minors_public_tools": "Офіційні інструменти та симулятори",
- "auth.minors_public_structures": "Довідник місць прийому"
+ "auth.minors_public_structures": "Довідник місць прийому",
+ "gate.not_found_title": "Місце не знайдено",
+ "gate.not_found_text": "Це посилання не відповідає жодному місцю на AccesDirectAide. Можливо, його змінено або видалено.",
+ "gate.not_found_link": "Шукати в довіднику"
 }

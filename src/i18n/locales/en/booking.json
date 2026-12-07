@@ -426,5 +426,8 @@
  "auth.minors_public_aides": "Benefits and procedures",
  "auth.minors_public_besoins": "Find help for your need",
  "auth.minors_public_tools": "Official tools and simulators",
- "auth.minors_public_structures": "Directory of places that welcome people"
+ "auth.minors_public_structures": "Directory of places that welcome people",
+ "gate.not_found_title": "Place not found",
+ "gate.not_found_text": "This link does not match any place listed on AccesDirectAide. It may have changed or been removed.",
+ "gate.not_found_link": "Search the directory"
 }

@@ -1,6 +1,6 @@
 // Gate for /rdv/:slug/booking: citizens must hold a verified session (GET /api/auth/me); signed capability links stay available.
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import PublicBooking from './PublicBooking.jsx';
 import {
   hasBookingManagementCapability,
@@ -11,6 +11,7 @@ import { useT } from '@/i18n';
 
 export default function PublicBookingAccessGate() {
   const location = useLocation();
+  const { structureSlug = '' } = useParams();
   const { t } = useT('booking');
   const key = `${location.pathname}${location.search}`;
   const managementKey = useRef('');
@@ -42,6 +43,10 @@ export default function PublicBookingAccessGate() {
 
         const status = classifyCitizenBookingAccess(response.status, body);
         if (status === 'login') {
+          // R12.2: an unknown place is said before any sign-in (the public structure read answers 404 for an unknown slug)
+          const place = await fetch(`/api/structures/${encodeURIComponent(structureSlug)}`, { cache: 'no-store', signal: controller.signal }).catch(() => null);
+          if (controller.signal.aborted) return;
+          if (place && place.status === 404) { setResult({ key, status: 'not-found' }); return; }
           // R42 (DEC-R42-01): asking for an appointment always needs a citizen account — the booking context (structure, service, professional) is kept in a
           // safe `next` path and validated again by the server after login
           window.location.replace(citizenBookingLoginUrl(location.pathname, location.search));
@@ -54,7 +59,7 @@ export default function PublicBookingAccessGate() {
     })();
 
     return () => controller.abort();
-  }, [key, location.pathname, location.search, location.hash]);
+  }, [key, structureSlug, location.pathname, location.search, location.hash]);
 
   const status = result.key === key ? result.status : 'checking';
   if (status === 'allowed') return <PublicBooking />;
@@ -63,6 +68,14 @@ export default function PublicBookingAccessGate() {
     <section className="mx-auto max-w-xl px-6 py-16 text-center" aria-live="polite">
       {status === 'checking' ? (
         <p role="status">{t('booking:gate.checking', 'Vérification de votre session...')}</p>
+      ) : status === 'not-found' ? (
+        <>
+          <h1 className="text-xl font-semibold text-slate-900">{t('booking:gate.not_found_title', 'Lieu introuvable')}</h1>
+          <p className="mt-3 text-slate-700">{t('booking:gate.not_found_text', "Ce lien ne correspond à aucun lieu référencé sur AccesDirectAide. Il a peut-être changé ou été retiré.")}</p>
+          <Link to="/structures" className="mt-5 inline-block rounded bg-slate-900 px-4 py-2 text-white" data-testid="booking-gate-not-found-directory">
+            {t('booking:gate.not_found_link', "Chercher dans l'annuaire")}
+          </Link>
+        </>
       ) : status === 'verify-email' ? (
         <>
           <h1 className="text-xl font-semibold text-slate-900">{t('booking:gate.verify_email_title', 'Adresse e-mail à vérifier')}</h1>

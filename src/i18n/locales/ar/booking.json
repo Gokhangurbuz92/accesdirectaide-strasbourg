@@ -426,5 +426,8 @@
  "auth.minors_public_aides": "المساعدات والإجراءات",
  "auth.minors_public_besoins": "ابحث عن المساعدة حسب حاجتك",
  "auth.minors_public_tools": "الأدوات والمحاكيات الرسمية",
- "auth.minors_public_structures": "دليل أماكن الاستقبال"
+ "auth.minors_public_structures": "دليل أماكن الاستقبال",
+ "gate.not_found_title": "المكان غير موجود",
+ "gate.not_found_text": "هذا الرابط لا يطابق أي مكان مُدرج في AccesDirectAide. ربما تغيّر أو حُذف.",
+ "gate.not_found_link": "ابحث في الدليل"
 }

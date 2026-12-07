@@ -426,5 +426,8 @@
  "auth.minors_public_aides": "Yardımlar ve işlemler",
  "auth.minors_public_besoins": "İhtiyacınıza göre yardım bulun",
  "auth.minors_public_tools": "Resmî araçlar ve hesaplayıcılar",
- "auth.minors_public_structures": "Karşılama yerleri rehberi"
+ "auth.minors_public_structures": "Karşılama yerleri rehberi",
+ "gate.not_found_title": "Yer bulunamadı",
+ "gate.not_found_text": "Bu bağlantı AccesDirectAide'de kayıtlı hiçbir yere karşılık gelmiyor. Değişmiş veya kaldırılmış olabilir.",
+ "gate.not_found_link": "Rehberde ara"
 }
