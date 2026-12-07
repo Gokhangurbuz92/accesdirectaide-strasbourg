@@ -16,6 +16,11 @@ const CONFIG = {
 
 const IS_PRODUCTION = env.runtime.vercelEnv === 'production';
 
+// D3-§29-01 (07/12/2026): bounded network time for R2. Without throwOnRequestTimeout the SDK only logs a warning and a stalled call holds the function
+// until its maximum duration; 3 attempts (SDK default) at most.
+export const S3_REQUEST_HANDLER = Object.freeze({ connectionTimeout: 5000, requestTimeout: 20000, throwOnRequestTimeout: true });
+export const S3_MAX_ATTEMPTS = 3;
+
 const LOCAL_STORAGE_DIR = env.storage.localDir;
 // R34 (R33 audit G11): the local filesystem store is for the owner's LAB only. In production it would put the Coffre and attachments on the hosting's
 // ephemeral disk, so it is refused there: the object-storage configuration applies (and fails closed when absent)
@@ -59,7 +64,9 @@ try {
                 accessKeyId: CONFIG.accessKeyId,
                 secretAccessKey: CONFIG.secretAccessKey
             },
-            forcePathStyle: true // Often needed for R2/MinIO compat
+            forcePathStyle: true, // Often needed for R2/MinIO compat
+            requestHandler: { ...S3_REQUEST_HANDLER },
+            maxAttempts: S3_MAX_ATTEMPTS,
         });
     }
 } catch (e) {
