@@ -91,7 +91,8 @@ async function sourceFacts(source, c, o, db) {
     case 'tasks.summary': {
       const r = await one(db, sql`SELECT count(*) FILTER (WHERE status NOT IN ('DONE', 'CANCELLED'))::int open, count(*) FILTER (WHERE status = 'DONE')::int done,
         count(*) FILTER (WHERE "assigneeKind" = 'CITIZEN' AND status NOT IN ('DONE', 'CANCELLED'))::int citizen, max("updatedAt") at FROM "ProTask" WHERE "caseId" = ${c.id}
-        AND "taskTypeCode" NOT IN ('CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED', 'DOCUMENT_REVIEW', 'DOCUMENT_CORRECTION_REQUEST')`);   // workflow tasks of the team are not facts of the accompaniment
+        AND "taskTypeCode" NOT IN ('CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED', 'DOCUMENT_REVIEW', 'DOCUMENT_CORRECTION_REQUEST')
+        AND "taskTypeCode" NOT LIKE 'CITIZEN_CHANGE_%'`);   // workflow tasks of the team are not facts of the accompaniment; nor a change the person signalled (R12.1 §11B-13)
       return { ids: [], at: r.at, facts: { open: r.open, done: r.done, citizen: r.citizen } };
     }
     case 'demarches.list': {

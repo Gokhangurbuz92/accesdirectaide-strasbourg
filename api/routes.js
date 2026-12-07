@@ -52,6 +52,7 @@ const routeTable = [
     { path: 'pdf', match: 'prefix', handler: () => import('./_handlers/pdf.js') },
     { path: 'contact', match: 'exact', handler: () => import('./_handlers/contact.js') },
     { path: 'support', match: 'exact', handler: () => import('./_handlers/support.js') },
+    { path: 'social-referrals/receipt', match: 'exact', handler: () => import('./_handlers/public/referral-receipt.js') },   // R12.1 D1-§11B-18: public check of a referral receipt (closed: citizen.referral_receipts)
     { path: 'institution/', match: 'prefix', handler: () => import('./_handlers/institution.js') },
 
     // --- Auth (Admin) ---

@@ -127,6 +127,7 @@ export const CITIZEN_POST_FIELDS = Object.freeze({
   claim: ['action', 'code'],
   decide: ['action', 'id', 'decision', 'shareEmail', 'sharePhone'],
   withdraw: ['action', 'id'],
+  receipt: ['action', 'id', 'kind'],   // R12.1 D1-§11B-18 (citizen.referral_receipts)
 });
 export const CITIZEN_GET_QUERY = /** @type {readonly string[]} */ (Object.freeze([]));
 
@@ -177,6 +178,7 @@ export function socialReferralRequestRefusal(side, { method, body, query }) {
   }
   if (action === 'claim') return typeof b.code === 'string' && CODE_RE.test(normaliseCode(b.code)) ? null : bad('INVALID_CODE', 'Le code fait 10 caractères.');
   if (typeof b.id !== 'string' || !ID_RE.test(b.id)) return bad('INVALID_ID', 'Identifiant invalide.');
+  if (action === 'receipt' && !['DELIVERED', 'ACKNOWLEDGED', 'ACCEPTED'].includes(String(b.kind))) return bad('INVALID_KIND', 'Reçu inconnu.');
   if (action === 'decline' && (typeof b.responseCode !== 'string' || !SOCIAL_DECLINE_CODES.includes(b.responseCode))) return bad('INVALID_RESPONSE', 'Choisissez le motif dans la liste.');
   if (action === 'decide' || action === 'assisted_consent') {
     if (!['accept', 'refuse'].includes(String(b.decision))) return bad('INVALID_DECISION', 'Répondez par accepter ou refuser.');

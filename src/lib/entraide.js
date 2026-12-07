@@ -96,6 +96,7 @@ export function problemLabel(code, t) {
     CONTACT_OR_LINK_IN_TEXT: t('entraide:problem.contact', 'Pas de lien, d’adresse e-mail ni de compte de réseau social dans la note.'),
     PHONE_IN_TEXT: t('entraide:problem.phone', 'Pas de numéro de téléphone dans la note.'),
     MONEY_IN_NOTE: t('entraide:problem.money', 'L’entraide est gratuite : pas de prix, de montant ni de paiement dans la note.'),
+    EXPERT_ROLE_CLAIM: t('entraide:problem.expert_role', 'Pas de rôle professionnel dans la note (assistante sociale, avocat, médecin, conseiller d’un organisme…) : l’entraide est un coup de main entre personnes.'),
     TOO_MANY_OFFERS: t('entraide:problem.offers', 'Vous avez déjà le nombre maximal d’offres en cours.'),
     TOO_MANY_PENDING: t('entraide:problem.pending', 'Vous avez déjà le nombre maximal de demandes en attente.'),
     OFFER_LIMIT: t('entraide:problem.limit', 'Limite du jour atteinte : réessayez demain.'),

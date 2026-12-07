@@ -216,7 +216,7 @@ function Tasks({ s, L, t, busy, run, text }) {
         </li>))}</ul>
       <form onSubmit={add} className="grid gap-2 sm:grid-cols-2">
         <label className="space-y-1"><span className="block font-medium">{t('casework:tasks.type', 'Type')}</span><select className={ctl} value={f.taskTypeCode} onChange={(e) => setF({ ...f, taskTypeCode: e.target.value })}>
-          {Object.entries(L.taskTypes).filter(([k]) => !['CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED'].includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {Object.entries(L.taskTypes).filter(([k]) => !['CASE_HANDOVER', 'CASE_REVIEW_ESCALATION', 'CHANGE_OF_PROFESSIONAL_REQUESTED'].includes(k) && !k.startsWith('CITIZEN_CHANGE_')).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="space-y-1"><span className="block font-medium">{t('casework:tasks.who', 'Pour qui')}</span><select className={ctl} value={f.assigneeKind} onChange={(e) => setF({ ...f, assigneeKind: e.target.value })}>
           {['PROFESSIONAL', 'CITIZEN'].map((k) => <option key={k} value={k}>{L.assignees[k]}</option>)}</select></label>
         <label className="space-y-1"><span className="block font-medium">{t('casework:tasks.due', 'Échéance')}</span><input type="date" className={ctl} value={f.dueAt} onChange={(e) => setF({ ...f, dueAt: e.target.value })} /></label>

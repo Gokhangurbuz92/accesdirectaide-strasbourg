@@ -152,5 +152,12 @@
   "safety.stop": "You can stop at any time without giving a reason, and report or block a person.",
   "safety.title": "Your safety first",
   "sent.title": "My requests",
-  "title": "Mutual help"
+  "title": "Mutual help",
+  "handoff.title": "When a helping hand is not enough",
+  "handoff.body": "People in the mutual-aid network are not professionals: they see no file, give no official opinion and decide nothing. For a right, a procedure or a decision, contact a verified organisation.",
+  "handoff.directory": "Find a professional near you (France services and verified organisations)",
+  "handoff.start": "Where do I start?",
+  "handoff.separate": "You contact the organisation yourself: nothing from the mutual-aid network is passed on to it, and it decides whether it can support you.",
+  "handoff.report": "Someone presents themself as a professional or asks you for documents? Report them from their offer or request.",
+  "problem.expert_role": "No professional role in the note (social worker, lawyer, doctor, adviser of an organisation…): mutual aid is a helping hand between people."
 }

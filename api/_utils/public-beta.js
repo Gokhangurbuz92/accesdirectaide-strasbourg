@@ -141,7 +141,7 @@ export const SURFACES = {
   // G14-PS (23/11/2026): the social referral (non-HDS) — the professional side and « Mes orientations sociales ». Opened by NO deployment: it needs this
   // name in ADA_BETA_OPEN_SURFACES AND « pro.referrals_social » in ADA_CAPABILITIES_OPEN (outside the AIPD until its line is signed). Longer prefixes than
   // « pro » / « citizen »: opening pro or accounts does not open them (signing in still needs « pro » / « accounts »).
-  social_referrals: ['pro/social-referrals', 'citizen/social-referrals'],
+  social_referrals: ['pro/social-referrals', 'citizen/social-referrals', 'social-referrals/receipt'],
 };
 /** surfaces that ADA_BETA_OPEN_SURFACES never opens (R40 / G2) */
 export const NOT_OPENABLE = Object.freeze(['jobs']);

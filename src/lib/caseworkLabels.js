@@ -72,6 +72,11 @@ export function useCaseworkLabels() {
       PARTNER_FOLLOW_UP: t('casework:task.partner', 'Relancer un partenaire'), CITIZEN_ACTION: t('casework:task.citizen', 'Action de la personne'), CASE_HANDOVER: t('casework:task.handover', 'Reprendre un dossier (départ d’un membre)'),
       CASE_REVIEW_ESCALATION: t('casework:task.escalation', 'Revue demandée'), CHANGE_OF_PROFESSIONAL_REQUESTED: t('casework:task.change', 'Demande de changement de professionnel·le'), OTHER: t('casework:task.other', 'Autre'),
       DOCUMENT_REVIEW: t('casework:task.document_review', 'Relire un document'), DOCUMENT_CORRECTION_REQUEST: t('casework:task.document_correction', 'Question ou correction demandée sur un document'),   // R11 phase C
+      // R12.1 D1-§11B-13 (LAB prototype): a change the PERSON chose to signal (never created by a professional)
+      CITIZEN_CHANGE_ADDRESS: t('casework:task.chg_address', 'La personne signale : changement d’adresse'), CITIZEN_CHANGE_CONTACT_DETAILS: t('casework:task.chg_contact', 'La personne signale : nouvelles coordonnées'),
+      CITIZEN_CHANGE_HOUSEHOLD: t('casework:task.chg_household', 'La personne signale : changement dans le foyer'), CITIZEN_CHANGE_INCOME: t('casework:task.chg_income', 'La personne signale : changement de ressources'),
+      CITIZEN_CHANGE_WORK_SITUATION: t('casework:task.chg_work', 'La personne signale : changement de situation professionnelle'), CITIZEN_CHANGE_HOUSING_SITUATION: t('casework:task.chg_housing', 'La personne signale : changement de logement'),
+      CITIZEN_CHANGE_AVAILABILITY: t('casework:task.chg_availability', 'La personne signale : changement de disponibilités'),
     },
     taskStatuses: { OPEN: t('casework:tstatus.open', 'À faire'), IN_PROGRESS: t('casework:tstatus.in_progress', 'En cours'), WAITING: t('casework:tstatus.waiting', 'En attente'), DONE: t('casework:tstatus.done', 'Fait'), CANCELLED: t('casework:tstatus.cancelled', 'Annulé') },
     assignees: { PROFESSIONAL: t('casework:assignee.pro', 'Professionnel·le'), TEAM: t('casework:assignee.team', 'Équipe'), CITIZEN: t('casework:assignee.citizen', 'La personne'), PARTNER: t('casework:assignee.partner', 'Partenaire (suivi seulement)') },

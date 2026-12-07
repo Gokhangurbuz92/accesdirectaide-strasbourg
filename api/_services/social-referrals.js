@@ -30,6 +30,7 @@ import {
   SOCIAL_REFERRAL_CONSENT_VERSION, WITHDRAWABLE, normaliseCode, socialReferralStructureClass,
 } from '../lib/social-referral-policy.js';
 import { logger } from '../lib/logger.js';
+import { RECEIPT_KINDS, issueReceipt, receiptKey } from '../lib/referral-receipt.js';
 import { recordSocialReferral } from './demand-signals.js';
 import { replyDueAt, socialNextActionOf } from './referral-lifecycle.js';
 
@@ -361,6 +362,32 @@ export function socialReferralsCitizen(deps = {}) {
     async decide(citizenId, input) {
       if (!(await socialReferralsAvailable(db))) return NOT_AVAILABLE;
       return decideAs(db, citizenId, String(input.id), input.decision === 'accept', { shareEmail: input.shareEmail === true, sharePhone: input.sharePhone === true }, 'MON_ESPACE', now, deps);
+    },
+    /**
+     * R12.1 D1-§11B-18 — the kinds of receipt the person can ask for on each of HER referrals (the events that happened), keyed by referral id.
+     * @param {string} citizenId @returns {Promise<Record<string, string[]>>}
+     */
+    async receiptKinds(citizenId) {
+      if (!(await socialReferralsAvailable(db))) return {};
+      const r = rowsOf(await db.execute(sql`SELECT DISTINCT e."referralId", e."toStatus" FROM "SocialReferralEvent" e JOIN "SocialReferral" r ON r.id = e."referralId"
+        WHERE r."citizenId" = ${citizenId} AND e."toStatus" IN ('SENT', 'ACKNOWLEDGED', 'ACCEPTED')`));
+      const out = {};
+      for (const x of r) (out[x.referralId] ||= []).push(RECEIPT_KINDS[x.toStatus]);
+      return out;
+    },
+    /** R12.1 D1-§11B-18 — a verifiable receipt of ONE event of her own referral, on her request (nothing identifying in it; api/lib/referral-receipt.js) */
+    async receipt(citizenId, id, kind) {
+      if (!(await socialReferralsAvailable(db))) return NOT_AVAILABLE;
+      const key = receiptKey(deps.env || process.env);
+      if (!key) return bad('RECEIPT_KEY_MISSING', 'Les reçus ne sont pas disponibles sur ce service.', 503);
+      const status = Object.keys(RECEIPT_KINDS).find((k) => RECEIPT_KINDS[k] === kind);
+      if (!status) return bad('INVALID_KIND', 'Reçu inconnu.');
+      const [ev] = rowsOf(await db.execute(sql`SELECT e.id, e."toStatus", e."createdAt" FROM "SocialReferralEvent" e JOIN "SocialReferral" r ON r.id = e."referralId"
+        WHERE r.id = ${String(id)} AND r."citizenId" = ${citizenId} AND e."toStatus" = ${status} ORDER BY e."createdAt" ASC LIMIT 1`));
+      if (!ev) return bad('NO_RECEIPT_FOR_EVENT', 'Cette étape n’a pas encore eu lieu pour cette orientation.', 404);
+      const out = issueReceipt({ eventId: ev.id, toStatus: ev.toStatus, createdAt: ev.createdAt }, key);
+      if (!out.ok) return bad(out.code, 'Reçu indisponible.', 409);
+      return { ok: true, status: 200, receipt: { code: out.receipt, kind: out.kind, day: out.day } };
     },
     /** withdrawal at any time after consent: the receiver no longer sees the contact; both organisations are told */
     async withdraw(citizenId, id) {
