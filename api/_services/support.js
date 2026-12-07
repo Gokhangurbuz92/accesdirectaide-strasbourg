@@ -76,7 +76,26 @@ export async function createRequest({ category, message, contact, concernsCurren
   return { ok: true, id, reference, privacy: cat === 'PRIVACY', independentRouting: independent };
 }
 
-const routedTo = (r) => (r.category === 'PRIVACY' ? 'PRIVACY_CONSOLE' : r.independentRouting === true ? 'PLATFORM_ONLY' : null);
+/**
+ * R12.1 (D4-§24-01, deterministic support automation — no AI) — the public help pages an agent may point the requester to, by category (paths of
+ * src/components/help/helpRoutes.js HELP_ROUTES: pinned by tests/unit/r121-d4-support-ops-governance.test.js). A fixed table: it suggests, it never
+ * answers, sends or closes anything.
+ */
+export const SUPPORT_HELP_PATHS = Object.freeze({
+  ACCOUNT: Object.freeze(['/questions-frequentes', '/auth/forgot', '/compte/parametres']),
+  BOOKING: Object.freeze(['/guide', '/compte/rendez-vous']),
+  CONTENT: Object.freeze(['/sourcesmethode', '/questions-frequentes']),
+  PRIVACY: Object.freeze(['/politique-confidentialite', '/securite-et-rgpd']),
+  ACCESSIBILITY: Object.freeze(['/accessibilite']),
+  OTHER: Object.freeze(['/questions-frequentes', '/guide']),
+  COMPLAINT: Object.freeze(['/mentions-legales']),
+  CORRECTION: Object.freeze(['/sourcesmethode']),
+  SECURITY: Object.freeze(['/securite-et-rgpd']),
+  TECHNICAL: Object.freeze(['/questions-frequentes']),
+});
+const helpPathsOf = (cat) => [...(SUPPORT_HELP_PATHS[cat] || [])];
+
+const routedTo = (r) =>(r.category === 'PRIVACY' ? 'PRIVACY_CONSOLE' : r.independentRouting === true ? 'PLATFORM_ONLY' : null);
 
 export async function listRequests({ status, actor = null, role = null } = {}, db = defaultDb, env = process.env) {
   const tickets = await ticketMode(db, env);
@@ -95,7 +114,7 @@ export async function listRequests({ status, actor = null, role = null } = {}, d
   if (rows.length) await db.insert(AuditLog).values({ action: 'SUPPORT_REQUESTS_READ', actor, actor_id: actor, entity: 'SupportRequest', entity_id: null, details: { ids: rows.map((r) => r.id), status: st || 'OPEN' } });
   return { ok: true, tickets, requests: rows.map((r) => ({ id: r.id, category: r.category, status: r.status, assignedTo: r.assignedTo, resolutionNote: r.resolutionNote, createdAt: r.createdAt, closedAt: r.closedAt,
     message: openText(r.m, { purpose: 'support-request', context: `support:${r.id}` }), contact: r.c ? openText(r.c, { purpose: 'support-request', context: `support-contact:${r.id}` }) : null,
-    routedTo: routedTo(r),
+    routedTo: routedTo(r), helpPaths: helpPathsOf(r.category),
     ...(tickets ? { reference: r.reference, priority: r.priority, assigneeRole: r.assigneeRole, independentRouting: r.independentRouting === true, followUpAt: r.followUpAt, reopenedAt: r.reopenedAt, messageCount: Number(r.messageCount || 0) } : {}) })) };
 }
 

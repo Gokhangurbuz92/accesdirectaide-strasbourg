@@ -894,6 +894,7 @@
  "k5.support.close": "Kapat",
  "k5.support.closed_ok": "Talep kapatıldı.",
  "k5.support.contact": "İletişim: {{contact}}",
+ "k5.support.help_paths": "Önerilecek yardım sayfaları:",
  "k5.support.intro": "“Kişisel veriler” talepleri veri koruma konsolunda işlenmelidir. Destek bölümünden hiçbir dosya bilgisine erişilemez.",
  "k5.support.mark_answered": "Yanıtlandı olarak işaretle",
  "k5.support.none": "Açık talep yok.",

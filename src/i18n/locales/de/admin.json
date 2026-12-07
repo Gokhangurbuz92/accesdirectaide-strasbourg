@@ -894,6 +894,7 @@
  "k5.support.close": "Abschließen",
  "k5.support.closed_ok": "Anfrage abgeschlossen.",
  "k5.support.contact": "Kontakt: {{contact}}",
+ "k5.support.help_paths": "Vorzuschlagende Hilfeseiten:",
  "k5.support.intro": "Anfragen zu „personenbezogenen Daten“ werden in der Datenschutzkonsole bearbeitet. Über den Support sind keine Akteninformationen zugänglich.",
  "k5.support.mark_answered": "Als beantwortet markieren",
  "k5.support.none": "Keine offenen Anfragen.",

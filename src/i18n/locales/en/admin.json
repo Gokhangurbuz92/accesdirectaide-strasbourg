@@ -894,6 +894,7 @@
  "k5.support.close": "Close",
  "k5.support.closed_ok": "Request closed.",
  "k5.support.contact": "Contact: {{contact}}",
+ "k5.support.help_paths": "Help pages to suggest:",
  "k5.support.intro": "“Personal data” requests are to be handled in the data protection console. No case-file information is reachable from support.",
  "k5.support.mark_answered": "Mark as answered",
  "k5.support.none": "No open request.",

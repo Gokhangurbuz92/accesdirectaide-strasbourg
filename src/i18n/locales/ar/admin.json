@@ -909,6 +909,7 @@
  "k5.support.close": "إغلاق",
  "k5.support.closed_ok": "تم إغلاق الطلب.",
  "k5.support.contact": "جهة الاتصال: {{contact}}",
+ "k5.support.help_paths": "صفحات المساعدة المقترحة:",
  "k5.support.intro": "تُعالَج طلبات «البيانات الشخصية» في وحدة حماية البيانات. لا يمكن الوصول إلى أي معلومات ملفات من الدعم.",
  "k5.support.mark_answered": "وضع علامة «تمّ الرد»",
  "k5.support.none": "لا توجد طلبات مفتوحة.",

@@ -50,6 +50,9 @@ export default function AdminSupport() {
             {r.routedTo === 'PLATFORM_ONLY' ? <p className="font-medium text-amber-800" data-testid="admin-support-independent">{t('admin:k5.support.independent', 'Traitement indépendant : la réclamation concerne le professionnel qui suit la personne. Ne rien transmettre à sa structure ; répondre par le contact laissé.')}</p> : null}
             <p className="whitespace-pre-wrap">{r.message ?? t('admin:k5.support.unreadable', '(illisible)')}</p>
             {r.contact ? <p>{t('admin:k5.support.contact', 'Contact : {{contact}}', { contact: r.contact })}</p> : null}
+            {/* R12.1 D4-§24-01: fixed help pages by category (api/_services/support.js SUPPORT_HELP_PATHS) — suggestions for the agent, never sent by themselves */}
+            {r.helpPaths?.length ? <p data-testid="admin-support-help-paths">{t('admin:k5.support.help_paths', 'Pages d’aide à proposer :')}{' '}
+              {r.helpPaths.map((p, i) => <span key={p}>{i ? ', ' : ''}<a className="underline" href={p} target="_blank" rel="noopener noreferrer"><code>{p}</code></a></span>)}</p> : null}
             <Field id={`sup-${r.id}`} label={t('admin:k5.support.note_label', 'Réponse / traitement (note interne)')} value={note[r.id] || ''} onChange={(v) => setNote((x) => ({ ...x, [r.id]: v }))} rows={2} />
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={k.busy} onClick={() => k.act({ id: r.id, status: 'IN_PROGRESS', assignToMe: true }, t('admin:k5.support.taken', 'Demande prise en charge.'))}>{t('admin:k5.support.take', 'Prendre en charge')}</Button>
