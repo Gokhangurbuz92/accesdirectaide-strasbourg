@@ -196,6 +196,12 @@ export default function AdminOrganizations() {
                 <div><dt className="text-slate-700">{t('admin:organizations.activity', 'Activité')}</dt><dd data-testid="admin-org-activity">{ACT_LABEL()[o.statut] || o.statut}</dd></div>
                 <div><dt className="text-slate-700">{t('admin:organizations.publication', 'Publication D-5')}</dt><dd data-testid="admin-org-public">{o.public.visible ? t('admin:organizations.public', 'Publique') : t('admin:organizations.not_public', 'Non publique : {{reasons}}', { reasons: o.public.reasons.map((x) => publicReason(x)).join(', ') })}</dd></div>
                 <div><dt className="text-slate-700">{t('admin:organizations.can_receive', 'Peut recevoir')}</dt><dd data-testid="admin-org-can-receive">{o.canReceiveNew ? t('admin:organizations.yes', 'Oui') : t('admin:organizations.no', 'Non')} {t('admin:organizations.active_members', '({{n}} membre(s) actif(s))', { n: o.activeMembers })}</dd></div>
+                {/* R12.1 D4-§58-08: the versioned agreement reference — being listed in the directory is not contractual participation */}
+                {o.agreement ? <div><dt className="text-slate-700">{t('admin:organizations.agreement', 'Conditions structures')}</dt><dd data-testid="admin-org-agreement">
+                  {o.agreement.accepted ? t('admin:organizations.agreement_accepted', 'Acceptées : {{version}}', { version: o.agreement.accepted }) : t('admin:organizations.agreement_none', 'Aucune acceptation (être dans l’annuaire n’est pas une participation)')}
+                  {o.agreement.accepted && !o.agreement.satisfied ? <> — {t('admin:organizations.agreement_outdated', 'version en vigueur {{version}} à accepter', { version: o.agreement.required })}</> : null}
+                  {o.agreement.accepted && !o.agreement.signatoryActive ? <> — {t('admin:organizations.agreement_signatory_gone', 'aucun·e administrateur·rice actif·ve parmi les signataires')}</> : null}
+                </dd></div> : null}
               </dl>
               {o.publicationHold ? <p className="text-slate-800" data-testid="admin-org-hold-reason">{t('admin:organizations.hold_reason', 'Motif de l’attente : {{reason}}', { reason: o.publicationHold })}</p> : null}
               {/* G8: the platform invitation of the first ADA Pro administrator (ADA Pro → Équipe → « Structure partenaire ») asks for one of these */}

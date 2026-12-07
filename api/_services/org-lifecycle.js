@@ -13,6 +13,7 @@ import { db as defaultDb } from '../../src/db/index.js';
 import { snapshotRow } from './content-versions.js';
 import { AuditLog } from '../../src/db/schema.js';
 import { decide as publicDecision } from '../lib/publicVisibility.js';
+import { agreementOverview } from './structure-terms.js';
 
 const bad = (code, message, status = 400) => ({ ok: false, status, code, message });
 
@@ -27,7 +28,7 @@ const DECISION = {
 };
 export const ORG_LIST_LIMIT = 200;
 
-export async function listOrganizations({ q = '', decision = '' } = {}, db = defaultDb) {
+export async function listOrganizations({ q = '', decision = '' } = {}, db = defaultDb, env = process.env) {
   const like = `%${String(q).trim().slice(0, 80).replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
   // the « À traiter » card counted organisations « sans décision » and linked here, where the first 200 by name were shown: the list now filters by decision
   // and says how many match (it stops at 200)
@@ -37,6 +38,7 @@ export async function listOrganizations({ q = '', decision = '' } = {}, db = def
     (SELECT count(*)::int FROM "ProUser" pu WHERE pu."structureId" = s.id AND pu.status = 'pending_verification') AS "pendingRegistrations"
     FROM "Structure" s WHERE ${where} ORDER BY s.nom LIMIT ${ORG_LIST_LIMIT}`)).rows;
   const [{ total }] = (await db.execute(sql`SELECT count(*)::int AS total FROM "Structure" s WHERE ${where}`)).rows;
+  const agreements = await agreementOverview(rows.map((s) => s.id), db, env);   // R12.1 D4-§58-08: listing ≠ contractual participation
   return { ok: true, total: Number(total), limit: ORG_LIST_LIMIT, organizations: rows.map((s) => {
     const pub = publicDecision(s, 'structure');
     // G8: the identifier and short address are shown — the platform invitation of the first ADA Pro administrator asks for one of them
@@ -45,7 +47,7 @@ export async function listOrganizations({ q = '', decision = '' } = {}, db = def
       canReceiveNew: s.statut === 'actif' && s.verification_status === 'VERIFIED' && s.activeMembers > 0,
       public: { visible: pub.visible, reasons: pub.reasons }, activeMembers: s.activeMembers, publicationHold: s.publication_hold || null,
       // G14: the SIRET the administrator checks on an official source, and the structure's own ADA Pro sign-up requests awaiting a decision
-      siret: s.siret || null, pendingRegistrations: Number(s.pendingRegistrations || 0) };
+      siret: s.siret || null, pendingRegistrations: Number(s.pendingRegistrations || 0), agreement: agreements.get(String(s.id)) || null };
   }) };
 }
 
