@@ -852,7 +852,7 @@ export function buildRegistre({ retention, registry, legalEntity, backups, polic
                 // FA-D5 (18/11/2026): P17 + P15b of the V2 register (CONTROL/v2/D2_V2_BASES_LEGALES_FR.md), notice v7 § 4 and § 6
                 id: 'T22',
                 nom: 'Sauvegardes chiffrées, restauration et traces d\'effacement',
-                statut: `sauvegardes en service (planification : 2 par jour jusqu'au 22/11/2026, une par jour décidée par le responsable le 22/11/2026 — planification en vigueur : ${A_VERIFIER}) ; traces d\'effacement chez Upstash dès qu\'un effacement a lieu ; seconde copie des traces chez Cloudflare éteinte tant que sa clé n\'est pas posée et que la notice v7 n'est pas en vigueur`,
+                statut: `sauvegardes en service (planification : 2 par jour jusqu'au 22/11/2026, une par jour décidée par le responsable le 22/11/2026 — planification en vigueur : ${A_VERIFIER}) ; traces d'effacement chez Upstash dès qu'un effacement a lieu ; seconde copie des traces chez Cloudflare éteinte tant que sa clé n'est pas posée et que la notice v7 n'est pas en vigueur`,
                 finalite: 'Rétablir la base après un incident (RPO 24 h, RTO 1 jour ouvré : objectifs) sans faire revenir une personne effacée (rejeu des effacements après toute restauration)',
                 base_legale_proposee: 'Intérêt légitime à la disponibilité et à l\'intégrité (art. 6.1.f, mesure de l\'art. 32.1 b-c) ; traces : obligation d\'effacement (art. 6.1.c, art. 17) — à valider',
                 categories_donnees: ['Copie intégrale de la base, chiffrée avant envoi et signée', 'Traces d\'effacement : identifiant de la demande, identifiant pseudonyme du compte, domaines effacés, date, phase — ni adresse ni nom'],
