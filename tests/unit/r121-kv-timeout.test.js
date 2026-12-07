@@ -18,3 +18,12 @@ describe('KV client time limit', () => {
     expect(KV_REQUEST_TIMEOUT_MS).toBeLessThanOrEqual(5000);
   });
 });
+
+describe('every Upstash client uses the bounded options', () => {
+  it('no new Redis({...}) / createClient({...}) without kvClientOptions in api/', async () => {
+    const fs = await import('node:fs'); const path = await import('node:path');
+    const files = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? files(path.join(d, e.name)) : /\.(m?js|ts)$/.test(e.name) && !/test/.test(e.name) ? [path.join(d, e.name)] : []);
+    const bad = files('api').filter((f) => /new Redis\(\s*\{|createClient\(\s*\{/.test(fs.readFileSync(f, 'utf8')));
+    expect(bad).toEqual([]);
+  });
+});

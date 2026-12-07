@@ -6,6 +6,7 @@
  * Gracefully degrades if Redis is unavailable (logs to console).
  */
 import { Redis } from '@upstash/redis';
+import { kvClientOptions } from '../_utils/kv-options.js';
 
 const MAX_LOGS = 500;
 const LOG_KEY = 'app:logs';
@@ -18,7 +19,7 @@ function getRedis() {
   const url = process.env.KV_REST_API_URL;
   const token = process.env.KV_REST_API_TOKEN;
   if (!url || !token) return null;
-  _redis = new Redis({ url, token });
+  _redis = new Redis(kvClientOptions({ url, token }));
   return _redis;
 }
 

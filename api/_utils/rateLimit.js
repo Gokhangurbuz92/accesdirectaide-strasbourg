@@ -6,6 +6,7 @@ import { Redis } from '@upstash/redis';
 import { Ratelimit } from '@upstash/ratelimit';
 import { env } from './env.js';
 import { clientIp } from './client-ip.js';
+import { kvClientOptions } from './kv-options.js';
 
 // 1. Determine Backend Type
 // STRICT: Only use REST API (Upstash / Vercel KV)
@@ -24,10 +25,7 @@ let redisClient = null; // Module-level singleton
 const limiterCache = new Map(); // Cache for per-action limiters
 
 if (hasHttpKv) {
-    redisClient = new Redis({
-        url: envUrl,
-        token: envToken,
-    });
+    redisClient = new Redis(kvClientOptions({ url: envUrl, token: envToken }));
 }
 
 // Fallback in-memory store

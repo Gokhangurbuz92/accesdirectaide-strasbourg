@@ -2,6 +2,7 @@
 import { Redis } from '@upstash/redis';
 import crypto from 'crypto';
 import logger from '../_utils/logger.js';
+import { kvClientOptions } from '../_utils/kv-options.js';
 
 /**
  * Search Cache — Redis-backed caching for search results.
@@ -30,7 +31,7 @@ function getRedis() {
     const url = process.env.KV_REST_API_URL;
     const token = process.env.KV_REST_API_TOKEN;
     if (!url || !token) return null;
-    redis = new Redis({ url, token });
+    redis = new Redis(kvClientOptions({ url, token }));
     return redis;
 }
 

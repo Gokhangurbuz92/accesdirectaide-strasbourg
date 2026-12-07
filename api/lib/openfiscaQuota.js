@@ -17,6 +17,7 @@
  * timeout also refuses the call. Off only for a loopback engine (LAB) or OPENFISCA_QUOTA_GUARD=off outside production.
  */
 import { Redis } from '@upstash/redis';
+import { kvClientOptions } from '../_utils/kv-options.js';
 
 export const FREE_TIER = Object.freeze({ gbSeconds: 400_000, vcpuSeconds: 200_000 });
 export const MAX_RATIO = 0.8;
@@ -108,7 +109,7 @@ export const _resetMemoryStore = () => memory.clear();
 let redis = null;
 function redisStore(env) {
   if (!env.KV_REST_API_URL || !env.KV_REST_API_TOKEN) return null;
-  redis ??= new Redis({ url: env.KV_REST_API_URL, token: env.KV_REST_API_TOKEN });
+  redis ??= new Redis(kvClientOptions({ url: env.KV_REST_API_URL, token: env.KV_REST_API_TOKEN }));
   return {
     async charge(key, nowMs, cfg) {
       const out = await redis.eval(LUA_CHARGE, [key], [String(nowMs), String(cfg.callMs), String(cfg.idleMs), String(cfg.coldMs), String(cfg.gb), String(cfg.vcpu),

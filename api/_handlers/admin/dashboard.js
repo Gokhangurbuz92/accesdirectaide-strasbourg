@@ -9,6 +9,7 @@ import { verifyAdmin } from '../../_utils/auth.js';
 import { db } from '../../../src/db/index.js';
 import { sql } from 'drizzle-orm';
 import { getLogs } from '../../lib/log-store.js';
+import { kvClientOptions } from '../../_utils/kv-options.js';
 
 const TIMEOUT_MS = 10_000;
 
@@ -74,7 +75,7 @@ async function getHealth() {
     const url = process.env.KV_REST_API_URL;
     const token = process.env.KV_REST_API_TOKEN;
     if (url && token) {
-      const redis = new Redis({ url, token });
+      const redis = new Redis(kvClientOptions({ url, token }));
       const start = Date.now();
       await redis.ping();
       result.kv = true;
