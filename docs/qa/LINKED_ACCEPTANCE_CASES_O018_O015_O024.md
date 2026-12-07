@@ -16,10 +16,10 @@ proves it today (synthetic, LAB). « Real acceptance » (a real structure or per
 ## Case B — O015 under O012 (life events): « my situation changed — what should I re-check? »
 | Step | Expected | Proof |
 |---|---|---|
-| B1 | the person picks a life event in « Mon plan d'action » and gets a source-backed re-check list | `src/components/parcours/LifeChangeCheck.jsx`; `tests/unit/r11e-citizen-journey.test.js`, `r11e-citizen-journey-ui.test.jsx` |
-| B2 | no eligibility statement; deciding bodies named | entitlement wording guard (`api/lib/entitlementWording.js`) and r11e tests |
-| B3 | no re-entry of what the plan already holds | r11e journey tests (action plan steps reused) |
-| Gap | the life-event list vs D1 § 11A-13's full list (arrival, birth, separation, bereavement, job loss, leaving ASE, retirement/ASPA, disability, housing transition, territory change) is checked by D1 § 11A-14 work (R12.1 worker B) | — |
+| B1 | the person picks a life event in « Mon plan d'action » and gets the re-check entry for it | `src/components/parcours/LifeChangeCheck.jsx`; `tests/unit/r11e-citizen-journey-ui.test.jsx` |
+| B2 | the ten life events of CC:OPP-14 (arrival, birth, separation, bereavement, job loss, leaving ASE, retirement/ASPA, disability, housing transition, territory change) each resolve to a **sourced** « Ma situation » entry | `tests/unit/r11e-citizen-journey.test.js` « the ten life events of CC:OPP-14 … » |
+| B3 | the plan keeps the person's own states; official dates, estimates, reminders and confirmed submissions never mixed; « déposée » only with explicit confirmation | r11e « the three kinds of dates … », « déposée … » |
+| Not proven here | no automatic re-entry avoidance across life events beyond the stored plan; eligibility wording relies on the global guard `api/lib/entitlementWording.js`, not a case-specific test | — |
 
 ## Case C — O024 under O010 (measurement): « a structure exports a quarter and the figures stay the same and anonymous »
 | Step | Expected | Proof |
