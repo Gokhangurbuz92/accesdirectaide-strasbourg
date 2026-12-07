@@ -235,7 +235,7 @@ describe('G14-R3 register lines T29–T32', () => {
   const reg = JSON.parse(readFileSync('REGISTRE_RGPD.json', 'utf8'));
   const t = (/** @type {string} */ id) => reg.traitements.find((x) => x.id === id);
   it('household, guardian link (restricted), trusted persons, events; decided durations still « non appliqué » (no step approved)', () => {
-    expect(reg.version).toBe('0.9');   // 0.8 = R3 approval, 0.9 = G14-R4 drafts
+    expect(reg.version).toBe('1.0');   // 0.8 = R3 approval, 0.9 = G14-R4 drafts, 1.0 = R122 L-13 (07/12/2026)
     expect(t('T29').nom).toMatch(/Mon foyer/); expect(t('T30').nom).toMatch(/représentant légal/); expect(t('T31').nom).toMatch(/Personnes de confiance/); expect(t('T32').nom).toMatch(/événements/);
     expect(t('T30').statut).toMatch(/MINOR_ACCOUNTS_CLOSED/);
     for (const id of ['T30', 'T31']) for (const c of t(id).conservation.filter((/** @type {any} */ x) => /décidée par le responsable le 24\/11\/2026/.test(x.description))) expect(c.statut).toBe('non appliqué');

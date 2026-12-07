@@ -1,7 +1,7 @@
 {
   "_avertissement": "Fichier GÉNÉRÉ par scripts/gdpr-suite.mjs — ne pas modifier à la main. Vue synthétique, PROJET non validé par un juriste. Référence : LEGAL_FR/06_REGISTRE_TRAITEMENTS.md.",
-  "version": "0.9",
-  "date_mise_a_jour": "2026-11-24",
+  "version": "1.0",
+  "date_mise_a_jour": "2026-12-07",
   "statut_document": "PROJET — RELECTURE JURIDIQUE REQUISE",
   "sources_code": {
     "retention": "api/_handlers/cron/gdpr-purge.js",
@@ -9,7 +9,10 @@
     "legalEntity": "src/config/legal-entity.ts",
     "tombstones": "api/_services/erasure-tombstones.js",
     "tombstoneCopy": "api/_services/erasure-tombstone-copy.js",
-    "retentionPolicy": "api/_services/retention-policy.js"
+    "retentionPolicy": "api/_services/retention-policy.js",
+    "vercelConfig": "vercel.json",
+    "workersAi": "api/lib/workers-ai.js",
+    "hdsGateway": "api/_utils/hds-gateway.js"
   },
   "organisme": {
     "nom_usage": "AccesDirectAide",
@@ -53,7 +56,8 @@
       "sous_traitants": [
         "Vercel (hébergement ; en service pour la bêta publique restreinte)",
         "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
-        "Upstash (limitation de débit, prévu)",
+        "Upstash (limitation de débit ; en service)",
+        "Mailjet (Sinch) — e-mails de service",
         "Sentry (R5-S1 : erreurs, stockage UE Francfort, sans Session Replay ; actif si SENTRY_DSN en Production)"
       ],
       "conservation": [
@@ -61,16 +65,34 @@
           "donnee": "Compte citoyen inactif",
           "duree_jours": 730,
           "source": "RETENTION_POLICY_REGISTRY.INACTIVE_ACCOUNT",
-          "statut": "non appliqué",
           "mis_en_oeuvre_par": null,
-          "description": "non appliqué — règle prévue : suppression ou anonymisation après 730 jours d'inactivité ; aucun job ne l'applique (implementedBy: null)"
+          "etape_purge": "inactiveAccountsReport",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression ou anonymisation après 730 jours d'inactivité (rapport seulement : l'étape inactiveAccountsReport compte les comptes, ne supprime rien) (étape inactiveAccountsReport de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Compte jamais activé (adresse jamais confirmée)",
+          "duree_jours": 7,
+          "source": "retention-policy.UNVERIFIED_ACCOUNT_DAYS",
+          "etape_purge": "unverifiedAccountsDeleted",
+          "statut": "appliqué",
+          "description": "suppression 7 jours après la création (tâche gdpr-purge quotidienne à 03:00 UTC, étape unverifiedAccountsDeleted approuvée)"
         },
         {
           "donnee": "Jetons AuthToken",
           "duree_jours": null,
           "source": null,
+          "etape_purge": "deletedTokensCount",
           "statut": "appliqué",
-          "description": "supprimés à expiration (cron gdpr-purge)"
+          "description": "supprimés après leur expiration (tâche gdpr-purge quotidienne à 03:00 UTC, étape deletedTokensCount approuvée)"
+        },
+        {
+          "donnee": "Demandes de changement d'adresse (EmailChangeRequest)",
+          "duree_jours": null,
+          "source": null,
+          "etape_purge": "deletedEmailChangeCount",
+          "statut": "appliqué",
+          "description": "supprimées après leur expiration (tâche gdpr-purge quotidienne à 03:00 UTC, étape deletedEmailChangeCount approuvée)"
         },
         {
           "donnee": "Compte (sur demande)",
@@ -106,11 +128,12 @@
       "lieux_traitement": [
         "Calcul : réponses envoyées à /api/diagnostic, non stockées par /api/diagnostic",
         "Appareil : localStorage ada_diagnostic_state (lisible 24 heures, effacé à la visite suivante ou par « Réinitialiser tout »)",
-        "Partage : copie conservée chiffrée au repos (enveloppe, clé détenue par le serveur) dans SharedDiagnostic.situation quand la personne partage son dossier"
+        "Partage (LAB et ancien circuit) : copie conservée chiffrée au repos (enveloppe, clé détenue par le serveur) dans SharedDiagnostic.situation quand la personne partage son dossier",
+        "Partage en environnement déployé : capacité citizen.shared_dossier servie seulement par le service HDS (Scalingo SAS), chiffrée de bout en bout ; les routes Vercel refusent ces données (api/_utils/hds-gateway.js) ; ouverture en Production : à vérifier (état Production non lisible)"
       ],
       "sous_traitants": [
         "Vercel (hébergement ; en service pour la bêta publique restreinte)",
-        "Neon pour la copie partagée (prévu)",
+        "Scalingo SAS (HDS, osc-fr1, France) — seul lieu de stockage des données des capacités citizen.vault, citizen.shared_dossier, messaging.attachments en environnement déployé (api/_utils/hds-gateway.js) ; ouverture en Production : à vérifier (état Production non lisible)",
         "Scaleway SAS (hébergement de notre propre moteur OpenFisca, Paris fr-par ; branche g14-of fusionnée dans la version a628f7b) — les réponses n'y sont pas enregistrées"
       ],
       "base_legale_g14": "Notice v12 / v13, P18 : intérêt légitime de l'exploitant à informer le public (art. 6.1.f) — décidé par le responsable le 23/11/2026",
@@ -138,8 +161,9 @@
           "source": "RETENTION.ENTITY_VERSION_DAYS",
           "source_registre": "RETENTION_POLICY_REGISTRY.SHARED_DIAGNOSTIC",
           "duree_jours_registre": 90,
-          "statut": "appliqué",
-          "description": "à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (cron gdpr-purge)"
+          "etape_purge": "deletedDiagnosticsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (étape deletedDiagnosticsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Pas de conservation serveur hors partage ; la copie partagée (situation) est chiffrée au repos par enveloppe (le serveur détient les clés : pas de chiffrement de bout en bout)"
@@ -165,7 +189,7 @@
       "sous_traitants": [
         "Vercel (hébergement ; en service pour la bêta publique restreinte)",
         "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
-        "Stockage objet S3/R2 (fournisseur à confirmer, prévu)"
+        "Scalingo SAS (HDS, osc-fr1, France) — seul lieu de stockage des données des capacités citizen.vault, citizen.shared_dossier, messaging.attachments en environnement déployé (api/_utils/hds-gateway.js) ; ouverture en Production : à vérifier (état Production non lisible)"
       ],
       "conservation": [
         {
@@ -174,8 +198,9 @@
           "source": "RETENTION.ENTITY_VERSION_DAYS",
           "source_registre": "RETENTION_POLICY_REGISTRY.SHARED_DIAGNOSTIC",
           "duree_jours_registre": 90,
-          "statut": "appliqué",
-          "description": "à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (cron gdpr-purge)"
+          "etape_purge": "deletedDiagnosticsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (étape deletedDiagnosticsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Invitation liée à une structure, à usage unique, stockée en empreinte ; révocation ; aucun accès administrateur au contenu ; chiffrement par enveloppe des fichiers"
@@ -201,7 +226,7 @@
       "sous_traitants": [
         "Vercel (hébergement ; en service pour la bêta publique restreinte)",
         "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
-        "Stockage objet S3/R2 (prévu)"
+        "Scalingo SAS (HDS, osc-fr1, France) — seul lieu de stockage des données des capacités citizen.vault, citizen.shared_dossier, messaging.attachments en environnement déployé (api/_utils/hds-gateway.js) ; ouverture en Production : à vérifier (état Production non lisible)"
       ],
       "statut_r3": "messagerie de rendez-vous : capacité messaging.conversations fermée par défaut ; ouverture décidée par le responsable le 24/11/2026 (release 3) pour les structures non ESSMS (sans FINESS, vérifiées) et les services relus « ordinaires » ; pièces jointes (messaging.attachments) fermées tant qu'aucun hébergement HDS n'est attesté — notice v14, ligne AIPD R6 signée par le responsable le 24/11/2026",
       "base_legale_r3": "Messagerie de rendez-vous : exécution des conditions d'utilisation (art. 6.1.b) — notice v14, P29, décidé par le responsable le 24/11/2026",
@@ -212,22 +237,23 @@
           "source": "RETENTION.ENTITY_VERSION_DAYS",
           "source_registre": "RETENTION_POLICY_REGISTRY.SHARED_DIAGNOSTIC",
           "duree_jours_registre": 90,
-          "statut": "appliqué",
-          "description": "à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (cron gdpr-purge)"
+          "etape_purge": "deletedDiagnosticsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (étape deletedDiagnosticsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Messagerie de rendez-vous",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "730 jours après le dernier message, ou avec l'anonymisation du rendez-vous — durée décidée par le responsable le 24/11/2026 (RDV_CONVERSATION_DAYS, étape E9 rdvConversationsDeleted — exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée) ; avec le compte"
+          "description": "pas encore activée — 730 jours après le dernier message, ou avec l'anonymisation du rendez-vous — durée décidée par le responsable le 24/11/2026 (RDV_CONVERSATION_DAYS, étape E9 rdvConversationsDeleted — exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée) ; avec le compte"
         },
         {
           "donnee": "Signalement d'un message (« Signaler » dans la conversation)",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "une ligne ContentReport sans le texte du message ; 365 jours après son traitement — durée décidée par le responsable le 24/11/2026 (CONTENT_REPORT_CLOSED_DAYS ; étape contentReportsClosedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — une ligne ContentReport sans le texte du message ; 365 jours après son traitement — durée décidée par le responsable le 24/11/2026 (CONTENT_REPORT_CLOSED_DAYS ; étape contentReportsClosedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         }
       ],
       "destinataires_r3": [
@@ -256,26 +282,25 @@
         "La personne ; une structure seulement si le document est joint à un dossier partagé"
       ],
       "sous_traitants": [
-        "Stockage objet S3/R2 (prévu)",
-        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
-        "Vercel (hébergement ; en service pour la bêta publique restreinte)"
+        "Scalingo SAS (HDS, osc-fr1, France) — seul lieu de stockage des données des capacités citizen.vault, citizen.shared_dossier, messaging.attachments en environnement déployé (api/_utils/hds-gateway.js) ; ouverture en Production : à vérifier (état Production non lisible)",
+        "Vercel (délivre seulement les tickets d'accès signés ; ne reçoit pas les documents en environnement déployé)"
       ],
       "evolution_r3": "Service HDS distinct (branche g14-r3f) : Scalingo SAS, région osc-fr1 (France), option HDS, certificat HDS n° 38436 (valable jusqu'au 11/09/2028) ; documents et métadonnées chiffrés de bout en bout dans le navigateur (AES-256-GCM, clé dérivée d'une phrase secrète par PBKDF2-SHA256, jamais transmise) puis chiffrés une seconde fois côté serveur ; tickets d'accès signés à usage unique (60 s) ; aucune donnée de ce traitement chez Vercel, Neon, Upstash ou Sentry. Documents de santé : consentement explicite (art. 9.2.a), case jamais pré-cochée, retirable. Annexe HDS v2.5.0 acceptée en ligne le 22/11/2026 et service HDS déployé le 24/11/2026 ; fermé tant que HDS_PRODUCTION_APPROVED est absent (ligne AIPD R9 signée par le responsable le 24/11/2026)",
       "base_legale_r3": "Art. 6.1.b ; documents de santé : consentement explicite art. 9.2.a, case jamais pré-cochée — notice v14, P28, décidé par le responsable le 24/11/2026",
       "conservation": [
         {
-          "donnee": "Documents du coffre",
+          "donnee": "Documents du coffre (circuit LAB : stockage local, refusé en environnement déployé)",
           "duree_jours": null,
           "source": null,
           "statut": "appliqué",
-          "description": "jusqu'à suppression par la personne ou effacement du compte ; expiresAt non purgé par le cron (non appliqué)"
+          "description": "jusqu'à suppression par la personne ou effacement du compte ; expiresAt non purgé par la tâche gdpr-purge"
         },
         {
           "donnee": "Mon Coffre au service HDS (release 3)",
           "duree_jours": null,
           "source": null,
           "statut": "NON VÉRIFIÉ",
-          "description": "jusqu'à suppression par la personne ou du compte (effacement HDS en premier) ; sauvegardes : durée de rotation de Scalingo, à confirmer par écrit, puis liste anti-résurrection"
+          "description": "jusqu'à suppression par la personne ou du compte (effacement HDS en premier) ; sauvegardes : durée de rotation de Scalingo, à confirmer par écrit, puis liste anti-résurrection ; ouverture de citizen.vault en Production : à vérifier (état Production non lisible)"
         }
       ],
       "mesures_securite": "Chiffrement par enveloppe du contenu et du nom ; pas d'antivirus (NOT_SCANNED) ; release 3 : chiffrement de bout en bout dans le navigateur, phrase secrète perdue = documents perdus (dit à l'écran)"
@@ -309,32 +334,44 @@
       ],
       "conservation": [
         {
-          "donnee": "Rendez-vous (nom, téléphone, e-mail, notes ; sans compte : e-mail et téléphone chiffrés, empreintes du code et du lien de gestion)",
-          "duree_jours": 730,
-          "source": "RETENTION.APPOINTMENT_ANON_DAYS",
-          "statut": "appliqué",
-          "description": "anonymisation après 730 jours (cron gdpr-purge, hebdomadaire)"
+          "donnee": "Rendez-vous confirmés, tenus ou absences (nom, téléphone, e-mail, notes ; sans compte : e-mail et téléphone chiffrés, empreintes du code et du lien de gestion)",
+          "duree_jours": 365,
+          "source": "retention-policy.approvedChoices.A7",
+          "etape_purge": "anonymisedAppointmentsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — anonymisation 365 jours après la date du rendez-vous (choix A7 du responsable ; RETENTION.APPOINTMENT_ANON_DAYS = 730 n'est pas lu par la purge) (étape anonymisedAppointmentsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Rendez-vous non confirmés ou annulés",
+          "duree_jours": 90,
+          "source": "retention-policy.APPOINTMENT_UNCONFIRMED_DAYS",
+          "etape_purge": "appointmentsUnconfirmedAnonymised",
+          "statut": "non appliqué",
+          "description": "pas encore activée — anonymisation 90 jours après la date du rendez-vous ou son annulation (étape appointmentsUnconfirmedAnonymised de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Ancienne demande sans compte jamais confirmée (R38, flux retiré en R42 — reste purgée là où elle existerait)",
           "duree_jours": 1,
           "source": "RETENTION.GUEST_HOLD_DAYS",
-          "statut": "appliqué",
-          "description": "identité effacée 1 jour après l'expiration de la réservation de 20 minutes (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "clearedGuestHoldsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — identité effacée 1 jour après l'expiration de la réservation de 20 minutes (étape clearedGuestHoldsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Leurre de réservation sans compte (R41-B : ligne ProAppointment dans PostgreSQL, sans aucune donnée personnelle, jamais confirmable ; plus aucun stockage KV — flux retiré en R42)",
           "duree_jours": 1,
           "source": "RETENTION.GUEST_HOLD_DAYS",
-          "statut": "appliqué",
-          "description": "ligne supprimée 1 jour après son expiration, en même temps que les demandes réelles (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "clearedGuestHoldsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — ligne supprimée 1 jour après son expiration, en même temps que les demandes réelles (étape clearedGuestHoldsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Accord au rappel facultatif la veille (ancien flux sans compte, R39 — proposition, à valider par le responsable de traitement)",
-          "duree_jours": 730,
-          "source": "RETENTION.APPOINTMENT_ANON_DAYS",
-          "statut": "appliqué",
-          "description": "effacé par le serveur dès que la personne retire son accord ; sinon, effacé avec les données du rendez-vous après 730 jours (cron gdpr-purge, hebdomadaire)"
+          "duree_jours": 365,
+          "source": "retention-policy.approvedChoices.A7",
+          "etape_purge": "anonymisedAppointmentsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — effacé par le serveur dès que la personne retire son accord ; sinon, effacé avec les données du rendez-vous après 365 jours (étape anonymisedAppointmentsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Contrôle d'accès par structure, limitation de débit, journal pro (ProAuditLog) ; nom et notes d'un rendez-vous créé par une structure chiffrés à l'enregistrement ; le téléphone reste en clair (il sert à reconnaître les réponses « STOP » aux SMS, désactivés)"
@@ -369,15 +406,17 @@
           "source": "RETENTION.ENTITY_VERSION_DAYS",
           "source_registre": "RETENTION_POLICY_REGISTRY.SHARED_DIAGNOSTIC",
           "duree_jours_registre": 90,
-          "statut": "appliqué",
-          "description": "à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (cron gdpr-purge)"
+          "etape_purge": "deletedDiagnosticsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — à l'expiration du lien (expiresAt) ou au plus tard 90 jours après la création, sauf conservation légale (LegalHold) active (étape deletedDiagnosticsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Notes et messages chiffrés par enveloppe ; historique en ajout seul ; contrôle par structure"
     },
     {
       "id": "T08",
-      "nom": "Assistant IA local (citoyens)",
+      "nom": "Assistant citoyen (Cloudflare Workers AI)",
+      "statut": "en service en Production depuis la release 2 du 24/11/2026 (version a628f7b ; capacité ai.citizen_assistant, surface assistant ; suivi d'activation CONTROL/master/MASTER_CHECKPOINT.md) ; configuration Production actuelle : à vérifier (état Production non lisible)",
       "finalite": "Répondre aux questions générales sur les aides à partir des fiches vérifiées, avec citations",
       "base_legale_proposee": "Intérêt légitime de l'exploitant à informer le public (art. 6.1.f), avec opposition possible — notice v12 / v13, P19, décidé par le responsable le 23/11/2026",
       "categories_donnees": [
@@ -392,31 +431,34 @@
         "Utilisateurs de l'assistant"
       ],
       "destinataires": [
-        "Aucun tiers — modèle local"
+        "Cloudflare, Inc. (Workers AI), sous-traitant : question (adresses et téléphones masqués) et extraits de fiches publiques vérifiées, sans compte ni adresse IP (notice v21 § 6)"
       ],
-      "modele_ia": "Ollama local (qwen3:8b, nomic-embed-text), joint uniquement en boucle locale (127.0.0.1)",
+      "modele_ia": "Production : Cloudflare Workers AI — génération @cf/mistralai/mistral-small-3.1-24b-instruct, plongements @cf/baai/bge-m3 (api/lib/workers-ai.js), choisi seulement si AI_PROVIDER=workers_ai et AI_WORKERS_PRODUCTION_APPROVED=true (api/lib/ai-policy.js) ; LAB seulement : Ollama local joint en boucle locale (127.0.0.1)",
       "evolution_g14": "Branche g14-ai (fusionnée dans la version a628f7b) : Cloudflare, Inc. — Workers AI (États-Unis), sous-traitant (art. 28) ; question (adresses et téléphones masqués ; NIR, IBAN, carte refusés) et extraits de fiches publiques vérifiées envoyés depuis le serveur, sans compte ni adresse IP ; aucune conversation enregistrée, compteurs techniques anonymes 90 jours ; DPA Cloudflare v6.4 (3 avril 2026) : CCT 2021/914 module 2 et cadre UE–États-Unis ; pas d'entraînement ni de conservation pour une inférence ordinaire (page Workers AI du 16/10/2026) ; base : intérêt légitime (art. 6.1.f) — décidé par le responsable le 23/11/2026",
       "sous_traitants": [
         "Vercel (hébergement ; en service pour la bêta publique restreinte)",
-        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
+        "Cloudflare, Inc. (Workers AI) — en service depuis la release 2 (24/11/2026)"
       ],
       "fournisseurs_bloques": [
         "Google Gemini : BLOQUÉ par la politique IA du code (api/lib/ai-policy.js, BLOCKED_PENDING_PROVIDER_REVIEW) — pas un destinataire"
       ],
       "conservation": [
         {
-          "donnee": "Journaux de conversation (ConversationLog)",
+          "donnee": "Journaux de conversation (ConversationLog) — l'assistant actuel n'en écrit plus (api/_handlers/assistant/chat.js) ; lignes anciennes éventuelles : à vérifier (état Production non lisible)",
           "duree_jours": 90,
           "source": "RETENTION.CONVERSATION_LOG_DAYS",
-          "statut": "appliqué",
-          "description": "suppression après 90 jours (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "deletedConversationsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 90 jours (étape deletedConversationsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Métriques IA (AiMetric)",
           "duree_jours": 90,
           "source": "RETENTION.AI_METRIC_DAYS",
+          "etape_purge": "deletedAiMetricsCount",
           "statut": "appliqué",
-          "description": "suppression après 90 jours (cron gdpr-purge, hebdomadaire)"
+          "description": "suppression après 90 jours (tâche gdpr-purge quotidienne à 03:00 UTC, étape deletedAiMetricsCount approuvée)"
         }
       ],
       "mesures_securite": "Blocage NIR/IBAN/carte, tentatives d'injection et demandes de conseil juridique ; abstention sans fiche vérifiée ; filtre de sortie ; limitation de débit"
@@ -446,15 +488,16 @@
           "donnee": "Versions de contenus (EntityVersion)",
           "duree_jours": 90,
           "source": "RETENTION.ENTITY_VERSION_DAYS",
-          "statut": "appliqué",
-          "description": "suppression après 90 jours (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "deletedVersionsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 90 jours (étape deletedVersionsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "AiOutputReview",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "aucune purge"
+          "description": "pas encore activée — aucune purge"
         }
       ],
       "mesures_securite": "Publication impossible sans relecture humaine nominative"
@@ -484,18 +527,19 @@
       ],
       "conservation": [
         {
-          "donnee": "SupportRequest",
-          "duree_jours": null,
-          "source": null,
+          "donnee": "Demandes de support (SupportRequest) et leur fil",
+          "duree_jours": 365,
+          "source": "retention-policy.SUPPORT_REQUEST_DAYS",
+          "etape_purge": "supportRequestsDeleted",
           "statut": "non appliqué",
-          "description": "aucune purge"
+          "description": "pas encore activée — 365 jours après la dernière clôture effective (étape supportRequestsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Signalements de contenu (ContentReport : « Signaler une erreur », « Signaler » un message)",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours après leur traitement (FIXED ou REJECTED) — durée décidée par le responsable le 24/11/2026 (CONTENT_REPORT_CLOSED_DAYS ; étape contentReportsClosedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 365 jours après leur traitement (FIXED ou REJECTED) — durée décidée par le responsable le 24/11/2026 (CONTENT_REPORT_CLOSED_DAYS ; étape contentReportsClosedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         }
       ],
       "mesures_securite": "Chiffrement par enveloppe ; interrupteur de fermeture"
@@ -562,44 +606,48 @@
           "donnee": "Journal d'audit (AuditLog)",
           "duree_jours": 365,
           "source": "RETENTION.AUDIT_LOG_DAYS",
-          "statut": "appliqué",
-          "description": "suppression après 365 jours (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Journal d'audit (registre interne)",
           "duree_jours": 365,
           "source": "RETENTION_POLICY_REGISTRY.AUDIT_LOG",
-          "statut": "appliqué",
           "mis_en_oeuvre_par": "cron/gdpr-purge",
-          "description": "suppression après 365 jours (cron/gdpr-purge)"
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Journal d'audit pro (ProAuditLog)",
           "duree_jours": 365,
           "source": "RETENTION.PRO_AUDIT_LOG_DAYS",
-          "statut": "appliqué",
-          "description": "suppression après 365 jours (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "deletedProAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (étape deletedProAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
-          "donnee": "Journaux de mise à jour (UpdateLog)",
+          "donnee": "Journaux de mise à jour des fiches (UpdateLog)",
           "duree_jours": 90,
-          "source": "RETENTION.CONVERSATION_LOG_DAYS",
+          "source": "retention-policy.UPDATE_LOG_DAYS",
+          "etape_purge": "deletedLogsCount",
           "statut": "appliqué",
-          "description": "suppression après 90 jours (cron gdpr-purge, hebdomadaire)"
+          "description": "suppression après 90 jours (tâche gdpr-purge quotidienne à 03:00 UTC, étape deletedLogsCount approuvée)"
         },
         {
           "donnee": "Sentry",
           "duree_jours": null,
           "source": null,
-          "statut": "NON VÉRIFIÉ",
-          "description": "30 jours sur l'offre gratuite « Developer » (grille tarifaire sentry.io lue le 24/11/2026) ; offre souscrite à confirmer par le responsable"
+          "statut": "appliqué",
+          "description": "événements conservés 30 jours au plus selon la formule vérifiée (notice v21 § 6) — durée réglée par le prestataire"
         },
         {
           "donnee": "AdminUser",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "aucune purge"
+          "description": "pas encore activée — aucune purge"
         }
       ],
       "mesures_securite": "MFA TOTP pour toute écriture administrateur ; élévation limitée ; CSRF ; limitation de débit ; rotation des clés de données testée"
@@ -627,26 +675,37 @@
       ],
       "conservation": [
         {
-          "donnee": "DSRRequest, LegalHold",
-          "duree_jours": null,
-          "source": null,
+          "donnee": "Demandes d'exercice des droits (DSRRequest)",
+          "duree_jours": 1095,
+          "source": "retention-policy.DSR_REQUEST_DAYS",
+          "etape_purge": "dsrRequestsDeleted",
           "statut": "non appliqué",
-          "description": "conservés sans durée fixée"
+          "description": "pas encore activée — suppression 1095 jours après leur clôture (étape dsrRequestsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Conservations légales levées (LegalHold)",
+          "duree_jours": 365,
+          "source": "retention-policy.LEGAL_HOLD_RELEASED_DAYS",
+          "etape_purge": "legalHoldsReleasedDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 365 jours après leur levée (étape legalHoldsReleasedDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Preuve des consentements (ConsentLog)",
           "duree_jours": 1095,
           "source": "RETENTION.CONSENT_LOG_DAYS",
-          "statut": "appliqué",
-          "description": "suppression 1095 jours après création (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "deletedConsentLogsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 1095 jours après création (étape deletedConsentLogsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Preuve des consentements (registre interne)",
           "duree_jours": 1095,
           "source": "RETENTION_POLICY_REGISTRY.CONSENT_LOG",
-          "statut": "appliqué",
           "mis_en_oeuvre_par": "cron/gdpr-purge",
-          "description": "suppression 1095 jours après création (cron/gdpr-purge)"
+          "etape_purge": "deletedConsentLogsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 1095 jours après création (étape deletedConsentLogsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Revue à deux personnes (proposition puis confirmation) ; levée d'une conservation légale à deux personnes"
@@ -677,25 +736,28 @@
       ],
       "conservation": [
         {
-          "donnee": "ProUser",
-          "duree_jours": null,
-          "source": null,
+          "donnee": "Compte professionnel désactivé (ProUser)",
+          "duree_jours": 365,
+          "source": "retention-policy.PRO_USER_DISABLED_DAYS",
+          "etape_purge": "disabledProUsersReport",
           "statut": "non appliqué",
-          "description": "inactif au départ, jamais supprimé"
+          "description": "pas encore activée — signalé 365 jours après sa désactivation (rapport seulement, aucune suppression) (étape disabledProUsersReport de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Invitations d'équipe",
           "duree_jours": 30,
           "source": "RETENTION.INVITATION_GRACE_DAYS",
-          "statut": "appliqué",
-          "description": "suppression 30 jours après expiration (cron gdpr-purge, hebdomadaire)"
+          "etape_purge": "deletedInvitationsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 30 jours après expiration (étape deletedInvitationsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
-          "donnee": "Jetons Outlook (non activé)",
+          "donnee": "Jetons Outlook",
           "duree_jours": 30,
           "source": "RETENTION.OUTLOOK_TOKEN_GRACE_DAYS",
+          "etape_purge": "deletedOutlookTokensCount",
           "statut": "appliqué",
-          "description": "suppression 30 jours après expiration (cron gdpr-purge, hebdomadaire)"
+          "description": "suppression 30 jours après expiration (tâche gdpr-purge quotidienne à 03:00 UTC, étape deletedOutlookTokensCount approuvée)"
         }
       ],
       "mesures_securite": "Membre inactif ou structure suspendue : réponse 404 ; MFA disponible"
@@ -732,28 +794,29 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "RAPPORT seulement, 365 jours après la dernière connexion (aucune date de suspension enregistrée) — durée décidée par le responsable le 24/11/2026 (INSTITUTION_ACCOUNT_SUSPENDED_DAYS ; étape de rapport suspendedInstitutionAccountsReport) ; la suppression reste une décision de l'administrateur avec l'institution"
+          "description": "pas encore activée — RAPPORT seulement, 365 jours après la dernière connexion (aucune date de suspension enregistrée) — durée décidée par le responsable le 24/11/2026 (INSTITUTION_ACCOUNT_SUSPENDED_DAYS ; étape de rapport suspendedInstitutionAccountsReport) ; la suppression reste une décision de l'administrateur avec l'institution"
         },
         {
           "donnee": "PartnerAgreement terminée",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "RAPPORT seulement, 5 ans après sa fin (preuve de ce qui a été convenu) — durée décidée par le responsable le 24/11/2026 (PARTNER_AGREEMENT_ENDED_DAYS ; étape de rapport endedPartnerAgreementsReport) ; jamais supprimée par la tâche (un compte la référence)"
+          "description": "pas encore activée — RAPPORT seulement, 5 ans après sa fin (preuve de ce qui a été convenu) — durée décidée par le responsable le 24/11/2026 (PARTNER_AGREEMENT_ENDED_DAYS ; étape de rapport endedPartnerAgreementsReport) ; jamais supprimée par la tâche (un compte la référence)"
         },
         {
           "donnee": "PartnershipRequest",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours après la réponse (statut autre que « pending ») — durée décidée par le responsable le 24/11/2026 (PARTNERSHIP_REQUEST_CLOSED_DAYS ; étape partnershipRequestsClosedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 365 jours après la réponse (statut autre que « pending ») — durée décidée par le responsable le 24/11/2026 (PARTNERSHIP_REQUEST_CLOSED_DAYS ; étape partnershipRequestsClosedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Journal des connexions et lectures (AuditLog)",
-          "duree_jours": null,
-          "source": null,
-          "statut": "appliqué",
-          "description": "règle du journal d'audit (T12)"
+          "duree_jours": 365,
+          "source": "RETENTION.AUDIT_LOG_DAYS",
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (règle du journal d'audit, T12) (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Compte actif seulement sous convention signée (aucune aujourd'hui)"
@@ -836,17 +899,19 @@
       "conservation": [
         {
           "donnee": "Journal du mode accompagnant (AuditLog)",
-          "duree_jours": null,
-          "source": null,
-          "statut": "appliqué",
-          "description": "1 an (règle des journaux d'administration et de sécurité)"
+          "duree_jours": 365,
+          "source": "RETENTION.AUDIT_LOG_DAYS",
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (règle du journal d'audit, T12) (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Accord (ConsentLog)",
-          "duree_jours": null,
-          "source": null,
-          "statut": "appliqué",
-          "description": "règle des décisions de consentement"
+          "duree_jours": 1095,
+          "source": "RETENTION.CONSENT_LOG_DAYS",
+          "etape_purge": "deletedConsentLogsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 1095 jours après création (règle des preuves de consentement) (étape deletedConsentLogsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Jamais la sécurité du compte, la suppression, l'export complet ni une nouvelle délégation ; Mon Coffre seulement si coché et jamais pour un professionnel ; session de 2 heures au plus vérifiée à chaque requête ; pas pour un compte sous mesure de protection"
@@ -881,7 +946,7 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "12 mois après la clôture (décision du responsable du 23/11/2026)"
+          "description": "pas encore activée — 12 mois après la clôture (décision du responsable du 23/11/2026)"
         }
       ],
       "mesures_securite": "Aucun texte libre ni document ; code à usage unique stocké en empreinte ; chaque transition journalisée"
@@ -913,7 +978,7 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "supprimés au gel trimestriel ; tableaux trimestriels anonymes conservés"
+          "description": "pas encore activée — supprimés au gel trimestriel ; tableaux trimestriels anonymes conservés"
         }
       ],
       "mesures_securite": "Ni identité, ni adresse IP, ni heure, ni texte ; envoi depuis « Ma situation » seulement sur accord explicite"
@@ -948,10 +1013,11 @@
         },
         {
           "donnee": "Abonnement en échec",
-          "duree_jours": null,
-          "source": null,
-          "statut": "non appliqué",
-          "description": "30 jours après le dernier échec (retention-policy PUSH_FAILING_DAYS ; étape pushSubscriptionsFailingDeleted non approuvée)"
+          "duree_jours": 30,
+          "source": "retention-policy.PUSH_FAILING_DAYS",
+          "etape_purge": "pushSubscriptionsFailingDeleted",
+          "statut": "appliqué",
+          "description": "suppression 30 jours après le dernier échec (tâche gdpr-purge quotidienne à 03:00 UTC, étape pushSubscriptionsFailingDeleted approuvée)"
         }
       ],
       "mesures_securite": "Contenu chiffré pour le navigateur ; l'e-mail reste l'avis qui fait foi"
@@ -1018,14 +1084,15 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "30 jours après le retrait — durée décidée par le responsable le 24/11/2026 (GUARDIAN_LINK_REVOKED_DAYS ; étape guardianLinksRevokedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 30 jours après le retrait — durée décidée par le responsable le 24/11/2026 (GUARDIAN_LINK_REVOKED_DAYS ; étape guardianLinksRevokedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Preuves des étapes (ConsentLog)",
-          "duree_jours": null,
-          "source": null,
-          "statut": "appliqué",
-          "description": "règle des décisions de consentement"
+          "duree_jours": 1095,
+          "source": "RETENTION.CONSENT_LOG_DAYS",
+          "etape_purge": "deletedConsentLogsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 1095 jours après création (règle des preuves de consentement) (étape deletedConsentLogsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "Aucun nouveau lien tant que les comptes de mineurs sont fermés ; une confirmation par e-mail n'est jamais une preuve ; sans politique d'âge validée, aucun effet sur le compte"
@@ -1063,14 +1130,14 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "30 jours après son expiration, avec l'adresse invitée — durée décidée par le responsable le 24/11/2026 (DELEGATION_INVITATION_EXPIRED_DAYS ; étape delegationInvitationsExpiredDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 30 jours après son expiration, avec l'adresse invitée — durée décidée par le responsable le 24/11/2026 (DELEGATION_INVITATION_EXPIRED_DAYS ; étape delegationInvitationsExpiredDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Délégation terminée, refusée ou expirée et son journal",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours après sa fin — durée décidée par le responsable le 24/11/2026 (DELEGATION_ENDED_DAYS ; étape delegationsEndedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 365 jours après sa fin — durée décidée par le responsable le 24/11/2026 (DELEGATION_ENDED_DAYS ; étape delegationsEndedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Délégation en cours",
@@ -1116,28 +1183,29 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "90 jours après la déclaration — durée décidée par le responsable le 24/11/2026 (LEGAL_PROTECTION_DECLARED_STALE_DAYS ; étape legalProtectionStaleDeclarationsDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 90 jours après la déclaration — durée décidée par le responsable le 24/11/2026 (LEGAL_PROTECTION_DECLARED_STALE_DAYS ; étape legalProtectionStaleDeclarationsDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Déclaration refusée",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "90 jours après le refus — durée décidée par le responsable le 24/11/2026 (LEGAL_PROTECTION_REJECTED_DAYS ; étape legalProtectionRejectedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 90 jours après le refus — durée décidée par le responsable le 24/11/2026 (LEGAL_PROTECTION_REJECTED_DAYS ; étape legalProtectionRejectedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Lien terminé ou expiré",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours après sa fin — durée décidée par le responsable le 24/11/2026 (LEGAL_PROTECTION_ENDED_DAYS ; étape legalProtectionEndedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
+          "description": "pas encore activée — 365 jours après sa fin — durée décidée par le responsable le 24/11/2026 (LEGAL_PROTECTION_ENDED_DAYS ; étape legalProtectionEndedDeleted exécutable seulement après son approbation : essai à blanc lu, sauvegarde vérifiée)"
         },
         {
           "donnee": "Journal (AuditLog)",
-          "duree_jours": null,
-          "source": null,
-          "statut": "appliqué",
-          "description": "365 jours (règle du journal)"
+          "duree_jours": 365,
+          "source": "RETENTION.AUDIT_LOG_DAYS",
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (règle du journal d'audit, T12) (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
       "mesures_securite": "La décision n'est jamais reçue ni stockée (examen hors plateforme), aucune IA, aucun certificat médical ; aucun effet avant vérification ; pouvoirs bornés par mesure (ACT / CONFIRM), par parties (RDV, PARCOURS) et par la date de fin ; jamais Mon Coffre, la sécurité du compte, l'export ou la suppression ; étapes sensibles masquées (G8) ; signalement de la personne = suspension immédiate ; limitation (art. 18) = tout suspendu ; mot de passe à la déclaration ; réponse neutre (pas d'oracle d'existence de compte)"
@@ -1169,10 +1237,11 @@
       "conservation": [
         {
           "donnee": "Événements du pont (journal)",
-          "duree_jours": null,
-          "source": null,
-          "statut": "appliqué",
-          "description": "règle du journal d'audit (T12) ; identifiants seulement"
+          "duree_jours": 365,
+          "source": "RETENTION.AUDIT_LOG_DAYS",
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (règle du journal d'audit, T12) ; identifiants seulement (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         },
         {
           "donnee": "Orientation",
@@ -1212,21 +1281,21 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "effacé à l'annulation (appliqué) ; au plus tard 1 jour après la fin de l'événement — durée décidée le 22/11/2026, étape eventNeedsClearedAfterEnd non approuvée (dry-run à lire)"
+          "description": "pas encore activée — effacé à l'annulation (appliqué) ; au plus tard 1 jour après la fin de l'événement — durée décidée le 22/11/2026, étape eventNeedsClearedAfterEnd non approuvée (dry-run à lire)"
         },
         {
           "donnee": "Inscription",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "30 jours après la fin de l'événement — décidée le 22/11/2026, étape eventRegistrationsDeleted non approuvée"
+          "description": "pas encore activée — 30 jours après la fin de l'événement — décidée le 22/11/2026, étape eventRegistrationsDeleted non approuvée"
         },
         {
           "donnee": "Page d'un événement terminé",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours — décidée le 22/11/2026, étape academyEventsEndedDeleted non approuvée"
+          "description": "pas encore activée — 365 jours — décidée le 22/11/2026, étape academyEventsEndedDeleted non approuvée"
         }
       ],
       "mesures_securite": "Compte majeur exigé (isAdultAccount) ; aucun texte libre ; le besoin n'est gardé qu'avec l'accord vrai ; verrou de capacité ; rappel sans titre, lieu ni besoin ; administration éditoriale par un administrateur nommé avec MFA"
@@ -1261,28 +1330,28 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "retiré automatiquement après 60 jours — décidé le 22/11/2026, étape testimonialsPendingExpired non approuvée"
+          "description": "pas encore activée — retiré automatiquement après 60 jours — décidé le 22/11/2026, étape testimonialsPendingExpired non approuvée"
         },
         {
           "donnee": "Ligne sans texte",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours — décidé, étape testimonialSkeletonsDeleted non approuvée"
+          "description": "pas encore activée — 365 jours — décidé, étape testimonialSkeletonsDeleted non approuvée"
         },
         {
           "donnee": "Signalement",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "à la décision, au plus tard 90 jours — décidé, étape testimonialReportsDeleted non approuvée"
+          "description": "pas encore activée — à la décision, au plus tard 90 jours — décidé, étape testimonialReportsDeleted non approuvée"
         },
         {
           "donnee": "Décisions, contestations, sanctions",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "1 an après la clôture du dossier — décidé le 23/11/2026"
+          "description": "pas encore activée — 1 an après la clôture du dossier — décidé le 23/11/2026"
         }
       ],
       "mesures_securite": "Compte majeur ; relecture humaine avant publication ; aucune décision automatisée ; refus des textes parlant de santé ou d'un tiers ; modération par administrateur nommé avec MFA ; délais 24 h (urgent) / 7 jours affichés dans la file"
@@ -1316,21 +1385,21 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "retiré après 60 jours — décidé, étape storiesPendingExpired non approuvée"
+          "description": "pas encore activée — retiré après 60 jours — décidé, étape storiesPendingExpired non approuvée"
         },
         {
           "donnee": "Pseudonyme inactif",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "730 jours sans histoire publiée ni en attente — décidé, étape communityMembersInactiveDeleted non approuvée"
+          "description": "pas encore activée — 730 jours sans histoire publiée ni en attente — décidé, étape communityMembersInactiveDeleted non approuvée"
         },
         {
           "donnee": "Décisions, contestations, sanctions",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "1 an après la clôture du dossier — décidé le 23/11/2026"
+          "description": "pas encore activée — 1 an après la clôture du dossier — décidé le 23/11/2026"
         }
       ],
       "mesures_securite": "Pseudonyme séparé du compte ; quitter la communauté supprime le pseudonyme et les histoires ; relecture humaine ; MFA du modérateur ; aucune décision automatisée"
@@ -1366,21 +1435,21 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "30 jours après la fin de l'offre — décidé le 22/11/2026, étape jobListingApplyTargetsErased non approuvée"
+          "description": "pas encore activée — 30 jours après la fin de l'offre — décidé le 22/11/2026, étape jobListingApplyTargetsErased non approuvée"
         },
         {
           "donnee": "Offre terminée",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "365 jours — décidé, étape jobListingsEndedDeleted non approuvée"
+          "description": "pas encore activée — 365 jours — décidé, étape jobListingsEndedDeleted non approuvée"
         },
         {
           "donnee": "Brouillon ou offre refusée",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "180 jours — décidé, étape jobListingDraftsDeleted non approuvée"
+          "description": "pas encore activée — 180 jours — décidé, étape jobListingDraftsDeleted non approuvée"
         }
       ],
       "mesures_securite": "Aucun formulaire de candidature, aucun compteur de clics, aucun journal de consultation ; champs discriminatoires refusés par construction ; vérification de l'employeur recontrôlée à chaque lecture publique ; modération MFA"
@@ -1413,14 +1482,14 @@
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "jusqu'à l'arrêt par la personne, le blocage du robot ou l'effacement du compte (ON DELETE CASCADE) — capacité fermée"
+          "description": "pas encore activée — jusqu'à l'arrêt par la personne, le blocage du robot ou l'effacement du compte (ON DELETE CASCADE) — capacité fermée"
         },
         {
           "donnee": "Code de liaison",
           "duree_jours": null,
           "source": null,
           "statut": "non appliqué",
-          "description": "10 minutes, à usage unique (empreinte seulement)"
+          "description": "pas encore activée — 10 minutes, à usage unique (empreinte seulement)"
         }
       ],
       "mesures_securite": "Consentement enregistré avant le lien (ConsentLog NOTIF_TELEGRAM_REMINDER) ; code aléatoire de 24 octets stocké en empreinte, à usage unique et de 10 minutes ; identifiant de conversation scellé (data-keys, « telegram-chat ») ; webhook protégé par l'en-tête secret X-Telegram-Bot-Api-Secret-Token (comparaison en temps constant) ; textes génériques seulement ; limites de débit ; jeton du robot jamais journalisé"
@@ -1428,7 +1497,7 @@
     {
       "id": "T22",
       "nom": "Sauvegardes chiffrées, restauration et traces d'effacement",
-      "statut": "sauvegardes en service (2 par jour) ; traces d'effacement chez Upstash dès qu'un effacement a lieu ; seconde copie des traces chez Cloudflare éteinte tant que sa clé n'est pas posée et que la notice v7 n'est pas en vigueur",
+      "statut": "sauvegardes en service (planification : 2 par jour jusqu'au 22/11/2026, une par jour décidée par le responsable le 22/11/2026 — planification en vigueur : à vérifier (état Production non lisible)) ; traces d'effacement chez Upstash dès qu'un effacement a lieu ; seconde copie des traces chez Cloudflare éteinte tant que sa clé n'est pas posée et que la notice v7 n'est pas en vigueur",
       "finalite": "Rétablir la base après un incident (RPO 24 h, RTO 1 jour ouvré : objectifs) sans faire revenir une personne effacée (rejeu des effacements après toute restauration)",
       "base_legale_proposee": "Intérêt légitime à la disponibilité et à l'intégrité (art. 6.1.f, mesure de l'art. 32.1 b-c) ; traces : obligation d'effacement (art. 6.1.c, art. 17) — à valider",
       "categories_donnees": [
@@ -1443,10 +1512,10 @@
         "Responsable de traitement (clé privée de restauration, hors du producteur)"
       ],
       "sous_traitants": [
-        "Scaleway SAS (exécution de la sauvegarde, Paris)",
+        "Scaleway SAS (exécution de la sauvegarde et, une fois par mois, du contrôle de restauration dans un autre projet, Paris)",
         "Cloudflare R2 (stockage chiffré, juridiction UE ; ne détient pas les clés)",
         "Upstash (traces d'effacement, Francfort)",
-        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
+        "Neon (base de données ; base temporaire du contrôle mensuel de restauration, effacée ensuite — notice v21 § 6)"
       ],
       "conservation": [
         {
@@ -1468,7 +1537,7 @@
           "duree_jours": 40,
           "source": "erasure-tombstone-copy.COPY_RETENTION_DAYS",
           "statut": "non appliqué",
-          "description": "40 jours par objet (suppression horaire ; règle de cycle de vie à 39 jours en filet) — copie éteinte tant qu'elle n'est pas activée"
+          "description": "pas encore activée — 40 jours par objet (suppression horaire ; règle de cycle de vie à 39 jours en filet) — copie éteinte tant qu'elle n'est pas activée"
         },
         {
           "donnee": "Historique de la base chez Neon",
@@ -1479,19 +1548,489 @@
         }
       ],
       "mesures_securite": "Chiffrement avant envoi (clé privée hors du producteur), sauvegardes et registre signés, vérification mensuelle de restauration dans une base jetable effacée ensuite, rejeu des effacements refusé si les traces sont incomplètes ou en désaccord ; copie des traces chiffrée et authentifiée (AES-256-GCM), noms HMAC"
+    },
+    {
+      "id": "T21",
+      "nom": "Consultation du site public (journaux techniques, limitation de débit, cookie de sécurité)",
+      "statut": "en service (LEGAL_FR/06_REGISTRE_TRAITEMENTS.md T21, ajoutée le 01/11/2026)",
+      "finalite": "Faire fonctionner et protéger le site public (sécurité, prévention des abus, diagnostic des pannes)",
+      "base_legale_proposee": "Intérêt légitime de sécurité et de fonctionnement (art. 6.1.f, art. 32) — proposition du registre 06 ; pas de donnée art. 9",
+      "categories_donnees": [
+        "Adresse IP, page demandée, heure, navigateur (journaux de l'hébergeur ; journal de l'API sans cookie ni corps de requête : api/index.js, api/_utils/redact.js)",
+        "Compteur de limitation de débit par adresse IP (Upstash)",
+        "Cookie __csrf (valeur aléatoire, 24 h, ni enregistrée ni journalisée : api/_utils/csrf.js), traité comme identifiant en ligne"
+      ],
+      "categories_personnes": [
+        "Visiteurs"
+      ],
+      "destinataires": [
+        "L'exploitant",
+        "OpenStreetMap Foundation pour les tuiles de carte (adresse IP)"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Upstash (limitation de débit ; en service)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Journaux d'exécution chez Vercel",
+          "duree_jours": null,
+          "source": null,
+          "statut": "appliqué",
+          "description": "1 jour sur l'offre Pro (Observability Plus non activée, vérifié le 17/11/2026) — durée réglée par le prestataire"
+        },
+        {
+          "donnee": "Compteurs de limitation de débit",
+          "duree_jours": null,
+          "source": null,
+          "statut": "appliqué",
+          "description": "quelques minutes (expiration des clés)"
+        },
+        {
+          "donnee": "Cookie __csrf",
+          "duree_jours": null,
+          "source": null,
+          "statut": "appliqué",
+          "description": "24 heures dans le navigateur ; jamais conservé côté serveur"
+        }
+      ],
+      "mesures_securite": "Requêtes masquées dans les journaux, aucun corps de requête ni cookie journalisé ; cookie strictement nécessaire (art. 82 loi Informatique et Libertés)"
+    },
+    {
+      "id": "T19",
+      "nom": "Sélections d'orientation des professionnels (complète T07)",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité pro.orientation_selections), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3) ; contextes A et B ouverts, contexte C (protégé) fermé (pro.selections_protected et pro.case_management fermées)",
+      "finalite": "Permettre à un professionnel habilité de préparer une orientation à partir des fiches vérifiées du site, d'en suivre les étapes et, dans le seul parcours protégé, de transmettre le récapitulatif à la personne ; ni éligibilité, ni recommandation médicale",
+      "role_ada": "Structure responsable de traitement ; AccesDirectAide sous-traitant (art. 28, annexe 2E v3)",
+      "base_legale_proposee": "Déterminée par chaque structure (art. 6.1.e, 6.1.c, 6.1.f avec mise en balance, ou 6.1.b), déclarée dans l'application avant tout traitement (StructureLegalBasis ; refus LEGAL_BASIS_NOT_RECORDED) ; contexte C : condition art. 9 déclarée par la structure",
+      "categories_donnees": [
+        "Structure, auteur, mode, besoins (liste fermée), références de fiches publiques, suivi et motifs codés, dates",
+        "Nom de travail scellé",
+        "Journal ProAuditLog (codes et identifiants)"
+      ],
+      "categories_personnes": [
+        "Professionnels des structures",
+        "Indirectement : personnes accompagnées (sélection B non reliée : pseudonyme)"
+      ],
+      "destinataires": [
+        "L'auteur et les administrateurs de sa structure (membres actifs)",
+        "La personne : récapitulatif seulement, comme note visible d'un dossier qu'elle a partagé"
+      ],
+      "sous_traitants": [
+        "Vercel",
+        "Neon",
+        "Upstash",
+        "Cloudflare R2 (copies chiffrées)",
+        "Sentry (erreurs minimisées, UE)",
+        "Mailjet (Sinch)",
+        "Scaleway SAS (sauvegardes)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Sélection indépendante active",
+          "duree_jours": 365,
+          "source": "retention-policy.ORIENTATION_BASKET_ACTIVE_DAYS",
+          "etape_purge": "orientationBasketsInactiveDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — 365 jours après la dernière utilisation substantielle ou confirmation du besoin (étape orientationBasketsInactiveDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Sélection archivée",
+          "duree_jours": 90,
+          "source": "retention-policy.ORIENTATION_BASKET_ARCHIVED_DAYS",
+          "etape_purge": "orientationBasketsArchivedDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — 90 jours après l'archivage (étape orientationBasketsArchivedDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Sélection reliée à un dossier",
+          "duree_jours": 730,
+          "source": "retention-policy.ORIENTATION_BASKET_LINKED_DAYS",
+          "etape_purge": "orientationBasketsLinkedLastContactDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — 730 jours après le dernier contact (ou durée plus courte déclarée par la structure, 30 à 730 jours) ; supprimée avec le dossier (étape orientationBasketsLinkedLastContactDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Journal (ProAuditLog)",
+          "duree_jours": 365,
+          "source": "RETENTION.PRO_AUDIT_LOG_DAYS",
+          "etape_purge": "deletedProAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (étape deletedProAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Capacité fermée par défaut ; déclaration de base juridique obligatoire ; filtre par structure ; recherche par POST ; aucun stockage navigateur ; suppression toujours possible"
+    },
+    {
+      "id": "T47",
+      "nom": "Pilotage d'une structure et mesure des résultats",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité pro.outcome_measurement), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3) ; export pro.outcome_measurement_export ouvert",
+      "finalite": "Fournir à une structure des indicateurs, calculés à la demande, sur ses propres faits enregistrés ; export agrégé « compatible ABS » ; ni décision sur les droits, ni classement des professionnels, ni score automatisé",
+      "role_ada": "Structure responsable ; AccesDirectAide sous-traitant (art. 28, annexe 2E v3)",
+      "base_legale_proposee": "Déterminée par chaque structure et déclarée dans l'application (StructureLegalBasis ; refus LEGAL_BASIS_NOT_RECORDED) ; aucune condition art. 9 propre (agrégats et codes)",
+      "categories_donnees": [
+        "Lecture des tables sources ; un seul stockage propre : PilotageAbsSnapshot (lignes publiées anonymes d'un trimestre exporté)",
+        "Journal d'export (auteur, trimestre, nombre de lignes, empreinte de l'adresse IP)"
+      ],
+      "categories_personnes": [
+        "Personnes accompagnées et demandeurs de rendez-vous (en agrégats)",
+        "Professionnels de la structure"
+      ],
+      "destinataires": [
+        "Administrateurs de la structure (export)",
+        "Responsables d'unité (leurs unités)",
+        "Chaque membre (ses propres comptes)"
+      ],
+      "sous_traitants": [
+        "Vercel",
+        "Neon",
+        "Upstash",
+        "Cloudflare R2 (copies chiffrées)",
+        "Sentry (erreurs minimisées, UE)",
+        "Mailjet (Sinch)",
+        "Scaleway SAS (sauvegardes)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Indicateurs",
+          "duree_jours": null,
+          "source": null,
+          "statut": "sans objet",
+          "description": "non stockés (calculés à la demande) ; les données sources suivent leur propre durée"
+        },
+        {
+          "donnee": "Indicateurs figés d'un trimestre exporté (PilotageAbsSnapshot)",
+          "duree_jours": 1095,
+          "source": "retention-policy.PILOTAGE_ABS_SNAPSHOT_DAYS",
+          "etape_purge": "pilotageAbsSnapshotsDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 1095 jours après le gel ; effacés à la clôture de l'espace de la structure (notice v21, retention.pilotage_v21) (étape pilotageAbsSnapshotsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Journal d'export",
+          "duree_jours": 365,
+          "source": "RETENTION.AUDIT_LOG_DAYS",
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (règle du journal d'audit, T12) (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Au moins 5 personnes distinctes par cellule publiée, suppression complémentaire, export limité au dernier trimestre complet, export journalisé avant l'envoi"
+    },
+    {
+      "id": "T43",
+      "nom": "Attribution des demandes de rendez-vous, actions sur les demandes, liste d'attente, ressources partagées",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité rdv.allocation_v2), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Attribuer une demande à un professionnel éligible de façon explicable, traiter la demande, tenir une liste d'attente volontaire, réserver des ressources partagées ; aucune décision sur les droits",
+      "role_ada": "Parcours commun de la demande : responsables conjoints (art. 26, annexe 2A) ; organisation interne : structure responsable, AccesDirectAide sous-traitant (art. 28)",
+      "base_legale_proposee": "Art. 6.1.b (demande volontaire, liste d'attente) ; art. 6.1.f ou 6.1.e de la structure (attribution) ; aucune condition art. 9",
+      "categories_donnees": [
+        "AppointmentAllocation (codes, identifiants de professionnels)",
+        "AppointmentRequestAction (codes)",
+        "ServiceWaitlistEntry (compte, service, état, dates)",
+        "StructureResource / AppointmentResource"
+      ],
+      "categories_personnes": [
+        "Demandeurs de rendez-vous (comptes majeurs)",
+        "Professionnels"
+      ],
+      "destinataires": [
+        "Coordinateurs de la structure",
+        "Professionnel affecté",
+        "La personne (état, motif standard, liste d'attente)"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
+        "Mailjet (Sinch) — e-mails de service"
+      ],
+      "conservation": [
+        {
+          "donnee": "Entrée de liste d'attente close",
+          "duree_jours": 90,
+          "source": "retention-policy.WAITLIST_ENTRY_ENDED_DAYS",
+          "etape_purge": "waitlistEntriesEndedDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 90 jours après sa clôture (étape waitlistEntriesEndedDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Affectation et actions sur la demande",
+          "duree_jours": 365,
+          "source": "retention-policy.APPOINTMENT_ALLOCATION_RECORD_DAYS",
+          "etape_purge": "appointmentAllocationRecordsDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suivent le rendez-vous (au plus 365 jours, cas E1) (étape appointmentAllocationRecordsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Capacité fermée par défaut + option de la structure ; isolation par structure ; MFA ; tables en ajout seul"
+    },
+    {
+      "id": "T44",
+      "nom": "Espace de travail adaptatif et organisation interne",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité pro.workspace_v2), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Organiser l'équipe d'une structure (unités, appartenances datées, remplacements, fonctions, modèles) et composer l'espace de chaque membre ; aucune permission n'en découle",
+      "role_ada": "Structure responsable de la gestion de ses membres ; AccesDirectAide sous-traitant (art. 28) et responsable des comptes ADA Pro (T14)",
+      "base_legale_proposee": "Structure : art. 6.1.f après mise en balance (ou 6.1.c / 6.1.e) ; AccesDirectAide : art. 6.1.b / 6.1.f ; art. 9 sans objet",
+      "categories_donnees": [
+        "OrgUnit, OrgUnitMember, ProUserFunction, ProWorkspacePreference — données du personnel seulement"
+      ],
+      "categories_personnes": [
+        "Professionnels (actuels et anciens)"
+      ],
+      "destinataires": [
+        "Administrateur de la structure",
+        "Responsable d'unité (ses unités, sans e-mail)",
+        "Chaque membre (ses données)"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Appartenances à une unité terminées",
+          "duree_jours": 365,
+          "source": "retention-policy.ORG_HISTORY_ENDED_DAYS",
+          "etape_purge": "orgUnitMembershipsEndedDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 365 jours après leur fin (étape orgUnitMembershipsEndedDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Fonctions terminées",
+          "duree_jours": 365,
+          "source": "retention-policy.ORG_HISTORY_ENDED_DAYS",
+          "etape_purge": "proUserFunctionsEndedDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 365 jours après leur fin (étape proUserFunctionsEndedDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Fonction ≠ permission ; permission par acte journalisé ; clés composites par structure"
+    },
+    {
+      "id": "T45",
+      "nom": "Cycle de vie des demandes de support et des réclamations (complète T10)",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité support.tickets), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Traiter les demandes, corrections, réclamations et signalements de sécurité adressés à la plateforme (référence, file, priorité humaine, fil interne et de réponse)",
+      "base_legale_proposee": "Art. 6.1.f (support et sécurité) ; art. 6.1.b (assistance) ; art. 6.1.c (demandes de droits, obligations DSA) ; aucune condition art. 9",
+      "categories_donnees": [
+        "Catégorie, message et contact chiffrés, référence, priorité, file, fil scellé, dates",
+        "Données sur un tiers mis en cause"
+      ],
+      "categories_personnes": [
+        "Demandeurs",
+        "Professionnels mis en cause"
+      ],
+      "destinataires": [
+        "L'exploitant (administrateur avec MFA, chaque lecture journalisée) ; jamais la structure visée par une réclamation indépendante"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
+        "Microsoft (boîte de contact)",
+        "Mailjet (Sinch) — e-mails de service"
+      ],
+      "conservation": [
+        {
+          "donnee": "Demande et son fil",
+          "duree_jours": 365,
+          "source": "retention-policy.SUPPORT_TICKET_THREAD_DAYS",
+          "etape_purge": "supportRequestsDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 365 jours après la dernière clôture effective (jamais pendant une réouverture) (étape supportRequestsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Chiffrement et scellement par contexte ; fil en ajout seul ; rotation de clé ; gel légal"
+    },
+    {
+      "id": "T46",
+      "nom": "« Mon plan d'action » : suivi codé des étapes de Mon Parcours",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité citizen.action_plan), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Permettre à la personne de suivre elle-même ses démarches et, si elle le choisit, de recevoir une invitation à revérifier sa situation",
+      "base_legale_proposee": "Art. 6.1.b ; art. 6.1.a pour l'invitation facultative ; aucune condition art. 9 (codes, aucun texte libre)",
+      "categories_donnees": [
+        "Codes et dates du suivi des étapes de Mon Parcours (champ planStep.followup)",
+        "Préférence situation_recheck"
+      ],
+      "categories_personnes": [
+        "Citoyens titulaires d'un compte"
+      ],
+      "destinataires": [
+        "La personne seule"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Étape close et son suivi",
+          "duree_jours": 730,
+          "source": "retention-policy.PARCOURS_CLOSED_STEP_DAYS",
+          "etape_purge": "parcoursClosedStepsDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 730 jours après la clôture de l'étape (étape parcoursClosedStepsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Préférence de revérification",
+          "duree_jours": null,
+          "source": null,
+          "statut": "appliqué",
+          "description": "jusqu'au retrait ou à l'effacement du compte"
+        }
+      ],
+      "mesures_securite": "Validation serveur stricte ; aucun stockage navigateur ; nettoyage à la déconnexion"
+    },
+    {
+      "id": "T48",
+      "nom": "« Mes proches et mes représentants »",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité citizen.relations), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Vue unique des liens existants de la personne, choix de communications protégées, accord par structure pour faire connaître une représentation vérifiée à une structure qui la suit",
+      "base_legale_proposee": "Art. 6.1.b (vue) ; art. 6.1.a (communication à une structure) ; art. 9 : question B10-2 ouverte (registre 06)",
+      "categories_donnees": [
+        "Lignes ConsentLog (RELATIONS_PROTECTED_COMMS, RELATION_DISCLOSURE)",
+        "Journal RELATIONS_VIEWED_BY_STRUCTURE"
+      ],
+      "categories_personnes": [
+        "La personne",
+        "Ses proches, représentants, aidants"
+      ],
+      "destinataires": [
+        "La personne",
+        "Une structure qui la suit, après accord (membre pouvant ouvrir le cas)"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Preuves des choix (ConsentLog)",
+          "duree_jours": 1095,
+          "source": "RETENTION.CONSENT_LOG_DAYS",
+          "etape_purge": "deletedConsentLogsCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 1095 jours après création (règle des preuves de consentement) (étape deletedConsentLogsCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Journal des consultations par une structure",
+          "duree_jours": 365,
+          "source": "RETENTION.AUDIT_LOG_DAYS",
+          "etape_purge": "deletedAuditCount",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression après 365 jours (règle du journal d'audit, T12) (étape deletedAuditCount de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Seule une mesure vérifiée, non expirée, non contestée est communicable ; retrait immédiat"
+    },
+    {
+      "id": "T49",
+      "nom": "Accueil sans rendez-vous et permanences",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité pro.reception), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Compter les passages à l'accueil d'une structure sans identité ; rattacher un passage au suivi seulement avec le code émis par la personne",
+      "role_ada": "Structure responsable ; AccesDirectAide sous-traitant (art. 28) pour le comptage, responsable de l'émission du code depuis le compte citoyen",
+      "base_legale_proposee": "Comptage : base de la structure (art. 6.1.f ou 6.1.e) ; code : art. 6.1.b ; aucune condition art. 9",
+      "categories_donnees": [
+        "Comptes par jour, unité, canal, motif fermé (Structure.settings_json.receptionCounts)",
+        "Jeton RECEPTION_LINK (empreinte seulement, 15 minutes)"
+      ],
+      "categories_personnes": [
+        "Visiteurs (non identifiés)",
+        "Titulaires de compte qui émettent un code",
+        "Professionnels"
+      ],
+      "destinataires": [
+        "Membres de la structure ; rapport et CSV de la structure (cellules sous 5 masquées)"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
+      ],
+      "conservation": [
+        {
+          "donnee": "Compteurs d'accueil (à l'écriture)",
+          "duree_jours": null,
+          "source": null,
+          "statut": "appliqué",
+          "description": "les jours de plus de 400 jours sont retirés à chaque nouvel enregistrement de la structure (conditions structures v13, rôle 3)"
+        },
+        {
+          "donnee": "Compteurs d'accueil (tâche quotidienne)",
+          "duree_jours": 400,
+          "source": "retention-policy.RECEPTION_COUNTER_DAYS",
+          "etape_purge": "receptionCountersPruned",
+          "statut": "non appliqué",
+          "description": "pas encore activée — retrait des jours de plus de 400 jours (étape receptionCountersPruned de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Jetons expirés",
+          "duree_jours": null,
+          "source": null,
+          "etape_purge": "deletedTokensCount",
+          "statut": "appliqué",
+          "description": "supprimés après leur expiration (tâche gdpr-purge quotidienne à 03:00 UTC, étape deletedTokensCount approuvée)"
+        }
+      ],
+      "mesures_securite": "Même réponse 404 pour tout code invalide ; usage unique ; limitation des tentatives"
+    },
+    {
+      "id": "T50",
+      "nom": "Actions collectives d'une structure",
+      "statut": "EN VIGUEUR — ouverte en Production le 07/12/2026 (version R12 44d720ad ; capacité pro.collective_actions), d'après LEGAL_FR/06_REGISTRE_TRAITEMENTS.md (07/12/2026) : dossier R12 signé le 03/12/2026 (D-2026-12-03-03, réserves levées par D-2026-12-03-04) et avenant R12-A1 signé le 03/12/2026 (D-2026-12-03-05 : notice v21, CGU pro v16, conditions structures v13, annexe 2E v3)",
+      "finalite": "Organiser des séances collectives, les publier après validation éditoriale, recueillir des comptes de présence, produire un rapport agrégé",
+      "role_ada": "Structure responsable de l'organisation de ses séances ; AccesDirectAide sous-traitant (art. 28), responsable des comptes, de la publication éditoriale et de l'inscription (T32)",
+      "base_legale_proposee": "Organisation : base propre de la structure ; inscription art. 6.1.b ; besoin d'accessibilité art. 6.1.a + 9.2.a (case distincte)",
+      "categories_donnees": [
+        "Séance (AcademyItem)",
+        "Méta Structure.settings_json.collectiveActions (programme, mode, responsables), comptes de présence",
+        "Inscriptions (T32), jamais montrées nominativement à la structure"
+      ],
+      "categories_personnes": [
+        "Professionnels",
+        "Participants"
+      ],
+      "destinataires": [
+        "Membres de la structure (comptes)",
+        "Administrateur éditorial ADA (séances soumises)",
+        "Public (séance publiée)"
+      ],
+      "sous_traitants": [
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)",
+        "Mailjet (Sinch) — e-mails de service"
+      ],
+      "conservation": [
+        {
+          "donnee": "Méta et comptes de gestion",
+          "duree_jours": 365,
+          "source": "retention-policy.COLLECTIVE_ACTION_META_DAYS",
+          "etape_purge": "collectiveActionMetaMinimised",
+          "statut": "non appliqué",
+          "description": "pas encore activée — réduits aux codes et comptes 365 jours après la fin de la séance (étape collectiveActionMetaMinimised de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        },
+        {
+          "donnee": "Agrégats anonymes",
+          "duree_jours": 1095,
+          "source": "retention-policy.COLLECTIVE_AGGREGATE_DAYS",
+          "etape_purge": "collectiveActionAggregatesDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — retirés 1095 jours après la fin de la séance (étape collectiveActionAggregatesDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+        }
+      ],
+      "mesures_securite": "Comptes seulement (COUNTS_ONLY) ; export masqué sous 5 ; brouillons non visibles de l'éditeur ADA"
     }
   ],
   "sous_traitants": [
     {
       "nom": "Vercel",
-      "role": "Hébergement front et fonctions serveur, cron",
-      "statut": "en service (bêta publique restreinte ; crons fermés)",
+      "role": "Hébergement front et fonctions serveur, tâches planifiées",
+      "statut": "en service (bêta publique restreinte) ; 12 tâches planifiées déclarées dans vercel.json : actualites (0 */6 * * *), ingest-aids (0 3 * * *), ingest-structures (0 2 * * 0), parcours-reminder (0 7 * * *), referral-timeouts (30 7 * * *), rdv-reminder (0 8 * * *), gdpr-purge (0 3 * * *), health-alert (7 * * * *), veille (37 0-5 * * *), link-check (23 4 * * 1), observatory-freeze (17 6 * * *), partner-outbox (41 * * * *) — une tâche ne s'exécute en Production que si ADA_BETA_OPEN_JOBS la nomme (valeur sensible) : liste des tâches ouvertes à vérifier (état Production non lisible)",
       "localisation": "UE — région fra1 (Francfort) pour les fonctions ; pages statiques distribuées par le réseau mondial ; installations principales de Vercel aux États-Unis (DPA § 13.1)",
       "entite_contractante": "Vercel Inc. (USA) — équipe sur l'offre Pro",
       "mecanisme_transfert": "Clauses contractuelles types (UE) 2021/914, module 2 (DPA § 13.3, annexe 3) ; Vercel Inc. active sur la liste officielle du Data Privacy Framework (lue le 17/11/2026)",
       "dpa": "intégré aux conditions de service (non signé) — pages publiques lues le 15/11/2026",
       "role_propre": "Vercel est aussi responsable de traitement pour les données d'usage de son service (DPA § 4.b)",
       "journaux": "journaux d'exécution : 1 jour sur l'offre Pro, 30 jours si l'option Observability Plus s'applique au projet (activée par défaut pour les équipes passées en Pro depuis le 03/04/2026) — option NON activée, vérifié en lecture seule par l'API Vercel le 17/11/2026 ; équipe en Pro depuis le 21/01/2026",
+      "nom_notice_v21": "Vercel Inc.",
       "statut_contrat": "examiné"
     },
     {
@@ -1502,38 +2041,42 @@
       "entite_contractante": "Vercel Inc. (USA)",
       "mecanisme_transfert": "NON VÉRIFIÉ",
       "dpa": "inconnu / non signé",
+      "nom_notice_v21": "absent de la notice v21 § 6 (non utilisé)",
       "statut_contrat": "sans objet"
     },
     {
       "nom": "Neon",
-      "role": "Base de données PostgreSQL",
+      "role": "Base de données PostgreSQL ; base temporaire du contrôle mensuel de restauration des sauvegardes, effacée ensuite (notice v21 § 6) ; souscrit et facturé par la place de marché Vercel",
       "statut": "en service (bêta publique restreinte)",
       "localisation": "Francfort selon /mentions-legales — preuve console à archiver",
       "entite_contractante": "Databricks, Inc., société mère de Neon, LLC (neon.com/dpa) — offre gratuite",
       "mecanisme_transfert": "Clauses contractuelles types (UE) 2021/914, modules 2 et 3, réputées intégrées (DPA Databricks § 8.1, annexe B) ; Databricks, Inc. active sur la liste officielle du Data Privacy Framework (lue le 15/11/2026)",
       "dpa": "intégré aux conditions de service (non signé) — pages publiques lues le 15/11/2026",
       "journaux": "historique de la base : 6 heures sur l'offre gratuite (plus long sur une offre payante)",
+      "nom_notice_v21": "Neon (contrat Databricks, Inc.), souscrit et facturé par l'intermédiaire de la place de marché Vercel",
       "statut_contrat": "examiné"
     },
     {
       "nom": "Upstash",
-      "role": "Limitation de débit (KV/Redis) ; traces d'effacement (40 jours) ; plus aucun identifiant de contact Mailjet depuis la v6 (décision C6 : ancienne liste seulement vidée) ; ne contient plus l'état des leurres de réservation (R41-B)",
+      "role": "Limitation de débit (KV/Redis) ; traces d'effacement (40 jours) ; liens de réinitialisation du mot de passe des comptes professionnels (1 heure, notice v21 § 6) ; plus aucun identifiant de contact Mailjet depuis la v6 (décision C6 : ancienne liste seulement vidée) ; ne contient plus l'état des leurres de réservation (R41-B)",
       "statut": "en service (bêta publique restreinte)",
       "localisation": "Francfort (fra1) — preuve UPSTASH_REGION_EVIDENCE_2026-11-15",
       "entite_contractante": "Upstash, Inc. — offre gratuite",
       "mecanisme_transfert": "Data Privacy Framework d'abord (Upstash, Inc. active sur la liste officielle, lue le 17/11/2026) ; clauses contractuelles types (UE) 2021/914, module 2, s'il ne s'applique plus (DPA § 3.2 B, annexe 2)",
       "dpa": "intégré aux conditions de service (non signé) — pages publiques lues le 15/11/2026",
       "role_propre": "Le DPA d'Upstash ne couvre pas ses traitements pour sa propre sécurité et l'analyse de son service : Upstash en est responsable (DPA, « How and when this DPA applies »)",
+      "nom_notice_v21": "Upstash, Inc.",
       "statut_contrat": "examiné"
     },
     {
       "nom": "Scaleway SAS",
-      "role": "Exécution des sauvegardes de la base (tâche planifiée qui chiffre la copie avant tout envoi) et de la vérification de restauration",
-      "statut": "en service (2 sauvegardes par jour)",
+      "role": "Exécution des sauvegardes de la base (tâche planifiée qui chiffre la copie avant tout envoi) et, une fois par mois, dans un autre projet Scaleway à Paris, du contrôle de restauration (notice v21 § 6)",
+      "statut": "en service (planification en vigueur, 1 ou 2 sauvegardes par jour : à vérifier (état Production non lisible))",
       "localisation": "Paris (UE)",
       "entite_contractante": "Scaleway SAS (France)",
       "mecanisme_transfert": "aucun transfert hors UE",
       "dpa": "accepté dans la console par le responsable de traitement (déclaration du 13/11/2026) — PDF non archivé, non signé séparément",
+      "nom_notice_v21": "Scaleway SAS (France) et Cloudflare, Inc.",
       "statut_contrat": "accepté"
     },
     {
@@ -1544,17 +2087,8 @@
       "entite_contractante": "Cloudflare, Inc. (USA)",
       "mecanisme_transfert": "Clauses contractuelles types (UE) 2021/914, modules 2 et 3, et Data Privacy Framework (DPA Cloudflare, lu le 09/11/2026) ; contenu illisible sans les clés",
       "dpa": "intégré aux conditions de service (non signé) — DPA Cloudflare lu le 09/11/2026 ; version 6.4 (3 avril 2026) accepté en ligne (décision du fondateur du 23/11/2026)",
+      "nom_notice_v21": "Scaleway SAS (France) et Cloudflare, Inc.",
       "statut_contrat": "accepté en ligne (décision du fondateur du 23/11/2026)"
-    },
-    {
-      "nom": "Stockage objet S3/R2 (fournisseur à confirmer)",
-      "role": "Coffre, pièces jointes (fichiers chiffrés par enveloppe)",
-      "statut": "prévu",
-      "localisation": "non choisie",
-      "entite_contractante": "NON VÉRIFIÉ",
-      "mecanisme_transfert": "NON VÉRIFIÉ",
-      "dpa": "inconnu / non signé",
-      "statut_contrat": "sans objet"
     },
     {
       "nom": "Sentry (Functional Software Inc.)",
@@ -1564,6 +2098,7 @@
       "entite_contractante": "Functional Software, Inc. d/b/a Sentry, 45 Fremont Street, 8th Floor, San Francisco, CA 94105 (USA)",
       "mecanisme_transfert": "Clauses contractuelles types (UE), modules 2 et 3, réputées signées par l'acceptation du DPA (sentry.io/legal/dpa, annexe 3) ; Sentry déclare adhérer au Data Privacy Framework (sentry.io/privacy) — inscription sur la liste officielle non vérifiée ; lus le 24/11/2026",
       "dpa": "DPA Sentry (Data Processing Amendment v5.1.0) accepté en ligne dans la console (Organization Settings → Legal & Compliance) le 24/11/2026 par le responsable, déclaration du 25/11/2026 — non signé séparément",
+      "nom_notice_v21": "Sentry (Functional Software, Inc., lorsqu'il est activé)",
       "statut_contrat": "accepté en ligne (décision du fondateur du 25/11/2026)"
     },
     {
@@ -1574,6 +2109,7 @@
       "entite_contractante": "NON VÉRIFIÉ",
       "mecanisme_transfert": "NON VÉRIFIÉ",
       "dpa": "inconnu / non signé",
+      "nom_notice_v21": "Microsoft",
       "statut_contrat": "non vérifié"
     },
     {
@@ -1583,11 +2119,12 @@
       "localisation": "NON VÉRIFIÉ",
       "mecanisme_transfert": "NON VÉRIFIÉ",
       "dpa": "inconnu / non signé",
+      "nom_notice_v21": "absent de la notice v21 § 6 (non utilisé)",
       "statut_contrat": "sans objet"
     },
     {
       "nom": "Mailjet (Sinch)",
-      "role": "E-mails de service des comptes (vérification de l'adresse, mot de passe, avis du compte)",
+      "role": "E-mails de service (vérification de l'adresse, mot de passe, avis du compte, invitations des personnes de confiance, invitations et avis des comptes professionnels, accusés de réception des signalements, décisions de modération et réponses aux contestations — notice v21 § 6)",
       "statut": "en service depuis le 18/11/2026 (activation 6b, MAILER_PROVIDER=mailjet) ; sous-traitant retenu ; offre (gratuite ou payante) non enregistrée",
       "localisation": "Google Cloud, Francfort (Allemagne) et Saint-Ghislain (Belgique)",
       "entite_contractante": "Groupe Sinch AB (Suède) ; Mailjet SAS est une société française — entité signataire exacte non vérifiée",
@@ -1595,25 +2132,29 @@
       "dpa": "intégré aux conditions de service (non signé) — pages publiques lues le 15/11/2026",
       "role_propre": "Sinch est aussi responsable de traitement indépendant pour acheminer les messages, lutter contre le spam et la fraude et sécuriser son réseau (DPA § 3 a iv)",
       "journaux": "statistiques : 90 jours (offre gratuite) ou 13 mois (offre payante) ; adresse du destinataire enregistrée comme contact pour la durée du compte, suppression demandée avant l'effacement du compte (api/_services/mail-contact-erasure.js) ; en cas d'échec, nouvel essai 3 jours au plus dans le délai d'un mois, puis effacement du compte et signalement sans adresse « intervention humaine requise » (api/_services/mail-contact-failures.js) ; effacement dans les 90 jours après la fin du contrat ; aucune durée publiée pour le contenu des messages",
+      "nom_notice_v21": "Mailjet (groupe Sinch)",
       "statut_contrat": "examiné"
     },
     {
       "nom": "Cloudflare, Inc. (Workers AI)",
-      "role": "Assistant citoyen (branche g14-ai fusionnée dans la version a628f7b)",
-      "statut": "prévu",
+      "role": "Assistant citoyen (branche g14-ai fusionnée dans la version a628f7b) — modèles @cf/mistralai/mistral-small-3.1-24b-instruct et @cf/baai/bge-m3 (api/lib/workers-ai.js) ; ne reçoit aucun contenu de dossier",
+      "statut": "en service depuis la release 2 du 24/11/2026 (AI_PROVIDER=workers_ai ; suivi d'activation) ; configuration Production actuelle : à vérifier (état Production non lisible)",
+      "entite_contractante": "Cloudflare, Inc. (USA)",
       "localisation": "États-Unis (réseau mondial)",
       "mecanisme_transfert": "CCT 2021/914 module 2 (DPA Cloudflare v6.4, 3 avril 2026, clause 6.2) ; cadre UE–États-Unis (clause 6.4) — page lue le 23/11/2026",
       "dpa": "intégré aux conditions de service (non signé) — DPA Cloudflare v6.4 (3 avril 2026) lu le 23/11/2026, accepté en ligne (décision du fondateur du 23/11/2026)",
+      "nom_notice_v21": "Cloudflare, Inc. (service Workers AI)",
       "statut_contrat": "accepté en ligne (décision du fondateur du 23/11/2026)"
     },
     {
       "nom": "Scalingo SAS (HDS)",
-      "role": "Mon Coffre : service séparé qui ne conserve que des documents chiffrés de bout en bout dans le navigateur (branche g14-r3f)",
-      "statut": "actif — service HDS déployé le 24/11/2026 (osc-fr1, 2 conteneurs S + PostgreSQL Business 512M) ; Mon Coffre fermé tant que HDS_PRODUCTION_APPROVED est absent",
+      "role": "Service HDS séparé, seul lieu de stockage en environnement déployé des données de citizen.vault, citizen.shared_dossier, messaging.attachments (api/_utils/hds-gateway.js) et des récits de suivi qui relèvent du périmètre HDS ; documents chiffrés de bout en bout dans le navigateur (branche g14-r3f) ; aucun autre stockage objet ne reçoit ces données",
+      "statut": "actif — service HDS déployé le 24/11/2026 (osc-fr1, 2 conteneurs S + PostgreSQL Business 512M) ; ouverture des fonctions servies (HDS_PRODUCTION_APPROVED) : à vérifier (état Production non lisible)",
       "localisation": "France — région osc-fr1",
       "entite_contractante": "Scalingo SAS (France) — certificat HDS n° 38436 (valable jusqu'au 11/09/2028)",
       "mecanisme_transfert": "aucun transfert hors UE",
       "dpa": "accepté en ligne — Annexe HDS v2.5.0 de Scalingo, acceptée par le responsable le 22/11/2026 (non signé ; copie CONTROL/v2/scalingo-hds-fr-2_5_0.pdf, sha256 24997f6e…) ; point de contact HDS : le fondateur",
+      "nom_notice_v21": "Scalingo SAS (France)",
       "statut_contrat": "accepté"
     },
     {
@@ -1623,6 +2164,7 @@
       "localisation": "France (Paris, fr-par)",
       "mecanisme_transfert": "aucun transfert hors UE",
       "dpa": "accepté dans la console par le responsable de traitement (déclaration du 13/11/2026) — PDF non archivé, non signé séparément",
+      "nom_notice_v21": "Scaleway SAS (France)",
       "statut_contrat": "accepté"
     },
     {
@@ -1632,15 +2174,17 @@
       "localisation": "NON VÉRIFIÉ",
       "mecanisme_transfert": "NON VÉRIFIÉ",
       "dpa": "inconnu / non signé",
+      "nom_notice_v21": "absent de la notice v21 § 6 (non utilisé)",
       "statut_contrat": "sans objet"
     },
     {
       "nom": "Microsoft (Outlook / Graph)",
-      "role": "Agenda des professionnels (disponibilités libre/occupé quand une structure l'a configuré, R42-A03 ; Calendars.ReadBasic, rien n'est écrit)",
+      "role": "Agenda des professionnels (disponibilités libre/occupé quand une structure l'a configuré, R42-A03 ; autorisations déléguées Calendars.ReadBasic et User.Read, et openid, profile, email, offline_access pour la connexion — notice v21 § 6 ; rien n'est écrit)",
       "statut": "en service depuis la release 2 (OUTLOOK_ENABLED=true) pour les professionnels qui connectent leur calendrier",
       "localisation": "NON VÉRIFIÉ",
       "mecanisme_transfert": "NON VÉRIFIÉ",
       "dpa": "DPA Microsoft (Products and Services Data Protection Addendum) — NON VÉRIFIÉ (aucune preuve archivée), non signé",
+      "nom_notice_v21": "Microsoft",
       "statut_contrat": "non vérifié"
     },
     {
@@ -1651,6 +2195,7 @@
       "entite_contractante": "8x8, Inc. (États-Unis)",
       "mecanisme_transfert": "Clauses contractuelles types (UE) 2021/914, module 2 (8x8 Global DPA 2025-02)",
       "dpa": "8x8 Global DPA (version 2025-02) approuvé en principe par le fondateur (décision du 23/11/2026) — acceptation contractuelle non confirmée par le fournisseur, non signé",
+      "nom_notice_v21": "8x8, Inc. (États-Unis)",
       "statut_contrat": "approuvé en principe par le fondateur"
     }
   ],
@@ -1663,8 +2208,8 @@
     },
     {
       "nom": "Ollama (qwen3:8b, nomic-embed-text)",
-      "statut": "activé en local",
-      "motif": "Modèle de l'assistant, exécuté sur la même machine (127.0.0.1) ; aucun transfert ; pas un sous-traitant tant qu'il n'est pas hébergé par un tiers"
+      "statut": "LAB seulement",
+      "motif": "Modèle local de l'environnement de test (127.0.0.1) ; en Production l'assistant utilise Cloudflare Workers AI ; aucun transfert ; pas un sous-traitant"
     },
     {
       "nom": "OpenFisca (API publique)",
@@ -1677,11 +2222,11 @@
       "motif": "SIAO_ENABLED off ; aucune convention"
     }
   ],
-  "transferts_hors_ue": "Vercel, Neon (Databricks), Upstash et Mailjet (Sinch) : clauses contractuelles types (UE) 2021/914 intégrées à leurs conditions, lues sur leurs pages publiques le 15/11/2026 ; Vercel Inc., Upstash, Inc. et Databricks, Inc. actives sur la liste officielle du Data Privacy Framework à cette date (pas Mailjet). Cloudflare, Inc. (R2) : clauses contractuelles types et Data Privacy Framework (DPA lu le 09/11/2026) ; contenu chiffré, clés hors de Cloudflare. Scaleway SAS : aucun transfert (Paris). Accords art. 28 intégrés aux conditions de service, aucun signé. Autres prestataires : NON VÉRIFIÉ.",
+  "transferts_hors_ue": "Vercel, Neon (Databricks), Upstash et Mailjet (Sinch) : clauses contractuelles types (UE) 2021/914 intégrées à leurs conditions, lues sur leurs pages publiques le 15/11/2026 ; Vercel Inc., Upstash, Inc. et Databricks, Inc. actives sur la liste officielle du Data Privacy Framework à cette date (pas Mailjet). Cloudflare, Inc. (R2) : clauses contractuelles types et Data Privacy Framework (DPA lu le 09/11/2026) ; contenu chiffré, clés hors de Cloudflare. Cloudflare, Inc. (Workers AI) : clauses contractuelles types 2021/914 module 2 et cadre UE–États-Unis (DPA v6.4). 8x8, Inc. : clauses contractuelles types 2021/914 module 2 (Global DPA 2025-02). Sentry : clauses contractuelles types modules 2 et 3 (DPA v5.1.0), événements en UE. Scaleway SAS et Scalingo SAS : aucun transfert (France). Accords art. 28 intégrés aux conditions de service, aucun signé. Autres prestataires : NON VÉRIFIÉ.",
   "droits_exercables": [
     "Droit d'accès (article 15) — export depuis le compte",
     "Droit de rectification (article 16)",
-    "Droit à l'effacement (article 17) — demande enregistrée (HTTP 202) puis revue humaine avant exécution ; le cron gdpr-purge ne traite pas les demandes",
+    "Droit à l'effacement (article 17) — demande enregistrée (HTTP 202) puis revue humaine avant exécution ; la tâche gdpr-purge ne traite pas les demandes",
     "Droit à la portabilité (article 20) — export JSON dans l'application : GET /api/auth/export-data",
     "Droit à la limitation (article 18) et d'opposition (article 21) — demande puis revue humaine",
     "Accès aux notes détenues par une structure — revue par deux personnes différentes avec MFA"

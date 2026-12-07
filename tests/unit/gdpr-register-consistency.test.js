@@ -8,7 +8,9 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RETENTION } from '../../api/_handlers/cron/gdpr-purge.js';
 import { RETENTION_POLICY_REGISTRY } from '../../api/_services/privacy.js';
-import { buildRegistre, generateRegistreContent, readCodeSources, REGISTRE_DATE_REVISION, CONTACT_PROTECTION_DONNEES } from '../../scripts/gdpr-suite.mjs';
+import { buildRegistre, generateRegistreContent, readCodeSources, REGISTRE_DATE_REVISION, CONTACT_PROTECTION_DONNEES, NOTICE_V21_NAME_BY_NAME, A_VERIFIER } from '../../scripts/gdpr-suite.mjs';
+import { RETENTION_POLICY } from '../../api/_services/retention-policy.js';
+import { LEGAL_DRAFT_DOCUMENTS_V21_NOTICE } from '../../src/config/legal-drafts.js';
 
 const ROOT = path.resolve(__dirname, '../..');
 const fileText = fs.readFileSync(path.join(ROOT, 'REGISTRE_RGPD.json'), 'utf-8');
@@ -36,27 +38,91 @@ describe('REGISTRE_RGPD.json — generated, consistent with the code', () => {
       expect(c.duree_jours, `${c.id} ${c.source}`).toBe(RETENTION[key]);
       expect(c.description).toContain(String(RETENTION[key]));
     }
-    // every purge constant is used at least once
+    // every purge constant is used at least once — except APPOINTMENT_ANON_DAYS (730), which the purge never reads (gdpr-purge.js): the controller chose
+    // A7 = 365 (RETENTION_POLICY.approvedChoices), and the register shows that choice (R122 L-13)
     const used = new Set(fromCron.map((c) => c.source.slice('RETENTION.'.length)));
-    for (const key of Object.keys(RETENTION)) expect(used.has(key), key).toBe(true);
+    for (const key of Object.keys(RETENTION).filter((k) => k !== 'APPOINTMENT_ANON_DAYS')) expect(used.has(key), key).toBe(true);
+    expect(used.has('APPOINTMENT_ANON_DAYS')).toBe(false);
+    const a7 = conservations.filter((c) => c.source === 'retention-policy.approvedChoices.A7');
+    expect(a7.length).toBeGreaterThan(0);
+    for (const c of a7) expect(c.duree_jours).toBe(RETENTION_POLICY.approvedChoices.A7);
     expect(conservations.find((c) => c.source === 'RETENTION.CONVERSATION_LOG_DAYS' && c.id === 'T08').duree_jours).toBe(90);
   });
 
-  it('every registry-sourced duration equals RETENTION_POLICY_REGISTRY, and unimplemented rules say "non appliqué"', () => {
+  it('every registry-sourced duration equals RETENTION_POLICY_REGISTRY; « appliqué » only for a step of RETENTION_POLICY.approvedSteps', () => {
     const fromRegistry = conservations.filter((c) => c.source?.startsWith('RETENTION_POLICY_REGISTRY.'));
     expect(fromRegistry.length).toBeGreaterThan(0);
     for (const c of fromRegistry) {
       const r = RETENTION_POLICY_REGISTRY[c.source.slice('RETENTION_POLICY_REGISTRY.'.length)];
       expect(c.duree_jours, c.source).toBe(r.durationDays);
-      expect(c.statut, c.source).toBe(r.implementedBy === null ? 'non appliqué' : 'appliqué');
     }
+    // an implementedBy in privacy.js is not an approval: AUDIT_LOG and CONSENT_LOG have a purge step, neither is approved (notice v21 § 4)
+    for (const key of ['AUDIT_LOG', 'CONSENT_LOG']) expect(fromRegistry.find((c) => c.source === `RETENTION_POLICY_REGISTRY.${key}`).statut, key).toBe('non appliqué');
     const inactive = fromRegistry.find((c) => c.source === 'RETENTION_POLICY_REGISTRY.INACTIVE_ACCOUNT');
     expect(RETENTION_POLICY_REGISTRY.INACTIVE_ACCOUNT.implementedBy).toBeNull();
+    expect(inactive.duree_jours).toBe(730);
+    expect(inactive.duree_jours).toBe(RETENTION_POLICY.durations.INACTIVE_ACCOUNT_DAYS.days);
     expect(inactive.statut).toBe('non appliqué');
-    expect(inactive.description).toMatch(/^non appliqué/);
+    expect(inactive.description).toMatch(/^pas encore activée/);
     const shared = conservations.filter((c) => c.source_registre === 'RETENTION_POLICY_REGISTRY.SHARED_DIAGNOSTIC');
     expect(shared.length).toBeGreaterThan(0);
     for (const c of shared) expect(c.duree_jours_registre).toBe(RETENTION_POLICY_REGISTRY.SHARED_DIAGNOSTIC.durationDays);
+  });
+
+  it('R122 L-13: a purge-driven line is « appliqué » exactly when its step is approved; every other duration says « pas encore activée »', () => {
+    const approved = Object.keys(RETENTION_POLICY.approvedSteps);
+    const purge = conservations.filter((c) => c.etape_purge);
+    expect(purge.length).toBeGreaterThan(40);
+    for (const c of purge) {
+      expect(c.statut, `${c.id} ${c.etape_purge}`).toBe(approved.includes(c.etape_purge) ? 'appliqué' : 'non appliqué');
+      if (approved.includes(c.etape_purge)) expect(c.description, c.etape_purge).toMatch(/tâche gdpr-purge quotidienne à 03:00 UTC/);
+    }
+    for (const c of conservations.filter((x) => x.statut === 'non appliqué')) expect(c.description, `${c.id} ${c.donnee}`).toMatch(/^pas encore activée — /);
+    // every approved step that deletes data appears in the register (jobListingsExpiredMarked only marks a state)
+    const cited = new Set(purge.map((c) => c.etape_purge));
+    for (const id of approved.filter((x) => x !== 'jobListingsExpiredMarked')) expect(cited.has(id), id).toBe(true);
+    // every retention-policy duration cited equals the policy
+    for (const c of conservations.filter((x) => x.source?.startsWith('retention-policy.') && x.source !== 'retention-policy.approvedChoices.A7')) {
+      expect(c.duree_jours, c.source).toBe(RETENTION_POLICY.durations[c.source.slice('retention-policy.'.length)].days);
+    }
+    expect(fileText).not.toMatch(/hebdomadaire|crons fermés|S3\/R2|\(prévu\)|, prévu\)/);
+  });
+
+  it('R122 L-13: crons from vercel.json, HDS data only at Scalingo, Workers AI live and Ollama LAB only, Upstash in service', () => {
+    const vercelJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'), 'utf-8'));
+    const vercel = registre.sous_traitants.find((s) => s.nom === 'Vercel');
+    expect(vercelJson.crons).toHaveLength(12);
+    for (const c of vercelJson.crons) expect(vercel.statut).toContain(`${c.path.replace('/api/cron/', '')} (${c.schedule})`);
+    expect(vercel.statut).toMatch(/ADA_BETA_OPEN_JOBS/);
+    expect(vercel.statut).toContain(A_VERIFIER);
+    const scalingo = registre.sous_traitants.find((s) => /^Scalingo/.test(s.nom));
+    expect(scalingo.role).toMatch(/citizen\.vault, citizen\.shared_dossier, messaging\.attachments/);
+    for (const id of ['T03', 'T04', 'T05']) expect(registre.traitements.find((t) => t.id === id).sous_traitants.join(' '), id).toMatch(/^Scalingo SAS \(HDS|Scalingo SAS \(HDS/);
+    expect(registre.sous_traitants.some((s) => /Stockage objet/.test(s.nom))).toBe(false);
+    const ai = registre.sous_traitants.find((s) => s.nom === 'Cloudflare, Inc. (Workers AI)');
+    expect(ai.statut).toMatch(/^en service depuis la release 2 du 24\/11\/2026/);
+    expect(registre.services_non_destinataires.find((s) => /Ollama/.test(s.nom)).statut).toBe('LAB seulement');
+    expect(registre.traitements.find((t) => t.id === 'T01').sous_traitants).toContain('Upstash (limitation de débit ; en service)');
+  });
+
+  it('R122 L-13: every processor carries its exact notice v21 § 6 name, and every processor of the notice is in the register', () => {
+    const sec = LEGAL_DRAFT_DOCUMENTS_V21_NOTICE[0].sections.find((/** @type {any} */ s) => s.id === 'processors');
+    const head = (/** @type {string} */ x) => x.slice(0, x.indexOf(' :'));
+    const noticeNames = [...sec.items.map(head), ...sec.paras.filter((/** @type {string} */ p) => /^Sentry/.test(p)).map(head)];
+    expect(noticeNames).toHaveLength(11);
+    const registerNames = new Set(registre.sous_traitants.map((s) => s.nom_notice_v21));
+    for (const n of noticeNames) expect(registerNames.has(n), n).toBe(true);
+    for (const s of registre.sous_traitants) {
+      expect(s.nom_notice_v21, s.nom).toBe(NOTICE_V21_NAME_BY_NAME[s.nom] ?? 'absent de la notice v21 § 6 (non utilisé)');
+      if (NOTICE_V21_NAME_BY_NAME[s.nom]) expect(noticeNames, s.nom).toContain(s.nom_notice_v21);
+      else expect(s.statut, s.nom).toMatch(/désactivé|non retenus|non activé/);
+    }
+  });
+
+  it('R122 L-13: the processing opened in Production on 07/12/2026 (R12) and the public-site processing are in the register', () => {
+    const ids = registre.traitements.map((t) => t.id);
+    for (const id of ['T19', 'T21', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50']) expect(ids, id).toContain(id);
+    for (const id of ['T19', 'T43', 'T44', 'T45', 'T46', 'T47', 'T48', 'T49', 'T50']) expect(registre.traitements.find((t) => t.id === id).statut, id).toMatch(/^EN VIGUEUR — ouverte en Production le 07\/12\/2026/);
   });
 
   it('no G14 entry still says its branch is not merged (all G14 branches are in release a628f7b)', () => {
@@ -105,13 +171,16 @@ describe('REGISTRE_RGPD.json — generated, consistent with the code', () => {
     expect(find(/^Mailjet/).statut).toMatch(/^en service depuis le 18\/11\/2026/); expect(find(/^Mailjet/).statut).not.toMatch(/non approuvée/);
   });
 
-  it('Gemini is blocked, not a recipient; the assistant uses local Ollama', () => {
+  it('Gemini is blocked, not a recipient; the assistant uses Cloudflare Workers AI in Production, Ollama in the LAB only', () => {
     expect(registre.sous_traitants.some((s) => /gemini/i.test(s.nom))).toBe(false);
     const gemini = registre.services_non_destinataires.find((s) => /gemini/i.test(s.nom));
     expect(gemini.statut).toBe('bloqué');
     for (const t of registre.traitements) for (const d of t.destinataires) expect(d).not.toMatch(/gemini/i);
     const assistant = registre.traitements.find((t) => t.id === 'T08');
-    expect(assistant.modele_ia).toMatch(/Ollama/);
+    expect(assistant.modele_ia).toMatch(/^Production : Cloudflare Workers AI — génération @cf\/mistralai\/mistral-small-3\.1-24b-instruct/);
+    expect(assistant.modele_ia).toMatch(/LAB seulement : Ollama/);
+    expect(assistant.destinataires.join(' ')).toMatch(/^Cloudflare, Inc\. \(Workers AI\), sous-traitant/);
+    expect(assistant.sous_traitants.join(' ')).toMatch(/Workers AI/);
   });
 
   it('Vercel: fra1 (EU) region, US contracting entity, SCC module 2 read on 15/11/2026; Vercel and Sinch are also controllers for some technical data', () => {
@@ -140,13 +209,13 @@ describe('REGISTRE_RGPD.json — generated, consistent with the code', () => {
 
   it('G14 owner legal approval (23/11/2026): P18, P19, P20 and the social referrals carry decided bases and durations; Cloudflare DPA v6.4 accepted online', () => {
     const t = (/** @type {string} */ id) => registre.traitements.find((x) => x.id === id);
-    expect(registre.version).toBe('0.9');   // 0.9 = G14-R4 (T35–T37, PROPOSED);   // G14-R3 (24/11/2026): T29–T32; 0.8 = Release 3 owner approval (24/11/2026)
+    expect(registre.version).toBe('1.0');   // 1.0 = R122 L-13 (07/12/2026); 0.9 = G14-R4 (T35–T37, PROPOSED);   // G14-R3 (24/11/2026): T29–T32; 0.8 = Release 3 owner approval (24/11/2026)
     expect(t('T02').base_legale_g14).toMatch(/P18 : intérêt légitime .*\(art\. 6\.1\.f\) — décidé par le responsable le 23\/11\/2026$/);
     expect(t('T02').base_legale_proposee).toMatch(/^Intérêt légitime .*P18, décidé par le responsable le 23\/11\/2026$/);
     expect(t('T08').base_legale_proposee).toMatch(/P19, décidé par le responsable le 23\/11\/2026$/);
     expect(t('T08').evolution_g14).toMatch(/base : intérêt légitime \(art\. 6\.1\.f\) — décidé par le responsable le 23\/11\/2026$/);
     expect(t('T25').base_legale_proposee).toMatch(/^Intérêt légitime \(art\. 6\.1\.f\) — notice v12 \/ v13, P20, décidé par le responsable le 23\/11\/2026$/);
-    expect(t('T24').conservation[0].description).toBe('12 mois après la clôture (décision du responsable du 23/11/2026)');
+    expect(t('T24').conservation[0].description).toBe('pas encore activée — 12 mois après la clôture (décision du responsable du 23/11/2026)');
     for (const id of ['T08', 'T24', 'T25']) expect(JSON.stringify(t(id)), id).not.toMatch(/à valider|proposé|à confirmer/i);
     expect(JSON.stringify(t('T02'))).not.toMatch(/proposé, à valider|à confirmer/);
     const cf = registre.sous_traitants.find((x) => x.nom === 'Cloudflare, Inc. (Workers AI)');
@@ -157,8 +226,8 @@ describe('REGISTRE_RGPD.json — generated, consistent with the code', () => {
   });
 
   it('date_mise_a_jour is the fixed revision date, not the run date', () => {
-    expect(registre.date_mise_a_jour).toBe('2026-11-24');   // G14-R3: T29–T32 (2026-11-23 = G14 consolidation: T23–T26, Cloudflare Workers AI, Scaleway OpenFisca; FA-D5 (2026-11-18): backups, Scaleway, Cloudflare, erasure traces (2026-11-17 = legal v6, 2026-11-15 = v5, 2026-11-04 = R42-LEGAL)
-    expect(REGISTRE_DATE_REVISION).toBe('2026-11-24');
+    expect(registre.date_mise_a_jour).toBe('2026-12-07');   // R122 L-13; 2026-11-24 = G14-R3/R4   // G14-R3: T29–T32 (2026-11-23 = G14 consolidation: T23–T26, Cloudflare Workers AI, Scaleway OpenFisca; FA-D5 (2026-11-18): backups, Scaleway, Cloudflare, erasure traces (2026-11-17 = legal v6, 2026-11-15 = v5, 2026-11-04 = R42-LEGAL)
+    expect(REGISTRE_DATE_REVISION).toBe('2026-12-07');
     const built = buildRegistre(readCodeSources(ROOT));
     expect(built.date_mise_a_jour).toBe(REGISTRE_DATE_REVISION);
   });
