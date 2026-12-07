@@ -16,6 +16,7 @@ import { NEED_BY_ID, needBookingHref, needName } from '@/lib/socialNeeds';
 import { EMERGENCY_FICHE, EMERGENCY_NUMBERS, FAMILIES, SITUATIONS, SITUATION_BY_ID, directoryHref, searchSituations } from '@/lib/lifeSituations';
 import { familyLabel, situationLabel } from '@/lib/situationLabels';
 import { QuickExitButton } from '@/components/safety/QuickExit';
+import HumanHelpBlock from '@/components/HumanHelpBlock';
 import { sensitiveSituation } from '@/lib/safety';
 import SituationSignalOptIn from '@/components/observatoire/SituationSignalOptIn';
 import { sendSituationSignal, situationSignalsOpened } from '@/lib/observatoire';
@@ -302,6 +303,8 @@ function Finder({ onChoose }) {
           </>
         ) : <p className="text-slate-800">{t('situation:finder.none', 'Nous n’avons pas reconnu votre situation. Choisissez dans la liste ci-dessous.')}</p>)}
       </div>
+      {/* R12.2-D: no match is a dead end for a person who cannot name the situation — the human alternative, as on every other dead end */}
+      {hits && hits.length === 0 ? <HumanHelpBlock headingLevel={3} id="situation-finder-help" className="my-3" /> : null}
     </section>
   );
 }

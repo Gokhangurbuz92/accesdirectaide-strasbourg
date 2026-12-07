@@ -27,3 +27,24 @@ export function quickExit(w = /** @type {any} */ (typeof window !== 'undefined' 
   try { w.sessionStorage?.clear(); } catch { /* storage blocked: nothing kept */ }
   try { w.location?.replace(QUICK_EXIT_URL); } catch { /* the link fallback of the component still works */ }
 }
+
+/** R12.2-D: the keyboard way out — the Shift key pressed this many times in a row (no other key between), each press within QUICK_EXIT_GAP_MS of the last */
+export const QUICK_EXIT_PRESSES = 3;
+export const QUICK_EXIT_GAP_MS = 1000;
+
+/**
+ * R12.2-D (citizen needs study, persona « victime de violences »): a counter for the « Shift three times » shortcut of « Quitter rapidement » (the
+ * pattern of public-service exit buttons: a modifier key, so it never fires while typing a letter). A held key (auto-repeat) or any other key resets it.
+ * Pure: the component feeds it keydown events and calls quickExit() when it returns true. @returns {(e: { key: string, repeat?: boolean, timeStamp: number }) => boolean}
+ */
+export function quickExitShortcut(presses = QUICK_EXIT_PRESSES, gap = QUICK_EXIT_GAP_MS) {
+  let count = 0; let last = -Infinity;
+  return (e) => {
+    if (e.key !== 'Shift') { count = 0; return false; }
+    if (e.repeat) return false;
+    count = e.timeStamp - last <= gap ? count + 1 : 1;
+    last = e.timeStamp;
+    if (count >= presses) { count = 0; return true; }
+    return false;
+  };
+}

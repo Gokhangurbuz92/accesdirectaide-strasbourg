@@ -54,7 +54,7 @@ export default function Sources() {
                 </ul>
 
                 <h3 className="font-bold text-lg mb-4 text-red-700">{t('about:sourcespage.refused', "Ce que nous REFUSONS d'utiliser :")}</h3>
-                <ul className="list-disc pl-6 space-y-2 text-gray-700">
+                <ul className="list-disc ps-6 space-y-2 text-gray-700">
                     <li>{t('about:sourcespage.refused.forums', 'Les forums de discussion (avis personnels).')}</li>
                     <li>{t('about:sourcespage.refused.social', 'Les réseaux sociaux (sauf comptes certifiés officiels).')}</li>
                     <li>{t('about:sourcespage.refused.blogs', 'Les blogs sans auteur expert identifié.')}</li>
