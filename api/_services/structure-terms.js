@@ -82,6 +82,34 @@ export async function structureTermsStatus(structureId, db = defaultDb, env = pr
 }
 
 /**
+ * R12.1 (D4-§58-08) — the versioned agreement reference of each organisation for the ADA administrators' card (api/_services/org-lifecycle.js): the
+ * newest accepted conditions-structures version under the SAME rules as structureTermsStatus (the structure's own members, not withdrawn, plus a legal-basis
+ * declaration), read even when nothing is required (a listed organisation without any acceptance is NOT a contractual participant: accepted null), and
+ * `signatoryActive` — a member who accepted is still an ACTIVE structure administrator (false after the signatory's departure: the acceptance stays on
+ * record, the card says who must accept again). Two reads for the whole page; read-only.
+ * @param {string[]} structureIds @returns {Promise<Map<string, { document: string, required: string | null, accepted: string | null, satisfied: boolean, signatoryActive: boolean }>>}
+ */
+export async function agreementOverview(structureIds, db = defaultDb, env = process.env) {
+  const ids = [...new Set((structureIds || []).map(String))];
+  const out = new Map();
+  if (!ids.length) return out;
+  const required = requiredStructureTermsVersion(env);
+  const list = sql.join(ids.map((x) => sql`${x}`), sql`, `);
+  const consents = (await db.execute(sql`SELECT u."structureId" AS sid, c.policy_version AS ref, (u.status = 'active' AND upper(u.role) = 'STRUCTURE_ADMIN') AS "activeAdmin"
+    FROM "ConsentLog" c JOIN "ProUser" u ON u.id = c.subject_id
+    WHERE c.purpose = ${STRUCTURE_TERMS_PURPOSE} AND c.subject_type = 'PRO_USER' AND c.decision IS TRUE AND c.withdrawn_at IS NULL AND u."structureId" IN (${list})`)).rows;
+  let declared = [];
+  try { declared = (await db.execute(sql`SELECT "structureId" AS sid, "conditionsVersion" AS ref FROM "StructureLegalBasis" WHERE "structureId" IN (${list})`)).rows; } catch { /* before 0071 */ }
+  for (const sid of ids) {
+    const mine = consents.filter((r) => r.sid === sid);
+    const accepted = newest([...mine, ...declared.filter((r) => r.sid === sid)].map((r) => acceptedVersionOf(r.ref)));
+    out.set(sid, { document: STRUCTURE_TERMS_DOCUMENT, required, accepted, satisfied: covers(accepted, required),
+      signatoryActive: mine.some((r) => r.activeAdmin === true && acceptedVersionOf(r.ref) !== null) });
+  }
+  return out;
+}
+
+/**
  * the gate of a role-3 write @param {{ structureId: string }} ctx
  * @returns {Promise<{ ok: true } | { ok: false, status: number, code: string, message: string, required?: string | null }>}
  */
