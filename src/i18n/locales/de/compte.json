@@ -648,6 +648,7 @@
   "notifications.title": "Benachrichtigungen",
   "notifications.unread": "{{n}} ungelesen",
   "notifications.empty": "Derzeit keine Benachrichtigungen.",
+  "notifications.group_count": "{{n}} Benachrichtigungen",
   "notifications.unread_item": "(ungelesen)",
   "notifications.read_all": "Alle als gelesen markieren",
   "notifications.privacy": "Benachrichtigungen enthalten keine Nachricht und keinen Namen: Öffnen Sie den Link, um die Einzelheiten zu sehen.",
@@ -1173,6 +1174,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Hilfe für die Schulkantine beantragen",
   "parcours.type.PASS_CULTURE": "Den pass Culture aktivieren",
   "parcours.type.RETRAITE_DEMANDE": "Die Rente beantragen",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten",
-  "notifications.group_count": "{{n}} Benachrichtigungen"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten"
 }

@@ -648,6 +648,7 @@
   "notifications.title": "Notifications",
   "notifications.unread": "{{n}} unread",
   "notifications.empty": "No notifications for now.",
+  "notifications.group_count": "{{n}} notifications",
   "notifications.unread_item": "(unread)",
   "notifications.read_all": "Mark all as read",
   "notifications.privacy": "Notifications contain no message and no name: open the link to see the details.",
@@ -1173,6 +1174,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Apply for help with school canteen costs",
   "parcours.type.PASS_CULTURE": "Activate the pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Apply for your retirement pension",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal",
-  "notifications.group_count": "{{n}} notifications"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal"
 }

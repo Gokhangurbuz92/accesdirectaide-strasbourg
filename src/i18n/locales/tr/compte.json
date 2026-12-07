@@ -648,6 +648,7 @@
   "notifications.title": "Bildirimler",
   "notifications.unread": "{{n}} okunmamış",
   "notifications.empty": "Şimdilik bildirim yok.",
+  "notifications.group_count": "{{n}} bildirim",
   "notifications.unread_item": "(okunmamış)",
   "notifications.read_all": "Tümünü okundu olarak işaretle",
   "notifications.privacy": "Bildirimler hiçbir mesaj veya isim içermez: ayrıntıları görmek için bağlantıyı açın.",
@@ -1173,6 +1174,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Okul yemekhanesi için yardım istemek",
   "parcours.type.PASS_CULTURE": "pass Culture'ü etkinleştirmek",
   "parcours.type.RETRAITE_DEMANDE": "Emeklilik başvurusu yapmak",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek",
-  "notifications.group_count": "{{n}} bildirim"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek"
 }

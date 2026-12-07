@@ -46,6 +46,7 @@ const CONFIG = {
     CSP_REPORT: { limit: 20, window: 60 },
     PUBLIC_INDICATORS: { limit: 30, window: 60 },   // G8: public indicators (cached 6 h on the server; a page asks once)
     PUBLIC_OBSERVATOIRE: { limit: 30, window: 60 },   // G14-OBS: public observatoire JSON / CSV (cached 1 h on the server)
+    PUBLIC_INTEROP: { limit: 30, window: 60 },   // R12.1: versioned interop exports of the public directory (closed unless ADA_INTEROP_EXPORT=open)
     SUPPORT_AVAILABILITY: { limit: 30, window: 60 },   // R12 T4: GET /api/support (anonymous operator availability, no personal data), per IP
     PUBLIC_SIGNAL: { limit: 10, window: 60 },   // G14-OBS: opt-in situation counter (one count per choice; fails closed: a count is dropped, nothing else)
     TRANSLATION_READ: { limit: 120, window: 60 },   // R32: public translations of verified content (a page asks once or twice)
@@ -139,7 +140,7 @@ function hashKey(/** @type {string} */ key) {
 const PUBLIC_READ_ACTIONS = new Set([
     'SEARCH_AIDES', 'SEARCH_STRUCTURES', 'SEARCH_RESSOURCES', 
     'DREES_API', 'TAXONOMY', 'RDV_PUBLIC_READ', 'MESSAGE_USER_READ', 
-    'MESSAGE_PRO_READ', 'ASSISTANT_CHAT', 'ASSISTANT_RECOS', 'DIAGNOSTIC', 'PDF_EXPORT', 'TERRITORY_LOOKUP', 'PUBLIC_INDICATORS', 'PUBLIC_OBSERVATOIRE', 'SUPPORT_AVAILABILITY'
+    'MESSAGE_PRO_READ', 'ASSISTANT_CHAT', 'ASSISTANT_RECOS', 'DIAGNOSTIC', 'PDF_EXPORT', 'TERRITORY_LOOKUP', 'PUBLIC_INDICATORS', 'PUBLIC_INTEROP', 'PUBLIC_OBSERVATOIRE', 'SUPPORT_AVAILABILITY'
 ]);
 
 // R43: the former AUTH_OR_SENSITIVE_MUTATION list was never read: shouldFailClosed() fails closed for EVERY action outside PUBLIC_READ_ACTIONS (unknown ones included)

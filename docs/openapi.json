@@ -3048,6 +3048,102 @@
         }
       }
     },
+    "/public/interop": {
+      "get": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Exports d'interopérabilité versionnés de l'annuaire public (R12.1) : data·inclusion (structures + services), HSDS 3.0 (organizations, services, locations, service_at_locations), CPSV-AP (graphe JSON-LD). Seuls les lieux publiés (règle publicVisibility) ; ni courriel ni téléphone. Licence Ouverte 2.0, source et attribution de chaque lieu ; juridiction (pays, territoire) et mention qu'aucun droit n'est attribué. Version : en-tête Accept-Version (ou ?v=), réponse X-ADA-API-Version ; en v1 des champs peuvent être ajoutés, jamais retirés ni renommés. 30 lectures par minute et par adresse. Fermé (404) sauf ADA_INTEROP_EXPORT=open",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "data-inclusion",
+                "hsds",
+                "cpsv-ap"
+              ]
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "FR"
+            },
+            "description": "Pays couvert : FR seulement ; un autre pays est refusé (404 JURISDICTION_NOT_COVERED), aucune donnée française n'est servie pour lui."
+          },
+          {
+            "name": "territory",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "FR-67"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1
+            },
+            "description": "500 lieux par page ; hasMore indique une page suivante."
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "Accept-Version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "schema ada.interop.v1 : apiVersion, format, formatVersion, formatReference, generatedAt, licence, attribution, jurisdiction, legalSemantics, page, pageSize, hasMore et les parties du format"
+          },
+          "400": {
+            "description": "QUERY_PARAMETER_NOT_ACCEPTED"
+          },
+          "404": {
+            "description": "Fermé (ADA_INTEROP_EXPORT n'est pas « open ») ou JURISDICTION_NOT_COVERED"
+          },
+          "406": {
+            "description": "API_VERSION_NOT_SUPPORTED"
+          },
+          "429": {
+            "description": "Trop de demandes"
+          },
+          "500": {
+            "description": "INTEROP_UNAVAILABLE"
+          }
+        }
+      }
+    },
     "/public/signal": {
       "post": {
         "tags": [
