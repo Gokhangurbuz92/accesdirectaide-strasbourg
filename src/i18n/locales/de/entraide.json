@@ -152,5 +152,12 @@
   "safety.stop": "Sie können jederzeit ohne Begründung aufhören und eine Person melden oder blockieren.",
   "safety.title": "Ihre Sicherheit zuerst",
   "sent.title": "Meine Anfragen",
-  "title": "Gegenseitige Hilfe"
+  "title": "Gegenseitige Hilfe",
+  "handoff.title": "Wenn eine helfende Hand nicht reicht",
+  "handoff.body": "Die Menschen der Nachbarschaftshilfe sind keine Fachkräfte: Sie sehen keine Akte, geben keine offizielle Stellungnahme ab und entscheiden nichts. Für ein Recht, einen Behördengang oder eine Entscheidung wenden Sie sich an eine geprüfte Stelle.",
+  "handoff.directory": "Eine Fachkraft in Ihrer Nähe finden (France services und geprüfte Stellen)",
+  "handoff.start": "Wo fange ich an?",
+  "handoff.separate": "Sie nehmen selbst Kontakt mit der Stelle auf: Nichts aus der Nachbarschaftshilfe wird ihr übermittelt, und sie entscheidet selbst, ob sie Sie begleiten kann.",
+  "handoff.report": "Eine Person gibt sich als Fachkraft aus oder verlangt Dokumente von Ihnen? Melden Sie sie über ihr Angebot oder ihre Anfrage.",
+  "problem.expert_role": "Keine berufliche Rolle in der Notiz (Sozialarbeiterin, Anwalt, Arzt, Berater einer Behörde…): Nachbarschaftshilfe ist eine helfende Hand zwischen Menschen."
 }

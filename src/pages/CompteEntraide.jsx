@@ -8,7 +8,9 @@
  * Report (closed reasons) and block (both ways) from an offer or a request; leave Entraide (everything erased).
  */
 import { useCallback, useEffect, useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import SEO from '@/components/SEO';
+import { HUMAN_HELP_DIRECTORY } from '@/components/HumanHelpBlock';
 import { Button } from '@/components/ui/button';
 import { citizenApi } from '@/lib/citizenApi';
 import { formatDate, useT } from '@/i18n';
@@ -37,6 +39,28 @@ export function SafetyGuidance() {
         <li><span dir="ltr">3919</span> — {t('entraide:safety.n3919', 'Violences Femmes Info, gratuit et anonyme')}</li>
         <li><span dir="ltr">119</span> — {t('entraide:safety.n119', 'Allô Enfance en Danger, si un enfant est en danger')}</li>
       </ul>
+    </section>
+  );
+}
+
+/**
+ * R12.1 D1-§11B-20 — community-to-professional hand-off. Volunteers are not professionals: they never see a dossier, give no official opinion and decide
+ * nothing (a note claiming a professional role is refused: EXPERT_ROLE_CLAIM). For a right, a démarche or a decision, the person goes to a VERIFIED
+ * structure herself (the directory; « Par où commencer ? »): nothing of the entraide is passed on, and the structure decides itself whether it can help
+ * (its acceptance is its own, separate from the entraide). Someone presenting themself as a professional can be reported.
+ */
+export function ProfessionalHandoff() {
+  const { t } = useT('entraide');
+  return (
+    <section aria-labelledby="entraide-handoff-title" data-testid="entraide-handoff" className={box}>
+      <h2 id="entraide-handoff-title" className="text-lg font-semibold text-slate-900">{t('entraide:handoff.title', 'Quand un coup de main ne suffit pas')}</h2>
+      <p className="text-sm text-slate-800">{t('entraide:handoff.body', 'Les personnes de l’entraide ne sont pas des professionnels : elles ne voient aucun dossier, ne donnent pas d’avis officiel et ne décident de rien. Pour un droit, une démarche ou une décision, adressez-vous à une structure vérifiée.')}</p>
+      <ul className="list-disc space-y-1 ps-5 text-sm">
+        <li><Link className="font-medium text-blue-800 underline" to={HUMAN_HELP_DIRECTORY} data-testid="entraide-handoff-directory">{t('entraide:handoff.directory', 'Trouver un professionnel près de chez vous (France services et structures vérifiées)')}</Link></li>
+        <li><Link className="font-medium text-blue-800 underline" to="/par-ou-commencer" data-testid="entraide-handoff-start">{t('entraide:handoff.start', 'Par où commencer ?')}</Link></li>
+      </ul>
+      <p className="text-sm text-slate-700">{t('entraide:handoff.separate', 'C’est vous qui contactez la structure : rien de l’entraide ne lui est transmis, et c’est elle qui décide si elle peut vous accompagner.')}</p>
+      <p className="text-sm text-slate-700">{t('entraide:handoff.report', 'Une personne se présente comme professionnelle ou vous demande des documents ? Signalez-la depuis son offre ou sa demande.')}</p>
     </section>
   );
 }
@@ -291,6 +315,7 @@ export default function CompteEntraide() {
       <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
       <p className="text-sm text-slate-700">{t('entraide:intro', 'Des coups de main pratiques entre personnes majeures, sous un pseudonyme. Pas de messagerie : une adresse e-mail n’est montrée que si vous le choisissez, après l’accord des deux personnes.')}</p>
       <SafetyGuidance />
+      <ProfessionalHandoff />
       {state.closed && <p role="status" data-testid="entraide-closed" className="rounded-md border border-amber-400 bg-amber-50 p-3 text-amber-950">{t('entraide:closed', 'Cette fonction n’est pas encore ouverte. Elle le sera seulement après la validation de son analyse d’impact sur la protection des données.')}</p>}
       {state.error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900">{state.error}</p>}
       <div aria-live="polite" role="status">{message.text && <p className={`rounded-md border p-3 ${message.error ? 'border-red-200 bg-red-50 text-red-900' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>{message.text}</p>}</div>

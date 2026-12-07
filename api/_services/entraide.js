@@ -73,6 +73,13 @@ export const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const MONEY = /€|\$|£|\b(?:euros?|payer|payé|payée|paiement|payment|pay|rémunér\p{L}*|tarifs?|prix|argent|cash|money|price)(?!\p{L})/iu;
 
 /**
+ * R12.1 D1-§11B-20 — no false expert role: a volunteer never presents themself as a professional of social work, law, health or an administration in a
+ * note (« assistante sociale », « avocat », « juriste », « médecin », « conseiller CAF »…). Entraide stays practical help between peers; the professional
+ * route is the hand-off block of the page (verified structures, contacted by the person herself), never a volunteer acting as one.
+ */
+export const EXPERT_ROLE = /(?<!\p{L})(?:assistant\p{L}*\s+soci\p{L}*|travailleu\p{L}*\s+soci\p{L}*|[ée]ducat\p{L}*\s+sp[ée]cialis\p{L}*|conseill\p{L}*\s+(?:en\s+insertion|caf|cpam|france\s+travail|p[ôo]le\s+emploi|juridique|financ\p{L}*)|agent\p{L}*\s+(?:de\s+la\s+|du\s+|de\s+)?(?:caf|cpam|pr[ée]fecture|mairie|france\s+travail)|avocat\p{L}*|juriste\p{L}*|notaire\p{L}*|huissier\p{L}*|m[ée]decin\p{L}*|infirmi\p{L}*|psycholog\p{L}*|psychiatr\p{L}*|th[ée]rapeut\p{L}*|mandataire\s+judiciaire|expert\p{L}*|social\s+worker|lawyer|doctor|nurse)(?!\p{L})/iu;
+
+/**
  * what is wrong with a logistics note (empty = acceptable; an empty note is allowed)
  * @param {string | null | undefined} note @returns {string[]}
  */
@@ -83,6 +90,7 @@ export function noteProblems(note) {
   if (n.length > NOTE_MAX) p.push('NOTE_TOO_LONG');
   p.push(...textSafetyProblems(n));
   if (MONEY.test(n)) p.push('MONEY_IN_NOTE');
+  if (EXPERT_ROLE.test(n)) p.push('EXPERT_ROLE_CLAIM');
   return p;
 }
 

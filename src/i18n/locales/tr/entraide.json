@@ -152,5 +152,12 @@
   "safety.stop": "İstediğiniz zaman, gerekçe göstermeden bırakabilir, bir kişiyi bildirebilir veya engelleyebilirsiniz.",
   "safety.title": "Önce güvenliğiniz",
   "sent.title": "Taleplerim",
-  "title": "Dayanışma"
+  "title": "Dayanışma",
+  "handoff.title": "Bir yardım eli yetmediğinde",
+  "handoff.body": "Dayanışma ağındaki kişiler profesyonel değildir: hiçbir dosyayı görmez, resmi görüş vermez ve hiçbir şeye karar vermezler. Bir hak, bir işlem veya bir karar için doğrulanmış bir kuruma başvurun.",
+  "handoff.directory": "Yakınınızda bir profesyonel bulun (France services ve doğrulanmış kurumlar)",
+  "handoff.start": "Nereden başlamalı?",
+  "handoff.separate": "Kurumla siz kendiniz iletişime geçersiniz: dayanışma ağından ona hiçbir şey iletilmez ve size eşlik edip edemeyeceğine kurum karar verir.",
+  "handoff.report": "Biri kendini profesyonel olarak tanıtıyor veya sizden belge mi istiyor? Teklifinden veya talebinden onu bildirin.",
+  "problem.expert_role": "Notta profesyonel rol yok (sosyal hizmet uzmanı, avukat, doktor, bir kurumun danışmanı…): dayanışma, insanlar arasında bir yardım elidir."
 }
