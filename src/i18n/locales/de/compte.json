@@ -963,6 +963,8 @@
   "hds_dossiers.bad_type": "Nur PDF-, PNG- und JPEG-Dateien werden akzeptiert.",
   "hds_dossiers.locked": "Öffnen Sie zuerst Ihre Schlüssel mit der Passphrase von Mon Coffre.",
   "hds_dossiers.error": "Ein Fehler ist aufgetreten. Bitte versuchen Sie es erneut.",
+  "hds_dossiers.signin_text": "Melden Sie sich an, um Ihre geteilten Akten zu sehen.",
+  "hds_dossiers.sign_in": "Anmelden",
   "hds_dossiers.title_required": "Geben Sie dem Dossier einen Titel.",
   "hds_dossiers.created": "Dossier erstellt und verschlüsselt.",
   "hds_dossiers.choose_org": "Wählen Sie eine Einrichtung.",
@@ -1183,7 +1185,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Hilfe für die Schulkantine beantragen",
   "parcours.type.PASS_CULTURE": "Den pass Culture aktivieren",
   "parcours.type.RETRAITE_DEMANDE": "Die Rente beantragen",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten",
-  "hds_dossiers.signin_text": "Melden Sie sich an, um Ihre geteilten Akten zu sehen.",
-  "hds_dossiers.sign_in": "Anmelden"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Eine Entscheidung mit einem Verwaltungsrechtsbehelf anfechten"
 }

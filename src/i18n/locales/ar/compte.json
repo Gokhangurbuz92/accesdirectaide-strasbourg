@@ -963,6 +963,8 @@
   "hds_dossiers.bad_type": "تُقبل فقط ملفات PDF وPNG وJPEG.",
   "hds_dossiers.locked": "افتح أولًا مفاتيحك بالعبارة السرية لـ Mon Coffre.",
   "hds_dossiers.error": "حدث خطأ. يُرجى المحاولة مرة أخرى.",
+  "hds_dossiers.signin_text": "سجّل الدخول لرؤية ملفاتك المشتركة.",
+  "hds_dossiers.sign_in": "تسجيل الدخول",
   "hds_dossiers.title_required": "أعطِ الملف عنوانًا.",
   "hds_dossiers.created": "تم إنشاء الملف وتشفيره.",
   "hds_dossiers.choose_org": "اختر مؤسسة.",
@@ -1183,7 +1185,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "طلب مساعدة لمطعم المدرسة",
   "parcours.type.PASS_CULTURE": "تفعيل pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "طلب التقاعد",
-  "parcours.type.RECOURS_ADMINISTRATIF": "الطعن في قرار عبر تظلّم إداري",
-  "hds_dossiers.signin_text": "سجّل الدخول لرؤية ملفاتك المشتركة.",
-  "hds_dossiers.sign_in": "تسجيل الدخول"
+  "parcours.type.RECOURS_ADMINISTRATIF": "الطعن في قرار عبر تظلّم إداري"
 }

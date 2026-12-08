@@ -9,7 +9,7 @@
 import { evaluateMailerConfig } from '../api/_utils/mailer.js';
 import { LEGAL_PLACEHOLDERS } from '../src/config/legal-documents.js';
 import { openSurfaces, openJobs, proSelfRegistrationOpen, accountsScope, accountsExtras } from '../api/_utils/public-beta.js';
-import { LEGAL_DRAFTS_V21_NOTICE, LEGAL_DRAFTS_PRO_V16, LEGAL_DRAFTS_STRUCTURES_V13, LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
+import { LEGAL_DRAFTS_V21_RUNNING_DELETIONS, LEGAL_DRAFTS_V22_NOTICE, LEGAL_DRAFTS_V22_RUNNING_DELETIONS, LEGAL_DRAFTS_V21_NOTICE, LEGAL_DRAFTS_PRO_V16, LEGAL_DRAFTS_STRUCTURES_V13, LEGAL_DRAFTS_V17_NOTICE, LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10, approvedAtLeast, HEALTH_CONSENT_VERSION_PROPOSED, LEGAL_DRAFTS_PRO_V11, LEGAL_DRAFTS_PRO_V12, LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_R4_CGU, LEGAL_DRAFTS_R4_NOTICE, LEGAL_DRAFTS_TG_NOTICE, LEGAL_DRAFTS_V12 } from '../src/config/legal-drafts.js';
 import { externalBookingMode } from '../api/lib/external-booking.js';
 import { partnerAdapterConfig } from '../api/lib/partner-adapter/config.js';
 import { CAPABILITIES, capabilityState, capabilityStates, hdsAttestation, hdsAttestationProvider } from '../api/_utils/capabilities.js';
@@ -434,6 +434,21 @@ export function evaluateReleasePreflight(env, opts = {}) {
     add('retention.unverified_accounts_7d', why ? 'FAIL' : 'PASS', why
       ? `citizen accounts need purge step 6c in force (notice: never-confirmed account erased no later than 8 days after creation): ${why}`
       : 'step 6c (never-confirmed accounts: 7-day threshold, daily run, at most 8 days) executes');
+  }
+  // R12.3 (D-2026-12-08-01/02/04, L-14): the notice in force and the deletions that really run must say the same thing. Notice v22 lists the testimonial,
+  // story and Mon Parcours steps as running; v21 says they are not. Every step of the v22 list must execute iff notice >= v22 is in force.
+  {
+    const policy = opts.policy || RETENTION_POLICY;
+    const gate = executionGate(policy, env);
+    const runs = (/** @type {string} */ id) => gate.execute && gate.approvedSteps.has(id) && stepApprovalProblem(policy, { id }) === null;
+    const v22 = approvedAtLeast('notice-confidentialite', LEGAL_DRAFTS_V22_NOTICE, get('VITE_LEGAL_DOCS_APPROVED_VERSION'));
+    const listed = Object.keys(LEGAL_DRAFTS_V22_RUNNING_DELETIONS);
+    const notRunning = listed.filter((id) => !runs(id));
+    const runningBeyondV21 = listed.filter((id) => runs(id) && !Object.prototype.hasOwnProperty.call(LEGAL_DRAFTS_V21_RUNNING_DELETIONS, id));
+    const why = v22 && notRunning.length ? `notice ${LEGAL_DRAFTS_V22_NOTICE} in force says these deletions run, but they do not execute: ${notRunning.join(', ')}`
+      : !v22 && runningBeyondV21.length ? `these deletions execute but the notice in force (< ${LEGAL_DRAFTS_V22_NOTICE}) says they are not active: ${runningBeyondV21.join(', ')}` : null;
+    add('retention.notice_matches_running_deletions', why ? 'FAIL' : 'PASS', why || (v22 ? `notice ${LEGAL_DRAFTS_V22_NOTICE}: the ${listed.length} deletions it lists all execute`
+      : 'notice < v22: no deletion beyond the v21 list executes'));
   }
   // G14-R3: household (P24), trusted persons (P25) and the guardian link (P26) are described only from notice v14-2026-11-24 and cgu-citoyen
   // v13-2026-11-24 — opening one of them under an older approved text would process data the notice in force does not describe

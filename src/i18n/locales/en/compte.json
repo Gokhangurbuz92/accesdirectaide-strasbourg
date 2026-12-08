@@ -963,6 +963,8 @@
   "hds_dossiers.bad_type": "Only PDF, PNG and JPEG files are accepted.",
   "hds_dossiers.locked": "First open your keys with your Mon Coffre passphrase.",
   "hds_dossiers.error": "Something went wrong. Please try again.",
+  "hds_dossiers.signin_text": "Sign in to see your shared files.",
+  "hds_dossiers.sign_in": "Sign in",
   "hds_dossiers.title_required": "Give the file a title.",
   "hds_dossiers.created": "File created and encrypted.",
   "hds_dossiers.choose_org": "Choose an organisation.",
@@ -1183,7 +1185,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Apply for help with school canteen costs",
   "parcours.type.PASS_CULTURE": "Activate the pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Apply for your retirement pension",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal",
-  "hds_dossiers.signin_text": "Sign in to see your shared files.",
-  "hds_dossiers.sign_in": "Sign in"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal"
 }

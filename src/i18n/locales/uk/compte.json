@@ -963,6 +963,8 @@
   "hds_dossiers.bad_type": "Приймаються лише файли PDF, PNG і JPEG.",
   "hds_dossiers.locked": "Спочатку відкрийте свої ключі секретною фразою Mon Coffre.",
   "hds_dossiers.error": "Сталася помилка. Спробуйте ще раз.",
+  "hds_dossiers.signin_text": "Увійдіть, щоб побачити ваші спільні справи.",
+  "hds_dossiers.sign_in": "Увійти",
   "hds_dossiers.title_required": "Дайте справі назву.",
   "hds_dossiers.created": "Справу створено й зашифровано.",
   "hds_dossiers.choose_org": "Виберіть організацію.",
@@ -1183,7 +1185,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Попросити допомогу на шкільну їдальню",
   "parcours.type.PASS_CULTURE": "Активувати pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Подати заяву на пенсію",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Оскаржити рішення адміністративною скаргою",
-  "hds_dossiers.signin_text": "Увійдіть, щоб побачити ваші спільні справи.",
-  "hds_dossiers.sign_in": "Увійти"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Оскаржити рішення адміністративною скаргою"
 }

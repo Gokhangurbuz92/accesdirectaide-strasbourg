@@ -963,6 +963,8 @@
   "hds_dossiers.bad_type": "Yalnızca PDF, PNG ve JPEG dosyaları kabul edilir.",
   "hds_dossiers.locked": "Önce Mon Coffre gizli parolasıyla anahtarlarınızı açın.",
   "hds_dossiers.error": "Bir hata oluştu. Lütfen tekrar deneyin.",
+  "hds_dossiers.signin_text": "Paylaşılan dosyalarınızı görmek için giriş yapın.",
+  "hds_dossiers.sign_in": "Giriş yap",
   "hds_dossiers.title_required": "Dosyaya bir başlık verin.",
   "hds_dossiers.created": "Dosya oluşturuldu ve şifrelendi.",
   "hds_dossiers.choose_org": "Bir kurum seçin.",
@@ -1183,7 +1185,5 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Okul yemekhanesi için yardım istemek",
   "parcours.type.PASS_CULTURE": "pass Culture'ü etkinleştirmek",
   "parcours.type.RETRAITE_DEMANDE": "Emeklilik başvurusu yapmak",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek",
-  "hds_dossiers.signin_text": "Paylaşılan dosyalarınızı görmek için giriş yapın.",
-  "hds_dossiers.sign_in": "Giriş yap"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek"
 }
