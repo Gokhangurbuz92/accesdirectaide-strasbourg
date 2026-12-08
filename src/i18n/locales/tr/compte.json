@@ -1183,5 +1183,7 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Okul yemekhanesi için yardım istemek",
   "parcours.type.PASS_CULTURE": "pass Culture'ü etkinleştirmek",
   "parcours.type.RETRAITE_DEMANDE": "Emeklilik başvurusu yapmak",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Bir karara idari başvuru ile itiraz etmek",
+  "hds_dossiers.signin_text": "Paylaşılan dosyalarınızı görmek için giriş yapın.",
+  "hds_dossiers.sign_in": "Giriş yap"
 }

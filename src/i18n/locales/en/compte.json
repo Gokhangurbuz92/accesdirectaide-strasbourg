@@ -1183,5 +1183,7 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Apply for help with school canteen costs",
   "parcours.type.PASS_CULTURE": "Activate the pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Apply for your retirement pension",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Challenge a decision with an administrative appeal",
+  "hds_dossiers.signin_text": "Sign in to see your shared files.",
+  "hds_dossiers.sign_in": "Sign in"
 }

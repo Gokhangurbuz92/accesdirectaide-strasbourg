@@ -1183,5 +1183,7 @@
   "parcours.type.CANTINE_AIDE_DEMANDE": "Попросити допомогу на шкільну їдальню",
   "parcours.type.PASS_CULTURE": "Активувати pass Culture",
   "parcours.type.RETRAITE_DEMANDE": "Подати заяву на пенсію",
-  "parcours.type.RECOURS_ADMINISTRATIF": "Оскаржити рішення адміністративною скаргою"
+  "parcours.type.RECOURS_ADMINISTRATIF": "Оскаржити рішення адміністративною скаргою",
+  "hds_dossiers.signin_text": "Увійдіть, щоб побачити ваші спільні справи.",
+  "hds_dossiers.sign_in": "Увійти"
 }

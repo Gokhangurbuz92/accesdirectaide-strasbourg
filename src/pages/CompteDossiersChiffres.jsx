@@ -28,7 +28,7 @@ export default function CompteDossiersChiffres() {
   const { t } = useT('compte');
   const ids = { title: useId(), summary: useId(), end: useId(), q: useId(), shareEnd: useId(), consent: useId(), msg: useId(), file: useId() };
   const [unlocked, setUnlocked] = useState(Boolean(getVaultKey()));
-  const [state, setState] = useState({ loading: true, unavailable: false, dossiers: [], consentVersion: null, shareScope: null });
+  const [state, setState] = useState({ loading: true, unavailable: false, signedOut: false, dossiers: [], consentVersion: null, shareScope: null });
   const [message, setMessage] = useState(''); const [problem, setProblem] = useState(''); const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ title: '', summary: '', end: '' });
   const [open, setOpen] = useState(null);
@@ -60,7 +60,11 @@ export default function CompteDossiersChiffres() {
       const out = await hs.listOwn();
       if (!out) { setState({ loading: false, unavailable: true, dossiers: [], consentVersion: null, shareScope: null }); return; }
       setState({ loading: false, unavailable: false, dossiers: out.dossiers || [], consentVersion: out.shareConsentVersion || null, shareScope: out.shareScope || null });
-    } catch (err) { setState((s) => ({ ...s, loading: false })); setProblem(fail(err)); }
+    } catch (err) {
+      // live check 08/12/2026: a signed-out visitor got « Une erreur est survenue » (the ticket route answers 401) — ask them to sign in instead
+      if (err?.status === 401) { setState((s) => ({ ...s, loading: false, signedOut: true })); return; }
+      setState((s) => ({ ...s, loading: false })); setProblem(fail(err));
+    }
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- loaded once
   useEffect(() => { load(); }, [load]);
 
@@ -117,9 +121,13 @@ export default function CompteDossiersChiffres() {
       <p className="text-sm text-slate-700">{t('compte:hds_dossiers.intro', 'Vos dossiers sont chiffrés dans votre navigateur avant d’être conservés chez un hébergeur certifié pour les données de santé. Seules les structures que vous choisissez peuvent les lire. Vous pouvez retirer un accès à tout moment.')}</p>
       <div aria-live="polite" role="status">{message ? <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900" data-testid="hds-dossiers-status">{message}</p> : null}</div>
       {problem ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900" data-testid="hds-dossiers-problem">{problem}</p> : null}
+      {state.signedOut ? (<div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900" data-testid="hds-dossiers-signin">
+        <p>{t('compte:hds_dossiers.signin_text', 'Connectez-vous pour voir vos dossiers partagés.')}</p>
+        <Button asChild variant="outline" className="mt-2"><Link to="/auth/login?next=%2Fcompte%2Fdossiers-chiffres">{t('compte:hds_dossiers.sign_in', 'Se connecter')}</Link></Button>
+      </div>) : null}
       {state.unavailable ? <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" data-testid="hds-dossiers-unavailable">{t('compte:hds_dossiers.unavailable', 'Les dossiers chiffrés ne sont pas disponibles sur ce site pour le moment.')}</p> : null}
-      {!state.unavailable && !unlocked ? <HdsUnlock side="citizen" onDone={() => { setUnlocked(true); load(); }} testid="hds-dossiers-unlock" /> : null}
-      {!state.unavailable && unlocked ? (<>
+      {!state.unavailable && !state.signedOut && !unlocked ? <HdsUnlock side="citizen" onDone={() => { setUnlocked(true); load(); }} testid="hds-dossiers-unlock" /> : null}
+      {!state.unavailable && !state.signedOut && unlocked ? (<>
         <section className={box} aria-labelledby="hds-new">
           <h2 id="hds-new" className="text-lg font-semibold text-slate-900">{t('compte:hds_dossiers.new', 'Créer un dossier')}</h2>
           <form className="grid gap-3" onSubmit={create}>
