@@ -15,6 +15,8 @@ const M = (email, role = 'MODERATOR') => ({ email, role });
 
 /** group 1 (expired technical records), approved by the owner on 27/11/2026 after the Production dry run */
 const G1_STEPS = ['deletedTokensCount', 'deletedEmailChangeCount', 'deletedOutlookTokensCount', 'deletedAiMetricsCount', 'deletedLogsCount', 'pushSubscriptionsFailingDeleted', 'jobListingsExpiredMarked'];
+// R12.3 (owner 08/12/2026, L-03 / L-04, D-2026-12-08-01/02/05): approved after the Production dry run was read (0 rows) and the backup verified
+const R123_STEPS = ['testimonialsPendingExpired', 'testimonialSkeletonsDeleted', 'testimonialReportsDeleted', 'storiesPendingExpired', 'storySkeletonsDeleted', 'storyReportsDeleted', 'parcoursClosedStepsDeleted'];
 
 describe('staffing — fail closed', () => {
   it('nobody named: every function that needs a person is closed; X04 events need nobody', () => {
@@ -80,8 +82,8 @@ describe('retention policy G14', () => {
     expect(isPolicyApproved(RETENTION_POLICY)).toBe(true);
     expect(RETENTION_POLICY.version).toBe('d0212-2026-12-02-a7-365d');   // P8-SEL (owner 02/12/2026): a new version for the two selection durations; earlier durations unchanged
       // CR-01 (owner 01/12/2026): a new version for the four CR-01 durations; earlier durations unchanged   // R3 (owner 24/11/2026): a new version for the release-3 durations; these durations unchanged
-    expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS]);
-    expect(policySummary(RETENTION_POLICY)).toMatchObject({ approvedStepCount: 1 + G1_STEPS.length, decidedStepCount: 51 });   // + 4 CR-01 C2 / C8 steps (R11 opening review) + 1 Pilotage step (02/12/2026 § 1: frozen ABS exports, 3 years) + 3 P8-SEL steps (02/12/2026: inactive, archived, linked 2 years after last contact)   // + 4 CR-01 steps (01/12/2026; receptionCountersPruned = B5e-1)   // + 11 release-3 steps decided by the owner 24/11/2026   // 25 on 22/11 + the 2 moderation-case steps of 23/11 + G14-PS socialReferralsClosedDeleted (decided by the owner 23/11/2026)
+    expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS, ...R123_STEPS]);
+    expect(policySummary(RETENTION_POLICY)).toMatchObject({ approvedStepCount: 1 + G1_STEPS.length + R123_STEPS.length, decidedStepCount: 51 });   // + 4 CR-01 C2 / C8 steps (R11 opening review) + 1 Pilotage step (02/12/2026 § 1: frozen ABS exports, 3 years) + 3 P8-SEL steps (02/12/2026: inactive, archived, linked 2 years after last contact)   // + 4 CR-01 steps (01/12/2026; receptionCountersPruned = B5e-1)   // + 11 release-3 steps decided by the owner 24/11/2026   // 25 on 22/11 + the 2 moderation-case steps of 23/11 + G14-PS socialReferralsClosedDeleted (decided by the owner 23/11/2026)
   });
   it('the durations are the « (önerilen) » answers of the form', () => {
     const d = (k) => policyDays(RETENTION_POLICY, k);
@@ -99,7 +101,7 @@ describe('retention policy G14', () => {
       expect(step, id).toBeTruthy();
       if (step.durationKey) expect(() => policyDays(RETENTION_POLICY, step.durationKey), id).not.toThrow();
       // G14-PS: the social referral duration is decided (owner, 23/11/2026) like the others: only the step's own approval is missing
-      expect(stepApprovalProblem(RETENTION_POLICY, step), id).toBe(G1_STEPS.includes(id) ? null : 'STEP_NOT_APPROVED_IN_POLICY');
+      expect(stepApprovalProblem(RETENTION_POLICY, step), id).toBe(G1_STEPS.includes(id) || R123_STEPS.includes(id) ? null : 'STEP_NOT_APPROVED_IN_POLICY');
       expect(stepDecision(RETENTION_POLICY, id)).toBe(dec);
       if (id.startsWith('entraide')) expect(dec.condition).toBe(X03_AIPD_CONDITION);
     }

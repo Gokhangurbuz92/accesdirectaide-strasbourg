@@ -28,7 +28,7 @@ describe('notice v22: the running deletions', () => {
     expect(L.approvedVersionOf('notice-confidentialite', 'notice-confidentialite@v22-2026-12-08')).toBe('v22-2026-12-08');
   });
 
-  // EXPECTED TO FAIL until the main session records the R12.3 approvals (approvedSteps: dry run read, backup verified) in api/_services/retention-policy.js:
+  // R12.3: the 7 approvals are recorded in api/_services/retention-policy.js (Production dry run read 08/12/2026, backup verified):
   // the text must never name a step that is not approved, nor miss one that is.
   it('names exactly the steps of RETENTION_POLICY.approvedSteps (one to one)', () => {
     expect(Object.keys(L.LEGAL_DRAFTS_V22_RUNNING_DELETIONS).sort()).toEqual(Object.keys(RETENTION_POLICY.approvedSteps).sort());

@@ -23,7 +23,7 @@ const ROOT_DIR = path.join(__dirname, '..');
 
 // Date de révision du contenu (fixe). À changer uniquement quand le contenu du registre est révisé — jamais la date d'exécution.
 export const REGISTRE_VERSION = '1.0';   // R122 L-13 (07/12/2026): brought up to date with the code and the approved texts of 07/12/2026 — automatic deletions = only the steps of RETENTION_POLICY.approvedSteps (notice v21 § 4, retention.p1_v21), every other duration « pas encore activée »; crons read from vercel.json; assistant = Cloudflare Workers AI (notice v21 § 6), Ollama LAB only; HDS data (Mon Coffre, shared dossiers, attachments) only at Scalingo SAS when deployed (api/_utils/hds-gateway.js), no S3/R2 object storage for them; Upstash rate limiting in service; processors mapped to the exact notice v21 § 6 names (nom_notice_v21); R12 processing opened in Production on 07/12/2026 (T19, T43–T50) and T21 (LEGAL_FR/06 of 07/12/2026). 0.9 = G14-R4 (24/11/2026, PROPOSED): T35 testimonials (X02), T36 community stories (X01), T37 inclusive job board (X05) and the Release-4 notes (statut_r4) of T03 / T04 / T05 (shared dossiers, attachments and Mon Coffre recovery at the HDS service) — drafts until the owner approves notice v15 / cgu-citoyen v14. 0.8 = Release 3 owner legal approval (24/11/2026, OWNER_VALIDATED; CONTROL/master/completion/R3_OWNER_APPROVAL_2026-11-24.md): T04 (P29), T05 (P28), T11 / T15 (notice § 14), T29–T34 bases and the release-3 durations decided, AIPD lines R1–R9 signed by the owner (not a lawyer's or an expert's review). 0.7 = G14-R3 (24/11/2026, PROPOSED): release-3 follow-up (same 0.7): T04 appointment messaging (capability, HDS waiver, E9, in-thread report), T05 Mon Coffre at Scalingo HDS (E2E, art. 9.2.a), T10 content reports, T11 / T15 institution space and conventions (durations proposed), T34 partner referral bridge (FA-D7), Scalingo SAS (HDS) as a planned processor; T29 household, T30 guardian link (restricted form), T31 trusted persons, T32 events (X04); G14-R3G (same package): T33 representative of a protected adult. 0.6 = G14 owner legal approval (23/11/2026, OWNER_VALIDATED): P18 (T02), P19 (T08) and P20 (T25) bases decided, social referrals (T24) 12 months after closure decided, Cloudflare DPA v6.4 accepted online. 0.5 = G14 consolidation (23/11/2026): T02 OpenFisca at Scaleway, T08 Cloudflare Workers AI (branch g14-ai), T23 assisted mode, T24 social referrals, T25 Observatoire, T26 browser notifications and calendar files. Earlier:   // FA-D5 (18/11/2026): T22 backups + erasure traces, Scaleway and Cloudflare (R2) as processors, durations read from the code. 0.3 =   // Legal v5 (15/11/2026): provider contracts, transfer mechanisms and own-controller roles as read in CONTROL/v2/V4_SAGLAYICI_DOGRULAMA_2026-11-15.md; Mailjet retained for service e-mails, contact deleted on erasure. 0.2 = R42-LEGAL: natural-person operator, account-required appointments, guest booking retired, statuses of the beta
-export const REGISTRE_DATE_REVISION = '2026-12-07';
+export const REGISTRE_DATE_REVISION = '2026-12-08';   // R12.3: testimonial / story / Mon Parcours deletion steps approved (D-2026-12-08-01/02/05)
 
 export const CONTACT_PROTECTION_DONNEES = '[À COMPLÉTER : contact protection des données]';
 const DPA_INCONNU = 'inconnu / non signé';
@@ -788,9 +788,9 @@ export function buildRegistre({ retention, registry, legalEntity, backups, polic
                 destinataires: ['Public (texte publié et nom choisi)', 'Le modérateur nommé (jamais l\'adresse ni le compte de l\'auteur, ni l\'identité de qui signale)'],
                 sous_traitants: [vercel, neon, 'Mailjet (e-mails de modération, lorsque la fonction est ouverte)'],
                 conservation: [
-                    texte('Texte non relu', 'non appliqué', 'retiré automatiquement après 60 jours — décidé le 22/11/2026, étape testimonialsPendingExpired non approuvée'),
-                    texte('Ligne sans texte', 'non appliqué', '365 jours — décidé, étape testimonialSkeletonsDeleted non approuvée'),
-                    texte('Signalement', 'non appliqué', 'à la décision, au plus tard 90 jours — décidé, étape testimonialReportsDeleted non approuvée'),
+                    policyDur('Texte non relu', 'TESTIMONIAL_PENDING_DAYS', 'texte et nom effacés {j} jours après l\'envoi (retrait de l\'accord enregistré)', 'testimonialsPendingExpired'),
+                    policyDur('Ligne sans texte', 'TESTIMONIAL_SKELETON_DAYS', 'suppression {j} jours après le retrait, le refus ou la décision', 'testimonialSkeletonsDeleted'),
+                    policyDur('Signalement', 'UGC_REPORT_DAYS', 'à la décision, au plus tard {j} jours', 'testimonialReportsDeleted'),
                     texte('Décisions, contestations, sanctions', 'non appliqué', '1 an après la clôture du dossier — décidé le 23/11/2026'),
                 ],
                 mesures_securite: 'Compte majeur ; relecture humaine avant publication ; aucune décision automatisée ; refus des textes parlant de santé ou d\'un tiers ; modération par administrateur nommé avec MFA ; délais 24 h (urgent) / 7 jours affichés dans la file',
@@ -806,7 +806,9 @@ export function buildRegistre({ retention, registry, legalEntity, backups, polic
                 destinataires: ['Public (histoire et pseudonyme)', 'Le modérateur nommé'],
                 sous_traitants: [vercel, neon, 'Mailjet (e-mails de modération, lorsque la fonction est ouverte)'],
                 conservation: [
-                    texte('Texte non relu', 'non appliqué', 'retiré après 60 jours — décidé, étape storiesPendingExpired non approuvée'),
+                    policyDur('Texte non relu', 'STORY_PENDING_DAYS', 'texte effacé {j} jours après l\'envoi (retrait de l\'accord enregistré)', 'storiesPendingExpired'),
+                    policyDur('Ligne sans texte', 'STORY_SKELETON_DAYS', 'suppression {j} jours après le retrait, le refus ou la décision', 'storySkeletonsDeleted'),
+                    policyDur('Signalement', 'UGC_REPORT_DAYS', 'à la décision, au plus tard {j} jours', 'storyReportsDeleted'),
                     texte('Pseudonyme inactif', 'non appliqué', '730 jours sans histoire publiée ni en attente — décidé, étape communityMembersInactiveDeleted non approuvée'),
                     texte('Décisions, contestations, sanctions', 'non appliqué', '1 an après la clôture du dossier — décidé le 23/11/2026'),
                 ],

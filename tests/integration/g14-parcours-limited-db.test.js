@@ -214,10 +214,11 @@ describe.skipIf(!hasDatabase)('G14 — the limited Mon Parcours (real API entry,
     expect(line.count).toBeGreaterThanOrEqual(1);
 
     const STEPS = ['parcoursClosedStepsDeleted'];
-    // the production policy, enabled, pinned and the step listed: refused — the step has no record of its own yet (dry run read, backup verified)
-    const { RETENTION_POLICY } = await import('../../api/_services/retention-policy.js');
-    const prodRun = await purge.runGdprPurge({ env: { GDPR_PURGE_ENABLED: 'true', GDPR_PURGE_POLICY_VERSION: RETENTION_POLICY.version, GDPR_PURGE_APPROVED_STEPS: STEPS.join(',') } });
-    expect(prodRun.body.steps.find((l) => l.id === 'parcoursClosedStepsDeleted')).toMatchObject({ decision: 'not_approved_in_policy', approvalProblem: 'STEP_NOT_APPROVED_IN_POLICY' });
+    // R12.3 (D-2026-12-08-02): the production policy now carries the step's own record (Production dry run read 08/12/2026, backup verified) — it
+    // executes in Production once GDPR_PURGE_APPROVED_STEPS lists it (release_r123.sh). Not run here: the rows below are needed by the next checks.
+    const { RETENTION_POLICY, stepApprovalProblem } = await import('../../api/_services/retention-policy.js');
+    expect(stepApprovalProblem(RETENTION_POLICY, { id: 'parcoursClosedStepsDeleted', durationKey: 'PARCOURS_CLOSED_STEP_DAYS' })).toBeNull();
+    expect(RETENTION_POLICY.approvedSteps.parcoursClosedStepsDeleted).toMatchObject({ approvedOn: '2026-12-08', dryRunReviewedOn: '2026-12-08' });
     // a duration marked pending is refused even with a record (the mechanism stays for any later change)
     const t = approvedTestPolicy({ steps: STEPS });
     const pendingPolicy = { ...t, durations: { ...t.durations, PARCOURS_CLOSED_STEP_DAYS: { ...t.durations.PARCOURS_CLOSED_STEP_DAYS, pendingApproval: 'À APPROUVER' } } };

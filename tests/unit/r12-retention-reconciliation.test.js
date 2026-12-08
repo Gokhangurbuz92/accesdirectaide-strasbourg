@@ -31,7 +31,7 @@ const { CAPABILITIES } = await import('../../api/_utils/capabilities.js');
 const N20 = L.LEGAL_DRAFT_DOCUMENTS_V20_NOTICE[0];
 const N = Object.fromEntries(L.draftTextKeys(N20));
 const RETENTION_KEYS = Object.keys(N).filter((k) => k.startsWith('retention.') && k !== 'retention.title');
-const APPROVED = new Set(Object.keys(RETENTION_POLICY.approvedSteps || {}));
+const APPROVED = new Set(Object.keys(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS).filter((id) => RETENTION_POLICY.approvedSteps?.[id] || (() => { throw new Error(`v21 step no longer approved: ${id}`); })()));   // v20/v21 vs the steps running while in force (R12.3: v22 vs the current policy, r123-legal-v22.test.js; preflight retention.notice_matches_running_deletions)
 const STEP = Object.fromEntries(PURGE_STEPS.map((s) => [s.id, s]));
 const src = (/** @type {string} */ f) => readFileSync(f, 'utf8');
 const RECEPTION = src('api/_services/reception.js');

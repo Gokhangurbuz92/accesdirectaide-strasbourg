@@ -191,15 +191,16 @@ describe('G14 — what stays OFF', () => {
   });
 });
 
-describe('G14 — retention (decided 22/11/2026; the purge step still needs its own record)', () => {
+describe('G14 — retention (decided 22/11/2026; step record since 08/12/2026)', () => {
   const STEP = { id: 'parcoursClosedStepsDeleted', durationKey: 'PARCOURS_CLOSED_STEP_DAYS' };
   it('the closed-step duration is 730 days, decided by the controller on 22/11/2026; the approved policy version is unchanged; no step record is forged', () => {
     const d = RETENTION_POLICY.durations.PARCOURS_CLOSED_STEP_DAYS;
     expect(d).toMatchObject({ days: 730, decidedOn: '2026-11-22', basis: expect.stringContaining('décision du responsable 22/11/2026') });
     expect(d.pendingApproval).toBeUndefined();
     expect(isPolicyApproved(RETENTION_POLICY)).toBe(true);
-    expect(RETENTION_POLICY.approvedSteps.parcoursClosedStepsDeleted).toBeUndefined();   // dry run of this step not yet read in Production
-    expect(stepApprovalProblem(RETENTION_POLICY, STEP)).toBe('STEP_NOT_APPROVED_IN_POLICY');
+    // R12.3 (D-2026-12-08-02): the step record exists since the Production dry run was read on 08/12/2026 (0 rows) with the backup verified
+    expect(RETENTION_POLICY.approvedSteps.parcoursClosedStepsDeleted).toMatchObject({ approvedOn: '2026-12-08', dryRunReviewedOn: '2026-12-08', backupVerified: expect.stringContaining('K3') });
+    expect(stepApprovalProblem(RETENTION_POLICY, STEP)).toBeNull();
   });
   it('a duration marked pending never executes, even with a step record; the in-app notice follows the real execution only', () => {
     const rec = { approvedOn: '2026-12-01', dryRunReviewedOn: '2026-11-30', backupVerified: 'restore test' };
@@ -208,7 +209,9 @@ describe('G14 — retention (decided 22/11/2026; the purge step still needs its 
     expect(stepApprovalProblem(pending, STEP)).toBe('DURATION_PENDING_APPROVAL');
     expect(stepApprovalProblem(withRec, STEP)).toBeNull();
     const env = { GDPR_PURGE_ENABLED: 'true', GDPR_PURGE_POLICY_VERSION: RETENTION_POLICY.version, GDPR_PURGE_APPROVED_STEPS: 'unverifiedAccountsDeleted,parcoursClosedStepsDeleted' };
-    expect(stepWillExecute(RETENTION_POLICY, env, STEP)).toBe(false);   // no record
+    const others = Object.fromEntries(Object.entries(RETENTION_POLICY.approvedSteps).filter(([id]) => id !== 'parcoursClosedStepsDeleted'));
+    expect(stepWillExecute({ ...RETENTION_POLICY, approvedSteps: others }, env, STEP)).toBe(false);   // no record
+    expect(stepWillExecute(RETENTION_POLICY, env, STEP)).toBe(true);   // R12.3: production record present, step listed
     expect(stepWillExecute(withRec, env, STEP)).toBe(true);
     expect(stepWillExecute(pending, env, STEP)).toBe(false);
     expect(stepWillExecute(withRec, { ...env, GDPR_PURGE_APPROVED_STEPS: 'unverifiedAccountsDeleted' }, STEP)).toBe(false);

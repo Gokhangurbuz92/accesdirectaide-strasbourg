@@ -29,6 +29,9 @@
 /** the backup verified before the group-1 approval of 27/11/2026 */
 const G1_BACKUP = 'owner backup ada_pre-admin-decisions_20261126T132604Z (encrypted, decrypt + pg_restore --list verified by the owner script) + K3 scheduled nightly backups (ADAB2, EU) + restore evidence CONTROL/v2/c7/EVIDENCE_2026-11-12.json';
 
+/** the backup verified before the R12.3 approvals of 08/12/2026 */
+const R123_BACKUP = 'K3 scheduled backup 2026-12-08T02:17Z succeeded (ADAB2, EU, summary ok, 36 dumps in bucket) + Neon rescue branch pre-0072-20261208t114951z + monthly restore verification 2026-12-03 (Healthchecks ada-restore-verifier up)';
+
 export const POLICY_STATUS_PROPOSED = 'PROPOSED — NOT APPROVED';
 export const POLICY_STATUS_APPROVED = 'APPROVED';
 
@@ -222,6 +225,45 @@ export const RETENTION_POLICY = deepFreeze({
       approvedOn: '2026-11-27',
       dryRunReviewedOn: '2026-11-27',
       backupVerified: G1_BACKUP,
+    },
+    // R12.3 — owner approvals D-2026-12-08-01 (L-03 testimonials), D-2026-12-08-05 (L-03 extended to stories), D-2026-12-08-02 (L-04 Mon Parcours),
+    // chat 08/12/2026. Production dry run read 08/12/2026 14:35 Paris (g14_owner/purge/l14_kontrol.sh → purge_dryrun.sql, read-only session): 0 rows for
+    // each of the 7 steps; same run proved the effective configuration (L-14: policy pinned, 8 steps executed daily 7/7, none listed without a record).
+    // Each step executes only once the owner's release_r123.sh lists it in GDPR_PURGE_APPROVED_STEPS (and puts notice v22 in force with it).
+    testimonialsPendingExpired: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
+    },
+    testimonialSkeletonsDeleted: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
+    },
+    testimonialReportsDeleted: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
+    },
+    storiesPendingExpired: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
+    },
+    storySkeletonsDeleted: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
+    },
+    storyReportsDeleted: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
+    },
+    parcoursClosedStepsDeleted: {
+      approvedOn: '2026-12-08',
+      dryRunReviewedOn: '2026-12-08',
+      backupVerified: R123_BACKUP,
     },
   },
   // G14 — the DURATIONS of the expansion steps are decided by the controller (décision du responsable 22/11/2026, formulaire G14). That is not the

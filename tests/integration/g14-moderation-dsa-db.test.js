@@ -312,7 +312,8 @@ describe.skipIf(!hasDatabase)('G14 — moderation roles, DSA flows and expansion
       const { RETENTION_POLICY, stepApprovalProblem } = await import('../../api/_services/retention-policy.js');
       const policy = { ...RETENTION_POLICY, approvedSteps: { entraideRequestsAcceptedEnded: { approvedOn: '2026-11-22', dryRunReviewedOn: '2026-11-22', backupVerified: 'test' } } };
       expect(stepApprovalProblem(policy, { id: 'entraideRequestsAcceptedEnded' })).toBe('STEP_CONDITION_OPEN');
-      expect(stepApprovalProblem(RETENTION_POLICY, { id: 'testimonialsPendingExpired' })).toBe('STEP_NOT_APPROVED_IN_POLICY');
+      // R12.3 (D-2026-12-08-01): the L-03 step now carries its own production record (Production dry run read 08/12/2026)
+      expect(stepApprovalProblem(RETENTION_POLICY, { id: 'testimonialsPendingExpired' })).toBeNull();
     });
   });
 });

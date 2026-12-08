@@ -19,7 +19,7 @@ import { createElement } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { draftFor, draftTextKeys, latestDraftVersionOf } from '../../src/config/legal-drafts.js';
+import { draftFor, draftTextKeys, latestDraftVersionOf, LEGAL_DRAFTS_V21_RUNNING_DELETIONS } from '../../src/config/legal-drafts.js';
 import { RETENTION_POLICY } from '../../api/_services/retention-policy.js';
 
 const V21 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v21-2026-12-03,cgu-professionnel@v16-2026-12-03,conditions-structures@v13-2026-12-03';
@@ -42,8 +42,9 @@ describe('L-01: privacy summary page follows the retention statement of the noti
     expect(screen.getByTestId('privacy-retention-in-force')).toHaveTextContent(fr);
     expect(container.textContent).not.toContain(OLD);
   });
-  it('the notice v21 sentence names exactly the steps approved in retention-policy.js (8 steps)', () => {
-    expect(Object.keys(RETENTION_POLICY.approvedSteps).sort()).toEqual(['deletedAiMetricsCount', 'deletedEmailChangeCount', 'deletedLogsCount',
+  it('the notice v21 sentence names exactly the 8 steps running while v21 is in force (all still approved in retention-policy.js; v22 adds the R12.3 steps)', () => {
+    for (const id of Object.keys(LEGAL_DRAFTS_V21_RUNNING_DELETIONS)) expect(RETENTION_POLICY.approvedSteps[id], id).toBeTruthy();
+    expect(Object.keys(LEGAL_DRAFTS_V21_RUNNING_DELETIONS).sort()).toEqual(['deletedAiMetricsCount', 'deletedEmailChangeCount', 'deletedLogsCount',
       'deletedOutlookTokensCount', 'deletedTokensCount', 'jobListingsExpiredMarked', 'pushSubscriptionsFailingDeleted', 'unverifiedAccountsDeleted']);
   });
   it('an older notice in force (v13): the page keeps its own sentence', async () => {

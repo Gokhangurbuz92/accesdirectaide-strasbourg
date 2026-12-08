@@ -43,6 +43,8 @@ const APPROVED = 'cgu-citoyen@v13-2026-11-24,notice-confidentialite@v14-2026-11-
 
 /** group 1 (expired technical records), approved by the owner on 27/11/2026 after the Production dry run */
 const G1_STEPS = ['deletedTokensCount', 'deletedEmailChangeCount', 'deletedOutlookTokensCount', 'deletedAiMetricsCount', 'deletedLogsCount', 'pushSubscriptionsFailingDeleted', 'jobListingsExpiredMarked'];
+// R12.3 (owner 08/12/2026, L-03 / L-04, D-2026-12-08-01/02/05): approved after the Production dry run was read (0 rows) and the backup verified
+const R123_STEPS = ['testimonialsPendingExpired', 'testimonialSkeletonsDeleted', 'testimonialReportsDeleted', 'storiesPendingExpired', 'storySkeletonsDeleted', 'storyReportsDeleted', 'parcoursClosedStepsDeleted'];
 
 describe('R3 owner approval (24/11/2026) — legal texts', () => {
   it('status strings: approved on 24/11/2026 by the controller, worded like LEGAL_DRAFTS_V12_STATUS; no review claimed', () => {
@@ -110,7 +112,7 @@ describe('R3 owner approval — retention', () => {
       expect(RETENTION_POLICY.approvedSteps[id], id).toBeUndefined();
       expect(stepApprovalProblem(RETENTION_POLICY, /** @type {any} */ (PURGE_STEPS.find((s) => s.id === id))), id).toBe('STEP_NOT_APPROVED_IN_POLICY');
     }
-    expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS]);
+    expect(Object.keys(RETENTION_POLICY.approvedSteps)).toEqual(['unverifiedAccountsDeleted', ...G1_STEPS, ...R123_STEPS]);
   });
   it('a new policy version; Production must pin GDPR_PURGE_POLICY_VERSION to it, the previous pin is a dry run', () => {
     expect(RETENTION_POLICY.version).toBe('d0212-2026-12-02-a7-365d');   // P8-SEL (owner 02/12/2026): a new version for the two selection durations; earlier durations unchanged

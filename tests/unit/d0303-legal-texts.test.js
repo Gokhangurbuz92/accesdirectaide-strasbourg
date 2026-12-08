@@ -221,7 +221,8 @@ describe('D0303 legal texts (audit corrections)', () => {
     const retention = N20.sections.find((s) => s.id === 'retention').items.map((x) => String(x.text || x));
     expect(retention[16]).toBe(n['retention.parcours_v20']);
     expect(n['retention.parcours_v20']).toBe(`${L.LEGAL_DRAFTS_V10_PARCOURS_RETENTION} L'effacement automatique à 24 mois, et l'avis qui le précède, ne sont pas encore activés.`);
-    expect(Object.keys(RETENTION_POLICY.approvedSteps || {})).not.toContain('parcoursClosedStepsDeleted');
+    // R12.3 (08/12/2026): the step is now approved; v20 stays the historical signed text — notice v22 states the running erasure (r123-legal-v22.test.js)
+    expect(Object.keys(RETENTION_POLICY.approvedSteps || {})).toContain('parcoursClosedStepsDeleted');
     // structures v12 role 3 — durations per element
     const p3 = r['roles.p3_v12'];
     expect(p3).toContain('ADA tient pour son compte le dossier d\'affectation, pendant les durées indiquées dans la notice de confidentialité (section 4), la capacité déclarée de ses membres, tant que la structure ne la modifie pas ou ne la retire pas, et la réservation de ses ressources partagées (ressource et nombre d\'unités, sans donnée sur la personne), qui reste attachée à son rendez-vous et est supprimée avec lui ou lorsque le service du rendez-vous change ;');

@@ -1,7 +1,7 @@
 {
   "_avertissement": "Fichier GÉNÉRÉ par scripts/gdpr-suite.mjs — ne pas modifier à la main. Vue synthétique, PROJET non validé par un juriste. Référence : LEGAL_FR/06_REGISTRE_TRAITEMENTS.md.",
   "version": "1.0",
-  "date_mise_a_jour": "2026-12-07",
+  "date_mise_a_jour": "2026-12-08",
   "statut_document": "PROJET — RELECTURE JURIDIQUE REQUISE",
   "sources_code": {
     "retention": "api/_handlers/cron/gdpr-purge.js",
@@ -1327,24 +1327,27 @@
       "conservation": [
         {
           "donnee": "Texte non relu",
-          "duree_jours": null,
-          "source": null,
-          "statut": "non appliqué",
-          "description": "pas encore activée — retiré automatiquement après 60 jours — décidé le 22/11/2026, étape testimonialsPendingExpired non approuvée"
+          "duree_jours": 60,
+          "source": "retention-policy.TESTIMONIAL_PENDING_DAYS",
+          "etape_purge": "testimonialsPendingExpired",
+          "statut": "appliqué",
+          "description": "texte et nom effacés 60 jours après l'envoi (retrait de l'accord enregistré) (tâche gdpr-purge quotidienne à 03:00 UTC, étape testimonialsPendingExpired approuvée)"
         },
         {
           "donnee": "Ligne sans texte",
-          "duree_jours": null,
-          "source": null,
-          "statut": "non appliqué",
-          "description": "pas encore activée — 365 jours — décidé, étape testimonialSkeletonsDeleted non approuvée"
+          "duree_jours": 365,
+          "source": "retention-policy.TESTIMONIAL_SKELETON_DAYS",
+          "etape_purge": "testimonialSkeletonsDeleted",
+          "statut": "appliqué",
+          "description": "suppression 365 jours après le retrait, le refus ou la décision (tâche gdpr-purge quotidienne à 03:00 UTC, étape testimonialSkeletonsDeleted approuvée)"
         },
         {
           "donnee": "Signalement",
-          "duree_jours": null,
-          "source": null,
-          "statut": "non appliqué",
-          "description": "pas encore activée — à la décision, au plus tard 90 jours — décidé, étape testimonialReportsDeleted non approuvée"
+          "duree_jours": 90,
+          "source": "retention-policy.UGC_REPORT_DAYS",
+          "etape_purge": "testimonialReportsDeleted",
+          "statut": "appliqué",
+          "description": "à la décision, au plus tard 90 jours (tâche gdpr-purge quotidienne à 03:00 UTC, étape testimonialReportsDeleted approuvée)"
         },
         {
           "donnee": "Décisions, contestations, sanctions",
@@ -1382,10 +1385,27 @@
       "conservation": [
         {
           "donnee": "Texte non relu",
-          "duree_jours": null,
-          "source": null,
-          "statut": "non appliqué",
-          "description": "pas encore activée — retiré après 60 jours — décidé, étape storiesPendingExpired non approuvée"
+          "duree_jours": 60,
+          "source": "retention-policy.STORY_PENDING_DAYS",
+          "etape_purge": "storiesPendingExpired",
+          "statut": "appliqué",
+          "description": "texte effacé 60 jours après l'envoi (retrait de l'accord enregistré) (tâche gdpr-purge quotidienne à 03:00 UTC, étape storiesPendingExpired approuvée)"
+        },
+        {
+          "donnee": "Ligne sans texte",
+          "duree_jours": 365,
+          "source": "retention-policy.STORY_SKELETON_DAYS",
+          "etape_purge": "storySkeletonsDeleted",
+          "statut": "appliqué",
+          "description": "suppression 365 jours après le retrait, le refus ou la décision (tâche gdpr-purge quotidienne à 03:00 UTC, étape storySkeletonsDeleted approuvée)"
+        },
+        {
+          "donnee": "Signalement",
+          "duree_jours": 90,
+          "source": "retention-policy.UGC_REPORT_DAYS",
+          "etape_purge": "storyReportsDeleted",
+          "statut": "appliqué",
+          "description": "à la décision, au plus tard 90 jours (tâche gdpr-purge quotidienne à 03:00 UTC, étape storyReportsDeleted approuvée)"
         },
         {
           "donnee": "Pseudonyme inactif",
@@ -1867,8 +1887,8 @@
           "duree_jours": 730,
           "source": "retention-policy.PARCOURS_CLOSED_STEP_DAYS",
           "etape_purge": "parcoursClosedStepsDeleted",
-          "statut": "non appliqué",
-          "description": "pas encore activée — suppression 730 jours après la clôture de l'étape (étape parcoursClosedStepsDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
+          "statut": "appliqué",
+          "description": "suppression 730 jours après la clôture de l'étape (tâche gdpr-purge quotidienne à 03:00 UTC, étape parcoursClosedStepsDeleted approuvée)"
         },
         {
           "donnee": "Préférence de revérification",

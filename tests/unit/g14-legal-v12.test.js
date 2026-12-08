@@ -152,8 +152,12 @@ describe('legal drafts v12 / v13 (23/11/2026) — X04, X01, X02 and the moderati
     expect(b['retention.notices_v12']).toMatch(/12 mois après la décision.*contestation est en cours/);
     // owner decisions 23/11/2026: « retiré automatiquement » (steps DECIDED, approved only after their dry run) and decisions / appeals / sanctions 1 year
     // after the case is closed (MODERATION_CASE_CLOSED_DAYS, two decided steps)
-    for (const id of ['testimonialsPendingExpired', 'storiesPendingExpired', 'contentNoticesDeleted', 'moderationDecisionsDeleted', 'moderationSanctionsDeleted']) {
+    for (const id of ['contentNoticesDeleted', 'moderationDecisionsDeleted', 'moderationSanctionsDeleted']) {
       expect(RETENTION_POLICY.approvedSteps?.[id], id).toBeUndefined(); expect(RETENTION_POLICY.decidedSteps?.[id], id).toBeTruthy();
+    }
+    // R12.3 (D-2026-12-08-01 / -05): the 60-day testimonial and story steps carry their own record since the Production dry run of 08/12/2026
+    for (const id of ['testimonialsPendingExpired', 'storiesPendingExpired']) {
+      expect(RETENTION_POLICY.approvedSteps?.[id], id).toMatchObject({ approvedOn: '2026-12-08', dryRunReviewedOn: '2026-12-08' }); expect(RETENTION_POLICY.decidedSteps?.[id], id).toBeTruthy();
     }
     for (const x of [b['retention.content_v12'], f['publishing.i3_v12']]) expect(x).toMatch(/60 jours est retiré automatiquement/);
     expect(D.MODERATION_CASE_CLOSED_DAYS.days).toBe(365); expect(WARNING_WINDOW_DAYS).toBe(365);
