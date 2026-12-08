@@ -2,7 +2,7 @@
 /**
  * G8 (live check 19/11/2026 after the G4 opening): /politique-confidentialite § 2 still said that the questionnaire's answers are sent to the server and
  * kept 24 h on the device, while /orientation runs entirely in the browser. With VITE_ORIENTATION_BROWSER_ONLY=1 the page now shows the APPROVED privacy
- * notice v8 paragraph (no new legal wording), and names the approved notice in force; the « relecture juridique en cours » status stays visible.
+ * notice v8 paragraph (no new legal wording), and names the approved notice in force; L-12 (08/12/2026): the status line then says the page summarises that approved notice (no « relecture juridique en cours »).
  */
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
@@ -33,7 +33,8 @@ describe('G8: privacy page § 2 follows the orientation mode', () => {
     expect(container.textContent).not.toContain('Effacer mes réponses enregistrées sur cet appareil');
     expect(screen.getByTestId('privacy-reference-notice')).toHaveTextContent('version v8-2026-11-19');
     expect(within(screen.getByTestId('privacy-reference-notice')).getByRole('link')).toHaveAttribute('href', '/confidentialite/notice');
-    expect(container.textContent).toContain('relecture juridique en cours');
+    expect(container.textContent).not.toContain('relecture juridique en cours');
+    expect(screen.getByTestId('legal-status-label')).toHaveTextContent('Cette page est un résumé. Texte en vigueur : la notice de confidentialité, version v8-2026-11-19, approuvée par le responsable du traitement.');
   });
 
   it('flag off (server orientation): the previous text and the erase button stay; no notice named while none is approved', async () => {
@@ -43,6 +44,7 @@ describe('G8: privacy page § 2 follows the orientation mode', () => {
     expect(container.textContent).toContain(OLD);
     expect(screen.queryByTestId('privacy-questionnaire-browser-only')).toBeNull();
     expect(screen.queryByTestId('privacy-reference-notice')).toBeNull();
+    expect(screen.getByTestId('legal-status-label')).toHaveTextContent('texte non encore approuvé par le responsable du traitement');
   });
 });
 

@@ -27,7 +27,7 @@ const T5 = 'cgu-citoyen@v14-2026-11-24,notice-confidentialite@v21-2026-12-03,cgu
 describe('D-2026-12-02-01 legal texts', () => {
   it('three versions after CR-01, signed with reservations (03/12/2026); the rendered default stays CR-01 until the owner names them', () => {
     expect([N19.version, P14.version, S11.version]).toEqual(['v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02']);
-    expect(L.LEGAL_DRAFT_VERSIONS.slice(-9, -6)).toEqual(['v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02']);   // D0303: v20 / v15 / v12 follow, then R12 T5 v21 / v16 / v13
+    expect(L.LEGAL_DRAFT_VERSIONS.slice(-10, -7)).toEqual(['v19-2026-12-02', 'v14-2026-12-02', 'v11-2026-12-02']);   // D0303: v20 / v15 / v12 follow, then R12 T5 v21 / v16 / v13
     expect(L.LEGAL_DRAFTS_D0212_STATUS).toMatch(/^APPROVED WITH RESERVATIONS — dossier consolidé signé le 03\/12\/2026/);
     expect(L.LEGAL_DRAFTS_D0212_STATUS).toMatch(/v20 \/ cgu-professionnel v15 \/ conditions-structures v12/);
     expect(L.approvedVersionOf('notice-confidentialite', CR01)).toBe('v18-2026-12-01');

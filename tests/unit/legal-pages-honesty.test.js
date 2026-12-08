@@ -46,7 +46,7 @@ describe('legal pages use a fixed, versioned date', () => {
   it.each(LEGAL_PAGES)('%s imports LEGAL_DOCS_VERSION and never shows new Date() as the update date', (f) => {
     const src = read(f);
     expect(src).toMatch(/import\s*\{[^}]*\bLEGAL_DOCS_VERSION\b[^}]*\}\s*from\s*'@\/config\/legal-documents'/);
-    expect(src).toMatch(/LEGAL_DOCS_LABEL/);
+    expect(src).toMatch(/LEGAL_DOCS_LABEL|legalSummaryLabel\(/);   // L-12: the privacy summary names the approved notice (legalSummaryLabel)
     expect(src).not.toMatch(/new Date\(\)/);
     expect(src).not.toMatch(/suppressHydrationWarning/);
   });
@@ -54,7 +54,9 @@ describe('legal pages use a fixed, versioned date', () => {
   it('the label is the fixed draft date', () => {
     expect(LEGAL_DOCS_VERSION.date).toBe('2026-11-04');   // R42-LEGAL: texts changed on 04/11/2026 (version 0.3)
     expect(formatLegalDate('2026-10-21')).toBe('21 octobre 2026');
-    expect(LEGAL_DOCS_LABEL).toBe('Version projet du 4 novembre 2026 — relecture juridique en cours');
+    // L-12 (D-2026-12-08-03): no external legal review is implied (none took place); a page without an approved source text stays a draft
+    expect(LEGAL_DOCS_LABEL).toBe('Version projet du 4 novembre 2026 — texte non encore approuvé par le responsable du traitement');
+    expect(LEGAL_DOCS_LABEL).not.toMatch(/relecture juridique/);
   });
 });
 

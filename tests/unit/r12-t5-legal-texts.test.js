@@ -42,9 +42,10 @@ const STRUCTURES_KEYS = ['roles.p3_v13', 'roles.p4_v13'];
 describe('R12 T5 legal texts (reconciliation corrections)', () => {
   it('three new PROPOSED versions after v20 / v15 / v12, the newest drafts; in force only once named', () => {
     expect([N21.version, P16.version, S13.version]).toEqual(['v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03']);
-    expect(L.LEGAL_DRAFT_VERSIONS.slice(-6)).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03', 'v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03']);
+    // R12.3 (08/12/2026): notice v22 follows (tests/unit/r123-legal-v22.test.js)
+    expect(L.LEGAL_DRAFT_VERSIONS.slice(-7)).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03', 'v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03', 'v22-2026-12-08']);
     expect(L.LEGAL_DRAFTS_R12T5_STATUS).toMatch(/^PROPOSED/);
-    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v16-2026-12-03', 'conditions-structures@v13-2026-12-03', 'notice-confidentialite@v21-2026-12-03']);
+    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v16-2026-12-03', 'conditions-structures@v13-2026-12-03', 'notice-confidentialite@v22-2026-12-08']);
     expect([L.approvedVersionOf('notice-confidentialite', T5), L.approvedVersionOf('cgu-professionnel', T5), L.approvedVersionOf('conditions-structures', T5)])
       .toEqual(['v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03']);
     // the signed set alone keeps the signed versions in force
@@ -92,8 +93,9 @@ describe('R12 T5 legal texts (reconciliation corrections)', () => {
 
   it('N1: retention.p1_v21 names exactly the approved purge steps (RETENTION_POLICY.approvedSteps) and says the other durations are « pas encore activée »', () => {
     const p1 = keysOf(N21)['retention.p1_v21'];
-    const approved = Object.keys(RETENTION_POLICY.approvedSteps || {}).sort();
-    expect(Object.keys(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS).sort()).toEqual(approved);   // a new approval or a withdrawal makes the text stale: fails here
+    // the steps approved when v21 was written (03/12/2026); later approvals (R12.3, 08/12/2026) are pinned to notice v22 by tests/unit/r123-legal-v22.test.js
+    const approved = Object.entries(RETENTION_POLICY.approvedSteps || {}).filter(([, a]) => a.approvedOn <= '2026-12-03').map(([id]) => id).sort();
+    expect(Object.keys(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS).sort()).toEqual(approved);   // a withdrawal makes the text stale: fails here
     for (const [id, phrase] of Object.entries(L.LEGAL_DRAFTS_V21_RUNNING_DELETIONS)) {
       expect(STEP[id], id).toBeTruthy();
       expect(p1, id).toContain(phrase);

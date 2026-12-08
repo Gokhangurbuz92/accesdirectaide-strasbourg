@@ -1798,6 +1798,68 @@ export const LEGAL_DRAFTS_STRUCTURES_V13_CHANGES = Object.freeze({
 export const LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13 = [withSections(LEGAL_DRAFTS_STRUCTURES_V13_CHANGES, LEGAL_DRAFTS_STRUCTURES_V13)(docOf(LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12, 'conditions-structures'))];
 
 /*
+ * R12.3 (08/12/2026) — owner decisions D-2026-12-08-01 (L-03, testimonials not reviewed in 60 days), D-2026-12-08-02 (L-04, Mon Parcours 24 months) and
+ * D-2026-12-08-04 (L-14, the notice states the deletions actually running, derived from the policy: no literal count), CONTROL/master/completion/
+ * OWNER_DECISIONS_2026-12-01.md. notice v22 = v21 + located changes only (amend(): a missing anchor throws):
+ *   retention.p1_v22          the running list = LEGAL_DRAFTS_V22_RUNNING_DELETIONS, pinned one to one to RETENTION_POLICY.approvedSteps by
+ *                             tests/unit/r123-legal-v22.test.js (steps: api/_services/gdpr-purge-expansion-steps.js testimonialsPendingExpired [TESTIMONIAL_PENDING_DAYS 60,
+ *                             Testimonial.submittedAt, status pending: text + displayName erased, reports deleted, ConsentLog withdrawal], testimonialSkeletonsDeleted
+ *                             [TESTIMONIAL_SKELETON_DAYS 365, text-less rejected / withdrawn / taken_down rows], testimonialReportsDeleted [UGC_REPORT_DAYS 90,
+ *                             createdAt]; api/_handlers/cron/gdpr-purge.js parcoursClosedStepsDeleted [PARCOURS_CLOSED_STEP_DAYS 730, closing date = last STATUS
+ *                             event else updatedAt, states DECISION_POSITIVE / DECISION_NEGATIVE / CLOSED; ParcoursEvent + ParcoursReminder cascade]); every step
+ *                             spares a legal hold, a processing restriction and an open rights request.
+ *   retention.parcours_v22    « pas encore activés » removed: the 30-day notice (api/_services/citizen-inbox.js PARCOURS_CLOSED_STEP_EXPIRING) appears exactly
+ *                             when the step executes (stepWillExecute); a step can be deleted at any time by the person (api/_services/mon-espace.js removeItem,
+ *                             any state).
+ *   retention.action_plan_v22 the action plan lives on the Mon Parcours step (citizen/parcours.js « followup », same ParcoursItem row): erased with it.
+ *   retention.content_v22     ONLY while LEGAL_DRAFTS_V22_STORY_STEPS is empty: the stories caveat (their steps not running); otherwise content_v14 unchanged.
+ * Not claimed: any lawyer's, DPO's or external review (none took place). In force only once VITE_LEGAL_DOCS_APPROVED_VERSION names
+ * notice-confidentialite@v22-2026-12-08, released together with the GDPR_PURGE_APPROVED_STEPS change (the text never runs ahead of the job).
+ */
+export const LEGAL_DRAFTS_V22_NOTICE = 'v22-2026-12-08';
+export const LEGAL_DRAFTS_V22_STATUS = 'PROPOSED — suppressions activées sur décision du responsable du 08/12/2026 (L-03, L-04, L-14), en vigueur à leur activation';
+const N21_KEYS = Object.fromEntries(draftTextKeys(LEGAL_DRAFT_DOCUMENTS_V21_NOTICE[0]));
+/**
+ * The X01 community-story steps (same G14 decisions as the testimonials, q17 / q19 / q20). Their activation awaits the owner's explicit yes (the L-03 approval
+ * names testimonials): to leave them out, empty this array — the running list, the policy pin test and the stories caveat (content_v22) follow.
+ * @type {ReadonlyArray<[string, string]>}
+ */
+export const LEGAL_DRAFTS_V22_STORY_STEPS = Object.freeze([
+  ['storiesPendingExpired', 'les histoires qui n\'ont pas été relues 60 jours après leur envoi (titre et texte effacés, retrait de votre accord enregistré)'],
+  ['storySkeletonsDeleted', 'la ligne sans texte d\'une histoire retirée, refusée ou dépubliée (12 mois après)'],
+  ['storyReportsDeleted', 'les signalements d\'histoires (90 jours après leur envoi)'],
+]);
+const { jobListingsExpiredMarked: V22_JOBS_MARKED, ...V21_DELETIONS } = LEGAL_DRAFTS_V21_RUNNING_DELETIONS;
+/** the steps of RETENTION_POLICY.approvedSteps in plain French (the marking of expired job offers last: it is not a deletion) */
+export const LEGAL_DRAFTS_V22_RUNNING_DELETIONS = Object.freeze({
+  ...V21_DELETIONS,
+  testimonialsPendingExpired: 'les témoignages qui n\'ont pas été relus 60 jours après leur envoi (texte et nom affiché effacés, retrait de votre accord enregistré)',
+  testimonialSkeletonsDeleted: 'la ligne sans texte d\'un témoignage retiré, refusé ou dépublié (12 mois après)',
+  testimonialReportsDeleted: 'les signalements de témoignages (90 jours après leur envoi)',
+  ...Object.fromEntries(LEGAL_DRAFTS_V22_STORY_STEPS),
+  parcoursClosedStepsDeleted: 'les étapes de Mon Parcours terminées ou abandonnées, avec leur historique et leur plan d\'action (24 mois après leur clôture ; un avis vous prévient dans Mon Espace 30 jours avant)',
+  jobListingsExpiredMarked: V22_JOBS_MARKED,
+});
+const V22_RUNNING = Object.values(LEGAL_DRAFTS_V22_RUNNING_DELETIONS);
+const V21_RUNNING_SENTENCE = `La suppression automatique n'est aujourd'hui activée, une fois par jour, que pour ${RUNNING.slice(0, -1).join(' ; ')}. S'y ajoute ${RUNNING[RUNNING.length - 1]}. `;
+export const LEGAL_DRAFTS_V22_R_GENERAL = amend(N21_KEYS['retention.p1_v21'], V21_RUNNING_SENTENCE,
+  `La suppression automatique n'est aujourd'hui activée, une fois par jour, que pour ${V22_RUNNING.slice(0, -1).join(' ; ')}. S'y ajoute ${V22_RUNNING[V22_RUNNING.length - 1]}. `);
+export const LEGAL_DRAFTS_V22_R_PARCOURS = amend(N21_KEYS['retention.parcours_v20'], ' L\'effacement automatique à 24 mois, et l\'avis qui le précède, ne sont pas encore activés.', '');
+export const LEGAL_DRAFTS_V22_R_PLAN = amend(N21_KEYS['retention.action_plan_v20'], ' La suppression automatique à cette échéance n\'est pas encore activée.',
+  ' Le plan est rattaché à une étape de Mon Parcours et il est effacé avec elle.');
+export const LEGAL_DRAFTS_V22_R_CONTENT_NO_STORIES = N21_KEYS['retention.content_v14'] + ' Pour les histoires, la suppression automatique à ces échéances n\'est pas encore activée.';
+/** indexes = those of notice v21 (retention: para 0 = p1_v21; items 16 = parcours_v20, 19 = content_v14, 48 = action_plan_v20) */
+export const LEGAL_DRAFTS_V22_NOTICE_CHANGES = Object.freeze({
+  'notice-confidentialite': { sections: {
+    retention: { paras: { replace: { 0: [LEGAL_DRAFTS_V22_R_GENERAL, 'p1_v22'] } },
+      items: { replace: { 16: [LEGAL_DRAFTS_V22_R_PARCOURS, 'parcours_v22'], 48: [LEGAL_DRAFTS_V22_R_PLAN, 'action_plan_v22'],
+        ...(LEGAL_DRAFTS_V22_STORY_STEPS.length ? {} : { 19: [LEGAL_DRAFTS_V22_R_CONTENT_NO_STORIES, 'content_v22'] }) } } },
+  } },
+});
+/** @type {DraftDocument[]} the privacy notice (from v21) — R12.3: the testimonial, story and Mon Parcours deletions running */
+export const LEGAL_DRAFT_DOCUMENTS_V22_NOTICE = [withSections(LEGAL_DRAFTS_V22_NOTICE_CHANGES, LEGAL_DRAFTS_V22_NOTICE)(docOf(LEGAL_DRAFT_DOCUMENTS_V21_NOTICE, 'notice-confidentialite'))];
+
+/*
  * CR-01 file 06 — the other texts, APPROVED 01/12/2026 (D-2026-12-01-10) for technical integration, each with its own activation conditions. They are NOT rendered
  * by this commit: each one goes live only when its conditions are evidenced (CR01_INTEGRATION_REGISTER.csv). Template variables are filled from verified product
  * data at rendering; none may appear unresolved in public (CR-01 06 header). Translations: legaldraft.json « cr01.<key> » (French canonical, AI-drafted).
@@ -1835,7 +1897,7 @@ export const HEALTH_CONSENT_VERSION_CR01 = 'coffre-sante@v2-2026-12-01';
  * of each document (LAB preview, tests); latestDraftVersionOf(id) = its version.
  */
 export const LEGAL_DRAFTS_VERSION = LEGAL_DRAFTS_V7;
-export const LEGAL_DRAFT_DOCUMENTS = LEGAL_DRAFT_DOCUMENTS_V7.map((d) => LEGAL_DRAFT_DOCUMENTS_V21_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V16.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V20_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V15.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V19_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V14.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V18_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9_PRO.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V8.find((x) => x.id === d.id) || d);
+export const LEGAL_DRAFT_DOCUMENTS = LEGAL_DRAFT_DOCUMENTS_V7.map((d) => LEGAL_DRAFT_DOCUMENTS_V22_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V21_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V16.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V20_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V15.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V19_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V14.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V18_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V17_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_TG_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R4_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_NOTICE.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_R3_CGU.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_PRO_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V13.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V12.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V11.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V10.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9_PRO.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V9.find((x) => x.id === d.id) || LEGAL_DRAFT_DOCUMENTS_V8.find((x) => x.id === d.id) || d);
 export const LEGAL_NOTICE_VARIANT_DOCUMENT = LEGAL_NOTICE_VARIANT_DOCUMENT_V7;
 export const LEGAL_DRAFT_VERSIONS = Object.freeze([LEGAL_DRAFTS_V6, LEGAL_DRAFTS_V7, LEGAL_DRAFTS_V8, LEGAL_DRAFTS_V9, LEGAL_DRAFTS_V9_PRO, LEGAL_DRAFTS_V10, LEGAL_DRAFTS_V11, LEGAL_DRAFTS_V12, LEGAL_DRAFTS_V13, LEGAL_DRAFTS_STRUCTURES_V9, LEGAL_DRAFTS_PRO_V10,
   LEGAL_DRAFTS_R3_CGU, LEGAL_DRAFTS_R3_NOTICE, LEGAL_DRAFTS_PRO_V11,   // G14-R3 (approved by the owner 24/11/2026)
@@ -1846,7 +1908,8 @@ export const LEGAL_DRAFT_VERSIONS = Object.freeze([LEGAL_DRAFTS_V6, LEGAL_DRAFTS
   LEGAL_DRAFTS_V18_NOTICE, LEGAL_DRAFTS_PRO_V13, LEGAL_DRAFTS_STRUCTURES_V10,
   LEGAL_DRAFTS_V19_NOTICE, LEGAL_DRAFTS_PRO_V14, LEGAL_DRAFTS_STRUCTURES_V11,   // D-2026-12-02-01 (approved with reservations 03/12/2026)
   LEGAL_DRAFTS_V20_NOTICE, LEGAL_DRAFTS_PRO_V15, LEGAL_DRAFTS_STRUCTURES_V12,
-  LEGAL_DRAFTS_V21_NOTICE, LEGAL_DRAFTS_PRO_V16, LEGAL_DRAFTS_STRUCTURES_V13]);   // R12 T5 (proposed 03/12/2026, amendment pending): reconciliation corrections   // D0303 (proposed 03/12/2026, signature pending): the audit corrections lifting the reservations   // D-2026-12-02-01 (proposed 02/12/2026): Pilotage + Sélections   // CR-01 (approved 01/12/2026, in force at activation): notice v18, cgu-professionnel v13, conditions-structures v10
+  LEGAL_DRAFTS_V21_NOTICE, LEGAL_DRAFTS_PRO_V16, LEGAL_DRAFTS_STRUCTURES_V13,
+  LEGAL_DRAFTS_V22_NOTICE]);   // R12.3 (08/12/2026, D-2026-12-08-01/02/04): notice v22 — the approved testimonial, story and Mon Parcours deletions running;   // R12 T5 (proposed 03/12/2026, amendment pending): reconciliation corrections   // D0303 (proposed 03/12/2026, signature pending): the audit corrections lifting the reservations   // D-2026-12-02-01 (proposed 02/12/2026): Pilotage + Sélections   // CR-01 (approved 01/12/2026, in force at activation): notice v18, cgu-professionnel v13, conditions-structures v10
 /** @type {Readonly<Record<string, ReadonlyArray<{ id: string, version: string, path?: string | null }>>>} */
 const SETS = Object.freeze({ [LEGAL_DRAFTS_V6]: [...LEGAL_DRAFT_DOCUMENTS_V6, LEGAL_NOTICE_VARIANT_DOCUMENT_V6], [LEGAL_DRAFTS_V7]: [...LEGAL_DRAFT_DOCUMENTS_V7, LEGAL_NOTICE_VARIANT_DOCUMENT_V7],
   [LEGAL_DRAFTS_V8]: [...LEGAL_DRAFT_DOCUMENTS_V8], [LEGAL_DRAFTS_V9]: [...LEGAL_DRAFT_DOCUMENTS_V9], [LEGAL_DRAFTS_V9_PRO]: [...LEGAL_DRAFT_DOCUMENTS_V9_PRO],
@@ -1859,7 +1922,8 @@ const SETS = Object.freeze({ [LEGAL_DRAFTS_V6]: [...LEGAL_DRAFT_DOCUMENTS_V6, LE
   [LEGAL_DRAFTS_V18_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V18_NOTICE], [LEGAL_DRAFTS_PRO_V13]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V13], [LEGAL_DRAFTS_STRUCTURES_V10]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V10],
   [LEGAL_DRAFTS_V19_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V19_NOTICE], [LEGAL_DRAFTS_PRO_V14]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V14], [LEGAL_DRAFTS_STRUCTURES_V11]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V11],
   [LEGAL_DRAFTS_V20_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V20_NOTICE], [LEGAL_DRAFTS_PRO_V15]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V15], [LEGAL_DRAFTS_STRUCTURES_V12]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V12],
-  [LEGAL_DRAFTS_V21_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V21_NOTICE], [LEGAL_DRAFTS_PRO_V16]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V16], [LEGAL_DRAFTS_STRUCTURES_V13]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13] });
+  [LEGAL_DRAFTS_V21_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V21_NOTICE], [LEGAL_DRAFTS_PRO_V16]: [...LEGAL_DRAFT_DOCUMENTS_PRO_V16], [LEGAL_DRAFTS_STRUCTURES_V13]: [...LEGAL_DRAFT_DOCUMENTS_STRUCTURES_V13],
+  [LEGAL_DRAFTS_V22_NOTICE]: [...LEGAL_DRAFT_DOCUMENTS_V22_NOTICE] });
 
 /** the newest draft of a document (whatever is approved), or null @param {string} id */
 const latestDraftOf = (id) => {

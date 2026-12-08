@@ -5,7 +5,7 @@
  * "last updated" date (it made every page look modified on the day of the visit and made it impossible to prove which
  * version a person read). See STRASBOURG_FULL_PRODUCT_PLAN/LEGAL_FR/05_CORRECTIONS_PAGES_APPLICATION.md § 0.
  *
- * Status: draft texts — a legal review is still required before any public launch.
+ * Status: the summary pages are drafts unless their source text is approved (legalSummaryLabel); no external legal review is claimed.
  */
 export const LEGAL_DOCS_VERSION = Object.freeze({
   // 0.2 (2026-10-25): launch-readiness items 46 (automatic verification), 61 (encryption at rest), 63 (device answers), 64 (information banner)
@@ -30,8 +30,16 @@ export const PRIVACY_NOTICE_LINK_LABEL = 'Notice de confidentialité (RGPD, arti
 /** @param {string} version */
 export const privacyPageReferenceSentence = (version) => `Cette page résume nos traitements. Le texte approuvé et en vigueur est la notice de confidentialité (version ${version}) :`;
 
-/** Text shown at the bottom of each legal page. */
-export const LEGAL_DOCS_LABEL = `Version projet du ${formatLegalDate(LEGAL_DOCS_VERSION.date)} — relecture juridique en cours`;
+/**
+ * L-12 (owner decision D-2026-12-08-03): the status line at the bottom of a legal summary page. A page whose source text is approved and in force in this
+ * build (VITE_LEGAL_DOCS_APPROVED_VERSION) names that text and its version; a page with no approved source text keeps a draft label. No review by a lawyer,
+ * a DPO or any other external person is claimed: none took place (the former label implied an ongoing legal review).
+ */
+export const LEGAL_DOCS_LABEL = `Version projet du ${formatLegalDate(LEGAL_DOCS_VERSION.date)} — texte non encore approuvé par le responsable du traitement`;
+/** @param {string} documentName the approved source text, e.g. « la notice de confidentialité » @param {string | null | undefined} approvedVersion */
+export const legalSummaryLabel = (documentName, approvedVersion) => (approvedVersion
+  ? `Cette page est un résumé. Texte en vigueur : ${documentName}, version ${approvedVersion}, approuvée par le responsable du traitement.`
+  : LEGAL_DOCS_LABEL);
 
 /**
  * Public beta (owner directive 29/10/2026): the publisher's identity is not kept in the public source code. It comes from build-time variables set in the

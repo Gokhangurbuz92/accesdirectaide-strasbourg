@@ -8,6 +8,7 @@ import { ToneBar, ToneIcon } from '@/components/ui/Tone';
 const BLOCK_TONES = [TONES.blue, TONES.teal, TONES.amber, TONES.violet];
 import { FALC_PAGE_DRAFTS, FALC_DRAFT_STATUS } from '@/content/falc/citizenPages.fr';
 import { FALC_AUDIO_VOICE, falcAudioFor } from '@/content/falc/falcAudio';
+import { falcBlockShown } from '@/content/falc/falcGate';
 
 /**
  * FA-D4 — the simplified French draft of a key citizen page (src/content/falc/citizenPages.fr.js), shown only when the reader has turned on « Facile à
@@ -53,7 +54,7 @@ export default function FalcPageDraft({ id, force = false }) {
         ) : null}
       </div>
       <div lang="fr" dir="ltr" className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4" data-testid="falc-draft-text">
-        {draft.blocks.map((b, i) => (
+        {draft.blocks.filter((b) => falcBlockShown(b)).map((b, i) => (
           <div key={b.heading} className="relative overflow-hidden rounded-xl border border-slate-200 bg-white p-4 ps-5">
             <ToneBar tone={BLOCK_TONES[i % BLOCK_TONES.length]} side="start" />
             <h3 className="mb-2 text-lg font-semibold">{b.heading}</h3>

@@ -16,7 +16,7 @@
 export const FALC_DRAFT_STATUS = 'simplified-draft-awaiting-participatory-validation';
 export const FALC_RULES_SOURCE = Object.freeze({ url: 'https://falc.unapei.org/quest-ce-que-le-falc/les-regles-du-falc/', publisher: 'Unapei', readOn: '2026-11-18' });
 
-/** @typedef {{ heading: string, lines: string[] }} FalcBlock */
+/** @typedef {{ heading: string, lines: string[], requiresApproved?: string }} FalcBlock   requiresApproved: « id@version » — the block is shown only once that legal text (or a newer one) is in force in the build (it states a fact that the release activates together with that text) */
 /** @typedef {{ id: string, page: string, status: string, revisedOn: string, title: string, blocks: FalcBlock[], glossary?: Record<string, string> }} FalcPageDraft */
 
 /** @type {Readonly<Record<string, FalcPageDraft>>} */
@@ -213,6 +213,13 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
       { heading: 'Personne ne voit votre plan', lines: [
         'Seulement vous voyez votre plan.',
         'Le site ne dépose rien à votre place.',
+      ] },
+      // R12.3 (L-04, D-2026-12-08-02): true only once the deletion runs — released with notice v22 (gdpr-purge parcoursClosedStepsDeleted, citizen-inbox notice)
+      { heading: 'Quand une démarche est finie', requiresApproved: 'notice-confidentialite@v22-2026-12-08', lines: [
+        'Vous pouvez supprimer une démarche quand vous voulez.',
+        'Une démarche finie est effacée après 2 ans.',
+        'Un message vous prévient 1 mois avant.',
+        'Avant, vous pouvez garder une copie.',
       ] },
     ],
   },

@@ -6,7 +6,7 @@ import LegalTranslationNotice from '@/components/legal/LegalTranslationNotice';
 import LegalDraftLinks from '@/components/legal/LegalDraftLinks';
 import { EyeOff, UserCheck, ShieldAlert, Database, HelpCircle, Bot, BarChart3 } from 'lucide-react';
 import { Card, CardContent } from "@/components/ui/card";
-import { LEGAL_DOCS_VERSION, LEGAL_DOCS_LABEL, LEGAL_PLACEHOLDERS, PRIVACY_NOTICE_LINK_LABEL, privacyPageReferenceSentence } from '@/config/legal-documents';
+import { LEGAL_DOCS_VERSION, LEGAL_PLACEHOLDERS, PRIVACY_NOTICE_LINK_LABEL, legalSummaryLabel, privacyPageReferenceSentence } from '@/config/legal-documents';
 import ClearDeviceAnswers from '@/components/privacy/ClearDeviceAnswers';
 import { errorTrackingActive, frontendEnv } from "@/config/env";
 import { Link } from 'react-router-dom';
@@ -357,10 +357,11 @@ export default function Confidentialite() {
                   {!assistantNotice && <li className="flex gap-2 items-start"><span className="text-red-500 font-bold">✕</span> <span>{t('legal:privacy.never.ai', "Envoyer vos questions ou vos dossiers à un fournisseur d'IA extérieur.")}</span></li>}
                 </ul>
 
-                <p className="text-sm mt-8 text-slate-500 border-t border-slate-100 pt-4" data-legal-version={LEGAL_DOCS_VERSION.version} {...fr}>
-                  {LEGAL_DOCS_LABEL}
+                {/* L-12 (D-2026-12-08-03): a summary of the approved notice says so; without an approved notice the draft label stays */}
+                <p className="text-sm mt-8 text-slate-500 border-t border-slate-100 pt-4" data-legal-version={LEGAL_DOCS_VERSION.version} data-testid="legal-status-label" {...fr}>
+                  {legalSummaryLabel('la notice de confidentialité', noticeVersion)}
                 </p>
-                {/* G8: the review status stays explicit; the approved, in-force reference text is named (VITE_LEGAL_DOCS_APPROVED_VERSION) */}
+                {/* G8: the approved, in-force reference text is named and linked (VITE_LEGAL_DOCS_APPROVED_VERSION) */}
                 {noticeVersion && (
                   <p className="text-sm text-slate-500" data-testid="privacy-reference-notice" {...fr}>
                     {privacyPageReferenceSentence(noticeVersion)}{' '}
