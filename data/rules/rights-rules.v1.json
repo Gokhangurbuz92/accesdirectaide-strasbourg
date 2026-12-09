@@ -512,8 +512,8 @@
           "basis": "F2882 « 18 ans ou plus »",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         },
         {
@@ -527,7 +527,12 @@
           "expected": {
             "age": "UNKNOWN"
           },
-          "basis": "F2882 « 18 ans ou plus », F33375 et CSS L842-2 1° « plus de 18 ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = UNKNOWN"
+          "basis": "F2882 « 18 ans ou plus », F33375 et CSS L842-2 1° « plus de 18 ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = UNKNOWN",
+          "acceptedBy": {
+            "name": "Gokhan GURBUZ",
+            "role": "porteur du projet",
+            "date": "2026-12-09"
+          }
         },
         {
           "id": "prime-band-under-18",
@@ -543,8 +548,8 @@
           "basis": "F2882 « Avoir 18 ans ou plus » : tranche entièrement sous 18 ans (FA-D6)",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         },
         {
@@ -562,8 +567,8 @@
           "basis": "F2882 « 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) seuil étudiant / apprenti 1 162,80 € sans date d'effet : condition d'activité jamais lue (G14)",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         }
       ],
@@ -645,8 +650,8 @@
       ],
       "ownerReview": {
         "name": "Gokhan GURBUZ",
-        "role": "Fondateur et porteur de projet",
-        "date": "2026-11-22",
+        "role": "porteur du projet",
+        "date": "2026-12-09",
         "kind": "owner",
         "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant",
         "ambiguityDecisions": [
@@ -655,8 +660,12 @@
             "decision": "décision du propriétaire 22/11, option prudente : 638,28 € en vigueur au 1er avril 2026 ; 957,42 € non daté : information seulement, jamais utilisés"
           },
           {
-            "ambiguity": "Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/06/2026) indique un revenu d'activité mensuel supérieur à 1 144,21 €, sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique",
-            "decision": "décision du propriétaire 22/11, option prudente : seuil étudiants / apprentis de 1 144,21 € : information seulement, jamais évalué (question 7)"
+            "ambiguity": "Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/12/2026) indique un revenu d'activité mensuel supérieur à 1 162,80 € (1 144,21 € sur la version vérifiée le 01/06/2026), sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique",
+            "decision": "décision du propriétaire 09/12 (D-2026-12-09-07), option prudente maintenue : seuil étudiants / apprentis de 1 162,80 € (F33375, vérifiée le 01/12/2026) : information seulement, jamais évalué (question 7)"
+          },
+          {
+            "ambiguity": "Âge de 18 ans exactement : F2882 (vérifiée le 01/12/2026) « Avoir 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) « Avoir plus de 18 ans » ; CSS L842-2 1° (LEGIARTI000031087615, jeu LEGI du 18/11/2026) « Etre âgé de plus de dix-huit ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = à vérifier auprès de la Caf / MSA",
+            "decision": "décision du propriétaire 09/12 (D-2026-12-09-07), option prudente : 18 ans exactement = à vérifier auprès de la Caf / MSA"
           }
         ]
       },
@@ -1429,8 +1438,8 @@
           "basis": "F10009 « Vous devez être âgé d’au moins 60 ans »",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         },
         {
@@ -1447,8 +1456,8 @@
           "basis": "F10009 « Vous devez être âgé d’au moins 60 ans »",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         },
         {
@@ -1466,8 +1475,8 @@
           "basis": "GIR 1 à 4 : évaluation par l'équipe médico-sociale du Département, jamais lisible par ADA",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         },
         {
@@ -1484,8 +1493,8 @@
           "basis": "F10009 « Vous devez être âgé d’au moins 60 ans » : tranche entièrement sous 60 ans (FA-D6)",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         },
         {
@@ -1505,8 +1514,8 @@
           "basis": "F10009 « au moins 60 ans » : GIR, résidence et non-cumul jamais lus — aucun montant de plan d'aide utilisé (G14)",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
+            "role": "porteur du projet",
+            "date": "2026-12-09"
           }
         }
       ],
@@ -1565,14 +1574,14 @@
       },
       "ownerReview": {
         "name": "Gokhan GURBUZ",
-        "role": "Fondateur et porteur de projet",
-        "date": "2026-11-22",
+        "role": "porteur du projet",
+        "date": "2026-12-09",
         "kind": "owner",
         "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant",
         "ambiguityDecisions": [
           {
-            "ambiguity": "Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes",
-            "decision": "décision du propriétaire 22/11, option prudente : montants GIR de F10009 non datés : information seulement, aucun montant APA utilisé"
+            "ambiguity": "Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/12/2026, montants identiques à la version du 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes",
+            "decision": "décision du propriétaire 22/11, confirmée le 09/12 (D-2026-12-09-07) : montants GIR de F10009 (vérifiée le 01/12/2026) non datés : information seulement, aucun montant APA utilisé"
           },
           {
             "ambiguity": "Livret de la CeA de janvier 2023 : document historique, jamais une source d'autorité ; procédure 2026 de la Collectivité européenne d'Alsace non lue",
