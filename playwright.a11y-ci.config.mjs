@@ -11,7 +11,7 @@ process.env.USE_MOCKS = 'true';   // e2e/fixtures.js mocks every API call in the
 
 export default defineConfig({
   testDir: '.',
-  testMatch: [/e2e\/accessibility\.spec\.js$/, /tests\/a11y\/.*\.spec\.ts$/, /e2e-a11y\/.*\.pw\.mjs$/],
+  testMatch: [/e2e\/accessibility\.spec\.js$/, /tests\/a11y\/.*\.spec\.ts$/, /e2e-a11y\/[^/]+\.pw\.mjs$/],   // top-level slice only: e2e-a11y/sweep/ is the R13 LAB sweep (own config, needs R47_CREDS)
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
