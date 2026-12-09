@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { citizenApi } from '@/lib/citizenApi';
 import { rdvMessagingClient } from '@/api/rdv-messaging-client';
+import { frontendEnv } from '@/config/env';
+import { historyOpened } from '@/lib/publicBeta';
 
 // one session check per page load at most (60 s), shared by every caller; no React Query provider needed
 let cached = null; let cachedAt = 0;
@@ -23,6 +25,8 @@ export function __resetCitizenHistorySession() { cached = null; cachedAt = 0; }
 export default function useCitizenHistory() {
   const [isUser, setIsUser] = useState(false);
   useEffect(() => {
+    // R13: no session check and no history request while the build keeps the history module closed
+    if (!historyOpened(frontendEnv.flags.publicBeta)) return undefined;
     let alive = true;
     sessionKind().then((kind) => { if (alive) setIsUser(kind === 'user'); });
     return () => { alive = false; };

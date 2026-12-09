@@ -246,6 +246,11 @@ export const ACCOUNTS_EXTRAS = Object.freeze({
   // scope (which would also open citizen/reception-code, favourites, history and the optional profile fields): GET / POST citizen/relations — capability
   // citizen.relations, which still needs its name in ADA_CAPABILITIES_OPEN. citizen/reception-code stays outside the narrow scope (needs pro.case_management).
   relations: Object.freeze({ routes: Object.freeze(['citizen/relations']), capabilities: Object.freeze(['citizen.relations']) }),
+  // R13 (owner 09/12/2026, D-2026-12-09-01): favourites (C10, published records only) and the opt-in history (C11, off until the person switches it on) BY
+  // NAME, instead of the full scope (which would also open shares, the reception code and the optional profile fields). Each still needs its name in
+  // ADA_CAPABILITIES_OPEN (AIPD extension signed by the owner).
+  favorites: Object.freeze({ routes: Object.freeze(['citizen/favorites']), capabilities: Object.freeze(['citizen.favorites']) }),
+  history: Object.freeze({ routes: Object.freeze(['citizen/history']), capabilities: Object.freeze(['citizen.history']) }),
 });
 /** the additions to the narrow accounts scope named in this environment (empty in the full scope) @param {Record<string, string | undefined>} [envVars] @returns {Set<string>} */
 export function accountsExtras(envVars = process.env) {

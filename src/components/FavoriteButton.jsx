@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { citizenApi } from '@/lib/citizenApi';
 import { rdvMessagingClient } from '@/api/rdv-messaging-client';
 import { useT } from '@/i18n';
+import { frontendEnv } from '@/config/env';
+import { favoritesOpened, historyOpened } from '@/lib/publicBeta';
 
 /**
  * PKG-2 / C10 — "Ajouter à mes favoris" on a published record (aide, démarche, structure) for a signed-in person; also records the opt-in history entry (the server ignores
@@ -15,21 +17,25 @@ export default function FavoriteButton({ entityType, entityId, label }) {
   const { t } = useT('shared');
   const auth = useQuery({ queryKey: ['header-auth-check'], queryFn: () => rdvMessagingClient.authMe(), staleTime: 60_000, retry: false, refetchOnWindowFocus: false });
   const isUser = auth.data?.session?.kind === 'user';
+  // R13: no favourite / history request while the build keeps that module closed (beta extras « favorites » / « history »)
+  const favOpen = favoritesOpened(frontendEnv.flags.publicBeta); const histOpen = historyOpened(frontendEnv.flags.publicBeta);
   const [state, setState] = useState({ ready: false, signedIn: false, saved: false, busy: false, error: '' });
   useEffect(() => {
     if (!isUser) return undefined;
+    // the opt-in history entry does not depend on favourites (the server ignores it unless the person switched history on)
+    if (histOpen && entityId) citizenApi.addHistory({ kind: entityType, label: String(label || '').slice(0, 120), ref: entityId }).catch(() => {});
+    if (!favOpen) return undefined;
     let alive = true;
     (async () => {
       try {
         const out = await citizenApi.listFavorites();
         if (!alive) return;
         setState({ ready: true, signedIn: true, saved: (out.favorites || []).some((f) => f.entityType === entityType && f.entityId === entityId), busy: false, error: '' });
-        citizenApi.addHistory({ kind: entityType, label: String(label || '').slice(0, 120), ref: entityId }).catch(() => {});
       } catch { if (alive) setState((s) => ({ ...s, ready: true, signedIn: false })); }
     })();
     return () => { alive = false; };
-  }, [isUser, entityType, entityId, label]);
-  if (!state.ready || !state.signedIn || !entityId) return null;
+  }, [isUser, favOpen, histOpen, entityType, entityId, label]);
+  if (!favOpen || !state.ready || !state.signedIn || !entityId) return null;
   const toggle = async () => {
     setState((s) => ({ ...s, busy: true, error: '' }));
     try {

@@ -86,7 +86,9 @@ export const ACCOUNTS_EXTRA_SCREENS = Object.freeze({ parcours: Object.freeze(['
   // B4: « Mes orientations »
   orientations: Object.freeze(['/compte/orientations']),
   // R12: « Mes proches et mes représentants » (citizen.relations, signed 03/12/2026)
-  relations: Object.freeze(['/compte/proches']) });
+  relations: Object.freeze(['/compte/proches']),
+  // R13: favourites (C10) and the opt-in history (C11)
+  favorites: Object.freeze(['/compte/favoris']), history: Object.freeze(['/compte/historique']) });
 /** @param {unknown} v @returns {string[]} */
 const extrasOf = (v) => String(v || '').split(',').map((x) => x.trim().toLowerCase()).filter((x) => Object.prototype.hasOwnProperty.call(ACCOUNTS_EXTRA_SCREENS, x));
 /** @returns {BetaSubSwitches} */
@@ -160,6 +162,19 @@ export function isBetaRestrictedPath(pathname, open = builtOpen(), sub = builtSu
  */
 export function parcoursOpened(beta, open = builtOpen(), sub = builtSub()) {
   return !beta || !isBetaRestrictedPath('/compte/parcours', open, sub);
+}
+
+/**
+ * R13 — favourites (C10) / opt-in history (C11) usable in this build: outside the beta, or when the build opens their account screen (full scope or the
+ * « favorites » / « history » extra). The favourite button and the history recording send no request otherwise.
+ * @param {boolean} beta @param {string[]} [open] @param {BetaSubSwitches} [sub]
+ */
+export function favoritesOpened(beta, open = builtOpen(), sub = builtSub()) {
+  return !beta || !isBetaRestrictedPath('/compte/favoris', open, sub);
+}
+/** @param {boolean} beta @param {string[]} [open] @param {BetaSubSwitches} [sub] */
+export function historyOpened(beta, open = builtOpen(), sub = builtSub()) {
+  return !beta || !isBetaRestrictedPath('/compte/historique', open, sub);
 }
 
 /**
