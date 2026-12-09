@@ -110,7 +110,7 @@
   "problem.pseudonym_community": "Wählen Sie ein anderes Pseudonym als das Ihrer Geschichten.",
   "problem.pseudonym_digits": "Das Pseudonym darf keine lange Ziffernfolge enthalten.",
   "problem.pseudonym_email": "Verwenden Sie nicht den Anfang Ihrer E-Mail-Adresse als Pseudonym.",
-  "problem.pseudonym_invalid": "Pseudonym: 3 bis 24 Buchstaben, Ziffern, « - » oder « _ », ohne Leerzeichen und ohne « @ ».",
+  "problem.pseudonym_invalid": "Pseudonym: 3 bis 24 Buchstaben, Ziffern, „-“ oder „_“, ohne Leerzeichen und ohne „@“.",
   "problem.pseudonym_reserved": "Dieses Pseudonym könnte für ein offizielles Konto oder ein Moderationskonto gehalten werden.",
   "problem.pseudonym_taken": "Dieses Pseudonym wird bereits verwendet: Wählen Sie ein anderes.",
   "problem.suspended": "Ihre Teilnahme wurde von der Moderation ausgesetzt.",

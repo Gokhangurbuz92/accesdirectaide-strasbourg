@@ -161,7 +161,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
   },
   // R11-E (directive 03 §4, §3.1, §3.2, §3.4): the critical steps of the citizen journey — same rules, same provisional status
   startHere: {
-    id: 'startHere', page: '/par-ou-commencer', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-01',
+    id: 'startHere', page: '/par-ou-commencer', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-09',
     title: 'Par où commencer ?',
     blocks: [
       { heading: 'Choisissez ce qui vous ressemble', lines: [
@@ -173,6 +173,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
       { heading: 'Vous ne savez pas à qui parler', lines: [
         'Des personnes peuvent vous aider.',
         'Allez dans une France services, au CCAS ou à la mairie.',
+        'Le CCAS, c’est le service social de la mairie.',
         'Vous n’avez pas besoin d’Internet pour cela.',
       ] },
       { heading: 'Le site ne décide pas', lines: [
@@ -241,7 +242,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
   // R12.2 D4-§22-02: the questions people ask about the site (/questions-frequentes) — how the site works only (account, search, appointments, personal
   // information, help), never a rule of law; every line was checked against src/components/help/faqContent.js (07/12/2026). Same rules, same status.
   faq: {
-    id: 'faq', page: '/questions-frequentes', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-07',
+    id: 'faq', page: '/questions-frequentes', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-09',
     title: 'Les questions sur le site, en facile à lire',
     blocks: [
       { heading: 'Le site', lines: [
@@ -251,6 +252,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
         'Le site ne décide pas pour votre aide.',
         'C’est l’organisme qui décide.',
         'Par exemple : la CAF ou la mairie.',
+        'La CAF, c’est la Caisse d’allocations familiales.',
       ] },
       { heading: 'Chercher une information', lines: [
         'Écrivez un mot dans la case de recherche.',
@@ -284,6 +286,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
         'Le site ne s’occupe pas de votre dossier.',
         'Une personne peut vous aider dans un lieu d’accueil.',
         'Par exemple : le CCAS ou France Services.',
+        'Le CCAS, c’est le service social de la mairie.',
         'En cas de danger, appelez le 112.',
       ] },
     ],

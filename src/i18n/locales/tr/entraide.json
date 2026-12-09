@@ -110,7 +110,7 @@
   "problem.pseudonym_community": "Hikâyelerinizdeki takma addan farklı bir takma ad seçin.",
   "problem.pseudonym_digits": "Takma ad uzun bir rakam dizisi içermemelidir.",
   "problem.pseudonym_email": "E-posta adresinizin başını takma ad olarak kullanmayın.",
-  "problem.pseudonym_invalid": "Takma ad: 3 ile 24 arasında harf, rakam, « - » veya « _ »; boşluk ve « @ » olmadan.",
+  "problem.pseudonym_invalid": "Takma ad: 3 ile 24 arasında harf, rakam, “-” veya “_”; boşluk ve “@” olmadan.",
   "problem.pseudonym_reserved": "Bu takma ad resmî bir hesap veya moderasyon hesabı sanılabilir.",
   "problem.pseudonym_taken": "Bu takma ad zaten kullanılıyor: başka bir tane seçin.",
   "problem.suspended": "Katılımınız moderasyon tarafından askıya alındı.",

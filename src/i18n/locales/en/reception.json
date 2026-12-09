@@ -46,7 +46,7 @@
   "form.submit": "Count",
   "linked": "Visit recorded in the person's follow-up.",
   "link.title": "The person wants the visit recorded in their follow-up",
-  "link.text": "They open « Code de passage » in their ADA account and show you the code. First choose the purpose above. Without a code, count the visit anonymously.",
+  "link.text": "They open “Code de passage” in their ADA account and show you the code. First choose the purpose above. Without a code, count the visit anonymously.",
   "link.code": "The person's code (8 characters)",
   "link.submit": "Record the visit",
   "link.closed": "Case follow-up is not open on this service: count the visit anonymously.",

@@ -1,6 +1,6 @@
 {
   "attachments.bad_type": "Nur PDF-, PNG- und JPEG-Dateien werden akzeptiert.",
-  "attachments.download": "« {{name}} » herunterladen ({{size}} KB)",
+  "attachments.download": "„{{name}}“ herunterladen ({{size}} KB)",
   "attachments.picker_label": "Anhang (optional: PDF, PNG oder JPEG, max. 3 MB)",
   "attachments.selected": "Ausgewählte Datei: {{name}}",
   "attachments.too_large": "Der Anhang ist größer als 3 MB.",
@@ -31,7 +31,7 @@
   "secure_chat.subtitle": "Verschlüsselte Nachrichten",
   "secure_chat.title": "Souveräne Unterhaltung",
   "sharing.access_title": "Wer Zugang zu meiner Akte hat",
-  "sharing.ai_label": "Automatisierte KI-Analyse meiner Akte für diese Einrichtung erlauben (Modell von AccesDirectAide betrieben, kein externer Dienst; die Zusammenfassung bleibt ein als « nicht geprüft » markierter Entwurf, bis eine Person der Einrichtung sie geprüft hat)",
+  "sharing.ai_label": "Automatisierte KI-Analyse meiner Akte für diese Einrichtung erlauben (Modell von AccesDirectAide betrieben, kein externer Dienst; die Zusammenfassung bleibt ein als „nicht geprüft“ markierter Entwurf, bis eine Person der Einrichtung sie geprüft hat)",
   "sharing.ai_not_included": "Die automatisierte KI-Analyse ist NICHT enthalten. Sie können sie separat erlauben.",
   "sharing.ai_off": "KI-Analyse für {{name}} zurückgezogen.",
   "sharing.ai_on": "KI-Analyse für {{name}} erlaubt.",
@@ -78,7 +78,7 @@
   "sharing.revoked": "Der Zugang von {{name}} wurde entzogen.",
   "sharing.scan_hint": "Werden Sie vor Ort begleitet (France Services, Sozialarbeit)? Die Fachkraft kann diesen Code scannen. Schließen Sie diese Seite danach auf einem gemeinsam genutzten Gerät.",
   "sharing.search_help": "Nur verifizierte Einrichtungen werden angezeigt. Geben Sie mindestens 2 Buchstaben ein.",
-  "sharing.search_label": "Name oder Ort der Einrichtung (z. B. « CCAS Strasbourg »)",
+  "sharing.search_label": "Name oder Ort der Einrichtung (z. B. „CCAS Strasbourg“)",
   "sharing.searching": "Suche läuft…",
   "sharing.share_title": "Mit einer Einrichtung teilen",
   "sharing.siao_help": "Standardmäßig deaktiviert. Nur die für den Antrag nützlichen Angaben werden unter einer pseudonymisierten Kennung übermittelt. Sie können es jederzeit zurückziehen. Die Übermittlung ist noch nicht geöffnet: Sie wartet auf die Vereinbarung mit dem Betreiber des SIAO.",
@@ -165,5 +165,5 @@
   "attachments.hds_citizen_key": "Die Person hat Mon Coffre noch nicht eingerichtet: Der verschlüsselte Anhang kann ihr nicht gesendet werden.",
   "attachments.hds_org_key": "Die Einrichtung hat ihren Verschlüsselungsschlüssel noch nicht erstellt: Senden Sie Ihre Nachricht ohne Anhang.",
   "attachments.hds_unlock_citizen": "Öffnen Sie zuerst Mon Coffre mit Ihrer Passphrase, um diesen verschlüsselten Anhang zu lesen.",
-  "attachments.hds_unlock_pro": "Öffnen Sie zuerst Ihre Schlüssel unter « Verschlüsselte Dossiers », um diesen verschlüsselten Anhang zu lesen."
+  "attachments.hds_unlock_pro": "Öffnen Sie zuerst Ihre Schlüssel unter „Verschlüsselte Dossiers“, um diesen verschlüsselten Anhang zu lesen."
 }

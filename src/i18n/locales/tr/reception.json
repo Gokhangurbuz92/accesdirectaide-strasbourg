@@ -46,7 +46,7 @@
   "form.submit": "Say",
   "linked": "Ziyaret kişinin takibine kaydedildi.",
   "link.title": "Kişi ziyaretin takibine kaydedilmesini istiyor",
-  "link.text": "ADA hesabında « Code de passage » bölümünü açar ve size kodu gösterir. Önce yukarıdan konuyu seçin. Kod yoksa ziyareti anonim olarak sayın.",
+  "link.text": "ADA hesabında “Code de passage” bölümünü açar ve size kodu gösterir. Önce yukarıdan konuyu seçin. Kod yoksa ziyareti anonim olarak sayın.",
   "link.code": "Kişinin kodu (8 karakter)",
   "link.submit": "Ziyareti kaydet",
   "link.closed": "Dosya takibi bu hizmette açık değil: ziyareti anonim olarak sayın.",

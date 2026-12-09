@@ -20,7 +20,7 @@
   "admin.approved": "Published.",
   "admin.cancelled": "Event cancelled; registered people are told in their notifications.",
   "admin.counts": "{{registered}} registered out of {{capacity}}",
-  "admin.f.a11y_note": "Accessibility details (required if nothing is ticked, for example « venue not wheelchair accessible »)",
+  "admin.f.a11y_note": "Accessibility details (required if nothing is ticked, for example “venue not wheelchair accessible”)",
   "admin.f.address": "Address",
   "admin.f.body": "Text (plain text, no HTML)",
   "admin.f.capacity": "Number of places",

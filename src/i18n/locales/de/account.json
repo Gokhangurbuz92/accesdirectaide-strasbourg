@@ -66,5 +66,5 @@
  "verify.seo_title": "Bestätigung der E-Mail-Adresse",
  "verify.success.text": "Ihr Konto ist aktiv. Sie können fortfahren.",
  "verify.success.title": "E-Mail-Adresse bestätigt",
- "verify.unavailable_notice": "Der E-Mail-Versand ist bei diesem Dienst derzeit nicht verfügbar: Es konnte Ihnen kein Bestätigungslink gesendet werden. Ihre Anfrage ist gespeichert; versuchen Sie es später mit « Bestätigungs-E-Mail erneut senden »."
+ "verify.unavailable_notice": "Der E-Mail-Versand ist bei diesem Dienst derzeit nicht verfügbar: Es konnte Ihnen kein Bestätigungslink gesendet werden. Ihre Anfrage ist gespeichert; versuchen Sie es später mit „Bestätigungs-E-Mail erneut senden“."
 }

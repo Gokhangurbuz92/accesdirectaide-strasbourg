@@ -66,5 +66,5 @@
  "verify.seo_title": "E-posta adresi doğrulama",
  "verify.success.text": "Hesabınız etkin. Sürecinize devam edebilirsiniz.",
  "verify.success.title": "E-posta adresi doğrulandı",
- "verify.unavailable_notice": "Bu hizmette şu anda e-posta gönderilemiyor: size onay bağlantısı gönderilemedi. Talebiniz kaydedildi; daha sonra « Doğrulama e-postasını yeniden gönder » ile tekrar deneyin."
+ "verify.unavailable_notice": "Bu hizmette şu anda e-posta gönderilemiyor: size onay bağlantısı gönderilemedi. Talebiniz kaydedildi; daha sonra “Doğrulama e-postasını yeniden gönder” ile tekrar deneyin."
 }

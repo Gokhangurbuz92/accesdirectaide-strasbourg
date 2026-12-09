@@ -415,7 +415,7 @@
   "stalled.responsible_member": "Responsible: {{name}} — backup: the organisation's managers",
   "stalled.responsible_managers": "Responsible: the organisation's managers (the person who followed it is no longer active or not designated)",
   "stalled.responsible_other": "The next step is up to the other organisation; you can remind it.",
-  "stalled.responsible_none": "No active person in charge: designate one in « My team ».",
+  "stalled.responsible_none": "No active person in charge: designate one in “My team”.",
   "stalled.open_referral": "See the referral",
   "tab.intelligence": "Preparation aid (AI)",
   "citizen.what": "your support",

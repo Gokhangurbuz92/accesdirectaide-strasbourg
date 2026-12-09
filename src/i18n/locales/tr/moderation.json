@@ -63,7 +63,7 @@
   "notice.identity_optional": "Bir çocuğu tehlikeye atan içerik için adınız ve adresiniz isteğe bağlıdır.",
   "notice.identity_help": "Yalnızca alındı bildirimi, karar ve olası bir itiraz için kullanılır. İçeriğin sahibi bunları hiçbir zaman görmez.",
   "notice.good_faith": "Bu bildirimdeki bilgi ve açıklamaların doğru ve eksiksiz olduğunu iyi niyetle beyan ederim.",
-  "notice.trusted": "Arcom tarafından « güvenilir bildirimci » olarak belirlenmiş bir kuruluş adına yazıyorum (isteğe bağlı; moderasyon tarafından doğrulanır).",
+  "notice.trusted": "Arcom tarafından “güvenilir bildirimci” olarak belirlenmiş bir kuruluş adına yazıyorum (isteğe bağlı; moderasyon tarafından doğrulanır).",
   "notice.submit": "Bildirimi gönder",
   "mine.as_author": "İçeriğinizle ilgili karar",
   "mine.as_notifier": "Bildiriminiz hakkında verilen karar",

@@ -46,7 +46,7 @@
   "form.submit": "Zählen",
   "linked": "Besuch in der Begleitung der Person vermerkt.",
   "link.title": "Die Person möchte, dass der Besuch in ihrer Begleitung vermerkt wird",
-  "link.text": "Sie öffnet « Code de passage » in ihrem ADA-Konto und zeigt Ihnen den Code. Wählen Sie zuerst oben den Anlass. Ohne Code zählen Sie den Besuch anonym.",
+  "link.text": "Sie öffnet „Code de passage“ in ihrem ADA-Konto und zeigt Ihnen den Code. Wählen Sie zuerst oben den Anlass. Ohne Code zählen Sie den Besuch anonym.",
   "link.code": "Code der Person (8 Zeichen)",
   "link.submit": "Besuch vermerken",
   "link.closed": "Die Fallbegleitung ist bei diesem Dienst nicht geöffnet: Zählen Sie den Besuch anonym.",

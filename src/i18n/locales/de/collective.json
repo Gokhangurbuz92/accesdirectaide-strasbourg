@@ -50,7 +50,7 @@
   "field.address": "Adresse",
   "field.commune": "Gemeinde",
   "field.capacity": "Anzahl der Plätze",
-  "legend.accessibility": "Barrierefreiheit (Pflicht: was angeboten wird, oder ein Hinweis « nicht barrierefrei »)",
+  "legend.accessibility": "Barrierefreiheit (Pflicht: was angeboten wird, oder ein Hinweis „nicht barrierefrei“)",
   "field.access_note": "Hinweis zur Barrierefreiheit",
   "legend.staff": "Verantwortliche Personen (Mitglieder der Einrichtung)",
   "save": "Speichern",
@@ -115,5 +115,5 @@
   "report.rate": "Anwesenheitsquote der Angemeldeten",
   "report.matched": "Barrierefreiheitsbedarfe mit angekündigter Vorkehrung",
   "report.programme_line": "{{programme}}: {{sessions}} Termin(e), {{attended}} anwesend",
-  "report.method": "Die Anwesenheitsquote zählt nur Termine mit erfasster Anwesenheit. « Angekündigte Vorkehrung » beweist nicht, dass der Bedarf erfüllt wurde."
+  "report.method": "Die Anwesenheitsquote zählt nur Termine mit erfasster Anwesenheit. „Angekündigte Vorkehrung“ beweist nicht, dass der Bedarf erfüllt wurde."
 }

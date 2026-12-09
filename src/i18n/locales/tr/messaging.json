@@ -1,6 +1,6 @@
 {
   "attachments.bad_type": "Yalnızca PDF, PNG ve JPEG dosyaları kabul edilir.",
-  "attachments.download": "« {{name}} » dosyasını indir ({{size}} KB)",
+  "attachments.download": "“{{name}}” dosyasını indir ({{size}} KB)",
   "attachments.picker_label": "Ek dosya (isteğe bağlı: PDF, PNG veya JPEG, en fazla 3 MB)",
   "attachments.selected": "Seçilen dosya: {{name}}",
   "attachments.too_large": "Ek dosya 3 MB’ı aşıyor.",
@@ -31,7 +31,7 @@
   "secure_chat.subtitle": "Şifreli mesajlar",
   "secure_chat.title": "Egemen yazışma",
   "sharing.access_title": "Dosyama kimin erişimi var",
-  "sharing.ai_label": "Bu kuruluş için dosyamın yapay zekâ ile otomatik analizine izin ver (model AccesDirectAide tarafından çalıştırılır, harici hizmet yok; özet, kuruluştan biri gözden geçirene kadar « gözden geçirilmedi » olarak işaretli bir taslak olarak kalır)",
+  "sharing.ai_label": "Bu kuruluş için dosyamın yapay zekâ ile otomatik analizine izin ver (model AccesDirectAide tarafından çalıştırılır, harici hizmet yok; özet, kuruluştan biri gözden geçirene kadar “gözden geçirilmedi” olarak işaretli bir taslak olarak kalır)",
   "sharing.ai_not_included": "Yapay zekâ ile otomatik analiz dahil DEĞİLDİR. Buna ayrıca izin verebilirsiniz.",
   "sharing.ai_off": "{{name}} için yapay zekâ analizi izni geri alındı.",
   "sharing.ai_on": "{{name}} için yapay zekâ analizine izin verildi.",
@@ -78,7 +78,7 @@
   "sharing.revoked": "{{name}} erişimi kaldırıldı.",
   "sharing.scan_hint": "Yüz yüze destek mi alıyorsunuz (France Services, sosyal hizmet uzmanı)? Profesyonel bu kodu tarayabilir. Ortak kullanılan bir cihazdaysanız ardından bu sayfayı kapatın.",
   "sharing.search_help": "Yalnızca doğrulanmış kuruluşlar görünür. En az 2 harf yazın.",
-  "sharing.search_label": "Kuruluşun adı veya şehri (ör. « CCAS Strasbourg »)",
+  "sharing.search_label": "Kuruluşun adı veya şehri (ör. “CCAS Strasbourg”)",
   "sharing.searching": "Aranıyor…",
   "sharing.share_title": "Bir kuruluşla paylaş",
   "sharing.siao_help": "Varsayılan olarak kapalıdır. Yalnızca talep için gerekli bilgiler, takma adlı bir tanımlayıcıyla iletilir. İstediğiniz zaman geri alabilirsiniz. İletim henüz açık değil: SIAO işletmecisiyle yapılacak anlaşmayı bekliyor.",
@@ -165,5 +165,5 @@
   "attachments.hds_citizen_key": "Bu kişi Mon Coffre'u henüz etkinleştirmedi: şifreli ek ona gönderilemez.",
   "attachments.hds_org_key": "Kurum şifreleme anahtarını henüz oluşturmadı: mesajınızı ek olmadan gönderin.",
   "attachments.hds_unlock_citizen": "Bu şifreli eki okumak için önce Mon Coffre'u gizli parolanızla açın.",
-  "attachments.hds_unlock_pro": "Bu şifreli eki okumak için önce « Şifreli dosyalar » bölümünde anahtarlarınızı açın."
+  "attachments.hds_unlock_pro": "Bu şifreli eki okumak için önce “Şifreli dosyalar” bölümünde anahtarlarınızı açın."
 }

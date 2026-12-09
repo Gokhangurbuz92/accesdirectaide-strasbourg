@@ -211,7 +211,7 @@
  "not_causal": "Diese Zahlen beschreiben, was erfasst wurde. Sie sagen nicht, dass die Begleitung oder eine Hilfe ein Ergebnis verursacht hat: Keine Vergleichsstudie belegt dies.",
  "nav": "Steuerung",
  "m.req_chosen": "Nach Wahl der Person zugewiesen",
- "d.req_chosen": "Benannte Fachkraft oder « dieselbe Person wie zuvor ».",
+ "d.req_chosen": "Benannte Fachkraft oder „dieselbe Person wie zuvor“.",
  "m.req_accepted": "Vom Team angenommen",
  "d.req_accepted": "Annehmen heißt nicht, die Person empfangen zu haben.",
  "m.req_reassigned": "Intern neu zugewiesen",
@@ -243,9 +243,9 @@
  "scope.units": "Nur Zahlen der Mitglieder und Akten Ihrer Einheiten. Die Übersicht der gesamten Einrichtung und der Export sind Administratoren vorbehalten.",
  "running_protected": "Laufender Monat: Zahlen mit weniger als {{k}} verschiedenen Personen sind ausgeblendet.",
  "m.q_service_unknown": "Erbrachte Leistung unbekannt oder nicht bestätigt",
- "d.q_service_unknown": "Abgeschlossene Begleitungen ohne beobachtete erbrachte Leistung oder nur « unbekannt ». Ein erledigter Antrag oder eine behördliche Antwort ist keine erbrachte Leistung.",
+ "d.q_service_unknown": "Abgeschlossene Begleitungen ohne beobachtete erbrachte Leistung oder nur „unbekannt“. Ein erledigter Antrag oder eine behördliche Antwort ist keine erbrachte Leistung.",
  "m.q_receipt_unconfirmed": "Erhaltene Hilfe nicht von der Person bestätigt",
- "d.q_receipt_unconfirmed": "Keine Antwort der Person, « möchte nicht antworten » oder kein Konto. Ein abgeschlossener Verwaltungsschritt beweist nicht, dass Hilfe erhalten wurde.",
- "legal_basis_missing": "Die Steuerung bleibt unbenutzbar, solange Ihre Einrichtung die Rechtsgrundlage dieser Verarbeitung nicht erklärt hat (Abschnitt « Rechtsgrundlage der Einrichtung » unten).",
- "legal_basis_terms": "Die Steuerung bleibt unbenutzbar, solange Ihre Einrichtung die geltende Fassung der Bedingungen für Einrichtungen und des Anhangs 2E nicht angenommen hat (Abschnitt « Base juridique de la structure » unten)."
+ "d.q_receipt_unconfirmed": "Keine Antwort der Person, „möchte nicht antworten“ oder kein Konto. Ein abgeschlossener Verwaltungsschritt beweist nicht, dass Hilfe erhalten wurde.",
+ "legal_basis_missing": "Die Steuerung bleibt unbenutzbar, solange Ihre Einrichtung die Rechtsgrundlage dieser Verarbeitung nicht erklärt hat (Abschnitt „Rechtsgrundlage der Einrichtung“ unten).",
+ "legal_basis_terms": "Die Steuerung bleibt unbenutzbar, solange Ihre Einrichtung die geltende Fassung der Bedingungen für Einrichtungen und des Anhangs 2E nicht angenommen hat (Abschnitt „Base juridique de la structure“ unten)."
 }

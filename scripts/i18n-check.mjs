@@ -92,8 +92,9 @@ export function loadLocale(lang, dir = LOCALES) {
   return out;
 }
 
-/** @returns {{ keys: number, files: number, languages: Record<string, { missing: string[], mismatched: string[], claims: string[], empty: string[] }>, noDefault: string[], unused: Record<string, string[]>, ok: boolean }} */
-export function check({ srcDir = SRC, localesDir = LOCALES, languages = TARGET_LANGUAGES, namespaces = null } = {}) {
+/** every interface key used in src/ (and the data-driven keys), with its French default(s) — shared with scripts/i18n-quality.mjs and scripts/falc-check.mjs
+ * @returns {{ used: Map<string, { key: string, ns: string, id: string, defaults: Record<string, string>, plural: boolean, file: string }>, noDefault: string[], files: number }} */
+export function collectUsed({ srcDir = SRC, namespaces = null } = {}) {
   const used = new Map(); const noDefault = []; let nfiles = 0;
   for (const f of files(srcDir)) {
     const keys = extractKeys(fs.readFileSync(f, 'utf8'), path.relative(ROOT, f));
@@ -130,6 +131,12 @@ export function check({ srcDir = SRC, localesDir = LOCALES, languages = TARGET_L
     for (const [k, v] of Object.entries(tpl.unitLabels)) put(`unit.${k}`, v, 'data/reference/pro-org-templates.v1.json');
     for (const [k, v] of Object.entries(tpl.serviceLabels)) put(`service.${k}`, v, 'data/reference/pro-org-templates.v1.json');
   }
+  return { used, noDefault, files: nfiles };
+}
+
+/** @returns {{ keys: number, files: number, languages: Record<string, { missing: string[], mismatched: string[], claims: string[], empty: string[] }>, noDefault: string[], unused: Record<string, string[]>, ok: boolean }} */
+export function check({ srcDir = SRC, localesDir = LOCALES, languages = TARGET_LANGUAGES, namespaces = null } = {}) {
+  const { used, noDefault, files: nfiles } = collectUsed({ srcDir, namespaces });
   const languagesOut = {}; const unused = {};
   for (const lang of languages) {
     const res = loadLocale(lang, localesDir);

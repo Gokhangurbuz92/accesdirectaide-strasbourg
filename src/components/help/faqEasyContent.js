@@ -21,6 +21,7 @@ export function buildFaqEasy(t) {
         t('help:faq.easy.site.4', 'Le site ne décide pas pour votre aide.'),
         t('help:faq.easy.site.5', 'C’est l’organisme qui décide.'),
         t('help:faq.easy.site.6', 'Par exemple : la CAF ou la mairie.'),
+        t('help:faq.easy.site.caf', 'La CAF, c’est la Caisse d’allocations familiales.'),
       ] },
       { heading: t('help:faq.easy.search.h', 'Chercher une information'), lines: [
         t('help:faq.easy.search.1', 'Écrivez un mot dans la case de recherche.'),
@@ -54,6 +55,7 @@ export function buildFaqEasy(t) {
         t('help:faq.easy.help.1', 'Le site ne s’occupe pas de votre dossier.'),
         t('help:faq.easy.help.2', 'Une personne peut vous aider dans un lieu d’accueil.'),
         t('help:faq.easy.help.3', 'Par exemple : le CCAS ou France Services.'),
+        t('help:faq.easy.help.ccas', 'Le CCAS, c’est le service social de la mairie.'),
         t('help:faq.easy.help.4', 'En cas de danger, appelez le 112.'),
       ] },
     ],

@@ -50,7 +50,7 @@
   "field.address": "Address",
   "field.commune": "Municipality",
   "field.capacity": "Number of places",
-  "legend.accessibility": "Accessibility (required: what is offered, or a « not accessible » note)",
+  "legend.accessibility": "Accessibility (required: what is offered, or a “not accessible” note)",
   "field.access_note": "Accessibility note",
   "legend.staff": "Responsible people (members of the organisation)",
   "save": "Save",
@@ -115,5 +115,5 @@
   "report.rate": "Attendance rate of registered people",
   "report.matched": "Accessibility needs with an announced arrangement",
   "report.programme_line": "{{programme}}: {{sessions}} session(s), {{attended}} present",
-  "report.method": "The attendance rate counts only sessions whose attendance was recorded. « Announced arrangement » does not prove the need was met."
+  "report.method": "The attendance rate counts only sessions whose attendance was recorded. “Announced arrangement” does not prove the need was met."
 }

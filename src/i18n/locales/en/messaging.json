@@ -1,6 +1,6 @@
 {
   "attachments.bad_type": "Only PDF, PNG and JPEG files are accepted.",
-  "attachments.download": "Download « {{name}} » ({{size}} KB)",
+  "attachments.download": "Download “{{name}}” ({{size}} KB)",
   "attachments.picker_label": "Attachment (optional: PDF, PNG or JPEG, 3 MB max)",
   "attachments.selected": "Chosen file: {{name}}",
   "attachments.too_large": "The attachment exceeds 3 MB.",
@@ -31,7 +31,7 @@
   "secure_chat.subtitle": "Encrypted messages",
   "secure_chat.title": "Sovereign conversation",
   "sharing.access_title": "Who has access to my file",
-  "sharing.ai_label": "Authorise automated AI analysis of my file for this organisation (model run by AccesDirectAide, no external service; the summary stays a draft marked « not reviewed » until someone at the organisation has reviewed it)",
+  "sharing.ai_label": "Authorise automated AI analysis of my file for this organisation (model run by AccesDirectAide, no external service; the summary stays a draft marked “not reviewed” until someone at the organisation has reviewed it)",
   "sharing.ai_not_included": "Automated AI analysis is NOT included. You can authorise it separately.",
   "sharing.ai_off": "AI analysis withdrawn for {{name}}.",
   "sharing.ai_on": "AI analysis authorised for {{name}}.",
@@ -78,7 +78,7 @@
   "sharing.revoked": "{{name}}’s access has been withdrawn.",
   "sharing.scan_hint": "Supported in person (France Services, social worker)? The professional can scan this code. On a shared device, close this page afterwards.",
   "sharing.search_help": "Only verified organisations appear. Type at least 2 letters.",
-  "sharing.search_label": "Name or town of the organisation (e.g. « CCAS Strasbourg »)",
+  "sharing.search_label": "Name or town of the organisation (e.g. “CCAS Strasbourg”)",
   "sharing.searching": "Searching…",
   "sharing.share_title": "Share with an organisation",
   "sharing.siao_help": "Off by default. Only the elements useful to the request are passed on, under a pseudonymised identifier. You can withdraw it at any time. The transmission is not open yet: it is waiting for the agreement with the SIAO operator.",
@@ -165,5 +165,5 @@
   "attachments.hds_citizen_key": "This person has not activated Mon Coffre yet: the encrypted attachment cannot be sent to them.",
   "attachments.hds_org_key": "The organisation has not created its encryption key yet: send your message without an attachment.",
   "attachments.hds_unlock_citizen": "First open Mon Coffre with your passphrase to read this encrypted attachment.",
-  "attachments.hds_unlock_pro": "First open your keys in « Encrypted files » to read this encrypted attachment."
+  "attachments.hds_unlock_pro": "First open your keys in “Encrypted files” to read this encrypted attachment."
 }

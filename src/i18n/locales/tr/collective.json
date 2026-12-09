@@ -50,7 +50,7 @@
   "field.address": "Adres",
   "field.commune": "Belediye",
   "field.capacity": "Yer sayısı",
-  "legend.accessibility": "Erişilebilirlik (zorunlu: sunulanlar veya « erişilebilir değil » notu)",
+  "legend.accessibility": "Erişilebilirlik (zorunlu: sunulanlar veya “erişilebilir değil” notu)",
   "field.access_note": "Erişilebilirlik notu",
   "legend.staff": "Sorumlu kişiler (kuruluş üyeleri)",
   "save": "Kaydet",
@@ -115,5 +115,5 @@
   "report.rate": "Kayıtlıların katılım oranı",
   "report.matched": "Önceden bildirilen düzenlemesi olan erişilebilirlik ihtiyaçları",
   "report.programme_line": "{{programme}}: {{sessions}} oturum, {{attended}} katılımcı",
-  "report.method": "Katılım oranı yalnızca katılımı girilmiş oturumları sayar. « Bildirilen düzenleme », ihtiyacın karşılandığını kanıtlamaz."
+  "report.method": "Katılım oranı yalnızca katılımı girilmiş oturumları sayar. “Bildirilen düzenleme”, ihtiyacın karşılandığını kanıtlamaz."
 }

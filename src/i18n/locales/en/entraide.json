@@ -110,7 +110,7 @@
   "problem.pseudonym_community": "Choose a pseudonym different from the one used for your stories.",
   "problem.pseudonym_digits": "The pseudonym must not contain a long series of digits.",
   "problem.pseudonym_email": "Do not use the beginning of your e-mail address as a pseudonym.",
-  "problem.pseudonym_invalid": "Pseudonym: 3 to 24 letters, digits, « - » or « _ », no space and no « @ ».",
+  "problem.pseudonym_invalid": "Pseudonym: 3 to 24 letters, digits, “-” or “_”, no space and no “@”.",
   "problem.pseudonym_reserved": "This pseudonym could be mistaken for an official or moderation account.",
   "problem.pseudonym_taken": "This pseudonym is already in use: choose another one.",
   "problem.suspended": "Your participation has been suspended by the moderation team.",

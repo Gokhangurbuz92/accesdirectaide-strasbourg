@@ -20,7 +20,7 @@
   "admin.approved": "Veröffentlicht.",
   "admin.cancelled": "Veranstaltung abgesagt; die angemeldeten Personen werden in ihren Benachrichtigungen informiert.",
   "admin.counts": "{{registered}} Anmeldungen von {{capacity}}",
-  "admin.f.a11y_note": "Hinweis zur Barrierefreiheit (Pflicht, wenn nichts angekreuzt ist, z. B. « Ort nicht rollstuhlgerecht »)",
+  "admin.f.a11y_note": "Hinweis zur Barrierefreiheit (Pflicht, wenn nichts angekreuzt ist, z. B. „Ort nicht rollstuhlgerecht“)",
   "admin.f.address": "Adresse",
   "admin.f.body": "Text (reiner Text, ohne HTML)",
   "admin.f.capacity": "Anzahl der Plätze",

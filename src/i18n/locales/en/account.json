@@ -66,5 +66,5 @@
  "verify.seo_title": "E-mail address verification",
  "verify.success.text": "Your account is active. You can continue your journey.",
  "verify.success.title": "E-mail address verified",
- "verify.unavailable_notice": "Sending e-mails is not available on this service at the moment: no confirmation link could be sent to you. Your request is saved; try again later with « Resend a verification e-mail »."
+ "verify.unavailable_notice": "Sending e-mails is not available on this service at the moment: no confirmation link could be sent to you. Your request is saved; try again later with “Resend a verification e-mail”."
 }

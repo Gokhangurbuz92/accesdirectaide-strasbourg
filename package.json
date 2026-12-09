@@ -47,6 +47,8 @@
     "test:load:local": "k6 run -e BASE_URL=http://localhost:3000 tests/load/k6-load-test.js",
     "test:a11y": "cross-env TEST_A11Y=1 playwright test --reporter=html",
     "a11y:sweep": "bash e2e-a11y/sweep/run.sh",
+    "falc:check": "node scripts/falc-check.mjs",
+    "i18n:quality": "node scripts/i18n-quality.mjs",
     "audit-a11y": "npx playwright test e2e/accessibility.spec.js",
     "smoke:prod": "node scripts/smoke-prod.mjs",
     "smoke:seo:prod": "node scripts/seo-smoke.mjs",
