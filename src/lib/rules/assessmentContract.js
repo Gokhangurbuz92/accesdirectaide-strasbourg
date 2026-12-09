@@ -33,7 +33,7 @@ export const PROVENANCE_FIELDS = Object.freeze(['source', 'verifiedAt', 'territo
 export const UNCERTAINTY_LOCAL = 'ORIENTATION_NON_OFFICIELLE';   // provisional vocabulary (Q-N4 open)
 export const AMOUNT_STATUS = 'NOT_PROVIDED_NO_AUTHORITY';
 
-const WORDING_FORBIDDEN = /éligible|eligible|vous avez droit|avez droit|non applicable|règles? (de calcul )?officielle|montant estimé|estimation totale/i;
+export const WORDING_FORBIDDEN = /éligible|eligible|vous avez droit|avez droit|non applicable|règles? (de calcul )?officielle|montant estimé|estimation totale/i;
 
 // Which facts a local right needs (names of `answers` paths).  Absent / unknown ("je ne sais pas" => null/''/'unknown') => MISSING_INFORMATION.
 const NEEDS = Object.freeze({

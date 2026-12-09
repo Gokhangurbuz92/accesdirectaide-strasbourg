@@ -126,6 +126,7 @@ const ParOuCommencer = lazy(() => import("./ParOuCommencer.jsx"));   // R11-E (d
 const ContradictionsRegister = lazy(() => import("./ContradictionsRegister.jsx"));   // R11-E2 (CC:OPP-24)
 const DiagnosticPage = lazy(() => import("./DiagnosticPage.jsx"));
 const SharedDiagnostic = lazy(() => import("./SharedDiagnostic.jsx"));
+const SharedDiagnosticLocal = lazy(() => import("./SharedDiagnosticLocal.jsx"));   // R13 C12: « Partager sans compte », decoded in the browser
 const AdminAudit = lazy(() => import("./AdminAudit.jsx"));
 const AdminParametres = lazy(() => import("./admin/AdminParametres.jsx"));
 const ServiceError = lazy(() => import("./ServiceError.jsx"));
@@ -649,6 +650,7 @@ function PagesContent() {
                                 <Route path="/actualites/view" element={<LegacyViewRedirect basePath="/actualites" />} />
                                 <Route path="/actualites/:slug" element={<ActualiteDetail />} />
                                 <Route path="/share/:id" element={<SharedDiagnostic />} />
+                                <Route path="/partage" element={<SharedDiagnosticLocal />} />
 
                                 <Route path="/appointments/request" element={<LegacyAppointmentLink kind="request" />} />
                                 <Route path="/appointments/cancel" element={<LegacyAppointmentLink kind="cancel" />} />

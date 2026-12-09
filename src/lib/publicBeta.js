@@ -196,6 +196,15 @@ export function shareOpened(beta, open = builtOpen(), sub = builtSub()) {
 }
 
 /**
+ * R13 C12 — is « Partager sans compte » (src/lib/localShare.js) offered: always, with no build flag and no server check. The link carries the summary in
+ * its fragment, built and read in the browser; ADA receives, stores and processes nothing (no account, no table, no request), so unlike shareOpened()
+ * (server path, documents surface, HDS-served) it follows the diagnostic itself (owner decision 09/12/2026).
+ */
+export function localShareOpened() {
+  return true;
+}
+
+/**
  * G14-AI — is the citizen assistant widget shown in this build: outside the beta, or when the build names « assistant » in VITE_PUBLIC_BETA_OPEN_SURFACES
  * (mirror of ADA_BETA_OPEN_SURFACES=assistant). The server still needs the capability ai.citizen_assistant in ADA_CAPABILITIES_OPEN.
  * @param {boolean} beta @param {string[]} [open]

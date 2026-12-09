@@ -3,7 +3,7 @@ import { rememberOwnerSecret } from '@/lib/shareOwner';
 import { useState } from 'react';
 import { Trans } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Check, Compass, FileDown, Link as LinkIcon, Loader2, Share2 } from 'lucide-react';
+import { AlertCircle, Check, Compass, FileDown, Link as LinkIcon, Loader2, Share2, Smartphone } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { csrfFetch } from '@/lib/csrf';
 import { readAssessment, shareableResults } from '@/lib/assessmentLabels';
@@ -12,7 +12,8 @@ import AssessmentView from '@/components/diagnostic/AssessmentView';
 import ActionPlan from '@/components/diagnostic/ActionPlan';
 import { formatNumber, useT } from '@/i18n';
 import { frontendEnv } from '@/config/env';
-import { shareOpened } from '@/lib/publicBeta';
+import { localShareOpened, shareOpened } from '@/lib/publicBeta';
+import { QR_LEVEL, QR_SIZE_PX, encodeLocalShare, localShareUrl, qrAvailable } from '@/lib/localShare';
 import { useServerFeature } from '@/lib/serverFeatures';
 
 /**
@@ -30,6 +31,8 @@ export default function DiagnosticOutcome({ results, situation, structureLoader,
     // G14-R4: and the server must really serve it (capabilities open, not an HDS-only route) — GET /api/status features.diagnosticShare
     const buildShare = shareOpened(frontendEnv.flags.publicBeta);
     const canShare = useServerFeature('diagnosticShare', buildShare);
+    // R13 C12: « Partager sans compte » — the summary goes inside the link (src/lib/localShare.js); no account, no request, so it follows the diagnostic
+    const canLocalShare = localShareOpened() && readAssessment(results).usable;
     const { t, i18n } = useT('diagnostic');
     const SHARE_ERRORS = {
         rate: t('diagnostic:outcome.share_error_rate', 'Trop de partages en peu de temps : réessayez dans quelques minutes.'),
@@ -85,6 +88,26 @@ export default function DiagnosticOutcome({ results, situation, structureLoader,
         }
     };
 
+    const [localState, setLocalState] = useState({ url: null, qr: false, error: false, copied: false, copyFailed: false });
+    const copyLocal = async (url) => {
+        try {
+            await navigator.clipboard.writeText(url);
+            setLocalState((s) => ({ ...s, copied: true, copyFailed: false }));
+            setTimeout(() => setLocalState((s) => ({ ...s, copied: false })), 4000);
+        } catch {
+            setLocalState((s) => ({ ...s, copyFailed: true }));
+        }
+    };
+    const handleLocalShare = () => {
+        // built in the browser from the same contract as /api/share/create, WITHOUT `situation`; nothing is sent
+        const enc = encodeLocalShare(exportable);
+        if (!enc.ok) { setLocalState({ url: null, qr: false, error: true, copied: false, copyFailed: false }); return; }
+        const url = localShareUrl(window.location.origin, enc.fragment);
+        setLocalState({ url, qr: qrAvailable(url), error: false, copied: false, copyFailed: false });
+        copyLocal(url);
+    };
+    const actionCount = 1 + (canShare ? 1 : 0) + (canLocalShare ? 1 : 0);
+
     return (
         <div className="space-y-6">
             <AssessmentView results={results} linkAides />
@@ -120,7 +143,7 @@ export default function DiagnosticOutcome({ results, situation, structureLoader,
             </p>
 
             {pdfProblem ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900" data-testid="pdf-problem">{t('diagnostic:outcome.pdf_problem', 'Le PDF n’a pas pu être créé. Vous pouvez réessayer, ou imprimer cette page.')}</p> : null}
-            <div id="share-actions" className={`grid grid-cols-1 gap-3${canShare ? ' sm:grid-cols-2' : ''}`}>
+            <div id="share-actions" className={`grid grid-cols-1 gap-3${actionCount === 3 ? ' sm:grid-cols-3' : actionCount === 2 ? ' sm:grid-cols-2' : ''}`}>
                 <button
                     type="button"
                     onClick={handleDownloadPDF}
@@ -146,7 +169,59 @@ export default function DiagnosticOutcome({ results, situation, structureLoader,
                         <><Share2 className="h-5 w-5" aria-hidden="true" /> {t('diagnostic:outcome.share', 'Partager le dossier')}</>
                     )}
                 </button>}
+                {canLocalShare && <button
+                    type="button"
+                    data-testid="local-share-button"
+                    onClick={handleLocalShare}
+                    aria-describedby="local-share-hint"
+                    className="flex min-h-11 items-center justify-center gap-3 rounded-2xl border-2 border-slate-200 bg-white px-5 py-4 text-sm font-bold text-slate-700 transition-all hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 active:scale-[0.98]"
+                >
+                    <Smartphone className="h-5 w-5" aria-hidden="true" /> {t('diagnostic:outcome.local_share', 'Partager sans compte')}
+                </button>}
             </div>
+            {canLocalShare && (
+                <p id="local-share-hint" className="text-xs leading-relaxed text-slate-700">
+                    {t('diagnostic:outcome.local_share_hint', 'Crée un lien qui contient le résumé de ces pistes, sans vos réponses. Rien n’est envoyé à ADA ni enregistré : le résumé est dans le lien lui-même. Toute personne qui reçoit le lien peut le lire.')}
+                </p>
+            )}
+
+            {canLocalShare && (
+                <p role="status" data-testid="local-share-status" className={localState.error || localState.copyFailed ? 'rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900' : 'sr-only'}>
+                    {localState.error ? t('diagnostic:outcome.local_share_error', 'Le lien n’a pas pu être créé à partir de ce résultat. Vous pouvez télécharger le PDF.') : localState.copyFailed ? t('diagnostic:outcome.copy_failed', 'Le lien n’a pas pu être copié automatiquement : sélectionnez-le ci-dessous et copiez-le.') : localState.copied ? t('diagnostic:outcome.link_copied', 'Lien copié.') : ''}
+                </p>
+            )}
+
+            {localState.url && (
+                <div data-testid="local-share-result" className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="flex items-center gap-2">
+                        <LinkIcon className="h-4 w-4 flex-shrink-0 text-indigo-500" aria-hidden="true" />
+                        <label htmlFor="local-share-url" className="sr-only">{t('diagnostic:outcome.local_share_link_label', 'Lien du résumé')}</label>
+                        <input id="local-share-url" data-testid="local-share-url" readOnly value={localState.url} dir="ltr" onFocus={(e) => e.target.select()} className="min-w-0 flex-1 truncate rounded border border-slate-200 bg-white px-2 py-1 font-mono text-xs text-slate-700" />
+                        <button
+                            type="button"
+                            onClick={() => copyLocal(localState.url)}
+                            className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                        >
+                            {localState.copied ? t('diagnostic:outcome.link_copied_button', 'Lien copié !') : t('diagnostic:outcome.copy', 'Copier')}
+                        </button>
+                    </div>
+                    {localState.qr ? (
+                        <div className="flex flex-col items-center justify-center gap-3 pt-2" data-testid="local-share-qr">
+                            <div className="text-center">
+                                <p className="text-sm font-bold text-slate-700">{t('diagnostic:outcome.local_share_qr_title', 'QR code du résumé')}</p>
+                                <p className="text-xs text-slate-600">{t('diagnostic:outcome.local_share_qr_hint', 'Scannez ce QR code pour ouvrir le résumé sur un autre appareil.')}</p>
+                            </div>
+                            <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                                <QRCode value={localState.url} size={QR_SIZE_PX} level={QR_LEVEL} title={t('diagnostic:outcome.local_share_qr_title', 'QR code du résumé')} />
+                            </div>
+                        </div>
+                    ) : (
+                        <p data-testid="local-share-no-qr" className="text-xs text-slate-700">
+                            {t('diagnostic:outcome.local_share_no_qr', 'Ce lien est trop long pour un QR code fiable. Envoyez le lien, ou téléchargez le PDF.')}
+                        </p>
+                    )}
+                </div>
+            )}
 
             <div className="mt-6">
                 <Link to="/ressources?emergency=1" data-testid="diagnostic-emergency-resources" className="font-semibold text-red-700 underline focus:outline-none focus:ring-2 focus:ring-red-500">
