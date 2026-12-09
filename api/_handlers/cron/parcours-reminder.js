@@ -1,6 +1,5 @@
 // @ts-nocheck
 import logger from '../../_utils/logger.js';
-import { env } from '../../_utils/env.js';
 import { getCronAuth } from '../../_utils/cronAuth.js';
 import { db } from '../../../src/db/index.js';
 import { sql } from 'drizzle-orm';
@@ -8,11 +7,9 @@ import { mailFailure, mailLedgerStatus, sendMail as defaultSendMail } from '../.
 import { canNotify as defaultCanNotify } from '../../_services/citizen-account.js';
 import { pushLedgerStatus, sendToUser as defaultSendToUser } from '../../_services/web-push.js';
 import { parcoursReminderText, sendTelegram as defaultSendTelegram, telegramInstalled, telegramLedgerStatus, telegramLinked, telegramOptionOpen } from '../../_services/telegram.js';
-import { isSmsSendWindow, optOutReady, withOptOut } from '../../lib/sms-policy.js';
 import { inQuietHours } from '../../lib/notification-centre.js';
 import { allowsNightNudges } from '../../_services/citizen-privacy-prefs.js';
 import { formatParisDate } from '../../_services/appointment-notices.js';
-import { sendTwilioSms } from '../../_utils/twilio-sms.js';
 import { finishCronRun, startCronRun } from '../../_utils/cron-run.js';
 import { capabilityOpen } from '../../_utils/capabilities.js';
 import { citizenMailLanguage } from '../../_services/mail-language.js';
@@ -24,19 +21,22 @@ import { parcoursExternalRemindersOpen } from '../../lib/parcours-limited.js';
  * PKG-2 / C08 — reminders of Mon Parcours deadlines (GET|POST /api/cron/parcours-reminder, CRON_SECRET).
  * Only deadlines that cite their official source exist (DB rule), only open steps are reminded, only through a channel the person consented to (canNotify: preference +
  * latest consent decision), at J-7 and J-1, exactly once per step/threshold/channel (the ParcoursReminder row is CLAIMED before sending). The message names NO step and NO right
- * (an e-mail or SMS can be seen by others): it only says that a step of Mon Parcours is due and where to look. Delivery is recorded honestly: DELIVERED only when the provider
+ * (an e-mail or a notification can be seen by others): it only says that a step of Mon Parcours is due and where to look. Delivery is recorded honestly: DELIVERED only when the provider
  * really delivered (PKG-5: PROVIDER_ACCEPTED = the provider accepted the request, TEST_RECORDED = test outbox); NOT_DELIVERED when no provider is configured or the provider
  * refused for good; NO_CONSENT when the person did not opt in for that channel.
  *
  * R41-E / G5 — reliability, without a schema change (the Production database is at 0042):
  *   - the claim time is kept in "createdAt" (set at every claim): a row left CLAIMED by a run that died is taken over after STALE_CLAIM_MINUTES, as in rdv-reminder;
- *   - catch-up: a threshold crossed during the last CATCHUP_DAYS days (a missed daily run, an SMS deferred by the quiet hours) is still sent, never after the due
+ *   - catch-up: a threshold crossed during the last CATCHUP_DAYS days (a missed daily run, a push deferred by the quiet hours) is still sent, never after the due
  *     date and never a J-7 once the J-1 window is reached (the windows stay disjoint); the unique (item, threshold, channel) row keeps it exactly once;
  *   - FAILED now means « retryable » (provider unreachable, 5xx, 429, timeout): it is claimed again by a later run, at most once per RETRY_BACKOFF_HOURS, while
  *     the threshold is still inside the catch-up window — so at most 1 + CATCHUP_DAYS attempts with the daily schedule; a refusal is NOT_DELIVERED (final);
  *   - the claim re-checks, in the same statement, that the step is still open, still sourced and still due at the selected date (cancelled / moved before delivery);
  *   - a stable Idempotency-Key per (item, threshold, due date) so a retry within the provider's 24 h never sends a second copy;
- *   - Twilio through sendTwilioSms (timeout, nothing logged); each run writes a CronRun row (job « parcours-reminder ») from the handler.
+ *   - each run writes a CronRun row (job « parcours-reminder ») from the handler.
+ *
+ * AIPD extension C08, condition E1 (audit 09/12/2026): NO SMS channel. A deadline reminder goes only by e-mail, Web Push or (when open) Telegram — even with
+ * Twilio configured and a verified phone number, this job neither selects the number, nor claims an « sms » row, nor calls an SMS provider.
  */
 const OPEN = sql`i.status NOT IN ('DECISION_POSITIVE', 'DECISION_NEGATIVE', 'CLOSED')`;
 const day = 86400000;
@@ -58,20 +58,17 @@ export function emailReminderStatus(out) {
   return f === 'retryable' ? 'FAILED' : 'NOT_DELIVERED';
 }
 
-async function sendSms(to, body) {
-  if (!optOutReady()) return 'NOT_DELIVERED';   // PKG-11 / N02: no SMS while a « STOP » reply cannot be honoured — recorded NOT_DELIVERED
-  const r = await sendTwilioSms({ to, body }, env.twilio);
-  return r.ok ? 'PROVIDER_ACCEPTED' : r.failure === 'retryable' ? 'FAILED' : 'NOT_DELIVERED';
-}
-
 /** the button link of a translated reminder; none when no public address is configured (the French text needs none) */
 const parcoursUrl = () => { try { return buildAppUrl('/compte/parcours'); } catch { return null; } };
-/** TG: the channels of this run — « telegram » only on a database with migration 0065 (its CHECK of ParcoursReminder accepts the channel) */
-export const reminderChannels = (withTelegram) => ['email', 'sms', 'push', ...(withTelegram ? ['telegram'] : [])];
+/**
+ * TG: the channels of this run — « telegram » only on a database with migration 0065 (its CHECK of ParcoursReminder accepts the channel).
+ * AIPD C08 condition E1: never « sms » (e-mail, push, Telegram only).
+ */
+export const reminderChannels = (withTelegram) => ['email', 'push', ...(withTelegram ? ['telegram'] : [])];
 
 export async function runParcoursReminders({ now = new Date(), deps = {} } = {}) {
   const sendMail = deps.sendMail || defaultSendMail; const canNotify = deps.canNotify || defaultCanNotify;
-  const sendToUser = deps.sendToUser || defaultSendToUser; const smsSender = deps.sendSms || sendSms;
+  const sendToUser = deps.sendToUser || defaultSendToUser;
   const languageOf = deps.mailLanguage || citizenMailLanguage;   // A-15: the person's stored language (French otherwise)
   const sendTg = deps.sendTelegram || defaultSendTelegram;
   // TG: the optional Telegram channel exists in a run only where it is OPEN (capability citizen.telegram + TELEGRAM_* configured) AND migration 0065 is applied;
@@ -86,7 +83,7 @@ export async function runParcoursReminders({ now = new Date(), deps = {} } = {})
   const retryBefore = new Date(now.getTime() - RETRY_BACKOFF_HOURS * 3600000);
   for (const [threshold, days, nextDays] of THRESHOLDS) {
     const { from, to } = thresholdWindow(now, days, nextDays);
-    const rows = (await db.execute(sql`SELECT i.id, i."userId", i."dueDate", u.email, CASE WHEN u."phoneVerifiedAt" IS NOT NULL THEN u.phone END AS phone FROM "ParcoursItem" i JOIN "CitizenUser" u ON u.id = i."userId"
+    const rows = (await db.execute(sql`SELECT i.id, i."userId", i."dueDate", u.email FROM "ParcoursItem" i JOIN "CitizenUser" u ON u.id = i."userId"
       WHERE i."dueDate" IS NOT NULL AND i."dueSourceUrl" IS NOT NULL AND ${OPEN} AND i."dueDate" > ${from} AND i."dueDate" <= ${to} AND u."emailVerifiedAt" IS NOT NULL`)).rows;
     for (const r of rows) {
       const due = new Date(r.dueDate);
@@ -96,13 +93,12 @@ export async function runParcoursReminders({ now = new Date(), deps = {} } = {})
         const consent = await canNotify(r.userId, channel, 'reminder').catch(() => false);
         if (channel === 'telegram' && !(consent && await isLinked(r.userId).catch(() => false))) continue;   // TG: never a telegram row without consent + link
         summary.considered += 1;
-        const status = consent && (channel !== 'sms' || r.phone) ? 'CLAIMED' : 'NO_CONSENT';
-        if (channel === 'sms' && status === 'CLAIMED' && !isSmsSendWindow(now)) { summary.deferredQuietHours += 1; continue; }
+        const status = consent ? 'CLAIMED' : 'NO_CONSENT';
         // R12.1 (D1-§6-09): push and Telegram nudges wait for the end of the quiet hours (21:00-08:00 Paris) unless the person allowed night nudges;
         // not claimed — a later run inside the catch-up window sends them (the e-mail is never held back)
         if ((channel === 'push' || channel === 'telegram') && status === 'CLAIMED' && inQuietHours(now) && !(await Promise.resolve().then(() => nightAllowed(r.userId)).catch(() => false))) {
           summary.deferredQuietHours += 1; continue;
-        }   // PKG-11 / N02: no SMS 20:00-08:00 Paris; not claimed — a later run (catch-up window) sends it
+        }
         // R12 (C08): NO_CONSENT is not final — a person who opts in before the threshold has passed is reminded then (atomically claimed once, as before).
         // R41-E / G5: one statement claims (or takes over a stale CLAIMED / a FAILED past its backoff) only while the step is still open, sourced and due that day
         const claim = (await db.execute(sql`INSERT INTO "ParcoursReminder" ("itemId", threshold, channel, status, "createdAt")
@@ -127,8 +123,7 @@ export async function runParcoursReminders({ now = new Date(), deps = {} } = {})
             const out = await sendMail({ to: r.email, subject: mail.subject, text: mail.text, ...(mail.html ? { html: mail.html } : {}), category: 'parcours-reminder',
               idempotencyKey: `parcours-reminder/${r.id}/${threshold}/${due.getTime()}/email` });
             final = emailReminderStatus(out);   // PKG-4: test outbox = TEST_RECORDED; R41-E: retryable = FAILED, refused / noop = NOT_DELIVERED
-          } else if (channel === 'sms') final = await smsSender(r.phone, withOptOut(`Rappel ADA : ${text}`));   // PKG-5: accepted, not proven delivered
-          else if (channel === 'telegram') {   // TG: the Bot API took the generic text (not proof it was read); no link / no bot: not delivered
+          } else if (channel === 'telegram') {   // TG: the Bot API took the generic text (not proof it was read); no link / no bot: not delivered
             final = telegramLedgerStatus(await sendTg(r.userId, parcoursReminderText(dateStr, parcoursUrl())));
           } else {   // R11 / N04: the push service of the person's browser accepted the encrypted message (not proof it was seen); no subscription / no keys: not delivered
             const out = await sendToUser(r.userId, { title: 'Rappel AccesDirectAide', body: `Une étape de votre parcours arrive à échéance le ${dateStr}.`, url: '/compte/parcours' });
@@ -146,7 +141,7 @@ export async function runParcoursReminders({ now = new Date(), deps = {} } = {})
 
 export const PARCOURS_CAPABILITY = 'citizen.parcours';
 export const CAPABILITY_CLOSED = 'CAPABILITY_CLOSED';
-/** G14: e-mail / SMS / push reminders are OFF unless ADA_PARCOURS_EXTERNAL_REMINDERS=on — the job then reads and sends nothing (in-app notices are separate) */
+/** G14: e-mail / push / Telegram reminders are OFF unless ADA_PARCOURS_EXTERNAL_REMINDERS=on — the job then reads and sends nothing (in-app notices are separate) */
 export const EXTERNAL_REMINDERS_OFF = 'EXTERNAL_REMINDERS_OFF';
 
 export default async function handler(req, res) {

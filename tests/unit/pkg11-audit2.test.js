@@ -54,7 +54,9 @@ describe('PKG-11 audit pass 2 — source-level guarantees', () => {
     expect(src('src/components/SmsToggle.jsx')).not.toMatch(/Vous recevrez un SMS la veille/);
     for (const f of ['api/_handlers/public/sms-notify.js', 'api/_utils/twilio-sms.js']) expect(src(f), f).toMatch(/normalizeFrenchPhone\(/);
     // R41-E: the reminder jobs send through the shared Twilio helper (E.164 + timeout)
-    for (const f of ['api/_handlers/cron/rdv-reminder.js', 'api/_handlers/cron/parcours-reminder.js']) expect(src(f), f).toMatch(/sendTwilioSms\(/);
+    // (parcours-reminder: no SMS channel since AIPD C08 condition E1, 09/12/2026)
+    for (const f of ['api/_handlers/cron/rdv-reminder.js']) expect(src(f), f).toMatch(/sendTwilioSms\(/);
+    expect(src('api/_handlers/cron/parcours-reminder.js')).not.toMatch(/sendTwilioSms|twilio-sms/);
     expect(src('api/_handlers/cron/rdv-reminder.js')).not.toMatch(/errBody/);
   });
   it('restriction: share links sealed while it holds, requests serialised per person', () => {

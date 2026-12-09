@@ -21,7 +21,7 @@ import { parcoursNotesOpen } from './parcours-sensitivity.js';
 export const parcoursNotesFlagOn = parcoursNotesOpen;
 /** G14: the delegate's read of Mon Parcours (scope PARCOURS_READ) is OFF unless exactly « on » (counsel Q6: closed in the first phase). @param {Env} [env] */
 export const parcoursDelegateReadOpen = (env = process.env) => String(env.ADA_PARCOURS_DELEGATE_READ || '').trim() === 'on';
-/** G14: e-mail / SMS / push deadline reminders (cron parcours-reminder) are OFF unless exactly « on »; in-app notices are not concerned. @param {Env} [env] */
+/** G14: e-mail / push / Telegram deadline reminders (never SMS, AIPD C08 E1) (cron parcours-reminder) are OFF unless exactly « on »; in-app notices are not concerned. @param {Env} [env] */
 export const parcoursExternalRemindersOpen = (env = process.env) => String(env.ADA_PARCOURS_EXTERNAL_REMINDERS || '').trim() === 'on';
 /**
  * The former contract (free title, records, plan data, consent, import) — test suites only. Never where Vercel says production, never outside NODE_ENV=test.

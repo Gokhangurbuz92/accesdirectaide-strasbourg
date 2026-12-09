@@ -88,18 +88,16 @@ describe.skipIf(!hasDatabase)('R41-E G5 — parcours reminders (real DB)', () =>
     expect(mine(missed2.email)).toHaveLength(1);
   });
 
-  it('an SMS deferred by the quiet hours is sent by the next daily run (no second run the same day needed)', async () => {
+  it('AIPD C08 condition E1: no SMS — a verified number and an SMS consent claim no « sms » row and call no SMS sender, day or night', async () => {
     const night = new Date(); night.setUTCHours(21, 0, 0, 0);   // 22:00 or 23:00 Paris
-    const due = new Date(night.getTime() + 4 * DAY + 20 * H);       // J-7 window at night, still inside the catch-up the next morning
+    const due = new Date(night.getTime() + 4 * DAY + 20 * H);
     const p = await seed(due, { phone: true });
     const sms = []; const sendSms = async (to, body) => { sms.push({ to, body }); return 'PROVIDER_ACCEPTED'; };
     const d = deps({ canNotify: async () => true, sendSms });
-    const first = await cron.runParcoursReminders({ now: night, deps: d });
-    expect(first.deferredQuietHours).toBeGreaterThanOrEqual(1);
-    expect(await status(p.id, 'J7', 'sms')).toBeUndefined();
+    await cron.runParcoursReminders({ now: night, deps: d });
     await cron.runParcoursReminders({ now: new Date(night.getTime() + 11 * H), deps: d });   // 08:00 UTC = 09:00 / 10:00 Paris
-    expect(await status(p.id, 'J7', 'sms')).toBe('PROVIDER_ACCEPTED');
-    expect(sms.filter((m) => m.to === PHONE)).toHaveLength(1);
+    expect(await status(p.id, 'J7', 'sms')).toBeUndefined();
+    expect(sms).toHaveLength(0);
   });
 
   it('retryable failure: FAILED, not retried before the backoff, retried by a later run, then sent exactly once', async () => {

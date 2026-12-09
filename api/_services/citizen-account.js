@@ -65,8 +65,8 @@ export function notificationOptionsOpen(env = process.env) {
 }
 /**
  * A-19 — can an SMS reminder actually be sent to a citizen here? Only for an APPOINTMENT (the number given with the booking, api/_handlers/cron/rdv-reminder.js).
- * A Mon Parcours deadline is never reminded by SMS: that job (api/_handlers/cron/parcours-reminder.js) texts only a VERIFIED account number, and nothing
- * verifies a number (no SMS provider is approved; phone verification is not built). So « SMS × rappels » is open only where the number is collected AND
+ * A Mon Parcours deadline is never reminded by SMS: that job (api/_handlers/cron/parcours-reminder.js) has no SMS channel (AIPD C08 condition E1).
+ * So « SMS × rappels » is open only where the number is collected AND
  * appointments are open; where only Mon Parcours is open it is not offered and cannot be switched on. Switching it off always stays possible.
  * @param {Record<string, string | undefined>} [env]
  */

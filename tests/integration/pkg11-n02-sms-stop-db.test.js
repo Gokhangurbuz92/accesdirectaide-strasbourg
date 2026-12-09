@@ -3,7 +3,7 @@
  *  - unconfigured: 404; forged signature: 403 and nothing changes; a signed non-STOP text: ignored;
  *  - a signed STOP withdraws the SMS reminder consent of the account(s) holding that number (preference off + a « no » in the append-only ledger, channel
  *    sms_reply_stop) and forgets the number on their appointments, whatever its stored format; another account is untouched; a replay is harmless;
- *  - parcours reminders: at night the SMS is neither sent nor claimed; the next run inside 08:00-20:00 Paris claims it.
+ *  - parcours reminders: no SMS channel at all (AIPD C08 condition E1), at night or by day.
  * Synthetic data only; skipped without DATABASE_URL; no SMS provider is called.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -71,16 +71,15 @@ describe.skipIf(!hasDatabase)('PKG-11 / N02 SMS STOP and send window (real DB)',
     expect(await svc.canNotify(A, 'sms', 'reminder')).toBe(false);
   });
 
-  it('parcours: at night the SMS is neither sent nor claimed; the next run inside the window claims it', async () => {
+  it('parcours: no SMS is claimed, at night or inside the window (AIPD C08 condition E1)', async () => {
     const d = new Date(); d.setUTCHours(21, 0, 0, 0);                                // 22:00 or 23:00 in Paris
     const night = d, day = new Date(d.getTime() + 13 * 3600000);                       // next day 10:00 UTC: 11:00 or 12:00 in Paris
     expect([policy.isSmsSendWindow(night), policy.isSmsSendWindow(day)]).toEqual([false, true]);
     await db.insert(schema.ParcoursItem).values({ id: ID.item, userId: P, origin: 'MANUAL', stepKind: 'custom', title: 'N02', dueDate: new Date(d.getTime() + 18 * 3600000), dueSourceUrl: 'https://www.service-public.fr/particuliers/vosdroits/F1' });
     const rows = async () => (await db.execute(sql`SELECT channel, status FROM "ParcoursReminder" WHERE "itemId" = ${ID.item} ORDER BY channel`)).rows;
-    const n = await parcours.runParcoursReminders({ now: night });
-    expect(n.deferredQuietHours).toBeGreaterThanOrEqual(1);
+    await parcours.runParcoursReminders({ now: night });
     expect((await rows()).map((r) => r.channel)).not.toContain('sms');
     await parcours.runParcoursReminders({ now: day });
-    expect((await rows()).find((r) => r.channel === 'sms')).toBeTruthy();   // claimed and attempted (no provider configured: NOT_DELIVERED, honestly)
+    expect((await rows()).map((r) => r.channel)).not.toContain('sms');
   });
 });

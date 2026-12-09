@@ -23,7 +23,7 @@ export const inboundStopConfigured = (env = process.env) => Boolean(String(env.S
 export const INBOUND_STOP_ROUTED = true;   // R46: POST /api/monitor/sms-inbound/twilio (CSRF-exempt /monitor/ prefix, signature-checked)
 /**
  * PKG-11 / N02 (owner decision 2026-10-24): the SMS channel stays INACTIVE until a reply « STOP » is really honoured — the STOP webhook routed AND configured with
- * a verifiable signature. Every sender checks this before calling the provider (rdv-reminder, parcours-reminder, sms-notify): a configured provider alone no longer
+ * a verifiable signature. Every sender checks this before calling the provider (rdv-reminder, sms-notify; parcours-reminder has no SMS channel, AIPD C08 E1): a configured provider alone no longer
  * sends anything. Until then reminders go by e-mail and in-app, and the SMS consent screens say that SMS are not active.
  */
 export const optOutReady = (env = process.env, routed = INBOUND_STOP_ROUTED) => Boolean(routed && inboundStopConfigured(env));

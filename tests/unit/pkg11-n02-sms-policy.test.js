@@ -58,7 +58,8 @@ describe('PKG-11 / N02 SMS policy', () => {
   });
 
   it('every sender applies the window and the opt-out line; R46: the webhook is routed under the CSRF-exempt /monitor/ prefix (pinned router untouched)', () => {
-    for (const f of ['api/_handlers/cron/rdv-reminder.js', 'api/_handlers/cron/parcours-reminder.js', 'api/_handlers/public/sms-notify.js']) {
+    // AIPD C08 condition E1 (audit 09/12/2026): parcours-reminder has no SMS channel at all (tests/unit/r13-audit-e1-parcours-no-sms.test.js)
+    for (const f of ['api/_handlers/cron/rdv-reminder.js', 'api/_handlers/public/sms-notify.js']) {
       const s = readFileSync(f, 'utf8'); expect(s, f).toMatch(/isSmsSendWindow\(/); expect(s, f).toMatch(/withOptOut\(/);
     }
     expect(readFileSync('api/routes.js', 'utf8')).toMatch(/path: 'monitor\/sms-inbound\/twilio'/);

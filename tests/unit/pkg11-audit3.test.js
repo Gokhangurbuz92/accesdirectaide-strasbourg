@@ -22,7 +22,7 @@ describe('PKG-11 slice 10 — pure rules', () => {
     expect(optOutReady({ SMS_INBOUND_URL: 'https://example.test/sms', TWILIO_AUTH_TOKEN: 't' }, false)).toBe(false);
     expect(optOutReady({ SMS_INBOUND_URL: 'https://example.test/sms', TWILIO_AUTH_TOKEN: 't' }, true)).toBe(true);
     expect(optOutReady({}, true)).toBe(false);
-    for (const f of ['api/_handlers/cron/rdv-reminder.js', 'api/_handlers/cron/parcours-reminder.js', 'api/_handlers/public/sms-notify.js']) expect(src(f), f).toMatch(/optOutReady\(\)/);
+    for (const f of ['api/_handlers/cron/rdv-reminder.js', 'api/_handlers/public/sms-notify.js']) expect(src(f), f).toMatch(/optOutReady\(\)/);   // parcours-reminder: no SMS (AIPD C08 E1)
   });
   it('ADM-10: a disabled administrator, or a session older than the revocation instant, is refused; an unknown e-mail only in strict mode', async () => {
     const after = new Date('2026-10-24T10:00:00.500Z');

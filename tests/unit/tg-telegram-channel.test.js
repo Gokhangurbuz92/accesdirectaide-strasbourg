@@ -236,8 +236,8 @@ describe('send adapter (stand-in fetch, no network) and ledger status', () => {
 describe('reminder dispatch: same jobs as push / e-mail, person\'s choice, silent fallback', () => {
   it('Mon Parcours adds the telegram channel only on a database with migration 0065', async () => {
     const { reminderChannels } = await import('../../api/_handlers/cron/parcours-reminder.js');
-    expect(reminderChannels(false)).toEqual(['email', 'sms', 'push']);
-    expect(reminderChannels(true)).toEqual(['email', 'sms', 'push', 'telegram']);
+    expect(reminderChannels(false)).toEqual(['email', 'push']);   // AIPD C08 condition E1: never « sms »
+    expect(reminderChannels(true)).toEqual(['email', 'push', 'telegram']);
   });
 
   it('the telegram preference needs a recorded consent, is off by default and unavailable without the bot', async () => {
@@ -310,7 +310,7 @@ describe('reminder dispatch: same jobs as push / e-mail, person\'s choice, silen
     expect(out.inserted).not.toContain('telegram'); expect(out.tgSent).toEqual([]);
     // open, linked, but no consent: skipped too — while the other channels keep their NO_CONSENT rows as before
     out = await run({ telegramOpen: () => true, telegramLinked: async () => true, canNotify: async (_u, ch) => ch === 'email' });
-    expect(out.inserted).toEqual(['email', 'sms', 'push']); expect(out.tgSent).toEqual([]);
+    expect(out.inserted).toEqual(['email', 'push']); expect(out.tgSent).toEqual([]);   // AIPD C08 E1: no « sms » row
     // open, consented, linked: exactly one telegram claim
     out = await run({ telegramOpen: () => true, telegramLinked: async () => true, canNotify: consentNotTelegram });
     expect(out.inserted).not.toContain('telegram');

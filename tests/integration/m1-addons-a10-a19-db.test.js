@@ -98,7 +98,7 @@ describe.skipIf(!hasDatabase)('M1 add-ons A-10 / A-19 (real DB)', () => {
       expect(sendSms).not.toHaveBeenCalled();
       expect(sendMail).toHaveBeenCalledTimes(1);
       const ledger = (await db.execute(sql`SELECT channel, status FROM "ParcoursReminder" WHERE "itemId" = ${item.id} ORDER BY channel`)).rows;
-      expect(ledger.find((r) => r.channel === 'sms')).toEqual({ channel: 'sms', status: 'NO_CONSENT' });
+      expect(ledger.find((r) => r.channel === 'sms')).toBeUndefined();   // AIPD C08 condition E1: no « sms » channel at all
       expect(ledger.find((r) => r.channel === 'email').status).not.toBe('NO_CONSENT');
     });
   });

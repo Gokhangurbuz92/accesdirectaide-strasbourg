@@ -78,8 +78,9 @@ describe('A-10 — a place or a guide page becomes a step', () => {
 describe('A-19 — an SMS reminder is offered only where one can be sent', () => {
   // the restricted beta with the accounts surface in its full scope: Mon Parcours is open, appointments are not; the number is collected by a separate decision
   const PARCOURS_ONLY = { ADA_PUBLIC_BETA_RESTRICTED: '1', ADA_BETA_OPEN_SURFACES: 'accounts', ADA_BETA_ACCOUNTS_SCOPE: 'full', ADA_CAPABILITIES_OPEN: 'citizen.parcours', ADA_CITIZEN_PHONE_COLLECTION: 'open' };
-  it('the fact behind it: the Parcours reminder texts only a verified account number, and no code ever verifies one', () => {
-    expect(fs.readFileSync('api/_handlers/cron/parcours-reminder.js', 'utf8')).toMatch(/CASE WHEN u\."phoneVerifiedAt" IS NOT NULL THEN u\.phone END AS phone/);
+  it('the fact behind it: the Parcours reminder has no SMS channel (AIPD C08 E1, 09/12/2026) and reads no number, and no code ever verifies one', () => {
+    const job = fs.readFileSync('api/_handlers/cron/parcours-reminder.js', 'utf8');
+    expect(job).not.toMatch(/u\.phone|sendTwilioSms|'sms'/);
     const writers = [];
     const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = `${dir}/${e.name}`; if (e.isDirectory()) { if (e.name !== 'node_modules' && e.name !== 'tests') walk(p); } else if (/\.(js|ts)$/.test(e.name) && !/\.test\./.test(e.name)) { const s = fs.readFileSync(p, 'utf8'); for (const m of s.matchAll(/phoneVerifiedAt\s*:\s*([^,}\n]+)/g)) writers.push([p, m[1].trim()]); } } };
     walk('api');
