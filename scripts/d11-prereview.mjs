@@ -35,6 +35,7 @@ export const SEVERITIES = Object.freeze(['BLOQUANT', 'À VÉRIFIER', 'INFO']);
 export const PREREVIEW_SIGNATURE = Object.freeze({ reviewer_name: 'd11-prereview (pré-analyse automatique IA, système)', reviewer_role: 'outil automatique — pas une personne qualifiée' });
 export const DISCLAIMER = 'Pré-analyse automatique — ne vaut pas validation';
 export const FORBIDDEN_FLAGS = Object.freeze(['--write-status', '--set-status', '--validate', '--expert', '--apply', '--write-register', '--sign']);
+// nosemgrep: node_username -- public HTTP User-Agent string of the source re-reader, not a credential
 export const USER_AGENT = 'AccesDirectAide-verification/1.0 (+https://www.accesdirectaide.fr)';
 const MIN_DELAY_MS = 2000;
 
@@ -197,6 +198,7 @@ export function staticIssues(right, { referenceDate, legalIndex }) {
   for (const [where, text] of wording) if (text && claimsEntitlement(stripQuotes(text))) issues.push(issue('BLOQUANT', 'FORMULATION_DE_DROIT', `${where} : formulation qui affirme un droit (« vous avez droit », « vous êtes éligible », « vous recevrez »…) — l'organisme décide`));
 
   // territory
+  // nosemgrep: regex_dos -- fixed literal alternations without nested quantifiers (linear), applied to the committed register, not user input
   const all = [right.label, ...(right.conditions || []).map((c) => c.text)].join(' ');
   const hasTerritory = (right.conditions || []).some((c) => /^(residence|territory)$/.test(c.fact)) || /\b(en France|France métropolitaine|métropole|Eurométropole|outre-mer|Mayotte)\b/i.test(all);
   if (!hasTerritory) issues.push(issue('À VÉRIFIER', 'TERRITOIRE_NON_DECLARE', 'aucune condition de résidence / territoire : préciser le territoire où la règle s\'applique (national, Alsace-Moselle, CeA, Eurométropole)'));

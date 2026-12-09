@@ -4,8 +4,8 @@
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
 - Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
-- Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 1 BLOQUANT · 2 À VÉRIFIER · 5 INFO
+- Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `992bccf693e6e8a5…`)
+- Points détectés : 0 BLOQUANT · 2 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple
 
@@ -15,33 +15,33 @@ Cette fiche décrit les conditions publiées pour « APA à domicile (allocation
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| F10009 | https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 | 01/06/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `8208f89e8378` |
+| F10009 | https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 | 01/12/2026 | 09/12/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `8208f89e8378` |
 
 ## Conditions
 
 ### âge (`age`)
 
 - Texte du registre : 60 ans ou plus
-- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/12/2026 — lue le 09/12/2026
 - Seuils / montants : 60
 - Lecture machine : `ageAtLeast` (écrite par l'équipe ADA, jamais utilisée pour le public tant que la règle n'est pas validée par une personne experte)
 
 ### perte d'autonomie (`dependency`)
 
 - Texte du registre : perte d'autonomie GIR 1 à 4 (grille AGGIR)
-- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/12/2026 — lue le 09/12/2026
 - Lecture machine : aucune — la condition reste « inconnue »
 
 ### résidence (`residence`)
 
 - Texte du registre : à domicile : résidence stable et régulière en France ; étrangers : carte de résident ou titre de séjour ; en établissement : établissement situé en France hébergeant au moins 25 personnes âgées dépendantes, sinon APA à domicile (F10009)
-- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/12/2026 — lue le 09/12/2026
 - Lecture machine : aucune — la condition reste « inconnue »
 
 ### exclusions (`exclusion`)
 
 - Texte du registre : non cumulable notamment avec la PCH, la majoration pour aide constante d'une tierce personne, la PCRTP (choix possible entre les deux), l'allocation simple d'aide sociale, les aides des caisses de retraite et l'aide financière pour rémunérer une aide à domicile (F10009)
-- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F10009 — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 — date propre 01/12/2026 — lue le 09/12/2026
 - Lecture machine : aucune — la condition reste « inconnue »
 
 ## Base légale citée
@@ -55,13 +55,13 @@ Cette fiche décrit les conditions publiées pour « APA à domicile (allocation
 
 ## Points détectés
 
-### BLOQUANT (1)
+### BLOQUANT (0)
 
-- `SOURCE_REVISEE` — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 : page révisée — « Vérifié le » 01/12/2026 (relu le 09/12/2026) au lieu de 01/06/2026 dans le registre : relire la règle
+- aucun
 
 ### À VÉRIFIER (2)
 
-- `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes
+- `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/12/2026, montants identiques à la version du 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes
 - `AMBIGUITE_OUVERTE` — ambiguïté 2 (décision prudente du responsable, pas d'un expert) : Livret de la CeA de janvier 2023 : document historique, jamais une source d'autorité ; procédure 2026 de la Collectivité européenne d'Alsace non lue
 
 ### INFO (5)

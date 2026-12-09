@@ -22,7 +22,7 @@ import { UNSUPPORTED_RIGHTS } from '../../api/lib/diagnosticAssessment.js';
 import { officialInfoFor } from '../../src/lib/rightsInfoSources.js';
 import AssessmentView from '../../src/components/diagnostic/AssessmentView.jsx';
 import { applyForm, evaluateForm, parseCsv, renderForm } from '../../scripts/d11-review.mjs';
-import { validatedReadings } from '../../api/lib/validatedRules.js';
+import { validatedReadings, gateStatus, GATE_REASONS } from '../../api/lib/validatedRules.js';
 
 const reg = JSON.parse(fs.readFileSync('data/rules/rights-rules.v1.json', 'utf8'));
 const proposed = JSON.parse(fs.readFileSync('data/rules/reference-cases.proposed.v1.json', 'utf8'));
@@ -68,7 +68,14 @@ describe('PKG-6 / D11 draft reading of the register', () => {
     for (const it of a.items) { expect(it.authoritative).toBe(false); expect(it.provenance.source).toBeNull(); expect(it.state).not.toMatch(/ELIGIBLE|NOT_APPLICABLE/); }
     expect(reg.rights.filter((r) => r.status === 'EXPERT_VALIDATED')).toEqual([]);
     // G14 (owner sign-off 22/11/2026): accepted cases land only with a named human review (expert or owner), never from the proposals alone
-    for (const r of reg.rights) if (r.referenceCases.length) { expect(['EXPERT_VALIDATED', 'OWNER_VALIDATED'], r.id).toContain(r.status); for (const c of r.referenceCases) expect(c.acceptedBy?.name, `${r.id}.${c.id}`).toBeTruthy(); }
+    // D-2026-12-09-07: a case whose expected result the owner approved in chat but has not yet signed carries no acceptedBy; the gate then stays closed
+    // (CASE_NOT_ACCEPTED) until the signed form is applied — an unaccepted case never powers a passing rule
+    const AWAITING_SIGNATURE = { 'prime-activite': ['prime-age-18'] };
+    for (const r of reg.rights) if (r.referenceCases.length) {
+      expect(['EXPERT_VALIDATED', 'OWNER_VALIDATED'], r.id).toContain(r.status);
+      for (const c of r.referenceCases) if (!(AWAITING_SIGNATURE[r.id] || []).includes(c.id)) expect(c.acceptedBy?.name, `${r.id}.${c.id}`).toBeTruthy();
+      if (r.referenceCases.some((c) => !c.acceptedBy)) expect(gateStatus(reg, r.id).reasons, r.id).toContain(GATE_REASONS.CASE_NOT_ACCEPTED);
+    }
   });
 
   it('the expert review pack is generated from the data and is in sync (re-run: node scripts/d11-review-pack.mjs)', () => {

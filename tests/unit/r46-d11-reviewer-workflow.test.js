@@ -24,10 +24,13 @@ const toCsv = (rows) => `${Object.keys(rows[0]).join(',')}\n${rows.map((r) => Ob
 afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }); expect(fs.readFileSync(REG_FILE, 'utf8')).toBe(committed); });
 
 describe('D11 gate explained (gateStatus)', () => {
+  const PENDING_RESIGN = { 'prime-activite': [GATE_REASONS.CASE_NOT_ACCEPTED, GATE_REASONS.SOURCE_REVISED_AFTER_REVIEW], apa: [GATE_REASONS.SOURCE_REVISED_AFTER_REVIEW] };
   it('the committed register: no right expert-validated; each right passes only as OWNER_VALIDATED (owner sign-off 48ffc853), else closed for no validation', () => {
     for (const r of reg.rights) {
       expect(r.status).not.toBe('EXPERT_VALIDATED');
-      if (r.status === 'OWNER_VALIDATED') { expect(gateStatus(reg, r.id)).toEqual({ code: r.id, passes: true, reasons: [] }); expect(r.ownerReview.kind).toBe('owner'); expect(r.expertReview).toBeNull(); }
+      // D-2026-12-09-07: the official pages of prime-activite and apa were revised on 01/12/2026, after the 22/11 owner approval → closed until re-signed
+      if (r.status === 'OWNER_VALIDATED' && PENDING_RESIGN[r.id]) { expect(gateStatus(reg, r.id)).toEqual({ code: r.id, passes: false, reasons: PENDING_RESIGN[r.id] }); expect(r.ownerReview.kind).toBe('owner'); }
+      else if (r.status === 'OWNER_VALIDATED') { expect(gateStatus(reg, r.id)).toEqual({ code: r.id, passes: true, reasons: [] }); expect(r.ownerReview.kind).toBe('owner'); expect(r.expertReview).toBeNull(); }
       else expect(gateStatus(reg, r.id)).toEqual({ code: r.id, passes: false, reasons: [GATE_REASONS.NOT_EXPERT_VALIDATED] });
     }
     expect(gateStatus(reg, 'inconnu').reasons).toEqual([GATE_REASONS.UNKNOWN_RIGHT]);
@@ -71,7 +74,7 @@ describe('D11 reviewer workflow through the CLI, on a copy of the register', () 
     expect(next.rights.find((x) => x.id === 'apl').supersededOwnerReview?.kind).toBe('owner');
     const committedStatus = JSON.parse(cli('status', '--json').stdout);
     expect(committedStatus.expertValidated).toEqual([]);
-    expect(committedStatus.ownerValidated).toEqual(reg.rights.filter((x) => x.status === 'OWNER_VALIDATED').map((x) => x.id));
+    expect(committedStatus.ownerValidated).toEqual(reg.rights.filter((x) => x.status === 'OWNER_VALIDATED' && gateStatus(reg, x.id).passes).map((x) => x.id));
     expect(fs.readFileSync(REG_FILE, 'utf8')).toBe(committed);
   });
   it('lapse: once the official page is revised after the review date, the gate closes and a new form cannot validate on the old date', () => {

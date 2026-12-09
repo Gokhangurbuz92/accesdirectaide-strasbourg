@@ -445,8 +445,8 @@
       "sources": [
         {
           "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
-          "pageVerifiedOn": "2026-06-01",
-          "consultedAt": "2026-10-21",
+          "pageVerifiedOn": "2026-12-01",
+          "consultedAt": "2026-12-09",
           "publisher": "DILA (Service-Public)"
         }
       ],
@@ -470,12 +470,14 @@
           "draftCheck": {
             "kind": "ageAtLeast",
             "min": 18,
-            "below": "NOT_MET"
+            "below": "NOT_MET",
+            "atBoundary": "UNKNOWN",
+            "boundaryNote": "âge de 18 ans exactement (F2882 « 18 ans ou plus », F33375 et CSS L842-2 1° « plus de 18 ans ») — À vérifier auprès de la Caf / MSA"
           }
         },
         {
           "fact": "activity",
-          "text": "exercer une activité professionnelle avec des revenus modestes ; travailleurs détachés exclus (F2882) ; étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 144,21 € (F33375, vérifiée le 01/06/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants ; la gratification de stage n'est pas un revenu d'activité (F33375)",
+          "text": "exercer une activité professionnelle avec des revenus modestes ; travailleurs détachés exclus (F2882) ; étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 162,80 € (F33375, vérifiée le 01/12/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants ; la gratification de stage n'est pas un revenu d'activité (F33375)",
           "source": "F2882"
         },
         {
@@ -492,7 +494,8 @@
       "decidedBy": "Caf / MSA",
       "ambiguities": [
         "Montant forfaitaire 638,28 € (personne seule) : en vigueur au 1er avril 2026 selon solidarites.gouv.fr (31/03/2026) ; 957,42 € (couple, tableau de F2882) sans date d'effet sur la page — montants de calcul, jamais un montant versé, jamais utilisés par ADA",
-        "Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/06/2026) indique un revenu d'activité mensuel supérieur à 1 144,21 €, sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique"
+        "Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/12/2026) indique un revenu d'activité mensuel supérieur à 1 162,80 € (1 144,21 € sur la version vérifiée le 01/06/2026), sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique",
+        "Âge de 18 ans exactement : F2882 (vérifiée le 01/12/2026) « Avoir 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) « Avoir plus de 18 ans » ; CSS L842-2 1° (LEGIARTI000031087615, jeu LEGI du 18/11/2026) « Etre âgé de plus de dix-huit ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = à vérifier auprès de la Caf / MSA"
       ],
       "referenceCases": [
         {
@@ -522,14 +525,9 @@
             ]
           },
           "expected": {
-            "age": "MET"
+            "age": "UNKNOWN"
           },
-          "basis": "F2882 « 18 ans ou plus » : 18 inclus",
-          "acceptedBy": {
-            "name": "Gokhan GURBUZ",
-            "role": "Fondateur et porteur de projet",
-            "date": "2026-11-22"
-          }
+          "basis": "F2882 « 18 ans ou plus », F33375 et CSS L842-2 1° « plus de 18 ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = UNKNOWN"
         },
         {
           "id": "prime-band-under-18",
@@ -561,7 +559,7 @@
             "age": "MET",
             "activity": "UNKNOWN"
           },
-          "basis": "F2882 « 18 ans ou plus » ; F33375 seuil étudiant / apprenti 1 144,21 € sans date d'effet : condition d'activité jamais lue (G14)",
+          "basis": "F2882 « 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) seuil étudiant / apprenti 1 162,80 € sans date d'effet : condition d'activité jamais lue (G14)",
           "acceptedBy": {
             "name": "Gokhan GURBUZ",
             "role": "Fondateur et porteur de projet",
@@ -609,37 +607,38 @@
         "tool": "scripts/d11-source-check.mjs + scripts/d11-source-assert.mjs --live + scripts/legi-subset.py + scripts/rights-graph-sources.mjs"
       },
       "sourceRecheck": {
-        "readAt": "2026-11-22",
-        "kind": "G14 — relecture des sources officielles par ADA engineering (pas une relecture d'expert) ; entrée : avis IA D11_AVIS_IA_85_LIGNES_2026-11-22 (AI_ONLY_UNVERIFIED_BY_HUMAN, entrée technique, jamais une validation)",
+        "readAt": "2026-12-09",
+        "kind": "relecture des sources officielles par ADA engineering après la pré-analyse D11 (pas une relecture d'expert) ; proposition data/rules/proposals/2026-12-09-sp-revision.json approuvée par le propriétaire le 09/12/2026 (D-2026-12-09-07), nouvelle signature du formulaire D11 attendue",
         "pages": [
           {
             "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
             "id": "F2882",
-            "pageVerifiedOn": "2026-06-01",
-            "readAt": "2026-11-22"
+            "pageVerifiedOn": "2026-12-01",
+            "readAt": "2026-12-09",
+            "note": "conditions et montants forfaitaires inchangés"
           },
           {
             "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375",
             "id": "F33375",
-            "pageVerifiedOn": "2026-06-01",
-            "readAt": "2026-11-22",
-            "note": "1 144,21 € par mois, sans date d'effet"
-          },
-          {
-            "url": "https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026",
-            "publishedOn": "2026-03-31",
-            "readAt": "2026-11-22",
-            "quote": "Au 1er avril 2026, les prestations sociales suivantes seront ainsi revalorisées à hauteur de 0,8 %",
-            "note": "prime d'activité 638,28 € au 1er avril 2026"
+            "pageVerifiedOn": "2026-12-01",
+            "readAt": "2026-12-09",
+            "note": "1 162,80 € par mois (au lieu de 1 144,21 €), sans date d'effet ; « Avoir plus de 18 ans »"
           }
         ],
-        "legal": []
+        "legal": [
+          {
+            "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746",
+            "http": 403,
+            "readAt": "2026-12-09",
+            "note": "refusé par Légifrance, non contourné ; base légale relue dans le jeu DILA LEGI du 18/11/2026"
+          }
+        ]
       },
       "relatedSources": [
         {
           "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375",
-          "pageVerifiedOn": "2026-06-01",
-          "consultedAt": "2026-11-22",
+          "pageVerifiedOn": "2026-12-01",
+          "consultedAt": "2026-12-09",
           "publisher": "DILA (Service-Public)",
           "scope": "étudiant, stagiaire, apprenti"
         }
@@ -660,7 +659,36 @@
             "decision": "décision du propriétaire 22/11, option prudente : seuil étudiants / apprentis de 1 144,21 € : information seulement, jamais évalué (question 7)"
           }
         ]
-      }
+      },
+      "sourceRecheckHistory": [
+        {
+          "readAt": "2026-11-22",
+          "kind": "G14 — relecture des sources officielles par ADA engineering (pas une relecture d'expert) ; entrée : avis IA D11_AVIS_IA_85_LIGNES_2026-11-22 (AI_ONLY_UNVERIFIED_BY_HUMAN, entrée technique, jamais une validation)",
+          "pages": [
+            {
+              "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+              "id": "F2882",
+              "pageVerifiedOn": "2026-06-01",
+              "readAt": "2026-11-22"
+            },
+            {
+              "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375",
+              "id": "F33375",
+              "pageVerifiedOn": "2026-06-01",
+              "readAt": "2026-11-22",
+              "note": "1 144,21 € par mois, sans date d'effet"
+            },
+            {
+              "url": "https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026",
+              "publishedOn": "2026-03-31",
+              "readAt": "2026-11-22",
+              "quote": "Au 1er avril 2026, les prestations sociales suivantes seront ainsi revalorisées à hauteur de 0,8 %",
+              "note": "prime d'activité 638,28 € au 1er avril 2026"
+            }
+          ],
+          "legal": []
+        }
+      ]
     },
     {
       "id": "apl",
@@ -1341,8 +1369,8 @@
       "sources": [
         {
           "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
-          "pageVerifiedOn": "2026-06-01",
-          "consultedAt": "2026-10-21",
+          "pageVerifiedOn": "2026-12-01",
+          "consultedAt": "2026-12-09",
           "publisher": "DILA (Service-Public)"
         }
       ],
@@ -1383,7 +1411,7 @@
       ],
       "decidedBy": "Département — dans le Bas-Rhin, la Collectivité européenne d'Alsace (adresse de la Direction de l'Autonomie non vérifiée sur alsace.eu)",
       "ambiguities": [
-        "Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes",
+        "Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/12/2026, montants identiques à la version du 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes",
         "Livret de la CeA de janvier 2023 : document historique, jamais une source d'autorité ; procédure 2026 de la Collectivité européenne d'Alsace non lue"
       ],
       "referenceCases": [
@@ -1522,15 +1550,15 @@
         "tool": "scripts/d11-source-check.mjs + scripts/d11-source-assert.mjs --live + scripts/legi-subset.py + scripts/rights-graph-sources.mjs"
       },
       "sourceRecheck": {
-        "readAt": "2026-11-22",
-        "kind": "G14 — relecture des sources officielles par ADA engineering (pas une relecture d'expert) ; entrée : avis IA D11_AVIS_IA_85_LIGNES_2026-11-22 (AI_ONLY_UNVERIFIED_BY_HUMAN, entrée technique, jamais une validation)",
+        "readAt": "2026-12-09",
+        "kind": "relecture des sources officielles par ADA engineering après la pré-analyse D11 (pas une relecture d'expert) ; proposition 2026-12-09-sp-revision approuvée par le propriétaire le 09/12/2026 (D-2026-12-09-07), nouvelle signature attendue",
         "pages": [
           {
             "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
             "id": "F10009",
-            "pageVerifiedOn": "2026-06-01",
-            "readAt": "2026-11-22",
-            "note": "APA à domicile et en établissement ; montants GIR sans date d'effet"
+            "pageVerifiedOn": "2026-12-01",
+            "readAt": "2026-12-09",
+            "note": "âge, GIR, résidence, non-cumul et montants GIR inchangés (révision de date seulement)"
           }
         ],
         "legal": []
@@ -1551,7 +1579,23 @@
             "decision": "décision du propriétaire 22/11, option prudente : livret CeA 2023 : historique, jamais une source d'autorité"
           }
         ]
-      }
+      },
+      "sourceRecheckHistory": [
+        {
+          "readAt": "2026-11-22",
+          "kind": "G14 — relecture des sources officielles par ADA engineering (pas une relecture d'expert) ; entrée : avis IA D11_AVIS_IA_85_LIGNES_2026-11-22 (AI_ONLY_UNVERIFIED_BY_HUMAN, entrée technique, jamais une validation)",
+          "pages": [
+            {
+              "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+              "id": "F10009",
+              "pageVerifiedOn": "2026-06-01",
+              "readAt": "2026-11-22",
+              "note": "APA à domicile et en établissement ; montants GIR sans date d'effet"
+            }
+          ],
+          "legal": []
+        }
+      ]
     },
     {
       "id": "are",

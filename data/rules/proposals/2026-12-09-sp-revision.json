@@ -1,7 +1,8 @@
 {
   "schema": "ada.d11.rule-revision-proposal.v1",
   "id": "2026-12-09-sp-revision",
-  "status": "PROPOSED_AWAITING_OWNER",
+  "status": "APPROVED_APPLIED_AWAITING_SIGNATURE",
+  "ownerDecision": { "id": "D-2026-12-09-07", "date": "2026-12-09", "answers": "3-A oui, 3-B oui, 3-C option A, 3-D oui", "appliedToRegister": "2026-12-09 (statuts inchangés ; ambiguïté 3 ajoutée pour 3-C ; cas prime-age-18 sans acceptedBy jusqu'à la signature)", "signature": "en attente : formulaire D11 validation_kind=owner (hors dépôt, CONTROL/master/completion/R13_SIGNATURE_2026-12-09/)" },
   "statement": "Proposition de correction du registre data/rules/rights-rules.v1.json après la révision des fiches Service-Public F2882, F33375 et F10009 (« Vérifié le » 01/12/2026). Préparée par ADA engineering (outil IA, pas une personne experte) après lecture des pages officielles le 09/12/2026. RIEN n'est appliqué : le registre et les statuts restent inchangés tant que le propriétaire n'a pas approuvé (docs/rules/prereview/REVALIDATION_2026-12-09_FR.md) puis re-signé les règles par le formulaire D11 (validation_kind=owner, node scripts/d11-review.mjs apply <formulaire> --write). L'organisme compétent décide toujours de la demande.",
   "preparedOn": "2026-12-09",
   "preparedBy": "ADA engineering (analyse assistée par IA ; pas une validation)",

@@ -11,7 +11,7 @@ import { assertAssessmentItem, STATES } from '../../api/lib/assessmentContract.j
 
 const reg = JSON.parse(fs.readFileSync('data/rules/rights-rules.v1.json', 'utf8'));
 const proposed = JSON.parse(fs.readFileSync('data/rules/reference-cases.proposed.v1.json', 'utf8'));
-const reviewer = { reviewer_name: 'Experte fictive (test)', reviewer_role: 'juriste en droit social (fictif)', review_date: '2026-11-15' };
+const reviewer = { reviewer_name: 'Experte fictive (test)', reviewer_role: 'juriste en droit social (fictif)', review_date: '2026-12-09' };   // after the latest « Vérifié le » of the cited pages (01/12/2026), else the gate lapses (SOURCE_REVISED_AFTER_REVIEW)
 const acceptEverything = () => parseCsv(renderForm(reg, proposed)).map((r) => ({ ...r, ...reviewer, decision: r.item_type === 'ambiguity' ? 'DECIDED' : 'ACCEPT', correction_or_decision: r.item_type === 'ambiguity' ? 'tranché (test)' : '' }));
 const FULL = { birthDate: '1990-01-01', householdSize: 2, income: { salary: 900 }, housing: { status: 'tenant', rent: 512 }, territory: '67000' };
 const ALL = reg.rights.map((r) => r.id);
@@ -30,7 +30,7 @@ describe('D20 — every validated right shows its rule', () => {
       const items = result.items.filter((i) => i.code === code);
       expect(items, code).toHaveLength(1);
       expect(items[0].provenance.uncertainty, code).toBe('ORIENTATION_REGLE_RELUE');
-      expect(items[0].provenance.rule, code).toMatch(/relue par juriste en droit social \(fictif\) le 15\/11\/2026/);
+      expect(items[0].provenance.rule, code).toMatch(/relue par juriste en droit social \(fictif\) le 09\/12\/2026/);
       expect(items[0].provenance.source, code).toMatch(/^https:\/\//);
       expect([STATES.POSSIBLE, STATES.CHECK_REQUIRED]).toContain(items[0].state);   // never a decision
       expect(items[0].whyFr && items[0].whyFalc, code).toBeTruthy();

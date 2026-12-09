@@ -135,7 +135,8 @@ describe('boundaries and age (computed at the query date)', () => {
     const faj = (a) => cond(right('faj-strasbourg', { ageRange: [a, a] }), 'age').result;
     expect([faj(15), faj(16), faj(25), faj(26)]).toEqual(['NOT_MET', 'MET', 'UNKNOWN', 'NOT_MET']);
     const pa = (a) => cond(right('prime-activite', { ageRange: [a, a] }), 'age').result;
-    expect([pa(17), pa(18)]).toEqual(['NOT_MET', 'MET']);
+    // D-2026-12-09-07 (owner, option prudente): F2882 « 18 ans ou plus » vs F33375 / CSS L842-2 1° « plus de 18 ans » → 18 exactly is UNKNOWN; 19 MET
+    expect([pa(17), pa(18), pa(19)]).toEqual(['NOT_MET', 'UNKNOWN', 'MET']);
   });
 });
 
@@ -246,7 +247,11 @@ describe('D11 source check of 18/11/2026 (SOURCE_CHECKED, EXPERT_REVIEW_PENDING)
       for (const p of s.pages) {
         expect(p.http, p.url).toBe(200);
         expect(['UNCHANGED', 'NO_DATE_ON_PAGE']).toContain(p.liveVerdict);
-        if (p.id) expect(p.pageVerifiedOnLive).toBe(r.sources.find((x) => x.url === p.url).pageVerifiedOn);
+        // a page revised after 18/11 (D-2026-12-09-07: F2882, F10009 « Vérifié le » 01/12/2026) keeps its 18/11 record; its current date comes from the later sourceRecheck
+        const current = r.sources.find((x) => x.url === p.url).pageVerifiedOn;
+        const reread = r.sourceRecheck?.readAt > s.checkedAt ? r.sourceRecheck.pages.find((x) => x.url === p.url) : null;
+        if (p.id && reread) { expect(reread.pageVerifiedOn, p.url).toBe(current); expect(p.pageVerifiedOnLive <= current, p.url).toBe(true); }
+        else if (p.id) expect(p.pageVerifiedOnLive).toBe(current);
       }
       expect(Object.keys(s.formItems).filter((v) => !['TEXT_CONFIRMED', 'METADATA_UNCHANGED', 'NOT_MACHINE_CHECKABLE', 'LIVE_PAGE_CONFIRMED', 'NO_ARCHIVE_SOURCE'].includes(v)), r.id).toEqual([]);
       expect(s.legalBasis.inForce, r.id).toBe(s.legalBasis.articlesOrTexts);

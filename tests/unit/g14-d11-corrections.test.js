@@ -171,7 +171,12 @@ describe('G14 — owner decision (22/11/2026): OWNER_VALIDATED, distinct from an
 
 describe('G14 — corrected readings (sources re-read on 22/11/2026)', () => {
   it('every right records the re-read (date, pages) and every proposed case agrees with the reading', () => {
-    for (const r of reg.rights) { expect(r.sourceRecheck?.readAt, r.id).toBe('2026-11-22'); expect(r.sourceRecheck.pages.length, r.id).toBeGreaterThan(0); }
+    // D-2026-12-09-07: prime-activite and apa re-read on 09/12/2026 after the 01/12/2026 revision of F2882 / F33375 / F10009; the 22/11 re-read is kept as history
+    const REREAD_0912 = ['prime-activite', 'apa'];
+    for (const r of reg.rights) {
+      expect(r.sourceRecheck?.readAt, r.id).toBe(REREAD_0912.includes(r.id) ? '2026-12-09' : '2026-11-22'); expect(r.sourceRecheck.pages.length, r.id).toBeGreaterThan(0);
+      if (REREAD_0912.includes(r.id)) expect(r.sourceRecheckHistory?.[0]?.readAt, r.id).toBe('2026-11-22');
+    }
     for (const c of proposed.cases) {
       const got = res(c.right, c.facts);
       for (const [fact, want] of Object.entries(c.expected)) expect(got[fact]?.result, `${c.id}.${fact}`).toBe(want);

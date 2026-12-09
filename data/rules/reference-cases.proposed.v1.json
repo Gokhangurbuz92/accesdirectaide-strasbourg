@@ -107,9 +107,9 @@
         ]
       },
       "expected": {
-        "age": "MET"
+        "age": "UNKNOWN"
       },
-      "basis": "F2882 « 18 ans ou plus » : 18 inclus",
+      "basis": "F2882 « 18 ans ou plus », F33375 et CSS L842-2 1° « plus de 18 ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = UNKNOWN",
       "status": "PROPOSED_UNREVIEWED"
     },
     {
@@ -630,7 +630,7 @@
         "age": "MET",
         "activity": "UNKNOWN"
       },
-      "basis": "F2882 « 18 ans ou plus » ; F33375 seuil étudiant / apprenti 1 144,21 € sans date d'effet : condition d'activité jamais lue (G14)",
+      "basis": "F2882 « 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) seuil étudiant / apprenti 1 162,80 € sans date d'effet : condition d'activité jamais lue (G14)",
       "status": "PROPOSED_UNREVIEWED"
     },
     {

@@ -178,7 +178,7 @@
   {
    "id": "prime-activite",
    "label": "Prime d'activité",
-   "ruleVersion": "sha256:a174590dfbb1b01a",
+   "ruleVersion": "sha256:d8168ac97ed9c4a3",
    "status": "OWNER_VALIDATED",
    "review": {
     "kind": "OWNER",
@@ -198,8 +198,8 @@
     "sourcesReadOn": [
      {
       "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
-      "pageVerifiedOn": "2026-06-01",
-      "consultedAt": "2026-10-21"
+      "pageVerifiedOn": "2026-12-01",
+      "consultedAt": "2026-12-09"
      }
     ]
    },
@@ -588,7 +588,7 @@
   {
    "id": "apa",
    "label": "APA à domicile (allocation personnalisée d'autonomie)",
-   "ruleVersion": "sha256:1415f091d13cc11b",
+   "ruleVersion": "sha256:8f3029e719aa4da0",
    "status": "OWNER_VALIDATED",
    "review": {
     "kind": "OWNER",
@@ -608,8 +608,8 @@
     "sourcesReadOn": [
      {
       "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
-      "pageVerifiedOn": "2026-06-01",
-      "consultedAt": "2026-10-21"
+      "pageVerifiedOn": "2026-12-01",
+      "consultedAt": "2026-12-09"
      }
     ]
    },

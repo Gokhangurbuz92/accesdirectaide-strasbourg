@@ -4,8 +4,8 @@
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
 - Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
-- Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 2 BLOQUANT · 4 À VÉRIFIER · 5 INFO
+- Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `992bccf693e6e8a5…`)
+- Points détectés : 0 BLOQUANT · 6 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple
 
@@ -15,36 +15,36 @@ Cette fiche décrit les conditions publiées pour « Prime d'activité », telle
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `1e723b03d747` |
-| F2882 | https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 | 01/06/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `d165ce25dde0` |
-| F33375 | https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 | 01/06/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `91f4bf039cb5` |
+| legifrance.gouv.fr | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746 | aucune | 09/12/2026 | HTTP 403 le 09/12/2026 |
+| F2882 | https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 | 01/12/2026 | 09/12/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `d165ce25dde0` |
+| F33375 | https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 | 01/12/2026 | 09/12/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `91f4bf039cb5` |
 
 ## Conditions
 
 ### âge (`age`)
 
 - Texte du registre : 18 ans ou plus
-- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/12/2026 — lue le 09/12/2026
 - Seuils / montants : 18
 - Lecture machine : `ageAtLeast` (écrite par l'équipe ADA, jamais utilisée pour le public tant que la règle n'est pas validée par une personne experte)
 
 ### activité (`activity`)
 
-- Texte du registre : exercer une activité professionnelle avec des revenus modestes ; travailleurs détachés exclus (F2882) ; étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 144,21 € (F33375, vérifiée le 01/06/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants ; la gratification de stage n'est pas un revenu d'activité (F33375)
-- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/06/2026 — lue le 22/11/2026
-- Seuils / montants : 1144,21
+- Texte du registre : exercer une activité professionnelle avec des revenus modestes ; travailleurs détachés exclus (F2882) ; étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 162,80 € (F33375, vérifiée le 01/12/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants ; la gratification de stage n'est pas un revenu d'activité (F33375)
+- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/12/2026 — lue le 09/12/2026
+- Seuils / montants : 1162,80
 - Lecture machine : aucune — la condition reste « inconnue »
 
 ### résidence (`residence`)
 
 - Texte du registre : résider en France de manière stable et effective
-- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/12/2026 — lue le 09/12/2026
 - Lecture machine : aucune — la condition reste « inconnue »
 
 ### nationalité / titre de séjour (`nationality`)
 
 - Texte du registre : UE, EEE, Suisse : droit au séjour et au moins 3 mois de résidence au moment de la demande ; hors UE : titre de séjour permettant de travailler depuis au moins 5 ans, ou parent isolé avec un enfant à charge de moins de 3 ans et un titre de séjour, ou autres cas de la fiche (F2882) — liste propre à la prime d'activité, pas identique à celle du RSA ; jamais lu par ADA
-- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/06/2026 — lue le 22/11/2026
+- Source : F2882 — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 — date propre 01/12/2026 — lue le 09/12/2026
 - Lecture machine : aucune — la condition reste « inconnue »
 
 ## Base légale citée
@@ -62,17 +62,18 @@ Cette fiche décrit les conditions publiées pour « Prime d'activité », telle
 
 ## Points détectés
 
-### BLOQUANT (2)
+### BLOQUANT (0)
 
-- `SOURCE_REVISEE` — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 : page révisée — « Vérifié le » 01/12/2026 (relu le 09/12/2026) au lieu de 01/06/2026 dans le registre : relire la règle
-- `SOURCE_REVISEE` — https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 : page révisée — « Vérifié le » 01/12/2026 (relu le 09/12/2026) au lieu de 01/06/2026 dans le registre : relire la règle
+- aucun
 
-### À VÉRIFIER (4)
+### À VÉRIFIER (6)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Montant forfaitaire 638,28 € (personne seule) : en vigueur au 1er avril 2026 selon solidarites.gouv.fr (31/03/2026) ; 957,42 € (couple, tableau de F2882) sans date d'effet sur la page — montants de calcul, jamais un montant versé, jamais utilisés par ADA
-- `AMBIGUITE_OUVERTE` — ambiguïté 2 (décision prudente du responsable, pas d'un expert) : Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/06/2026) indique un revenu d'activité mensuel supérieur à 1 144,21 €, sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique
-- `CHIFFRE_ABSENT_DE_LA_SOURCE` — condition « activity » : 1144,21 introuvable(s) sur la/les page(s) relue(s) (F2882, F33375)
+- `AMBIGUITE_OUVERTE` — ambiguïté 2 (décision prudente du responsable, pas d'un expert) : Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/12/2026) indique un revenu d'activité mensuel supérieur à 1 162,80 € (1 144,21 € sur la version vérifiée le 01/06/2026), sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique
+- `AMBIGUITE_OUVERTE` — ambiguïté 3 (décision prudente du responsable, pas d'un expert) : Âge de 18 ans exactement : F2882 (vérifiée le 01/12/2026) « Avoir 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) « Avoir plus de 18 ans » ; CSS L842-2 1° (LEGIARTI000031087615, jeu LEGI du 18/11/2026) « Etre âgé de plus de dix-huit ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = à vérifier auprès de la Caf / MSA
+- `CHIFFRE_ABSENT_DE_LA_SOURCE` — condition « activity » : 1162,80 introuvable(s) sur la/les page(s) relue(s) (F2882, F33375)
 - `MONTANT_NON_DATE` — condition « activity » : un montant est indiqué « sans date d'effet » sur la page — à dater avant toute lecture automatique
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
 
 ### INFO (5)
 

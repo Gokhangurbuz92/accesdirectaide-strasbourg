@@ -59,33 +59,34 @@ Décide : Caf / MSA
 
 | Source | Page « vérifiée le » | Consultée le | Portée |
 |---|---|---|---|
-| https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 | 2026-06-01 | 2026-10-21 |  |
+| https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 | 2026-12-01 | 2026-12-09 |  |
 
 Base légale citée : CSS L842-1 à L842-8 ; CSS R842-1 à R842-5 ; CSS R843-1, R843-2 ; CSS R844-1 à R844-5 ; CSS R845-1 à R845-3 ; CSS R846-1 à R846-9 ; CSS D843-1 à D843-3 ; CSS L845-1 à L845-5 ; CSS D846-2 ; Décret n°2026-222 du 30 mars 2026
 
 | Condition | Texte relevé | Source | Lecture automatique proposée | Décision expert |
 |---|---|---|---|---|
 | age | 18 ans ou plus | F2882 | âge ≥ 18 ; en dessous : NOT_MET | ☐ accepter ☐ corriger ☐ rejeter |
-| activity | exercer une activité professionnelle avec des revenus modestes ; travailleurs détachés exclus (F2882) ; étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 144,21 € (F33375, vérifiée le 01/06/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants ; la gratification de stage n'est pas un revenu d'activité (F33375) | F2882 | non lisible à partir des réponses ADA → toujours « inconnu » | ☐ accepter ☐ corriger ☐ rejeter |
+| activity | exercer une activité professionnelle avec des revenus modestes ; travailleurs détachés exclus (F2882) ; étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 162,80 € (F33375, vérifiée le 01/12/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants ; la gratification de stage n'est pas un revenu d'activité (F33375) | F2882 | non lisible à partir des réponses ADA → toujours « inconnu » | ☐ accepter ☐ corriger ☐ rejeter |
 | residence | résider en France de manière stable et effective | F2882 | non lisible à partir des réponses ADA → toujours « inconnu » | ☐ accepter ☐ corriger ☐ rejeter |
 | nationality | UE, EEE, Suisse : droit au séjour et au moins 3 mois de résidence au moment de la demande ; hors UE : titre de séjour permettant de travailler depuis au moins 5 ans, ou parent isolé avec un enfant à charge de moins de 3 ans et un titre de séjour, ou autres cas de la fiche (F2882) — liste propre à la prime d'activité, pas identique à celle du RSA ; jamais lu par ADA | F2882 | non lisible à partir des réponses ADA → toujours « inconnu » | ☐ accepter ☐ corriger ☐ rejeter |
 
 Pages complémentaires (information, G14) : https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 (étudiant, stagiaire, apprenti)
 
-Sources relues le 2026-11-22 par ADA engineering (pas une relecture d'expert) : F2882, F33375, https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026.
+Sources relues le 2026-12-09 par ADA engineering (pas une relecture d'expert) : F2882, F33375 ; undefined (en vigueur depuis le undefined).
 
 Ambiguïtés à trancher :
 - Montant forfaitaire 638,28 € (personne seule) : en vigueur au 1er avril 2026 selon solidarites.gouv.fr (31/03/2026) ; 957,42 € (couple, tableau de F2882) sans date d'effet sur la page — montants de calcul, jamais un montant versé, jamais utilisés par ADA — décision : ……
-- Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/06/2026) indique un revenu d'activité mensuel supérieur à 1 144,21 €, sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique — décision : ……
+- Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/12/2026) indique un revenu d'activité mensuel supérieur à 1 162,80 € (1 144,21 € sur la version vérifiée le 01/06/2026), sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique — décision : ……
+- Âge de 18 ans exactement : F2882 (vérifiée le 01/12/2026) « Avoir 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) « Avoir plus de 18 ans » ; CSS L842-2 1° (LEGIARTI000031087615, jeu LEGI du 18/11/2026) « Etre âgé de plus de dix-huit ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = à vérifier auprès de la Caf / MSA — décision : ……
 
 Cas de référence proposés (4) :
 
 | Cas | Réponses | Attendu (proposé) | Lecture actuelle | Fondement | Décision expert |
 |---|---|---|---|---|---|
 | prime-age-17 | {ageRange: [17, 17]} | {age: NOT_MET} | {age: NOT_MET} | F2882 « 18 ans ou plus » | ☐ accepter ☐ corriger ☐ rejeter |
-| prime-age-18 | {ageRange: [18, 18]} | {age: MET} | {age: MET} | F2882 « 18 ans ou plus » : 18 inclus | ☐ accepter ☐ corriger ☐ rejeter |
+| prime-age-18 | {ageRange: [18, 18]} | {age: UNKNOWN} | {age: UNKNOWN} | F2882 « 18 ans ou plus », F33375 et CSS L842-2 1° « plus de 18 ans » — décision du propriétaire 09/12/2026 (D-2026-12-09-07), option prudente : 18 ans exactement = UNKNOWN | ☐ accepter ☐ corriger ☐ rejeter |
 | prime-band-under-18 | {ageRange: [0, 17]} | {age: NOT_MET} | {age: NOT_MET} | F2882 « Avoir 18 ans ou plus » : tranche entièrement sous 18 ans (FA-D6) | ☐ accepter ☐ corriger ☐ rejeter |
-| prime-age-20-activity-unread | {ageRange: [20, 20]} | {age: MET, activity: UNKNOWN} | {age: MET, activity: UNKNOWN} | F2882 « 18 ans ou plus » ; F33375 seuil étudiant / apprenti 1 144,21 € sans date d'effet : condition d'activité jamais lue (G14) | ☐ accepter ☐ corriger ☐ rejeter |
+| prime-age-20-activity-unread | {ageRange: [20, 20]} | {age: MET, activity: UNKNOWN} | {age: MET, activity: UNKNOWN} | F2882 « 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) seuil étudiant / apprenti 1 162,80 € sans date d'effet : condition d'activité jamais lue (G14) | ☐ accepter ☐ corriger ☐ rejeter |
 
 Signature de revue : nom …… fonction …… date …… — type : ☐ expert (EXPERT_VALIDATED) ☐ owner, responsable du traitement (OWNER_VALIDATED, pas une validation d'expert indépendant) — statut décidé : ☐ validée ☐ à corriger ☐ SUPERSEDED
 
@@ -175,7 +176,7 @@ Décide : Département — dans le Bas-Rhin, la Collectivité européenne d'Alsa
 
 | Source | Page « vérifiée le » | Consultée le | Portée |
 |---|---|---|---|
-| https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 | 2026-06-01 | 2026-10-21 |  |
+| https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 | 2026-12-01 | 2026-12-09 |  |
 
 Base légale citée : CASF L232-1, L232-11 ; CASF R232-1 à R232-9 ; CASF L232-12 à L232-20 ; CASF D232-9-1, D232-9-2 ; CASF R232-10 à D232-11-1 ; CASF L232-22 à L232-28
 
@@ -186,10 +187,10 @@ Base légale citée : CASF L232-1, L232-11 ; CASF R232-1 à R232-9 ; CASF L232-1
 | residence | à domicile : résidence stable et régulière en France ; étrangers : carte de résident ou titre de séjour ; en établissement : établissement situé en France hébergeant au moins 25 personnes âgées dépendantes, sinon APA à domicile (F10009) | F10009 | non lisible à partir des réponses ADA → toujours « inconnu » | ☐ accepter ☐ corriger ☐ rejeter |
 | exclusion | non cumulable notamment avec la PCH, la majoration pour aide constante d'une tierce personne, la PCRTP (choix possible entre les deux), l'allocation simple d'aide sociale, les aides des caisses de retraite et l'aide financière pour rémunérer une aide à domicile (F10009) | F10009 | non lisible à partir des réponses ADA → toujours « inconnu » | ☐ accepter ☐ corriger ☐ rejeter |
 
-Sources relues le 2026-11-22 par ADA engineering (pas une relecture d'expert) : F10009.
+Sources relues le 2026-12-09 par ADA engineering (pas une relecture d'expert) : F10009.
 
 Ambiguïtés à trancher :
-- Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes — décision : ……
+- Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/12/2026, montants identiques à la version du 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes — décision : ……
 - Livret de la CeA de janvier 2023 : document historique, jamais une source d'autorité ; procédure 2026 de la Collectivité européenne d'Alsace non lue — décision : ……
 
 Cas de référence proposés (5) :
