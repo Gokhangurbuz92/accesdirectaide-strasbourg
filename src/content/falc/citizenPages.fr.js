@@ -22,7 +22,7 @@ export const FALC_RULES_SOURCE = Object.freeze({ url: 'https://falc.unapei.org/q
 /** @type {Readonly<Record<string, FalcPageDraft>>} */
 export const FALC_PAGE_DRAFTS = Object.freeze({
   home: {
-    id: 'home', page: '/', status: FALC_DRAFT_STATUS, revisedOn: '2026-11-18',
+    id: 'home', page: '/', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-09',
     title: 'Ce site, c’est quoi ?',
     blocks: [
       { heading: 'Ce que vous trouvez ici', lines: [
@@ -42,6 +42,7 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
         'Le site ne décide pas si vous pouvez avoir une aide.',
         'C’est l’organisme qui verse l’aide qui décide.',
         'Par exemple : la CAF ou la mairie.',
+        'La CAF, c’est la Caisse d’allocations familiales.',
       ] },
       { heading: 'Comment commencer', lines: [
         'Écrivez ce que vous cherchez dans la case de recherche.',
@@ -148,12 +149,13 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
     ],
   },
   emptyResults: {
-    id: 'emptyResults', page: '/aides, /structures, /recherche', status: FALC_DRAFT_STATUS, revisedOn: '2026-11-18',
+    id: 'emptyResults', page: '/aides, /structures, /recherche', status: FALC_DRAFT_STATUS, revisedOn: '2026-12-09',
     title: 'Nous n’avons rien trouvé',
     blocks: [
       { heading: 'Que faire ?', lines: [
         'Essayez un autre mot.',
         'Par exemple : « loyer » à la place de « APL ».',
+        'APL veut dire aide personnalisée au logement.',
         'Enlevez des filtres.',
         'Un filtre, c’est un choix qui limite les résultats.',
       ] },

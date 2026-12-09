@@ -49,10 +49,8 @@ describe('FALC automatic check — corpus at its post-fix level (09/12/2026)', (
     expect(r.perSource.drafts).toBeGreaterThanOrEqual(12);
     expect(r.perSource.interface).toBeGreaterThanOrEqual(4);
   });
-  it('simplified page drafts: only the two known acronyms whose fix waits for the audio rebuild', () => {
-    // home and emptyResults have pre-rendered audio (src/content/falc/falc-audio-manifest.json): changing their text silences the audio until the
-    // owner rebuilds it with Piper (scripts/build-falc-audio.mjs). Listed in the 09/12/2026 report; nothing else may appear.
-    expect(errors('drafts').map((f) => `${f.id} ${f.rule} ${f.detail}`).sort()).toEqual(['draft:emptyResults acronym APL', 'draft:home acronym CAF']);
+  it('simplified page drafts: no error (home and emptyResults fixed 09/12/2026, their audio rebuilt with Piper)', () => {
+    expect(errors('drafts')).toEqual([]);
   });
   it('interface easy-to-read paragraphs: no error', () => {
     expect(errors('interface')).toEqual([]);
