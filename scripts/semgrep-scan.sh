@@ -1,6 +1,6 @@
 #!/bin/sh
 # Project Semgrep scan (R13 SAST triage, 09/12/2026). The same rulesets and targets run in CI (.github/workflows/semgrep.yml)
-# and locally: `sh scripts/semgrep-scan.sh [extra semgrep args]`. No Semgrep account or token; metrics off. Scope: .semgrepignore.
+# and locally from a git checkout (exclusions resolve against the git root): `sh scripts/semgrep-scan.sh [extra semgrep args]`. No Semgrep account or token; metrics off. Scope: .semgrepignore.
 # A finding verified as a false positive carries an inline `nosemgrep: <rule> -- <reason>` comment; any other finding fails the scan.
 # Rulesets (Semgrep Registry, fetched at scan time): p/javascript p/nodejsscan p/secrets p/react. Engine pinned in CI: semgrep 1.136.0.
 #
