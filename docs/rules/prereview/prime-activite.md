@@ -4,7 +4,7 @@
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
 - Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
-- Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `992bccf693e6e8a5…`)
+- Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `e6b64106ee04eb29…`)
 - Points détectés : 0 BLOQUANT · 6 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple

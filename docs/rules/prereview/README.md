@@ -3,7 +3,7 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Ces dossiers préparent la relecture par une personne qualifiée nommée (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`). Ils ne valident rien, ne modifient aucun statut et ne remplacent pas cette personne (décision D-2026-12-09-03). Régénérer : `npm run d11:prereview` (hors ligne) ou `npm run d11:prereview -- --online`.
 
 - Date de référence : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
-- Registre : `data/rules/rights-rules.v1.json` (SHA-256 `992bccf693e6e8a5…`)
+- Registre : `data/rules/rights-rules.v1.json` (SHA-256 `e6b64106ee04eb29…`)
 - Relecture des sources (`sources-snapshot.json`) : 22 page(s), dernière le 09/12/2026 ; 16 lue(s), 6 refusée(s) ou injoignable(s)
 
 | Règle | Statut | BLOQUANT | À VÉRIFIER | INFO | Dossier |

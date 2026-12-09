@@ -24,7 +24,7 @@ const toCsv = (rows) => `${Object.keys(rows[0]).join(',')}\n${rows.map((r) => Ob
 afterAll(() => { fs.rmSync(dir, { recursive: true, force: true }); expect(fs.readFileSync(REG_FILE, 'utf8')).toBe(committed); });
 
 describe('D11 gate explained (gateStatus)', () => {
-  const PENDING_RESIGN = { 'prime-activite': [GATE_REASONS.CASE_NOT_ACCEPTED, GATE_REASONS.SOURCE_REVISED_AFTER_REVIEW], apa: [GATE_REASONS.SOURCE_REVISED_AFTER_REVIEW] };
+  const PENDING_RESIGN = {};   // D-2026-12-09-07: prime-activite and apa re-signed by the owner on 09/12/2026 (bab69623) → none pending
   it('the committed register: no right expert-validated; each right passes only as OWNER_VALIDATED (owner sign-off 48ffc853), else closed for no validation', () => {
     for (const r of reg.rights) {
       expect(r.status).not.toBe('EXPERT_VALIDATED');
