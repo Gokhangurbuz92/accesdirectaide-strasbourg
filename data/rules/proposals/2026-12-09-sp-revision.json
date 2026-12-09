@@ -1,0 +1,134 @@
+{
+  "schema": "ada.d11.rule-revision-proposal.v1",
+  "id": "2026-12-09-sp-revision",
+  "status": "PROPOSED_AWAITING_OWNER",
+  "statement": "Proposition de correction du registre data/rules/rights-rules.v1.json après la révision des fiches Service-Public F2882, F33375 et F10009 (« Vérifié le » 01/12/2026). Préparée par ADA engineering (outil IA, pas une personne experte) après lecture des pages officielles le 09/12/2026. RIEN n'est appliqué : le registre et les statuts restent inchangés tant que le propriétaire n'a pas approuvé (docs/rules/prereview/REVALIDATION_2026-12-09_FR.md) puis re-signé les règles par le formulaire D11 (validation_kind=owner, node scripts/d11-review.mjs apply <formulaire> --write). L'organisme compétent décide toujours de la demande.",
+  "preparedOn": "2026-12-09",
+  "preparedBy": "ADA engineering (analyse assistée par IA ; pas une validation)",
+  "trigger": "scripts/d11-prereview.mjs — 3 BLOQUANT SOURCE_REVISEE (prime-activite : F2882, F33375 ; apa : F10009) et 1 CHIFFRE_ABSENT_DE_LA_SOURCE (1144,21)",
+  "registerBase": { "path": "data/rules/rights-rules.v1.json", "sha256": "c4def1298ff7525860f0e85c74d6b180401397cdbc58c13f63292495cc6f44fc" },
+  "sourcesRead": [
+    { "id": "F2882", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882", "http": 200, "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09", "htmlSha256": "37f74188504a76e2ed46e7ba543fdf46e34665f8418e0585f04bd85a161e6332" },
+    { "id": "F33375", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375", "http": 200, "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09", "htmlSha256": "d3fadfece3215fb1fe642983ca49a3c3608c6d5b76a010a4bbfd555900186d5a" },
+    { "id": "F10009", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009", "http": 200, "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09", "htmlSha256": "e662fb0ec5e1e8fb20a9ba941d8f3bd2c7b09d25ce028726ea14f5a4bd56d80f" },
+    { "id": "Légifrance (articles CSS / CASF)", "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746", "http": 403, "readAt": "2026-12-09", "note": "Légifrance refuse la lecture automatique (403) — consigné, pas contourné. Base légale relue seulement dans le jeu DILA LEGI local (data/rules/legal-articles.v1.json, date de référence 18/11/2026)." }
+  ],
+  "unchangedOnPages": {
+    "prime-activite": [
+      "âge : F2882 « Avoir 18 ans ou plus » (inchangé)",
+      "travailleurs détachés exclus (F2882, inchangé)",
+      "résidence : « Résider en France de manière stable et effective » (F2882, inchangé)",
+      "nationalité : UE/EEE/Suisse droit au séjour + 3 mois ; autres pays : titre de séjour permettant de travailler depuis au moins 5 ans, parent isolé avec enfant de moins de 3 ans et titre de séjour, carte de résident, réfugié, apatride, protection subsidiaire (F2882, conforme au texte du registre)",
+      "montant forfaitaire 638,28 € (personne seule) et 957,42 € (couple, tableau F2882) : inchangés, toujours sans date d'effet sur la page",
+      "gratification de stage pas un revenu d'activité (F33375, inchangé)",
+      "base légale citée par F2882 et F33375 : identique à legalBasis du registre"
+    ],
+    "apa": [
+      "âge : F10009 « Vous devez être âgé d'au moins 60 ans » (inchangé)",
+      "GIR 1 à 4 (grille Aggir) (inchangé)",
+      "résidence stable et régulière en France ; étrangers : carte de résident ou titre de séjour ; établissement hébergeant au moins 25 personnes âgées dépendantes (inchangé)",
+      "non-cumul : allocation simple d'aide sociale, aides des caisses de retraite, aide financière pour rémunérer une aide à domicile, PCH, majoration tierce personne, PCRTP (choix possible) (inchangé)",
+      "montants maximum APA à domicile : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 € (inchangés, toujours sans date d'effet)"
+    ]
+  },
+  "changes": [
+    {
+      "right": "prime-activite", "path": "sources[0].pageVerifiedOn", "registerLine": 448,
+      "old": "2026-06-01", "new": "2026-12-01",
+      "source": "F2882", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "prime-activite", "path": "sources[0].consultedAt",
+      "old": "2026-10-21", "new": "2026-12-09",
+      "source": "F2882", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "prime-activite", "path": "relatedSources[0].pageVerifiedOn", "registerLine": 641,
+      "old": "2026-06-01", "new": "2026-12-01",
+      "source": "F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "prime-activite", "path": "relatedSources[0].consultedAt",
+      "old": "2026-11-22", "new": "2026-12-09",
+      "source": "F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "prime-activite", "path": "conditions[fact=activity].text", "registerLine": 478,
+      "old": "… étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 144,21 € (F33375, vérifiée le 01/06/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants …",
+      "new": "… étudiants, apprentis, stagiaires : revenu d'activité mensuel supérieur à 1 162,80 € (F33375, vérifiée le 01/12/2026, montant sans date d'effet sur la page : jamais lu par ADA), sauf personne vivant seule qui assume la charge d'un ou plusieurs enfants …",
+      "source": "F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09",
+      "quote": "dont le revenu mensuel est supérieur à 1 162,80 €",
+      "note": "Seul le montant et la date de vérification changent. La page ne donne ni date d'effet ni mois de référence ; L842-2 3° CSS (LEGI 18/11/2026) renvoie au « plafond de rémunération mentionné au 2° de l'article L. 512-3 » sans chiffre. Le seuil reste du texte, jamais lu (décision du propriétaire n° 7 du 22/11/2026)."
+    },
+    {
+      "right": "prime-activite", "path": "ambiguities[1]",
+      "old": "Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/06/2026) indique un revenu d'activité mensuel supérieur à 1 144,21 €, sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique",
+      "new": "Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/12/2026) indique un revenu d'activité mensuel supérieur à 1 162,80 € (1 144,21 € sur la version vérifiée le 01/06/2026), sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique",
+      "source": "F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "prime-activite", "path": "ownerReview.ambiguityDecisions[1]",
+      "old": { "decision": "décision du propriétaire 22/11, option prudente : seuil étudiants / apprentis de 1 144,21 € : information seulement, jamais évalué (question 7)" },
+      "new": { "decision": "À REDÉCIDER PAR LE PROPRIÉTAIRE — proposition : option prudente maintenue : seuil étudiants / apprentis de 1 162,80 € (F33375, vérifiée le 01/12/2026) : information seulement, jamais évalué (question 7)" },
+      "source": "F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09",
+      "note": "Écrit uniquement par scripts/d11-review.mjs apply à partir du formulaire signé par le propriétaire ; jamais à la main."
+    },
+    {
+      "right": "prime-activite", "path": "referenceCases[id=prime-age-20-activity-unread].basis",
+      "alsoIn": "data/rules/reference-cases.proposed.v1.json (cas prime-age-20-activity-unread, ligne 633)",
+      "old": "F2882 « 18 ans ou plus » ; F33375 seuil étudiant / apprenti 1 144,21 € sans date d'effet : condition d'activité jamais lue (G14)",
+      "new": "F2882 « 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) seuil étudiant / apprenti 1 162,80 € sans date d'effet : condition d'activité jamais lue (G14)",
+      "source": "F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09",
+      "note": "Résultat attendu inchangé ({age: MET, activity: UNKNOWN})."
+    },
+    {
+      "right": "prime-activite", "path": "sourceRecheck",
+      "old": "readAt 2026-11-22 (F2882 et F33375 vérifiées le 01/06/2026)",
+      "new": { "readAt": "2026-12-09", "kind": "relecture des sources officielles par ADA engineering après pré-analyse D11 (pas une relecture d'expert)", "pages": [ { "id": "F2882", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09", "note": "conditions et montants forfaitaires inchangés" }, { "id": "F33375", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09", "note": "1 162,80 € par mois (au lieu de 1 144,21 €), sans date d'effet ; « Avoir plus de 18 ans »" } ], "legal": [ { "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746", "http": 403, "readAt": "2026-12-09", "note": "refusé, non contourné" } ] },
+      "note": "L'ancien sourceRecheck (22/11/2026) est conservé dans l'historique (proposition : le déplacer sous sourceRecheckHistory)."
+    },
+    {
+      "right": "apa", "path": "sources[0].pageVerifiedOn", "registerLine": 1344,
+      "old": "2026-06-01", "new": "2026-12-01",
+      "source": "F10009", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "apa", "path": "sources[0].consultedAt",
+      "old": "2026-10-21", "new": "2026-12-09",
+      "source": "F10009", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09"
+    },
+    {
+      "right": "apa", "path": "ambiguities[0]",
+      "old": "Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/06/2026) : …",
+      "new": "Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/12/2026, montants identiques à la version du 01/06/2026) : …",
+      "source": "F10009", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09",
+      "note": "Seule la date de vérification change ; la suite du texte est inchangée."
+    },
+    {
+      "right": "apa", "path": "sourceRecheck",
+      "old": "readAt 2026-11-22 (F10009 vérifiée le 01/06/2026)",
+      "new": { "readAt": "2026-12-09", "kind": "relecture des sources officielles par ADA engineering après pré-analyse D11 (pas une relecture d'expert)", "pages": [ { "id": "F10009", "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009", "pageVerifiedOn": "2026-12-01", "readAt": "2026-12-09", "note": "âge, GIR, résidence, non-cumul et montants GIR inchangés" } ], "legal": [] }
+    }
+  ],
+  "openQuestionsForOwner": [
+    {
+      "right": "prime-activite", "id": "Q-PA-AGE-18",
+      "kind": "À VÉRIFIER (nouvelle question, non corrigée d'office)",
+      "finding": "F2882 (vérifiée le 01/12/2026) : « Avoir 18 ans ou plus » ; F33375 (vérifiée le 01/12/2026) : « Avoir plus de 18 ans » ; CSS L842-2 1° (jeu LEGI DILA du 18/11/2026, LEGIARTI000031087615, en vigueur depuis le 01/01/2016) : « Etre âgé de plus de dix-huit ans ». Le registre lit 18 ans exactement comme « rempli » (cas prime-age-18).",
+      "options": {
+        "A_prudente": "18 ans exactement → « inconnu » (à vérifier auprès de la Caf / MSA), comme la décision n° 2 du 22/11/2026 pour le RSA à 25 ans : ajouter \"atBoundary\": \"UNKNOWN\" au draftCheck de l'âge (rights-rules.v1.json ligne 471) et changer le résultat attendu du cas prime-age-18 en {\"age\": \"UNKNOWN\"}.",
+        "B_statu_quo": "garder 18 ans exactement = « rempli » (lecture de F2882), en sachant que les sources ne sont pas formulées pareil."
+      },
+      "note": "ADA ne tranche pas l'interprétation juridique ; une personne experte nommée reste nécessaire."
+    },
+    {
+      "right": "apa", "id": "Q-APA-LEGAL-REFS",
+      "kind": "INFO",
+      "finding": "F10009 (vérifiée le 01/12/2026) cite aussi CASF R232-18, R232-19, R232-27 à R232-32, annexe 2-3 et L134-1 à L134-2, absents de legalBasis du registre. ADA ne sait pas si ces renvois sont nouveaux (la page du 01/06/2026 n'a pas été conservée en texte). Proposition : les ajouter à legalBasis à la prochaine mise à jour du jeu LEGI ; aucun effet sur les conditions lues."
+    }
+  ],
+  "productionImpact": {
+    "summary": "Aucune estimation ou lecture actuelle en Production n'est rendue fausse par les chiffres révisés : le seul élément lu automatiquement pour ces deux droits est l'âge (18 et 60 ans), inchangé sur les pages. Le seuil étudiant (1 144,21 → 1 162,80 €) et les montants ne sont jamais lus ni affichés dans un résultat (src/lib/rules/validatedRules.js, docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md § 9). L'estimation serveur (api/lib/openfiscaEstimate.js) vient d'OpenFisca, pas de ces montants du registre, et le serveur n'applique que les règles EXPERT_VALIDATED. Reste ouverte la question Q-PA-AGE-18 (18 ans exactement), qui n'est pas due à la révision.",
+    "interimOptionAlreadyInCode": "Dès que sources[0].pageVerifiedOn passe à 2026-12-01 (postérieure à ownerReview.date 2026-11-22), le contrôle src/lib/rules/validatedRules.js ligne 80 (SOURCE_REVISED_AFTER_REVIEW) fait tomber la règle hors du contrôle : l'orientation revient au mode « à vérifier auprès de l'organisme » jusqu'à la nouvelle signature du propriétaire. C'est le comportement prudent prévu (R46) ; il change ce que voit le public, donc il n'est PAS appliqué sans l'accord du propriétaire. Fichier : data/rules/rights-rules.v1.json lignes 448 (prime-activite) et 1344 (apa). Pour Q-PA-AGE-18 option A : ligne 471 + cas prime-age-18."
+  }
+}
