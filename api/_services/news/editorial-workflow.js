@@ -55,6 +55,7 @@ export function approvalProblems(d, { env = process.env } = {}) {
   if (SENSITIVE_TOPICS.includes(d.topic) && new Set(d.sources.map((s) => host(s.url))).size < 2) p.push('CORROBORATION_TWO_SITES_REQUIRED');
   for (const k of CHECKLIST) if (!d.checklist[k]) p.push(`CHECKLIST_${k}`);
   if (d.image) {
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (!/^https:\/\//.test(d.image.url) || !d.image.alt || !d.image.credit || !d.image.licence) p.push('IMAGE_RIGHTS_INCOMPLETE');
     if (d.image.kind === 'ai' && env.NEWS_AI_IMAGES_APPROVED !== 'on') p.push('AI_IMAGE_PROVIDER_NOT_APPROVED');
   }

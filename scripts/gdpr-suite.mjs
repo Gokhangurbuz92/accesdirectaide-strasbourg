@@ -185,6 +185,7 @@ export function parseBackupDurations({ tombstones, tombstoneCopy, retentionPolic
 export function parseRetentionPolicy(source, file = SOURCE_FILES.retentionPolicy) {
     const policyStart = source.indexOf('export const RETENTION_POLICY = deepFreeze(');
     if (policyStart === -1) throw new Error(`RETENTION_POLICY introuvable dans ${file}`);
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     const policy = source.slice(policyStart);
     const approvedBody = stripLineComments(extractObjectLiteral(policy, 'approvedSteps: {', file));
     const approvedSteps = [...approvedBody.matchAll(/^\s{4}([A-Za-z0-9]+)\s*:\s*\{/gm)].map((m) => m[1]);

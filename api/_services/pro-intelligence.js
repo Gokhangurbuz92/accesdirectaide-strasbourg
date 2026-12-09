@@ -134,6 +134,7 @@ export function deterministicSummary(facts, purpose = 'pathway_summary') {
     if (facts['qualite.GOAL_WITHOUT_DUE_DATE']) topics.push(s('À aborder : un objectif actif n’a pas d’échéance.', ['qualite.GOAL_WITHOUT_DUE_DATE'], facts));
     if (facts['qualite.PROPOSAL_UNANSWERED']) topics.push(s('À aborder : la proposition d’accompagnement attend la réponse de la personne depuis plus de 14 jours.', ['qualite.PROPOSAL_UNANSWERED'], facts));
     if ((facts['contact.dernier.jours'] ?? 0) > 30) topics.push(s(`À aborder : dernier contact tenu il y a ${facts['contact.dernier.jours']} jours.`, ['contact.dernier.jours'], facts));
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     for (let i = 1; facts[`demarche.${i}.etat`]; i += 1) if (/SUBMITTED|PENDING|AWAITING|WAITING|IN_PROGRESS/i.test(String(facts[`demarche.${i}.etat`]))) topics.push(s(`À aborder : point sur la démarche ${facts[`demarche.${i}.intitule`] ? `« ${facts[`demarche.${i}.intitule`]} »` : i} (${facts[`demarche.${i}.etat`]}).`, [`demarche.${i}.intitule`, `demarche.${i}.etat`], facts));
     out.push(...topics);
     if (!topics.length) unknowns.push('points à aborder (aucun signal dans les données structurées : à définir avec la personne)');
@@ -338,6 +339,7 @@ export async function translate(text, lang, ctx, deps = {}) {
   const back = await localGenerate({ prompt: JSON.stringify({ texte: target }), systemInstruction: BACK_SYSTEM, zodSchema: TextSchema }, deps);
   const backText = back && TextSchema.safeParse(back.content).success ? back.content.text : null;
   const checks = checkField({ lang, risk: 'high', source: String(text), target, back: backText });
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const echo = INSTRUCTION_ECHO.test(target) && !INSTRUCTION_ECHO.test(String(text));
   const warnings = [...checks.critical, ...checks.warnings, ...(echo ? ['instruction_echo'] : []), ...(backText === null ? ['meaning_not_checked'] : [])];
   await audit(db, ctx, 'PRO_INTELLIGENCE_TRANSLATE', null, { function: 'translate', lang, mode: 'LOCAL_MODEL', warnings });
@@ -355,6 +357,7 @@ export async function falc(text, ctx, deps = {}) {
   if (!p?.success) { await audit(db, ctx, 'PRO_INTELLIGENCE_FALC', null, { function: 'falc', mode: 'UNAVAILABLE' }); return bad('AI_LOCAL_UNAVAILABLE', 'Le modèle local n’a pas répondu : aucune reformulation.', 503); }
   const draft = p.data.text.trim();
   const invented = numbersOf(draft).filter((n) => !numbersOf(text).includes(n));
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const why = invented.length ? 'invented_figure' : (claimsEntitlement(draft) || claimsEligibility(draft)) ? 'entitlement_claim' : (INSTRUCTION_ECHO.test(draft) && !INSTRUCTION_ECHO.test(String(text))) ? 'instruction_echo' : URL_RE.test(draft) && !URL_RE.test(String(text)) ? 'url' : null;
   const long = draft.split(/(?<=[.!?])\s+/).filter((x) => x.split(/\s+/).length > 15).length;
   await audit(db, ctx, 'PRO_INTELLIGENCE_FALC', null, { function: 'falc', mode: 'LOCAL_MODEL', refused: why, longSentences: long });

@@ -64,7 +64,9 @@ export function languageRuns(el, lang) {
   /** @param {string} text @param {string} l */
   const add = (text, l) => {
     const last = runs[runs.length - 1];
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (last && (last.lang === l || !SPEAKABLE.test(text))) last.text += text;
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     else if (!last && !SPEAKABLE.test(text)) runs.push({ text, lang: '' });   // leading spaces / punctuation: adopted by the first real run
     else if (last && !last.lang) { last.text += text; last.lang = l; }
     else runs.push({ text, lang: l });
@@ -73,6 +75,7 @@ export function languageRuns(el, lang) {
   const visit = (node, l) => {
     if (node.nodeType === 3) { add(node.nodeValue || '', l); return; }
     if (node.nodeType !== 1) return;
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     const e = /** @type {Element} */ (node);
     if (isSkipped(e)) return;
     const own = e.getAttribute('lang');

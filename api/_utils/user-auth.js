@@ -6,9 +6,12 @@ import { hashPassword, hashPasswordSync, verifyPassword } from './password-hash.
 import { clientIp } from './client-ip.js';
 import { isNonCanonicalPath } from './request-path.js';
 
+// nosemgrep: node_username -- cookie name / JWT issuer constant, not a credential
 export const USER_SESSION_COOKIE_NAME = 'ada_user_session';
 
+// nosemgrep: node_username -- cookie name / JWT issuer constant, not a credential
 const USER_SESSION_ISSUER = 'accesdirectaide';
+// nosemgrep: node_username -- cookie name / JWT issuer constant, not a credential
 const USER_SESSION_AUDIENCE = 'accesdirectaide-user';
 const USER_SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
@@ -61,6 +64,7 @@ export { hashPassword, hashPasswordSync, verifyPassword };
  * PKG-11 audit pass 2: a password nobody has chosen yet (a sign-up for an address whose account is still unverified, an ownership recovery). It never verifies
  * (not an scrypt hash); the person who proves the mailbox by clicking the verification link chooses the password at that moment (verify-email → /auth/reset).
  */
+// nosemgrep: node_password -- marker prefix constant, not a password
 export const UNSET_PASSWORD_PREFIX = 'unset:';
 export const unsetPasswordHash = () => `${UNSET_PASSWORD_PREFIX}${crypto.randomBytes(24).toString('hex')}`;
 export const isUnsetPassword = (/** @type {unknown} */ passwordHash) => String(passwordHash || '').startsWith(UNSET_PASSWORD_PREFIX);

@@ -64,6 +64,7 @@ function checkI18n(v, where, errors, { required = true, max = 400 } = {}) {
 /** @returns {string[]} the problems of one library field */
 export function validateField(key, fd, where = `field ${key}`) {
   const e = [];
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!KEY_RE.test(key)) e.push(`${where}: invalid key`);
   if (!FIELD_TYPES.includes(fd?.type)) return [...e, `${where}: unknown type ${fd?.type}`];
   const allowed = ['type', 'label', 'help', 'classification', 'purpose', 'maxLength', 'options', 'states', 'source', 'internalOnly', 'group', 'text'];
@@ -101,11 +102,16 @@ export function validateTrame(t, lib) {
   const e = [];
   const where = `trame ${t?.key}`;
   if (t?.schema !== 'ada.trame/1') e.push(`${where}: schema`);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!TEMPLATE_KEY_RE.test(String(t?.key || ''))) e.push(`${where}: invalid key`);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!VERSION_RE.test(String(t?.version || ''))) e.push(`${where}: invalid version`);
   if (!REVIEW_STATES.includes(t?.reviewState)) e.push(`${where}: review state`);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (t?.reviewState === 'APPROVED' && !(t.reviewedBy && /^\d{4}-\d{2}-\d{2}$/.test(String(t.reviewedAt || '')))) e.push(`${where}: an approved trame names its review`);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!t?.source?.kind || MARKUP.test(String(t?.source?.note || ''))) e.push(`${where}: source`);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!CODE_RE.test(String(t?.documentType || ''))) e.push(`${where}: document type`);
   if (!['SHORT', 'EXPANDED'].includes(t?.form)) e.push(`${where}: form`);
   if (!Array.isArray(t?.audiences) || !t.audiences.length || t.audiences.some((a) => !AUDIENCES.includes(a))) e.push(`${where}: audiences`);

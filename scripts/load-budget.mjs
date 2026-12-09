@@ -59,6 +59,7 @@ async function main() {
         const ms = performance.now() - t;
         if (r.status === 429) st.limited += 1; else if (r.status >= 500) st.errors += 1; else if (r.status >= 200 && r.status < 400) { st.ok += 1; st.lat.push(ms); } else st.other += 1;
       } catch { st.errors += 1; }
+      // nosemgrep: node_insecure_random_generator -- sampling or jitter, not a secret
       await sleep(THINK_MS * (0.5 + Math.random()));
     }
   }));

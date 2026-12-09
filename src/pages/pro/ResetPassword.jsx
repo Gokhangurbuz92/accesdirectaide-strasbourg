@@ -38,6 +38,7 @@ export default function ResetPassword() {
 
     const handleSubmit = async (/** @type {{ preventDefault: () => void; }} */ e) => {
         e.preventDefault();
+        // nosemgrep: node_timing_attack -- client-side password/confirmation equality check, no stored secret compared
         if (password !== confirm) {
             setStatus({ type: 'error', message: t('pro:reset.mismatch', 'Les mots de passe ne correspondent pas.') });
             return;

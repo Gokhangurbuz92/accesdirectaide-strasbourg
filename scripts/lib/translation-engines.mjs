@@ -18,6 +18,7 @@ const CACHE_DIR = process.env.ADA_TRANSLATION_CACHE || path.join(os.homedir(), '
 const STRICT = 'Copy every number, date, amount, percentage, form number, link and placeholder such as [[T1]] exactly as written. Keep every negation and condition. Write every word in the target script.';
 function promptFor(model, from, to, text, attempt = 0) {
   const F = LANGUAGE_NAMES[from]; const T = LANGUAGE_NAMES[to];
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/translategemma/i.test(model)) {
     return `You are a professional ${F} (${from}) to ${T} (${to}) translator. Your goal is to accurately convey the meaning and nuances of the original ${F} text while adhering to ${T} grammar, vocabulary, and cultural sensitivities.${attempt ? ` ${STRICT}` : ''}\nProduce only the ${T} translation, without any additional explanations or commentary. Please translate the following ${F} text into ${T}:\n\n\n${text}`;
   }

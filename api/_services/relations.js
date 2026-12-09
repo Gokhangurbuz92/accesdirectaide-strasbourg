@@ -213,6 +213,7 @@ export async function setDisclosure(citizen, input, deps = {}) {
  */
 export async function proRelations(caseId, ctx, deps = {}) {
   const db = deps.db || defaultDb; const now = deps.now || Date.now();
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!ID.test(String(caseId || ''))) return bad('not_found', 'Dossier introuvable.', 404);
   const [c] = rowsOf(await db.execute(sql`SELECT c.id, d."ownerCitizenId" AS owner FROM "ProCase" c JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
     WHERE c.id = ${String(caseId)} AND c."structureId" = ${ctx.structureId} AND ${caseRecordAccessSql(sql`c."sharedDiagnosticId"`, ctx)}`));

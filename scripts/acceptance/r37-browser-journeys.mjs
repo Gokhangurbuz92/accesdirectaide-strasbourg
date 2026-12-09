@@ -190,6 +190,7 @@ async function adminSignIn(a, journey) {
   const mv = await withResponse(a, '/api/admin/mfa-verify', () => a.page.getByRole('button', { name: 'Valider' }).click(), { method: 'POST' });
   await a.page.waitForURL((u) => u.pathname.startsWith('/admin') && u.pathname !== '/admin/login', { timeout: 15000 }).catch(() => {});
   await settle(a.page);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   return check(journey, 'administrator TOTP accepted, dashboard reached', mv.status === 200 && /^\/admin\/dashboard/.test(urlPath(a)), `mfa-verify → ${mv.status}; now on ${urlPath(a)}`);
 }
 
@@ -568,6 +569,7 @@ if (run(6)) await guard(J6, async () => {
     await go(who, route);
     const main = (await who.page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ');
     const friendly = await who.page.getByTestId('page-not-found').isVisible().catch(() => false);
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     const login = /^\/(admin|pro)\/login/.test(urlPath(who));
     const h1 = await who.page.getByRole('heading', { level: 1 }).count();
     check(J6, `${label}: unknown page ${route} renders the friendly 404 page (or the section login)`, friendly || login, `on ${urlPath(who)}; page-not-found ${friendly}; h1 count ${h1}; visible text « ${main.slice(0, 120)} »`);

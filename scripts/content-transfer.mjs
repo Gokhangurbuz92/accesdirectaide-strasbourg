@@ -254,6 +254,7 @@ export async function rollbackImport(client, { receipt, apply = false, now = new
         const r = (await client.query(`SELECT to_jsonb(t) AS r FROM ${quote(table)} t WHERE id = $1 FOR UPDATE`, [id])).rows[0]?.r;
         if (!r) { counts[table].absent += 1; continue; }
         if (CONTENT.includes(table) && r.verification_status === 'VERIFIED') { counts[table].keptVerified += 1; continue; }   // the target's veille has published it since
+        // nosemgrep: node_timing_attack -- content hash for change detection, not a secret
         if (rowHash(asBundleRow(table, r)) !== hash) { counts[table].keptChanged += 1; continue; }
         await client.query(`DELETE FROM ${quote(table)} WHERE id = $1`, [id]); counts[table].removed += 1;
       }

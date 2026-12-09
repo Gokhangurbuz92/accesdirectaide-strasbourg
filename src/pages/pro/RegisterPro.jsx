@@ -88,6 +88,7 @@ export default function RegisterPro() {
             return;
         }
 
+        // nosemgrep: node_timing_attack -- client-side password/confirmation equality check, no stored secret compared
         if (password !== confirmPassword) {
             setError(t('pro:register_pro.mismatch', 'Les mots de passe ne correspondent pas.'));
             return;

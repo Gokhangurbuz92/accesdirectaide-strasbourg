@@ -48,6 +48,7 @@ export default function SocialReferrals() {
   const propose = (e) => {
     e.preventDefault();
     run(async () => {
+      // nosemgrep: node_insecure_random_generator -- idempotency key scoped server-side to the caller, uniqueness only
       const out = await proRdvRequest(API, { method: 'POST', body: { action: 'propose', toStructureId: to, reasonCodes: reasons, idempotencyKey: `sr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` } });
       setCode({ id: out.referral.id, code: out.code, to: out.referral.to }); setReasons([]); setTo('');
     }, t('socialref:pro.proposed', 'Orientation proposée. Donnez le code à la personne.'));

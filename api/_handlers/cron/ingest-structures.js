@@ -67,6 +67,7 @@ async function findByIdentity(datasetId, v, { sharedSirets, claimed, hash }) {
         : and(eq(Structure.source_id, datasetId), sql`lower(trim(${Structure.nom})) = lower(trim(${v.nom}))`, eq(Structure.code_postal, v.code_postal));
     const free = (await db.query.Structure.findMany({ where, orderBy: (s, { asc }) => [asc(s.createdAt), asc(s.id)], limit: 50 })).filter((r) => !claimed.has(r.id));
     if (!free.length) return null;
+    // nosemgrep: node_timing_attack -- content hash for change detection, not a secret
     const exact = free.find((r) => r.raw_data_hash === hash);
     if (exact) return exact;
     const distance = (/** @type {any} */ r) => classifyStructureChange(r, v, null).changed.length;

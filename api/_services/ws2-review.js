@@ -39,6 +39,7 @@ export function prepare(r, cand = null) {
   const status = String(r.research_status || ''); const findings = String(r.findings || ''); const privacy = String(r.privacy || ''); const missing = String(r.missing_launch_fields || '');
   const spRef = String(r.source_ref || '').match(/Service-Public:([FN]\d+)/);
   const derived = !has(r.official_source) && spRef ? `https://www.service-public.fr/particuliers/vosdroits/${spRef[1]}` : null;   // the DILA reference of the record itself
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   let source = has(r.official_source) ? (/^https?:\/\//.test(r.official_source) ? r.official_source : `https://${r.official_source}`) : derived;
   // PKG-5: candidate official pages from the automated web research (ws2-source-candidates.v1.json) replace a missing or non-accepted source; their findings become checks
   const best = cand?.candidates?.[0]?.url || null;
@@ -67,6 +68,7 @@ export function prepare(r, cand = null) {
   if (derived) check.push('Source : la fiche Service-Public de référence (identifiant DILA du dossier) — la recherche ne l’a pas encore relue : comparer montants, conditions et démarches.');
   if (has(r.human_validation)) {
     check.push('Vérifier chaque information publiée sur la source officielle, et relire le texte en français facile (FALC).');
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (/privacy decision on contact e-mail/.test(r.human_validation)) check.push('Décider si l’adresse e-mail de contact peut être publiée (préférer une adresse générique de la structure).');
   }
   check.push('Confirmer que l’aide / la démarche / la structure s’applique bien à Strasbourg / au Bas-Rhin.');

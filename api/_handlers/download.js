@@ -119,6 +119,7 @@ export default async function handler(/** @type {import('../_utils/http-types').
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Referrer-Policy', 'no-referrer');
         res.setHeader('X-Content-Type-Options', 'nosniff');
+        // nosemgrep: direct-response-write -- binary attachment with explicit Content-Type, Content-Disposition attachment and nosniff
         return res.send(fileBuffer);
     } catch (error) {
         if (error && /** @type {any} */ (error).code === 'PROTECTED_STORE_REFUSED') return res.status(503).json({ error: 'PROTECTED_STORE_REFUSED', message: 'Le stockage protégé de ces documents n’est pas disponible sur ce service : aucun document n’a été lu ni enregistré.' });

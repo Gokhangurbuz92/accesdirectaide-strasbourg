@@ -75,6 +75,7 @@ export function normalizeSession(input = {}, now = new Date()) {
   const durationSeconds = int(input.durationSeconds, 1, 7200); const errorCount = int(input.errorCount, 0, 100) ?? 0; const clarity = int(input.clarity, 1, 5);
   if ([durationSeconds, errorCount, clarity].some(Number.isNaN)) return bad('INVALID_NUMBER', 'Durée (1 à 7200 s), erreurs (0 à 100) ou clarté (1 à 5) invalide.');
   const accessibilityIssues = [...new Set((Array.isArray(input.accessibilityIssues) ? input.accessibilityIssues : []).filter((c) => A11Y_ISSUES[c]))];
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const observation = String(input.observation || '').replace(/\s+/g, ' ').trim().slice(0, 500);
   if (PII.some((re) => re.test(observation))) return bad('CONTACT_DATA', 'L’observation ne doit contenir ni adresse e-mail, ni numéro de téléphone, ni numéro d’identification.');
   if (HEALTH.test(observation)) return bad('HEALTH_DATA', 'L’observation décrit ce qui s’est passé sur le site, jamais la santé, le handicap ou la situation de la personne.');

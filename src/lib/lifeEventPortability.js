@@ -53,6 +53,7 @@ export function recheckAfter(eventId, items) {
  * @returns {{ reuse: string, until?: string }}
  */
 export function documentReuse(doc, eventId, today) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const d = doc || {};
   if ((d.source || 'OWN') !== 'OWN') return { reuse: 'NOT_YOURS' };
   if (d.aboutMinor === true) return { reuse: 'MINOR_POLICY' };

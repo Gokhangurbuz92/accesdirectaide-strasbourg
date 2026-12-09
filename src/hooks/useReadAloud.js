@@ -89,6 +89,7 @@ export default function useReadAloud() {
       const token = r.token;
       const u = new window.SpeechSynthesisUtterance(chunks[r.c]);
       u.lang = voice.lang; u.voice = voice; u.rate = r.prefs.rate;
+      // nosemgrep: node_timing_attack -- local speech run counter, not a secret
       u.onend = () => { if (token !== run.current.token) return; run.current.c += 1; speakNext(); };
       u.onerror = (/** @type {any} */ e) => {
         if (token !== run.current.token || e?.error === 'interrupted' || e?.error === 'canceled') return;

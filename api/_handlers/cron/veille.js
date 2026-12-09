@@ -26,6 +26,7 @@ export const CRON_PLAN = Object.freeze({
 
 /** the slice for this start: `?slot=0..5` (an authorized manual start, e.g. the first Production run) or the current UTC hour of the schedule */
 export function planFor(req, now = new Date()) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const raw = req?.query?.slot;
   const slot = raw !== undefined && /^[0-5]$/.test(String(raw)) ? Number(raw) : now.getUTCHours();
   return Object.prototype.hasOwnProperty.call(CRON_PLAN, slot) ? { slot, only: [...CRON_PLAN[slot]] } : null;

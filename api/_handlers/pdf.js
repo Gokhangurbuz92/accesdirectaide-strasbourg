@@ -122,6 +122,7 @@ function getFreshnessLabel(verifiedAt) {
  */
 function buildIdentifierWhere(identifier, kind) {
   // D-5: a PDF is produced only for content that is publicly visible (published AND verified/current/eligible); otherwise the same 404 as an unknown identifier.
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (UUID_LIKE_REGEX.test(identifier)) {
     // @ts-ignore
     return (/** @type {any} */ t, { eq, or, and: andOp }) => andOp(or(eq(t.slug, identifier), eq(t.id, identifier)), visibleWhere(t, kind));

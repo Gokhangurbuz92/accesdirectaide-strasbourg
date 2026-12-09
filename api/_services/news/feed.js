@@ -31,12 +31,14 @@ const SAFE_IMG = /^https:\/\/[^\s"'<>]+$/i;
 /** only an image whose rights are recorded on the item (ADA articles, licensed images); never a publisher's Open Graph picture taken from the page */
 /** @param {any} row @param {{ allow: Record<string, boolean> }} rights */
 function imageOf(row, rights) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const meta = row?.raw_payload_json?.ada?.image;
   if (meta && SAFE_IMG.test(String(meta.url || '')) && meta.licence && meta.credit && meta.alt) {
     return { url: meta.url, alt: String(meta.alt).slice(0, 300), credit: String(meta.credit).slice(0, 200), licence: String(meta.licence).slice(0, 120),
       licenceUrl: SAFE_IMG.test(String(meta.licenceUrl || '')) ? meta.licenceUrl : null, kind: ['licensed', 'commons', 'ai'].includes(meta.kind) ? meta.kind : 'licensed',
       aiGenerated: meta.kind === 'ai' };
   }
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (rights.allow.images && row.image_url && SAFE_IMG.test(row.image_url)) return { url: row.image_url, alt: '', credit: null, licence: null, licenceUrl: null, kind: 'source', aiGenerated: false };
   return null;   // the page shows the category illustration (an original ADA drawing)
 }

@@ -29,6 +29,7 @@ async function handler(req, res) {
     : res.status(out.status || 200).json(Object.fromEntries(Object.entries(out).filter(([k]) => k !== 'ok' && k !== 'status'))));
   if (req.method === 'GET') return send(await svc.mine(ctx));
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const b = req.body && typeof req.body === 'object' ? req.body : {};
   if (b.action === 'create') return send(await svc.create(ctx, b));
   const id = typeof b.id === 'string' && ID.test(b.id) ? b.id : null;

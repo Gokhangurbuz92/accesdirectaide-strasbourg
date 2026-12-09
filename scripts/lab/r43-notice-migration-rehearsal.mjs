@@ -27,6 +27,7 @@ const arg = (name, dflt = null) => { const i = process.argv.indexOf(name); retur
 const source = String(arg('--source', ''));
 const out = String(arg('--out', ''));
 const PGBIN = String(arg('--pg-bin', '/opt/homebrew/opt/postgresql@17/bin'));
+// nosemgrep: node_username -- disposable local LAB database role on 127.0.0.1, not a credential
 const HOST = '127.0.0.1'; const PORT = '55434'; const USER = 'ada_test';
 const keep = process.argv.includes('--keep');
 if (!source || !out || !LAB_NAME.test(source) || !/^[a-z0-9_]+$/.test(source)) { console.error('REHEARSAL {"ok":false,"reason":"LAB_DATABASE_REQUIRED"}'); process.exit(3); }

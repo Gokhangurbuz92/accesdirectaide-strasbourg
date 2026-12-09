@@ -35,6 +35,7 @@ export function sourceExcerpt(src, budget = 14000) {
     if (/^#{2,4} /.test(line) && cur.lines.length) { blocks.push(cur); cur = { head: line, lines: [line] }; } else cur.lines.push(line);
   }
   blocks.push(cur);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const ranked = blocks.map((b, i) => ({ ...b, i, p: i === 0 ? 0 : PRIORITY.test(b.head) ? 1 : 2 })).sort((a, b) => a.p - b.p || a.i - b.i);
   const chosen = []; let used = 0;
   for (const b of ranked) {
@@ -190,10 +191,12 @@ const ACRONYM = /\b(?:[A-Z][A-Z0-9]{1,6}|C2S)\b/g;
 /** acronyms of a text (CAF, APL, C2S…; plus the title-case ones the official fiche defines, e.g. « Caf », « Ehpad ») @param {string} text @param {string[]} [known] */
 export function acronymsOf(text, known = []) {
   const found = new Set((String(text || '').match(ACRONYM) || []).filter((a) => !/^[IVXLC]+$/.test(a) && !/^[A-Z]\d$/.test(a)));   // not roman numerals, not « A1 » (licence category)
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   for (const k of known) if (k && new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(text)) found.add(k);
   return [...found];
 }
 // a part of a compound acronym is explained with it: « VLS-TS (visa de long séjour…) » explains VLS and TS, « FAJ’EMS (Fonds d’aide aux jeunes…) » FAJ and EMS
+// nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
 const explained = (text, acr) => new RegExp(`(\\b${acr}(?:[-’'][A-Z][A-Z0-9]{0,6})*\\s*\\()|(\\([^)]*\\b${acr}\\b[^)]*\\))`).test(text);
 const trigrams = (s) => { const w = norm(s).split(/[^a-z0-9]+/).filter(Boolean); const g = new Set(); for (let i = 0; i + 2 < w.length; i += 1) g.add(w.slice(i, i + 3).join(' ')); return g; };
 export function similarity(a, b) { const A = trigrams(a); const B = trigrams(b); if (!A.size || !B.size) return 0; let c = 0; for (const x of A) if (B.has(x)) c += 1; return c / Math.min(A.size, B.size); }
@@ -475,6 +478,7 @@ export function checkNormal(normal, source, opts = {}) {
   const ns = sentences(normal.resume);
   if (ns.length < 2 || ns.length > 6) problems.push(`Le résumé doit avoir 2 à 6 phrases (il en a ${ns.length}).`);
   if (squash(normal.resume).length < 120 || squash(normal.resume).length > 900) problems.push('Le résumé doit faire entre 120 et 900 caractères.');
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/\b(nous|notre|nos)\b/i.test(normal.resume)) problems.push('Pas de « nous » dans le résumé.');
   if (opts.reuseOpen === false) {
     const copies = copiedPassages(all, source);

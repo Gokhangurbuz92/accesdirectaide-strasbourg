@@ -102,6 +102,7 @@ export async function latestExport(net = {}) {
     frequency: r.json.frequency || null, datasetUpdatedAt: r.json.last_update || null };
 }
 
+// nosemgrep: node_sha1 -- non-security content fingerprint (dedup or change detection)
 const sha1File = (file) => new Promise((resolve, reject) => { const h = crypto.createHash('sha1'); fs.createReadStream(file).on('data', (d) => h.update(d)).on('end', () => resolve(h.digest('hex'))).on('error', reject); });
 
 /** the two files of the export in the cache directory (downloaded only when the publisher has a newer one; the cached copy is checked again) */
@@ -232,6 +233,7 @@ export function growthRefusal(s, place, departement) {
   const cp = (v) => String(v || '').replace(/\D/g, '').slice(0, 5);
   if (!s?.found) return 'SIRET inconnu du répertoire SIRENE';
   if (!s.open) return 'établissement fermé selon SIRENE';
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/^1/.test(String(s.legalForm || ''))) return 'entrepreneur individuel (une personne)';
   if (s.postalCode && cp(s.postalCode) !== cp(place.code_postal)) return 'adresse SIRENE dans une autre commune';
   if (!String(s.postalCode || place.code_postal || '').startsWith(departement)) return 'hors du département';

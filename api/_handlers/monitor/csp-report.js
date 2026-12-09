@@ -67,6 +67,7 @@ function logOnce(r, now) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   res.setHeader('Cache-Control', 'no-store');
+  // nosemgrep: node_insecure_random_generator -- sampling or jitter, not a secret
   if (cspReportsMode() === 'log' && Math.random() < cspSampleRate()) {
     const limit = await checkRateLimit('CSP_REPORT', clientIp(req, '127.0.0.1')).catch(() => null);
     if (limit && limit.allowed !== false) { const now = Date.now(); for (const r of summarizeCspReports(req.body)) logOnce(r, now); }

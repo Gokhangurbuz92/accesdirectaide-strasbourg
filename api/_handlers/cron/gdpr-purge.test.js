@@ -92,6 +92,7 @@ describe('Cron GDPR Purge Handler', () => {
   });
 
   it('should accept legacy ?key= when CRON_SECRET matches (backward compatible)', async () => {
+    // nosemgrep: node_secret -- synthetic test fixture value, not a credential
     process.env.CRON_SECRET = 'test-cron-secret';
 
     mocks.whereMock.mockResolvedValueOnce([{ id: 1 }]); // versions

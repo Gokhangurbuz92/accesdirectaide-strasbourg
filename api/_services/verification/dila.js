@@ -48,6 +48,7 @@ export function loadArchive(bytes) {
  */
 export function readSource(id, archive) {
   const xml = archive.fiches.get(id); if (!xml) return null;
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^N/.test(id)) return parseFiche(xml);
   const d = parseFiche(xml);
   const children = [...new Set([...String(xml).matchAll(/<Fiche ID="(F\d+)"[^>]*>([^<]*)</g)].map((m) => `${m[1]}|${squash(m[2])}`))].map((x) => { const [cid, ct] = x.split('|'); return { id: cid, title: ct }; })

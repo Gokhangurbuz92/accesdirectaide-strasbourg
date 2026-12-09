@@ -390,6 +390,7 @@ export const HDS_TOKEN_FORMAT = /^HDS1:([a-z0-9][a-z0-9-]{1,39}):([A-Za-z0-9][A-
 
 /** @param {Record<string, string | undefined>} [envVars] @param {Date} [now] @returns {{ valid: boolean, reason: string | null }} */
 export function hdsAttestation(envVars = process.env, now = new Date()) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const raw = flag(envVars.ADA_HDS_CERTIFIED_HOSTING);
   if (!raw) return { valid: false, reason: 'HDS_ATTESTATION_ABSENT' };
   const m = HDS_TOKEN_FORMAT.exec(raw);

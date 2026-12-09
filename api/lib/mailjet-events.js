@@ -36,6 +36,7 @@ const digest = (/** @type {string} */ s) => crypto.createHash('sha256').update(s
 export function verifyMailjetBasicAuth(authorization, expected) {
   const user = String(expected?.user ?? '').trim(); const password = String(expected?.password ?? '');
   if (!user || password.length < 24) return 'NOT_CONFIGURED';
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const h = typeof authorization === 'string' ? authorization.trim() : Array.isArray(authorization) ? String(authorization[0] ?? '').trim() : '';
   const m = /^Basic\s+([A-Za-z0-9+/=]{4,1024})$/i.exec(h);
   if (!m) return 'MISSING';

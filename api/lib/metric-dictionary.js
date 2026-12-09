@@ -42,6 +42,7 @@ const INTERNAL_LEVELS = ['CASE', 'CASELOAD', 'STRUCTURE', 'PLATFORM'];
 export function validateMetricDictionary(dict, { observatory = OBSERVATORY_METRICS, demandSignals = DEMAND_SIGNALS } = {}) {
   const errors = [];
   if (!dict || dict.schema !== 'ada.metric-dictionary/1') return ['schema must be ada.metric-dictionary/1'];
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^\d+\.\d+\.\d+$/.test(String(dict.version))) errors.push('version must be semver');
   const seen = new Set();
   for (const m of dict.metrics || []) {

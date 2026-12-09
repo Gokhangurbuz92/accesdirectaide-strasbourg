@@ -109,6 +109,7 @@ export async function createLinkCode(userId, { db = defaultDb, env = process.env
  * account: a chat already bound elsewhere moves to this one. Returns { ok: true, userId } or { ok: false, code: 'INVALID_OR_EXPIRED' }.
  */
 export async function consumeLinkCode(code, chatId, { db = defaultDb, now = new Date() } = {}) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!CODE_RE.test(String(code || '')) || !validChatId(chatId)) return { ok: false, code: 'INVALID_OR_EXPIRED' };
   const hmac = chatIdHmac(chatId);
   return db.transaction(async (tx) => {

@@ -31,6 +31,7 @@ export function assistantMessage(data) {
     : [];
   const grounded = data?.abstention !== true && data?.grounded !== false && links.length > 0;
   return {
+    // nosemgrep: node_insecure_random_generator -- UI row or React list key, not a secret
     id: Date.now() + Math.random(), role: 'assistant', content: data?.answer, links, suggestions: [], logId: null,
     outcome: data?.meta?.reason === 'emergency_redirect' ? 'emergency' : data?.abstention === true ? 'abstention' : grounded ? 'grounded' : 'ungrounded', reason: data?.meta?.reason || null,
     emergencyNumbers,

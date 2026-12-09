@@ -15,6 +15,7 @@
 import { checkVerifier, decryptBytes, decryptJson, deriveKey, encryptBytes, encryptJson, fromB64, KDF_ITERATIONS, makeVerifier, newExportCode, normaliseExportCode,
   passphraseProblem, randomBytes, toB64 } from './crypto.js';
 
+// nosemgrep: node_password -- IndexedDB name, not a password
 export const PASSPORT_DB_NAME = 'ada-passeport-social-v1';
 export const PACKAGE_FORMAT = 'ada.passeport-social/1';
 export const PACKAGE_EXTENSION = '.adapass';

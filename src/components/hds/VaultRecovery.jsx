@@ -32,6 +32,7 @@ export function RecoveryCodePanel({ code, onDone }) {
           aria-label={t('compte:recovery.code_label', 'Code de secours : {{spelled}}', { spelled: code.split('').join(' ') })}>{code}</p>
         <ul className="list-disc space-y-1 ps-5 text-sm text-slate-800">
           <li>{t('compte:recovery.rule_once', 'Il ne sert qu’une fois : après l’avoir utilisé, vous recevrez un nouveau code.')}</li>
+          {/* nosemgrep: node_secret -- user-facing text, not a credential */}
           <li>{t('compte:recovery.rule_secret', 'Ne le donnez à personne. AccèsDirectAide ne vous le demandera jamais.')}</li>
           <li>{t('compte:recovery.rule_lost', 'Si vous perdez à la fois votre phrase secrète et ce code, personne ne pourra ouvrir vos documents.')}</li>
         </ul>

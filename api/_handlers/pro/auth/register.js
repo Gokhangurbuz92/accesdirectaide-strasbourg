@@ -139,6 +139,7 @@ export default async function handler(req, res) {
         if (!slug) slug = `structure-${Date.now()}`;
         const existingSlug = await db.query.Structure.findFirst({ where: (s, { eq }) => eq(s.slug, slug) });
         if (existingSlug) {
+            // nosemgrep: node_insecure_random_generator -- public slug collision suffix, not a secret
             slug = `${slug}-${Math.random().toString(36).substring(2, 7)}`;
         }
 

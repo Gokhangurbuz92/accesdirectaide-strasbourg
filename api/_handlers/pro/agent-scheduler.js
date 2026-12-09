@@ -52,6 +52,7 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
         let submitted = 0;
         for (const item of discoveries) {
             try {
+                // nosemgrep: node_insecure_random_generator -- internal id or lock owner tag, not a secret
                 const entityId = `sched-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
                 await db.insert(ReviewQueueItem).values({
                         entityType: 'AIDE',

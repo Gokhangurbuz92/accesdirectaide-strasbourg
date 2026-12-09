@@ -196,6 +196,7 @@ async function main() {
     const log = fs.openSync(path.join(WORK, 'accept-server.log'), 'w');
     const srv = spawn(process.execPath, ['--import', 'tsx', 'scripts/lab-server.mjs'], { cwd: ROOT, env, stdio: ['ignore', log, log] });
     const base = `http://127.0.0.1:${PORT}`;
+    // nosemgrep: react-insecure-request -- loopback http://127.0.0.1 LAB server health probe
     let up = false; for (let i = 0; i < 90 && !up; i += 1) { try { up = (await fetch(`${base}/__lab/health`)).ok; } catch { await sleep(1000); } }
     if (!up) { srv.kill('SIGTERM'); throw new Error('LAB server did not start'); }
     await sleep(3000);

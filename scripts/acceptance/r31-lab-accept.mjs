@@ -21,6 +21,7 @@ async function overflow(page, label) {
 const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(String(x.message || x))); page.on('response', (r) => { if (r.status() >= 500) e.push(`${r.status()} ${r.url()}`); }); return e; };
 
 async function proLogin(ctx, who) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const page = await ctx.newPage(); const errs = errorsOf(page);
   // the first-visit welcome guide is stored as done (it is checked separately below)
   await ctx.addInitScript(() => { try { localStorage.setItem('ada_onboarding_done', 'true'); } catch { /* none */ } });

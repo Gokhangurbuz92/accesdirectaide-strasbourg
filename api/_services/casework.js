@@ -73,6 +73,7 @@ export async function caseEvent(db, c, ctx, kind, fromValue = null, toValue = nu
 
 /** the case if the caller may open its record (same rule as the case page), else null */
 export async function openCaseRecord(id, ctx, db = defaultDb) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!ID.test(String(id || ''))) return null;
   return one(db, sql`SELECT c.*, d."subjectType" AS "dossierKind", d."ownerCitizenId" AS "ownerCitizenId" FROM "ProCase" c JOIN "SharedDiagnostic" d ON d.id = c."sharedDiagnosticId"
     WHERE c.id = ${String(id)} AND c."structureId" = ${ctx.structureId} AND ${caseRecordAccessSql(sql`c."sharedDiagnosticId"`, ctx)}`);

@@ -112,6 +112,7 @@ async function handler(/** @type {import('../../_utils/http-types').ApiRequest} 
         if (submit && Array.isArray(findings) && findings.length > 0) {
             for (const item of findings) {
                 try {
+                    // nosemgrep: node_insecure_random_generator -- internal id or lock owner tag, not a secret
                     const entityId = `discovery-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
                     await db.insert(ReviewQueueItem).values({
                             entityType: 'AIDE',

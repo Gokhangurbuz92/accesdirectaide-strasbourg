@@ -146,9 +146,12 @@ const PROCEDURE_HEAD = /d[ée]marche|comment (faire|demander|obtenir|proc[ée]de
 export function classifyFiche(meta, src = null) {
   const reasons = [];
   const out = (o) => ({ ok: false, kind: null, categorie: null, domain: null, subdomain: null, subdomains: [], confidence: null, reasons, ...o });
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!CATALOGUE_KINDS.test(String(meta.kind || ''))) return out({ pending: 'NOT_A_CATALOGUE_KIND' });
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!OUR_COVERAGE.test(String(meta.coverage || '')) || OTHER_CITY.test(String(meta.title || ''))) return out({ pending: 'COVERAGE_ELSEWHERE' });
   // the bread-crumb starts at the portal's home (« Accueil particuliers ») and ends on the fiche itself: the theme is the first level below the home
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const pathTitles = (meta.path || []).filter((x) => x.id !== meta.id && !/^Accueil /i.test(x.title || '')).map((x) => x.title);
   const allowed = ASSOCIATIONS_THEME.test(pathTitles[0] || '') ? ASSOCIATION_ALLOWLIST[meta.id] || null : null;
   const theme = THEMES.find((t) => t.re.test(pathTitles[0] || '')) || (allowed ? { categorie: allowed.categorie, domain: allowed.domain } : null);
@@ -157,6 +160,7 @@ export function classifyFiche(meta, src = null) {
   if (allowed) reasons.push('admise une à une par décision du propriétaire C3 du 18/11/2026 (liste nominative ; le thème « Associations » reste hors catalogue)');
 
   // subdomains: keywords of the reference in the title (3), the fiche's path (2), its official description (1)
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const T = fold(meta.title); const P = fold(pathTitles.slice(1).join(' > ')); const D = fold(meta.description);
   const scored = subdomainsOf().map((s) => {
     let score = 0; const hits = [];
@@ -168,10 +172,12 @@ export function classifyFiche(meta, src = null) {
   const subdomains = scored.filter((s) => s.score >= 2).map((s) => `${s.domain}/${s.id}`).slice(0, 4);
   if (best) reasons.push(`mots du référentiel : ${best.hits.slice(0, 3).join(', ')} → ${best.domain}/${best.id}`);
   const placed = best && best.score >= 2;
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const fallback = theme.categorie === 'social-sante' ? (SOCIAL_SECOND.find(([re]) => re.test(pathTitles.slice(1).join(' ') + ' ' + meta.title))?.[1] || theme.domain) : theme.domain;
   // C3: an allow-listed fiche keeps the placement of the FA-D2 review, whatever the reference's words say
   const domain = allowed ? allowed.domain : placed ? best.domain : fallback;
   const subdomain = allowed ? allowed.subdomain : placed ? best.id : null;
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const labour = theme.categorie === 'travail-formation' && LABOUR.test(meta.title);
   const categorie = allowed ? allowed.categorie : (!labour && SPECIFIC.has(domain) && domainCategory(domain)) || theme.categorie;
 
@@ -179,9 +185,11 @@ export function classifyFiche(meta, src = null) {
   const heads = String(src?.text || '').split('\n').filter((l) => /^#{2,4} /.test(l)).join(' ');
   const online = (src?.online || []).map((o) => `${o.type || ''} ${o.title || ''}`).join(' ');
   const signals = {
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     aide: (!GUIDE_OF_AIDS.test(meta.title) && anyPart(AIDE_TITLE, meta.title) ? 2 : 0) + (AMOUNT_HEAD.test(heads) ? 1 : 0),
     // audit K1: an online form or a « où s'adresser » chapter alone made 218 démarches, half of them wrong — the structure counts only with a procedure title
     demarche: anyPart(DEMARCHE_TITLE, meta.title) ? 2 + (/t[ée]l[ée]service|formulaire/i.test(online) ? 1 : 0) + (PROCEDURE_HEAD.test(heads) ? 1 : 0) : 0,
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     dispositif: DISPOSITIF_TITLE.test(meta.title) ? 3 : 0,
   };
   let kind;
@@ -193,6 +201,7 @@ export function classifyFiche(meta, src = null) {
   reasons.push(`nature : ${kind} (titre et structure : aide ${signals.aide}, démarche ${signals.demarche}, dispositif ${signals.dispositif})`);
   // a benefit title with a procedure title as strong (« Carte Mobilité Inclusion », « Chèque énergie : demande ») stays a candidate for a person to decide
   if (signals.aide >= 2 && signals.demarche >= 3 && kind === 'aide') return out({ pending: 'KIND_AMBIGUOUS', domain, subdomain, categorie, subdomains });
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const audience = PUBLIC_AGENTS.test(meta.title) && !NOT_AGENTS_ONLY.test(meta.title) && !pathTitles.some((t) => DESCRIBES_ACTORS.test(t)) ? 'agents-publics' : 'particuliers';
   if (allowed) return { ok: true, kind, categorie, domain, subdomain, subdomains: subdomain ? [`${domain}/${subdomain}`] : [], audience, confidence: 'medium', reasons, allowList: 'C3' };
   return { ok: true, kind, categorie, domain, subdomain, subdomains, audience, confidence: subdomain ? 'high' : 'medium', reasons };

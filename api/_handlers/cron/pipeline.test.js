@@ -61,6 +61,7 @@ function mockRes() {
 describe('News Pipeline', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // nosemgrep: node_secret -- synthetic test fixture value, not a credential
     process.env.CRON_SECRET = 'test-secret';
   });
 

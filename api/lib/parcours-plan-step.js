@@ -37,6 +37,7 @@ const INTERNAL_ROUTE = /^\/(?!\/)[A-Za-z0-9/_.~%?=&-]{0,299}$/;
 const CONTROL = /[\u0000-\u001f\u007f]/;
 const plain = (/** @type {unknown} */ v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
 const text = (/** @type {unknown} */ v, /** @type {number} */ min, /** @type {number} */ max) => {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (typeof v !== 'string' || CONTROL.test(v)) return null;
   const s = v.trim();
   return s.length >= min && s.length <= max ? s : null;
@@ -54,6 +55,7 @@ export function planNeeds() {
 
 /** an official link: https, no credentials, on the allow-list used for official evidence @param {unknown} url @param {NodeJS.ProcessEnv} env */
 function officialUrl(url, env) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (typeof url !== 'string' || url.length > 500 || CONTROL.test(url) || /\s/.test(url)) return false;
   try { const u = new URL(url); if (u.username || u.password) return false; } catch { return false; }
   return evidenceUrlAllowed(url, env);
@@ -123,6 +125,7 @@ export function validatePlanStepInput(input, env = process.env) {
  */
 export function readPlanStep(raw, env = process.env) {
   if (!plain(raw)) return null;
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const o = /** @type {Record<string, any>} */ (raw);
   if (o.v !== PLAN_STEP_VERSION) return null;
   const need = typeof o.need === 'string' && planNeeds().has(o.need) ? o.need : null;

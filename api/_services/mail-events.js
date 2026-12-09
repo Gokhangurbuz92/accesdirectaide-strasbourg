@@ -156,6 +156,7 @@ export async function liftSuppression(email, input, deps = {}) {
 export async function recordAcceptedMessage(m, deps = {}) {
   const db = deps.db || defaultDb;
   const recipientHash = suppressionHash(m.to, deps.vars);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!recipientHash || !/^\d{1,24}$/.test(String(m.messageId || '')) || m.messageId === '0') return false;
   await db.insert(AuditLog).values({ action: ACCEPTED_ACTION, actor: 'mailer:mailjet', entity: ACCEPTED_ENTITY, entity_id: `mailjet:${m.messageId}`,
     details: { customId: m.customId, category: String(m.category || '').slice(0, 64), recipientHash } });

@@ -128,6 +128,7 @@ async function papi(k, method, p, body) {
 }
 const slotsApi = async (ctx, serviceId, professional, from = plusDays(1), to = plusDays(13)) => capi(ctx, 'GET', `/api/rdv/structures/${slug}/slots?serviceId=${serviceId}&from=${from}&to=${to}${professional ? `&professional=${encodeURIComponent(professional)}` : ''}`);
 const teamApi = async (ctx, serviceId) => capi(ctx, 'GET', `/api/rdv/structures/${slug}/team?serviceId=${serviceId}`);
+// nosemgrep: node_insecure_random_generator -- idempotency key scoped server-side to the caller, uniqueness only
 const book = async (ctx, serviceId, startAt, extra = {}) => capi(ctx, 'POST', '/api/rdv/appointments', { structureSlug: slug, serviceId, startAt, idempotencyKey: `cdgg-${STAMP}-${Math.random()}`, ...extra });
 /** the person's list: { appointments: [...] } */
 const listOf = (j) => (Array.isArray(j) ? j : j?.appointments || j?.items || []);

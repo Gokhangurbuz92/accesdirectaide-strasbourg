@@ -148,6 +148,7 @@ export function buildTestCase(answers, period) {
     // depcom: code INSEE commune (prefer depcom, fallback to postalCode with warning)
     // R14: only an INSEE commune code is a depcom; the form's postal code (« 67000 ») was sent as one — a commune that does not exist. Without a commune code
     // the engine's defaults apply (the result is a non-authoritative orientation either way; postal → commune needs La Poste data, P07)
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (answers.depcom && /^(?:\d{5}|2[AB]\d{3})$/i.test(String(answers.depcom))) {
         menage.depcom = { [p]: String(answers.depcom).toUpperCase() };
     }

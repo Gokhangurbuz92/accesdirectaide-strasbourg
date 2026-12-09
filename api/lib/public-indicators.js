@@ -126,6 +126,7 @@ export function assertAggregateOnly(body) {
   const walk = (v, at) => {
     if (v === null || typeof v === 'number' || typeof v === 'boolean') { if (typeof v === 'number' && !Number.isFinite(v)) throw new Error(`public indicators: non-finite number at ${at}`); return; }
     if (typeof v === 'string') {
+      // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
       if (EMAIL.test(v) || LINK.test(v) || PHONE.test(v) || !ALLOWED_STRING.test(v)) throw new Error(`public indicators: string not allowed at ${at}`);
       return;
     }

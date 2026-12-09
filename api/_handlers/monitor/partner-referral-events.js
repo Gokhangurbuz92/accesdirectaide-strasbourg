@@ -29,6 +29,7 @@ export default async function partnerReferralEventsHandler(req, res, deps = {}) 
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'METHOD_NOT_ALLOWED' });
   }
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   let id = String(req.query?.partner ?? '');
   if (!id) { try { id = new URL(String(req.url || '/'), 'http://localhost').searchParams.get('partner') || ''; } catch { id = ''; } }
   const partner = PARTNER_ID.test(id) ? partnerById(id, deps.envVars || process.env) : null;
@@ -42,6 +43,7 @@ export default async function partnerReferralEventsHandler(req, res, deps = {}) 
   // R3 key rotation: while ADA_PARTNER_SECRET_<ID>_PREVIOUS is set, a callback signed with the retiring secret is still accepted (recorded as such)
   if (!sig.ok && sig.reason === 'BAD_SIGNATURE' && partner.previousSecret) {
     const prev = verifySignature({ header: req.headers?.[SIGNATURE_HEADER], body: req.body, secret: partner.previousSecret, nowSeconds: deps.nowSeconds });
+    // nosemgrep: node_secret -- log message, no secret value logged
     if (prev.ok) { sig = prev; logger.info({ msg: 'partner_callback.previous_secret', partner: partner.id }, '[partner-adapter] signed with the retiring secret'); }
   }
   if (!sig.ok) {

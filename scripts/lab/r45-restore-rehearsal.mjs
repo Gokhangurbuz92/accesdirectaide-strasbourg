@@ -41,6 +41,7 @@ if (!arg('--out') || !arg('--work')) { console.error('REHEARSAL {"ok":false,"rea
 const OUT = path.resolve(String(arg('--out'))); const WORK = path.resolve(String(arg('--work')));
 const PGBIN = String(arg('--pg-bin', '/opt/homebrew/opt/postgresql@17/bin'));
 const keep = process.argv.includes('--keep');
+// nosemgrep: node_username -- disposable local LAB database role on 127.0.0.1, not a credential
 const HOST = '127.0.0.1'; const PORT = '55434'; const USER = 'ada_test';
 const DB = { SRC: 'ada_r45_ops_src_test', RST: 'ada_r45_ops_restore_test', FAIL: 'ada_r45_ops_fail_test' };
 for (const n of Object.values(DB)) if (!/^ada_r45_ops_[a-z0-9_]+_test$/.test(n)) process.exit(3);

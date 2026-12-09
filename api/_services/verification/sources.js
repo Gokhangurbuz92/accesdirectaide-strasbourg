@@ -228,7 +228,9 @@ const OTHER_HOST = /(^|\.)paris\.fr$|(^|\.)prefecturedepolice\.(interieur\.gouv\
  * (an association, a company or an eco-organisme running a public scheme, a mediator…) — cited by Service-Public for its service, not an authority of the State.
  */
 export function onlineLevel(host, org = '') {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/(^|\.)gouv\.fr$/.test(host)) return 'NATIONAL';
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/(^|\.)europa\.eu$/.test(host)) return 'EUROPEEN';
   if (SOCIAL_SECURITY.test(org)) return 'ORGANISME';
   return 'OPERATEUR';

@@ -307,6 +307,7 @@ export function buildItems() {
     'referral-timeouts': ['R10'], 'partner-outbox': ['R10', 'E06'], 'rdv-reminder': ['B06'], 'gdpr-purge': ['Q03', 'A12'] };
   const vercelCrons = (() => { try { return new Set((JSON.parse(fs.readFileSync(path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', 'vercel.json'), 'utf8')).crons || []).map((c) => c.path)); } catch { return new Set(); } })();
   for (const [job, cat] of Object.entries(SCHEDULED_JOBS)) {
+    // nosemgrep: node_secret -- describes the CRON_SECRET requirement, no value
     const env = cat === 'D' ? [] : [tok('ADA_BETA_OPEN_JOBS', job), ...(cat === 'C' ? [tok('ADA_JOBS_APPROVED', job)] : []), eqv('CRON_SECRET', '≥ 24 caractères')];
     /** @type {Other[]} */
     const other = [];

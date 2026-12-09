@@ -23,6 +23,7 @@ const MAX_ITEMS = 200;
 const MAX_RETRIES = 3;
 const DETAIL_DELAY_MS = 500; // Politeness delay between detail page fetches
 
+// nosemgrep: node_username -- HTTP User-Agent string, not a credential
 const USER_AGENT =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -305,6 +306,7 @@ export class GrandEstConnector extends SourceConnector {
      * @returns {string}
      */
     getStableId(item) {
+        // nosemgrep: node_md5 -- non-security content fingerprint (dedup or change detection)
         return crypto.createHash('md5').update(item.source_url || '').digest('hex');
     }
 }

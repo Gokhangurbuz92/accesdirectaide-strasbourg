@@ -13,6 +13,7 @@ const LOCK_PREFIX = 'pipeline:lock:';
  */
 export async function acquireLock(pipelineName, ttlSeconds = LOCK_TTL_SECONDS) {
     const lockKey = `${LOCK_PREFIX}${pipelineName}`;
+    // nosemgrep: node_insecure_random_generator -- internal id or lock owner tag, not a secret
     const lockId = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
     
     try {

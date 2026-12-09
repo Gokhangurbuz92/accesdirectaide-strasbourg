@@ -57,7 +57,9 @@ export function crossLanguageQuery(query, uiLang = 'fr', terms = loadLexicon()) 
   const toks = raw.map(tokenOf);
   const scripts = raw.map(scriptOf);
   const latinLangs = new Set(LATIN_LANGS.includes(uiLang) ? [uiLang] : []);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/[ğışİ]/i.test(query)) latinLangs.add('tr');
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (/[ßäöü]/i.test(query) && !/[éèêàçùûôî]/i.test(query)) latinLangs.add('de');
   const used = new Array(toks.length).fill(false);
   const concepts = [];
@@ -77,6 +79,7 @@ export function crossLanguageQuery(query, uiLang = 'fr', terms = loadLexicon()) 
     if (used[i]) return;
     const lang = [...latinLangs][0];
     if (scripts[i] === 'latin' && !(lang && stop[lang]?.has(toks[i]))) kept.push(t);
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     else if (scripts[i] === 'other' && /\d/.test(t)) kept.push(t);
     else dropped.push(t);
   });

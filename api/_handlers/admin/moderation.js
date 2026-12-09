@@ -57,7 +57,9 @@ export default async function handler(req, res) {
         return res.status(200).json({ items: await desk.appeals(actor, status) });
       }
       if (view === 'transparency') {
+        // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
         const from = DAY.test(String(req.query?.from || '')) ? new Date(`${req.query.from}T00:00:00Z`) : new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
+        // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
         const to = DAY.test(String(req.query?.to || '')) ? new Date(`${req.query.to}T00:00:00Z`) : new Date();
         return res.status(200).json(await desk.transparency(from, to));
       }
@@ -68,6 +70,7 @@ export default async function handler(req, res) {
       }
       return res.status(400).json({ error: 'BAD_VIEW' });
     }
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     const b = req.body && typeof req.body === 'object' ? req.body : {};
     if (b.action === 'role_assign') return res.status(201).json(await roleAdministration().assign(actor, b));
     if (b.action === 'role_revoke') return res.status(200).json(await roleAdministration().revoke(actor, b));

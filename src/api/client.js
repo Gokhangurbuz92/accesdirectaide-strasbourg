@@ -27,6 +27,7 @@ var shouldAttachAuth = function (path, opt) {
     if (opt && opt.auth === false) return false;
     if (opt && opt.auth === true) return true;
     // Default: only attach token to /api/admin, /api/auth, /api/pro
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     return /^\/api\/(admin|auth|pro)\b/.test(path);
 };
 

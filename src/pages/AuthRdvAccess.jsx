@@ -121,6 +121,7 @@ export default function AuthRdvAccess({ mode = 'login' }) {
       if (!errs.password && password.length < 8) errs.password = t('booking:auth.le_mot_de_passe_doit', "Le mot de passe doit contenir au moins 8 caractères.");
       else if (!errs.password && passwordProblems(password).length) errs.password = passwordMessageText(passwordProblems(password));
       if (!confirmPassword) errs.confirm = requiredMessage(msgT, t('booking:auth.confirmer_le_mot_de_passe', 'Confirmer le mot de passe'));
+      // nosemgrep: node_timing_attack -- client-side password/confirmation equality check, no stored secret compared
       else if (password !== confirmPassword) errs.confirm = t('booking:auth.les_mots_de_passe_ne', "Les mots de passe ne correspondent pas.");
       if (!adultDeclaration) errs.adult = t('booking:auth.adult_required', "Cochez la déclaration « J’ai 18 ans ou plus » pour créer un compte. Si vous avez moins de 18 ans, lisez les informations ci-dessous.");
       if (Object.keys(errs).length) { showFieldErrors(errs); return; }

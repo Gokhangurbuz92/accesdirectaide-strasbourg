@@ -212,6 +212,7 @@ export function createApp(deps) {
       if (buckets.size > 50000) buckets.clear();
       let body = {};
       if (method !== 'GET') {
+        // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
         if (req.headers['content-length'] !== '0' && req.headers['content-type'] && !/^application\/json\b/i.test(String(req.headers['content-type']))) { code = 'CONTENT_TYPE'; json(res, 415, { error: 'CONTENT_TYPE' }); return; }
         body = await readJson(req);
       }

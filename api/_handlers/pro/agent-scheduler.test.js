@@ -58,6 +58,7 @@ describe('Agent Scheduler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.ENABLE_AI_AGENT = 'true';
+    // nosemgrep: node_api_key -- synthetic test fixture value, not a credential
     process.env.GEMINI_API_KEY = 'test-key';
     mocks.generateContent.mockResolvedValue({
       response: {

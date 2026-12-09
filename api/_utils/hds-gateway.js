@@ -109,6 +109,7 @@ export function hdsGatewayState(env = process.env, o = {}) {
     if (!entry) return no('HDS_HOST_NOT_ON_CERTIFIED_ALLOWLIST', origin);
     if (flag(env.HDS_PRODUCTION_APPROVED) !== 'true') return no('HDS_PRODUCTION_NOT_APPROVED', origin);
   } else if (!(u.protocol === 'https:' || (u.protocol === 'http:' && LOOPBACK.test(u.hostname)))) return no('HDS_SERVICE_URL_NOT_HTTPS', origin);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!TICKET_KID_FORMAT.test(flag(env.HDS_TICKET_KID))) return no('HDS_TICKET_KID_INVALID', origin);
   if (!parseTicketPrivateKey(env.HDS_TICKET_PRIVATE_KEY)) return no('HDS_TICKET_KEY_INVALID', origin);
   return { ready: true, reason: null, origin, provider: entry ? entry.provider : null, certified: Boolean(entry) };

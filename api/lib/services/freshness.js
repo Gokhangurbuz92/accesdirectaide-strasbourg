@@ -221,6 +221,7 @@ export function createBoundedRetry(maxRetries = 3, baseDelay = 1000) {
     getDelay() {
       // Exponential backoff: baseDelay * 2^(attempt-1) + jitter
       const expDelay = baseDelay * Math.pow(2, attempt - 1);
+      // nosemgrep: node_insecure_random_generator -- sampling or jitter, not a secret
       const jitter = Math.random() * 200; // 0-200ms jitter
       return expDelay + jitter;
     }

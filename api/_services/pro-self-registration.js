@@ -51,6 +51,7 @@ export async function activateSelfRegistration(input, reviewer, deps = {}) {
   const db = deps.db || defaultDb;
   const userId = String(input?.userId || '').trim();
   if (!userId) return NOT_PENDING();
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^[0-9a-f]{64}$/.test(String(input?.expectedVersion || ''))) {
     return bad('VERSION_REQUIRED', 'Relisez la fiche avant de décider : la décision porte sur la version lue (expectedVersion).');
   }

@@ -57,6 +57,7 @@ if (apply) {
 
 const di = await import('../api/_services/verification/datainclusion.js');
 const lib = await import('./lib/datainclusion-import.mjs');
+// nosemgrep: node_sha1 -- non-security content fingerprint (dedup or change detection)
 const sha1 = (f) => new Promise((ok, ko) => { const h = crypto.createHash('sha1'); fs.createReadStream(f).on('data', (d) => h.update(d)).on('end', () => ok(h.digest('hex'))).on('error', ko); });
 
 /** the export: local copies checked against the dataset metadata, or the publisher's latest (fetchDataInclusion: SHA-1 checked, cached) */

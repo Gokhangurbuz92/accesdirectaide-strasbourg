@@ -50,6 +50,7 @@ export default i18n;
 
 /** FA-D4: a value inserted into a sentence, isolated when the language reads right to left (otherwise returned as it is) @param {unknown} value @param {string} [code] */
 export function isolateInserted(value, code) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const s = value === null || value === undefined ? '' : String(value);
   return s && languageOf(code)?.dir === 'rtl' && !/^\u2068[\s\S]*\u2069$/.test(s) ? `\u2068${s}\u2069` : s;
 }

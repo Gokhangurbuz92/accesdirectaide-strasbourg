@@ -48,6 +48,7 @@ const lib = await import('./lib/finess-activities.mjs');
 /** the register files: from the publisher (SHA-1 checked by fetchFiness), or with --offline the cached copies checked against the SHA-1 recorded when fetched */
 async function source() {
   if (!has('--offline')) return fetchFiness({ cacheDir });
+  // nosemgrep: node_sha1 -- non-security content fingerprint (dedup or change detection)
   const sha1 = (f) => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
   const o = {};
   for (const key of Object.keys(DATASETS)) {

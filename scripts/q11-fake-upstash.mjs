@@ -64,10 +64,12 @@ export function createFakeUpstash({ key, cert, token }) {
       case 'PEXPIRE': { const e = live(a[0]); if (!e) return 0; e.exp = now() + Number(a[1]); return 1; }
       case 'TTL': { const e = live(a[0]); if (!e) return -2; return e.exp === null ? -1 : Math.ceil((e.exp - now()) / 1000); }
       case 'PTTL': { const e = live(a[0]); if (!e) return -2; return e.exp === null ? -1 : e.exp - now(); }
+      // nosemgrep: node_sha1 -- Redis SCRIPT LOAD protocol requires SHA-1 (test double)
       case 'SCRIPT': { if (String(a[0]).toUpperCase() !== 'LOAD') throw new Error('ERR unsupported SCRIPT subcommand'); const sha = crypto.createHash('sha1').update(String(a[1])).digest('hex'); scripts.set(sha, kindOf(String(a[1]))); return sha; }
       case 'EVAL': case 'EVALSHA': {
         const n = Number(a[1]); const keys = a.slice(2, 2 + n).map(String); const args = a.slice(2 + n).map((x) => (x === null ? '' : String(x)));
         let kind;
+        // nosemgrep: node_sha1 -- Redis SCRIPT LOAD protocol requires SHA-1 (test double)
         if (c === 'EVAL') { kind = kindOf(String(a[0])); scripts.set(crypto.createHash('sha1').update(String(a[0])).digest('hex'), kind); }
         else { if (!scripts.has(String(a[0]))) throw new Error('NOSCRIPT No matching script. Please use EVAL.'); kind = scripts.get(String(a[0])); }
         return runScript(kind, keys, args);

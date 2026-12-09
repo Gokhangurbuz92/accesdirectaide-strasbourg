@@ -87,6 +87,7 @@ export function parsePublisherMode(raw) {
 export function resolvePublisherConfig(env, opts = {}) {
   const { mode: requested, known } = parsePublisherMode(env.VITE_LEGAL_PUBLISHER_MODE);
   const approved = clean(env.VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED) === A_I_APPROVAL_TOKEN;
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const contact = clean(env.VITE_LEGAL_PUBLICATION_CONTACT_EMAIL);
   const contactValid = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(contact);
   const hostPhone = clean(env.VITE_LEGAL_HOST_PHONE);

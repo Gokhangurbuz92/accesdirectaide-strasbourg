@@ -179,11 +179,13 @@ async function checkCronConfiguration() {
   const baseUrl = process.env.PUBLIC_BASE_URL;
   
   if (!cronSecret || cronSecret.includes('your-')) {
+    // nosemgrep: node_secret -- log text naming the env var, no value
     log('❌ CRON_SECRET non configuré', 'red');
     log('   → Les cron jobs Vercel ne pourront pas s\'exécuter', 'red');
     return false;
   }
   
+  // nosemgrep: node_secret -- log text naming the env var, no value
   log('✅ CRON_SECRET configuré', 'green');
   
   if (baseUrl) {
@@ -193,6 +195,7 @@ async function checkCronConfiguration() {
     
     log(`\n💡 Pour tester manuellement:`, 'cyan');
     log(`   curl -i "${baseUrl}/api/cron/pipeline" \\`, 'cyan');
+    // nosemgrep: node_secret -- log text naming the env var, no value
     log(`     -H "x-cron-secret: <CRON_SECRET>"`, 'cyan');
   }
   

@@ -50,6 +50,7 @@ export default function AuthResetPassword() {
     if (!password) errs['reset-password'] = requiredMessage(msgT, t('account:fields.new_password', 'Nouveau mot de passe'));
     else if (passwordProblems(password).length) errs['reset-password'] = passwordMessageText(passwordProblems(password));   // R18: the sign-up rule (the server applies it to the reset too)
     if (!confirmPassword) errs['reset-password-confirm'] = requiredMessage(msgT, t('account:fields.confirm_password', 'Confirmer le mot de passe'));
+    // nosemgrep: node_timing_attack -- client-side password/confirmation equality check, no stored secret compared
     else if (password !== confirmPassword) errs['reset-password-confirm'] = t('account:reset.mismatch', 'Les mots de passe ne correspondent pas.');
     if (!check(errs)) return;
 

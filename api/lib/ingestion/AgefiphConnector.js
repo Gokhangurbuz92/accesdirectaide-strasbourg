@@ -9,6 +9,7 @@ const taxonomy = require('../../data/taxonomy.json');
 
 /** R47: bound of one page fetch (ms) */
 export const AGEFIPH_TIMEOUT_MS = 15_000;
+// nosemgrep: node_username -- HTTP User-Agent string, not a credential
 const USER_AGENT =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -99,6 +100,7 @@ export class AgefiphConnector extends SourceConnector {
    * @param {{ source_url: crypto.BinaryLike; }} item
    */
     getStableId(item) {
+        // nosemgrep: node_md5 -- non-security content fingerprint (dedup or change detection)
         return crypto.createHash('md5').update(item.source_url).digest('hex');
     }
 

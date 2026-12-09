@@ -498,6 +498,7 @@ export async function publicCommunes({ db = defaultDb, now = new Date() } = {}) 
 
 /** one public item by its address: { item } | { gone: true } (withdrawn) | null @param {string} slug @param {{ db?: any, now?: Date }} [o] */
 export async function publicDetail(slug, { db = defaultDb, now = new Date() } = {}) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^[a-z0-9-]{3,90}$/.test(String(slug || '')) || !(await academySchemaAvailable(db))) return null;
   const [r] = await db.select().from(AcademyItem).where(eq(AcademyItem.slug, String(slug))).limit(1);
   if (!r || [STATES.draft, STATES.review].includes(r.status)) return null;

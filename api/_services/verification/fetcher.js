@@ -12,6 +12,7 @@
  */
 import { validateUrlSafety } from '../../lib/services/official-sources.js';
 
+// nosemgrep: node_username -- HTTP User-Agent string, not a credential
 export const USER_AGENT = 'AccesDirectAide/1.0 (verification automatique des fiches publiques; +https://www.accesdirectaide.fr)';
 const DEFAULT_TIMEOUT_MS = 20000;
 const MAX_BYTES = 3 * 1024 * 1024;

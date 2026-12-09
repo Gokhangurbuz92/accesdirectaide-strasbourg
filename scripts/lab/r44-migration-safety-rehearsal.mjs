@@ -32,6 +32,7 @@ const OUT = path.resolve(String(arg('--out', '')));
 const WORK = path.resolve(String(arg('--work', '')));
 const PGBIN = String(arg('--pg-bin', '/opt/homebrew/opt/postgresql@17/bin'));
 const keep = process.argv.includes('--keep');
+// nosemgrep: node_username -- disposable local LAB database role on 127.0.0.1, not a credential
 const HOST = '127.0.0.1'; const PORT = '55434'; const USER = 'ada_test';
 if (!arg('--out') || !arg('--work')) { console.error('REHEARSAL {"ok":false,"reason":"--out and --work are required"}'); process.exit(3); }
 const DB = {

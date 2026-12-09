@@ -8,6 +8,7 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const auth = await adminGate(req, res, { write: true }); if (!auth) return;   // reading the audit trail also needs MFA
+      // nosemgrep: regex_injection_dos -- no RegExp is built from the query; filters are parameterised SQL (audit-search.js)
       return res.status(200).json(await search(req.query || {}));
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });

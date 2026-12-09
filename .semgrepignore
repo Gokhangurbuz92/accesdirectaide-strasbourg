@@ -1,0 +1,10 @@
+# Semgrep scope (R13 SAST triage, 09/12/2026). This file replaces Semgrep's default ignore list.
+# Scanned: api/ src/ services/ scripts/ middleware.js (targets are named in scripts/semgrep-scan.sh).
+:include .gitignore
+node_modules/
+dist/
+coverage/
+tests/
+e2e*/
+mobile/
+**/node_modules/

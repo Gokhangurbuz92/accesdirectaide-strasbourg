@@ -80,6 +80,7 @@ export function verifySignature({ header, body, secret, nowSeconds = Math.floor(
   if (!/^\d{1,12}$/.test(parts.t || '') || !/^[0-9a-f]{64}$/.test(parts.v1 || '')) return { ok: false, reason: 'MISSING_SIGNATURE' };
   const t = Number(parts.t);
   if (Math.abs(nowSeconds - t) > SIGNATURE_TOLERANCE_S) return { ok: false, reason: 'STALE' };
+  // nosemgrep: node_secret -- HMAC compared with crypto.timingSafeEqual, no hard-coded secret
   const expected = Buffer.from(signatureOf(String(secret), t, body), 'hex');
   const given = Buffer.from(parts.v1, 'hex');
   return given.length === expected.length && crypto.timingSafeEqual(given, expected) ? { ok: true } : { ok: false, reason: 'BAD_SIGNATURE' };

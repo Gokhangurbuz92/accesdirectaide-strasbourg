@@ -281,6 +281,7 @@ export default function MfaSettings() {
                     {step === 2 && (
                         <>
                             <p className="text-sm text-slate-600 text-center">
+                                {/* nosemgrep: node_secret -- user-facing text, not a credential */}
                                 {t('pro:mfa.copy_secret_intro', 'Copiez ce secret dans votre application d\'authentification :')}
                             </p>
                             <div className="relative">
@@ -302,6 +303,7 @@ export default function MfaSettings() {
                             </details>
                             <Button onClick={() => setStep(3)} className="w-full">
                                 <ArrowRight className="me-2 h-4 w-4 rtl:-scale-x-100" />
+                                {/* nosemgrep: node_secret -- user-facing text, not a credential */}
                                 {t('pro:mfa.secret_added', 'J\'ai ajouté le secret')}
                             </Button>
                             <button
@@ -343,6 +345,7 @@ export default function MfaSettings() {
                                 onClick={() => { setStep(2); setCode(''); }}
                                 className="w-full text-sm text-slate-700 hover:text-slate-700 flex items-center justify-center gap-1"
                             >
+                                {/* nosemgrep: node_secret -- user-facing text, not a credential */}
                                 <ArrowLeft className="rtl:-scale-x-100" size={14} /> {t('pro:mfa.review_secret', 'Revoir le secret')}
                             </button>
                         </>

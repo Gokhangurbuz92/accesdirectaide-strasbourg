@@ -36,6 +36,7 @@ export function organismQuery(who) {
  * @returns {{ mode: 'MATCHED'|'NONE', organism: string|null, structures: Array<{ id: string, slug: string|null, nom: string, ville: string|null, rdvOnline: boolean }>, notice: string, alternatives: typeof ALTERNATIVES }}
  */
 export function routeStructures(who, structures) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const o = ORGANISMS.find((x) => x.ask.test(typeof who === 'string' ? who : ''));
   const list = Array.isArray(structures) ? structures : [];
   const picked = [];

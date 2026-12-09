@@ -35,6 +35,7 @@ export function classifyFailure(err, o = {}) {
   if (!online) return out('OFFLINE', true);
   if (status === 0) {
     // the pro client throws Error('Pro API network error'), the citizen client code 'network'; an AbortError is a time limit
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (code === 'network' || /network|failed to fetch|load failed|abort|timeout/i.test(String(err?.message || '')) || err?.name === 'AbortError' || err?.name === 'TypeError') return out('OFFLINE', true);
     return out('UNKNOWN', true);
   }

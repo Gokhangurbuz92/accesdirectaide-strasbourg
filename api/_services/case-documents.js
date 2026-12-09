@@ -54,6 +54,7 @@ const atHds = () => bad('BODY_AT_HDS', 'Le contenu de ce document est conservé 
 // ───────────── access
 /** the version, its document and the case, if the caller may open the case record now; else null */
 export async function openVersion(versionId, ctx, db = defaultDb) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!ID.test(String(versionId || ''))) return null;
   const v = await one(db, sql`SELECT v.*, d."caseId", d."documentTypeCode", d.status AS "documentStatus", d."withdrawnAt", d."createdByProUserId" AS "documentCreatedBy", d."episodeId" AS "documentEpisodeId"
     FROM "ProCaseDocumentVersion" v JOIN "ProCaseDocument" d ON d.id = v."documentId" WHERE v.id = ${String(versionId)} AND v."structureId" = ${ctx.structureId}`);

@@ -95,6 +95,7 @@ describe('Cron Actualites Handler', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // nosemgrep: node_secret -- synthetic test fixture value, not a credential
     process.env.CRON_SECRET = 'test-cron-secret';
     process.env.VERCEL_ENV = 'development';
   });

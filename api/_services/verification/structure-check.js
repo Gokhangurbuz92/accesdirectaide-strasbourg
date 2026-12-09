@@ -51,6 +51,7 @@ export function readableCase(text) {
   const s = String(text || '');
   if (!s || /\p{Ll}/u.test(s)) return s;
   return s.split(/(\s+)/).map((w, i) => {
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (!w || /^\s+$/.test(w) || /^\d/.test(w) || /^\p{L}$/u.test(w)) return w;
     const low = w.toLowerCase(); const el = low.match(/^([dl]['’])(.+)$/u);
     if (el) return (i > 0 ? el[1] : el[1].toUpperCase()) + capital(el[2]);

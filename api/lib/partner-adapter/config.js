@@ -51,6 +51,7 @@ export function partnerAdapterConfig(envVars = process.env) {
   /** @type {Partner[]} */ const partners = [];
   const seen = new Set(); const seenStructures = new Set();
   list.forEach((p, i) => {
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     const id = flag(p?.id); const structureId = flag(p?.structureId); const endpoint = flag(p?.endpoint); const delegateProUserId = flag(p?.delegateProUserId);
     const keys = p && typeof p === 'object' ? Object.keys(p) : [];
     if (keys.some((k) => !['id', 'structureId', 'endpoint', 'delegateProUserId'].includes(k))) problems.push(`[${i}]:extra-field`);

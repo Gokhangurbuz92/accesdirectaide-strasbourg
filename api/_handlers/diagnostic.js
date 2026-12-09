@@ -100,6 +100,7 @@ function validateAnswers(answers) {
  * Generate a short request ID for logging (no PII).
  */
 function generateRequestId() {
+    // nosemgrep: node_insecure_random_generator -- log correlation id, not a secret
     return `diag_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 

@@ -22,7 +22,9 @@ export function validate(form, t) {
   if ('exercise' in form && !form.exercise) errors.exercise = t('admin:k5.guardians.v.exercise', 'Indiquez si l’autorité est exercée en commun ou par cette personne seule.');
   if ('evidenceKind' in form && !form.evidenceKind) errors.evidenceKind = t('admin:k5.guardians.v.evidence', 'Indiquez le type de pièce examinée.');
   if (!form.method) errors.method = t('admin:k5.guardians.v.method', 'Choisissez la méthode utilisée.');
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if ('majorityOn' in form && !DATE.test(String(form.majorityOn || ''))) errors.majorityOn = t('admin:k5.guardians.v.majority', 'Indiquez la date des 18 ans lue sur la pièce.');
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (form.validUntil && !DATE.test(String(form.validUntil))) errors.validUntil = t('admin:k5.guardians.v.until', 'Date de fin invalide.');
   const r = reasonError(form.reason, t);
   if (r) errors.reason = r;

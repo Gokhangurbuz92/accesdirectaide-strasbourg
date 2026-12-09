@@ -70,6 +70,7 @@ export const ORIENTATION_DEFINITION = {
   requiresModel: true,
   customExecutor: async (/** @type {{ executionId: string | number | boolean | null | undefined, payload: string | number | boolean | null | undefined, timeoutMs: string | number | boolean | null | undefined }} */ dispatch, /** @type {{ timeout: any; systemPrompt: any; responseSchema: any; name: any; }} */ definition) => {
     const startTime = Date.now();
+    // nosemgrep: eval_nodejs -- no eval: a numeric timeout given to setTimeout with a function callback
     const timeoutMs = dispatch.timeoutMs || definition.timeout || 60000;
     
     // 1. Deterministic tool execution

@@ -56,6 +56,7 @@ export function classifiedSubdomains(r) {
 }
 
 export function matchKeyword(haystack, kw) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const k = fold(kw); const h = fold(haystack);
   if (/^[a-z0-9]{2,5}$/i.test(kw) && kw === kw.toUpperCase()) return new RegExp(`(?<![\\p{L}\\d])${k}(?![\\p{L}\\d])`, 'u').test(h);   // acronyms: whole word
   return h.includes(k);

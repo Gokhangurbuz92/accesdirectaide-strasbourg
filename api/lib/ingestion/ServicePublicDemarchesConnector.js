@@ -592,6 +592,7 @@ export class ServicePublicDemarchesConnector extends SourceConnector {
      * @returns {string}
      */
     getStableId(item) {
+        // nosemgrep: node_md5 -- non-security content fingerprint (dedup or change detection)
         return crypto.createHash('md5').update(item.source_url || item.titre || '').digest('hex');
     }
 

@@ -111,6 +111,7 @@ export function readableName(name) {
   const s = String(name || '').replace(/\s+/g, ' ').trim();
   if (!s || /\p{Ll}/u.test(s)) return s;
   const out = readableCase(s).split(/(\s+)/); const orig = s.split(/(\s+)/);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   return orig.map((w, i) => { const bare = w.replace(/[^\p{L}]/gu, ''); return ACRONYM.test(bare) || (bare.length >= 2 && bare.length <= 3 && !/[AEIOUY]/.test(bare)) ? w : out[i]; }).join('');
 }
 const phone = (t) => { const d = String(t || '').replace(/\D/g, ''); return d.length === 10 ? d.replace(/(\d{2})(?=\d)/g, '$1 ') : (d || null); };
@@ -212,6 +213,7 @@ export async function latestDaily(slug, net = {}) {
   return { slug, title: f.title, url: f.url, sha1, bytes: Number(f.filesize) || null, date: `${f.m[1].slice(0, 4)}-${f.m[1].slice(4, 6)}-${f.m[1].slice(6, 8)}`, licence: r.json.license || null, publisher: r.json.organization?.name || null };
 }
 
+// nosemgrep: node_sha1 -- non-security content fingerprint (dedup or change detection)
 const sha1File = (file) => new Promise((resolve, reject) => { const h = crypto.createHash('sha1'); fs.createReadStream(file).on('data', (d) => h.update(d)).on('end', () => resolve(h.digest('hex'))).on('error', reject); });
 
 /**

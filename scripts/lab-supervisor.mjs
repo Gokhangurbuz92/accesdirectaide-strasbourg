@@ -67,6 +67,7 @@ export function decide(s) {
 
 /** a log line without secrets: key=value / "key":"value" of sensitive keys, bearer tokens, JWTs, passwords inside URLs @param {string} line */
 export function redact(line) {
+  // nosemgrep: node_secret -- redaction pattern for secrets, no value
   return String(line)
     .replace(/((?:pass(?:word|wd)?|secret|token|api[_-]?key|authorization|cookie|totp|mfa[_-]?(?:seed|secret)|encryption[_-]?key)["']?\s*[:=]\s*["']?)([^"'\s,;}]+)/gi, '$1[masqué]')
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/g, 'Bearer [masqué]')

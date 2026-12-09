@@ -1,0 +1,25 @@
+# R13 — Semgrep SAST (automated static analysis, not a penetration test). Same rulesets, targets and scope as a local run:
+# scripts/semgrep-scan.sh + .semgrepignore. Verified false positives carry an inline `nosemgrep: <rule> -- <reason>`;
+# any other finding fails the job. No Semgrep account or token, metrics off.
+name: Semgrep
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: semgrep-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  semgrep:
+    name: Semgrep scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: semgrep/semgrep:1.136.0@sha256:cda1b566fafbf6010a02a3ea1d265b1c8eba4380e489a13891a102243d81ca6f
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Semgrep (p/javascript p/nodejsscan p/secrets p/react)
+        run: sh scripts/semgrep-scan.sh

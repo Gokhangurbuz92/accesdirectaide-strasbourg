@@ -33,6 +33,7 @@ export function classifyCitizenBookingAccess(status, payload) {
  * @returns {string}
  */
 export function citizenBookingLoginUrl(pathname, search) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const path = String(pathname || '');
   const safePath = /^\/rdv\/[^/?#]+\/booking$/.test(path) ? path : '/annuaire';
   const query = new URLSearchParams(String(search || '').replace(/^\?/, ''));

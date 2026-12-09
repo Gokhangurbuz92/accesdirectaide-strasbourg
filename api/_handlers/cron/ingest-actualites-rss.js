@@ -14,6 +14,7 @@ import { VERBATIM_MAX_EXCERPT, verbatimAttribution, verbatimSourceProblems, verb
 
 const DEFAULT_TIMEOUT_MS = 12_000;
 const DEFAULT_MAX_ITEMS_PER_SOURCE = 20;
+// nosemgrep: node_username -- HTTP User-Agent string, not a credential
 const USER_AGENT = 'AccesDirectAideBot/1.0 (+https://www.accesdirectaide.fr)';
 
 /**
@@ -99,6 +100,7 @@ function parsePublishedAt(value, known = null) {
  */
 async function fetchText(url, options = {}) {
   // R12 (P10): a feed is only read over https (an OFFICIAL source over http could be altered in transit)
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^https:\/\//i.test(String(url || ''))) throw new Error('feed is not an https address');
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const controller = new AbortController();

@@ -119,6 +119,7 @@ export async function listDeclarations(ctx, db = defaultDb, env = process.env) {
 
 /** a reference (LIA, legal provision, secrecy arrangement): a document reference, never a person's contact data */
 function reference(raw, field) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const v = clean(raw).slice(0, REFERENCE_MAX + 1);
   if (v.length < REFERENCE_MIN || v.length > REFERENCE_MAX) return bad('INVALID_REFERENCE', `Indiquez la référence du document (${REFERENCE_MIN} à ${REFERENCE_MAX} caractères).`, 400, { field });
   if (PII.some((re) => re.test(v))) return bad('REFERENCE_IDENTIFYING', 'La référence ne doit contenir ni adresse e-mail ni numéro de téléphone : indiquez seulement la référence du document.', 400, { field });

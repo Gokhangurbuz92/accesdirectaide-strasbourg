@@ -14,6 +14,7 @@ export function clientIp(req, fallback = 'unknown') {
   const h = req?.headers || {};
   const candidates = process.env.VERCEL === '1' ? [h['x-vercel-forwarded-for'], h['x-real-ip'], h['x-forwarded-for']] : [h['x-forwarded-for'] ?? h['X-Forwarded-For']];
   for (const c of candidates) { const ip = firstHop(c); if (ADDRESS.test(ip)) return ip; }
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const socket = String(req?.socket?.remoteAddress || '');
   return ADDRESS.test(socket) ? socket : fallback;
 }

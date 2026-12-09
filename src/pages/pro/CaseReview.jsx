@@ -18,6 +18,7 @@ import { classifyFailure, retryRead } from '@/lib/degradedState';
 
 const API = '/api/pro/case-review';
 const api = (method, body, query) => proRdvRequest(API, { method, body, query });
+// nosemgrep: node_insecure_random_generator -- idempotency key scoped server-side to the caller, uniqueness only
 const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `k-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 const fieldCls = 'min-h-11 w-full rounded-lg border border-ada-line bg-ada-surface px-3 py-2 text-ada-ink';
 const fmt = (d) => (d ? new Date(d).toLocaleString() : '—');

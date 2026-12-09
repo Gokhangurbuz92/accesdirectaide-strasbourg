@@ -37,6 +37,7 @@ export async function startMockFranceConnect(opts = {}) {
   const readBody = (req) => new Promise((r) => { const c = []; req.on('data', (x) => c.push(x)); req.on('end', () => r(Buffer.concat(c).toString('utf8'))); });
 
   const server = http.createServer(async (req, res) => {
+    // nosemgrep: express_open_redirect2 -- accepted risk: LAB-only FranceConnect mock bound to 127.0.0.1, never deployed
     const u = new URL(req.url || '/', 'http://127.0.0.1');
     state.calls.push(`${req.method} ${u.pathname}`);
     if (u.pathname === '/.well-known/openid-configuration') {

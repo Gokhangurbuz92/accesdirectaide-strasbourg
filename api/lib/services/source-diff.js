@@ -7,6 +7,7 @@ import crypto from 'crypto';
 export function computeContentHash(content) {
   if (content === null || content === undefined) return null;
   const str = typeof content === 'string' ? content : JSON.stringify(content);
+  // nosemgrep: node_md5 -- non-security content fingerprint (dedup or change detection)
   return crypto.createHash('md5').update(str).digest('hex');
 }
 

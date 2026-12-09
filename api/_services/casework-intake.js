@@ -35,6 +35,7 @@ const ANCHOR_DAYS = 400;
 
 /** the appointment of the organisation (or null) */
 async function appointmentOf(appointmentId, ctx, db) {
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(String(appointmentId || ''))) return null;
   return one(db, sql`SELECT id, "structureId", "serviceId", "startAt", status, "citizenUserId", "createdByProUserId" FROM "ProAppointment" WHERE id = ${String(appointmentId)} AND "structureId" = ${ctx.structureId}`);
 }

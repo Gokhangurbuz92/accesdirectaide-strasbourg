@@ -61,6 +61,7 @@ const IBAN = /\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\b/;
 function scanText(node, path, hit) {
   if (typeof node === 'string') {
     const mails = node.match(EMAIL) || [];
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (mails.some((m) => !RESERVED_DOMAIN.test(m)) || PHONE.test(node) || IBAN.test(node)) hit(path);
   } else if (Array.isArray(node)) node.forEach((v, i) => scanText(v, `${path}[${i}]`, hit));
   else if (node && typeof node === 'object') for (const [k, v] of Object.entries(node)) scanText(v, `${path}.${k}`, hit);
@@ -106,6 +107,7 @@ export function validateRegister(register, options = {}) {
     const id = typeof e?.id === 'string' ? e.id : `#${i}`;
     if (!e || typeof e !== 'object') { err(id, 'ENTRY_NOT_OBJECT', P); return; }
     for (const k of req.entry) if (e[k] === undefined || e[k] === null) err(id, 'MISSING_FIELD', `${P}.${k}`);
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     if (!/^(VIO|EXE)-\d{4}-\d{3}$/.test(String(e.id || ''))) err(id, 'BAD_ID', `${P}.id`);
     if (seen.has(e.id)) err(id, 'DUPLICATE_ID', `${P}.id`); seen.add(e.id);
     // exercises: synthetic only, and never mixed with real entries
@@ -141,6 +143,7 @@ export function validateRegister(register, options = {}) {
     if (e.awarenessRationale !== undefined && !text(e.awarenessRationale, 20)) err(id, 'REASON_TOO_SHORT', `${P}.awarenessRationale`);
 
     if (e.persons && typeof e.persons === 'object') {
+      // nosemgrep: node_logic_bypass -- data validation of the incident register, not an authorization check
       if (!Number.isInteger(e.persons.min) || !Number.isInteger(e.persons.max) || e.persons.min < 0 || e.persons.max < e.persons.min) err(id, 'BAD_PERSON_RANGE', `${P}.persons`);
       if (!text(e.persons.basis, 10)) err(id, 'REASON_TOO_SHORT', `${P}.persons.basis`);
     }

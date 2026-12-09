@@ -91,16 +91,20 @@ function buildTestEnv() {
 
   // Provide safe defaults for required secrets in test mode.
   // These are NOT production secrets and must remain non-sensitive.
+  // nosemgrep: node_secret -- test-mode default when the env var is unset, not a credential
   env.JWT_SECRET ||= 'test-jwt-secret';
   env.ADA_ENCRYPTION_KEY ||= '0'.repeat(64); // 32 bytes hex
+  // nosemgrep: node_secret -- test-mode default when the env var is unset, not a credential
   env.CRON_SECRET ||= 'test-cron-secret';
   env.ADMIN_TOKEN ||= 'test-admin-token';
+  // nosemgrep: node_password, node_secret -- test-mode default when the env var is unset, not a credential
   env.BYPASS_SECRET ||= 'test-bypass-secret';
 
   // Dummy Storage config
   env.STORAGE_ENDPOINT ||= 'http://localhost:9000';
   env.STORAGE_BUCKET ||= 'test-bucket';
   env.STORAGE_ACCESS_KEY_ID ||= 'test-access-key';
+  // nosemgrep: node_secret -- test-mode default when the env var is unset, not a credential
   env.STORAGE_SECRET_ACCESS_KEY ||= 'test-secret-key';
   env.STORAGE_PUBLIC_URL ||= 'http://localhost:9000/test-bucket';
 

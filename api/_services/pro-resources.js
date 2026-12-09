@@ -170,6 +170,7 @@ export function listResources(q = {}, deps = {}) {
 export async function listDirectory(q = {}, deps = {}) {
   const db = deps.db || defaultDb;
   const text = cleanQuery(q.q, 80); const commune = cleanQuery(q.commune, 60);
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   const domain = /^[a-z0-9_-]{1,48}$/.test(String(q.domain || '')) ? String(q.domain) : '';
   const page = Math.max(1, Math.min(200, Number(q.page) || 1));
   const where = [visibleSql('structure', { ...STRICT, alias: 's' })];

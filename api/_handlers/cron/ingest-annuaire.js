@@ -129,6 +129,7 @@ export async function runIngestAnnuaire({ limit, runId } = {}) {
                 };
 
                 if (existing) {
+                    // nosemgrep: node_timing_attack -- content hash for change detection, not a secret
                     if (existing.raw_data_hash !== hash) {
                         // launch-readiness item 45: versioned, statut untouched, a verified record held until the veille re-verifies it
                         await applySourceUpdate({ kind: 'structure', id: existing.id, patch: { ...data, last_sync: new Date() }, source: data.source_annuaire });
@@ -227,6 +228,7 @@ export async function runIngestAnnuaire({ limit, runId } = {}) {
                 };
 
                 if (existing) {
+                    // nosemgrep: node_timing_attack -- content hash for change detection, not a secret
                     if (existing.raw_data_hash !== hash) {
                         // launch-readiness item 45: versioned, statut untouched, a verified record held until the veille re-verifies it
                         await applySourceUpdate({ kind: 'structure', id: existing.id, patch: { ...data, last_sync: new Date() }, source: data.source_annuaire });

@@ -23,6 +23,7 @@ export const INSTITUTION_SESSION_SECONDS = 8 * 3600;
  * R21 — a password the partner has not chosen (the initial one, or one an administrator handed over for a lost password) is stored with this prefix in front
  * of its hash, like UNSET_PASSWORD_PREFIX for citizens: it signs in, and the space asks for a personal password before showing anything else.
  */
+// nosemgrep: node_password -- marker prefix constant, not a password
 export const TEMPORARY_PASSWORD_PREFIX = 'temporary:';
 export const isTemporaryPassword = (/** @type {unknown} */ h) => String(h || '').startsWith(TEMPORARY_PASSWORD_PREFIX);
 export const storedHash = (/** @type {unknown} */ h) => String(h || '').slice(isTemporaryPassword(h) ? TEMPORARY_PASSWORD_PREFIX.length : 0);

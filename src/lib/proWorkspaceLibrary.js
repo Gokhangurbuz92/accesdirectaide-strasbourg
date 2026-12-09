@@ -39,6 +39,7 @@ export function validateOccupationLibrary(lib, ref) {
   /** @type {string[]} */
   const errors = [];
   if (lib?.schema !== 'ada-pro-occupations/1') errors.push('schema');
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (typeof lib?.version !== 'string' || !LIBRARY_VERSION_FORMAT.test(lib.version)) errors.push('version format (ProUserFunction.libraryVersion CHECK)');
   if (lib?.rules?.noPermissions !== true) errors.push('rules.noPermissions must be true');
   scanForbidden({ ...lib, rules: undefined }, 'library', errors);
@@ -88,6 +89,7 @@ export function validateOrgTemplates(doc, ref) {
   /** @type {string[]} */
   const errors = [];
   if (doc?.schema !== 'ada-pro-org-templates/1') errors.push('schema');
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (typeof doc?.version !== 'string' || !/^[A-Za-z0-9_.-]{1,32}$/.test(doc.version)) errors.push('version format (ProWorkspacePreference.templateVersion)');
   scanForbidden(doc, 'templates', errors);
   const functions = new Set((ref.library?.functions || []).map((/** @type {any} */ f) => f.code));

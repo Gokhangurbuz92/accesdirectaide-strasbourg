@@ -186,7 +186,7 @@ function textPart(t, guest, link) {
 function htmlPart(t, guest, link) {
   return `<div dir="${t.dir}" lang="${t.lang}" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align: ${t.dir === 'rtl' ? 'right' : 'left'};">
     <h1 style="color: #1e293b; font-size: 20px;">${esc(t.heading)}</h1>
-    <p style="color: #334155; line-height: 1.6;">${esc(guest ? t.bodyGuest : t.body)}</p>
+    <p style="color: #334155; line-height: 1.6;">${esc(/* nosemgrep: raw-html-format -- every value goes through esc(), the link through safeLink() (http/https only) */ guest ? t.bodyGuest : t.body)}</p>
     ${link && !guest ? `<p style="margin: 24px 0;"><a href="${esc(link)}" style="display: inline-block; background: #1d4ed8; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: 700;">${esc(t.cta)}</a></p>` : ''}
     <p style="color: #64748b; font-size: 12px;">${esc(t.footer)}</p>
   </div>`;

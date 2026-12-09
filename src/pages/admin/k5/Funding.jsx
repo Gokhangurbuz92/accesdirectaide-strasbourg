@@ -10,6 +10,7 @@ import RecordText from '@/components/i18n/RecordText';
 
 const day = (d) => (d ? formatDate(d, DATE_SHORT) : '—');
 const eur = (t, n) => (n === null || n === undefined || n === '' ? t('admin:k5.funding.to_fill', 'à renseigner') : `${Number(n).toFixed(2).replace('.', ',')} €`);
+// nosemgrep: node_insecure_random_generator -- UI row or React list key, not a secret
 const blankLine = () => ({ id: Math.random().toString(36).slice(2, 10), poste: '', nature: 'CHARGE', montant: '', statut: 'PROVISOIRE', justification: '' });
 
 /**
@@ -151,15 +152,19 @@ function FundingDetail({ id }) {
               </div>
             );
           })}
+          {/* nosemgrep: node_insecure_random_generator -- UI row or React list key, not a secret */}
           <Button type="button" size="sm" variant="outline" onClick={() => setC({ rubriques: [...(c.rubriques || []), { id: Math.random().toString(36).slice(2, 10), titre: '', texte: '', attendue: true }] })}>{t('admin:k5.funding.rubrique_add', 'Ajouter une rubrique du financeur')}</Button>
         </section>
         <Rows title={t('admin:k5.funding.budget', 'Budget prévisionnel')} rows={c.budget || []} onChange={(budget) => setC({ budget })} add={blankLine}
           columns={[['poste', t('admin:k5.funding.col.poste', 'Poste'), 'wide'], ['nature', t('admin:k5.funding.col.nature', 'Nature'), 'select', { CHARGE: t('admin:k5.funding.col.charge', 'Charge'), PRODUIT: t('admin:k5.funding.col.produit', 'Produit') }], ['montant', t('admin:k5.funding.col.amount', 'Montant (€)'), 'amount'], ['statut', t('admin:k5.funding.col.status', 'Statut'), 'select', v.budgetStatuses || {}], ['justification', t('admin:k5.funding.col.justification', 'Justification (relevé, devis, facture)'), 'wide']]} />
         <p className="text-sm">{t('admin:k5.funding.totals', 'Charges : {{charges}} — produits : {{produits}} (chiffres du dernier enregistrement).', { charges: eur(t, d.totals.charges), produits: eur(t, d.totals.produits) })}</p>
+        {/* nosemgrep: node_insecure_random_generator -- UI row or React list key, not a secret */}
         <Rows title={t('admin:k5.funding.plan', 'Plan de financement')} rows={c.financement || []} onChange={(financement) => setC({ financement })} add={() => ({ id: Math.random().toString(36).slice(2, 10), financeur: '', montant: '', statut: 'ENVISAGE', reference: '' })}
           columns={[['financeur', t('admin:k5.funding.funder', 'Financeur'), 'wide'], ['montant', t('admin:k5.funding.col.amount', 'Montant (€)'), 'amount'], ['statut', t('admin:k5.funding.col.status', 'Statut'), 'select', v.financingStatuses || {}], ['reference', t('admin:k5.funding.col.decision', 'Décision du financeur (référence, date)'), 'wide']]} />
+        {/* nosemgrep: node_insecure_random_generator -- UI row or React list key, not a secret */}
         <Rows title={t('admin:k5.funding.calendar', 'Calendrier')} rows={c.jalons || []} onChange={(jalons) => setC({ jalons })} add={() => ({ id: Math.random().toString(36).slice(2, 10), libelle: '', date: '', statut: 'PREVU' })}
           columns={[['libelle', t('admin:k5.funding.col.step', 'Étape'), 'wide'], ['date', t('admin:k5.funding.col.date', 'Date'), 'date'], ['statut', t('admin:k5.funding.col.state', 'État'), 'select', { PREVU: t('admin:k5.funding.col.planned', 'Prévu'), FAIT: t('admin:k5.funding.col.done', 'Fait') }]]} />
+        {/* nosemgrep: node_insecure_random_generator -- UI row or React list key, not a secret */}
         <Rows title={t('admin:k5.funding.pieces', 'Pièces justificatives')} rows={c.pieces || []} onChange={(pieces) => setC({ pieces })} add={() => ({ code: Math.random().toString(36).slice(2, 10), libelle: '', statut: 'MANQUANTE', reference: '' })}
           columns={[['libelle', t('admin:k5.funding.col.piece', 'Pièce'), 'wide'], ['statut', t('admin:k5.funding.col.state', 'État'), 'select', v.pieceStatuses || {}], ['reference', t('admin:k5.funding.col.where', 'Où se trouve le document'), 'wide']]} />
         <div className="flex flex-wrap items-end gap-2">

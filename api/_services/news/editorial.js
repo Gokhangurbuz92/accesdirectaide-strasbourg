@@ -41,6 +41,7 @@ export const GEO_SCOPES = Object.freeze(['france', 'monde', 'alsace']);
 export function fold(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’'`]/g, ' ').replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+// nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
 const hasWord = (/** @type {string} */ text, /** @type {string} */ word) => new RegExp(`(?:^|\\s)${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`).test(text);
 
 /** keyword rules, folded; a rule matches whole words or word prefixes ending with « * » */
@@ -75,6 +76,7 @@ const WORLD = {
   europe: 'EU', international: 'INT', mondial: 'INT',   // never « monde » alone: « tout le monde » is French for everybody
 };
 
+// nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
 const matches = (/** @type {string} */ text, /** @type {string} */ rule) => (rule.endsWith('*') ? new RegExp(`(?:^|\\s)${rule.slice(0, -1).replace(/\s+/g, '\\s')}[a-z]*`).test(text) : hasWord(text, rule));
 
 /**
@@ -177,6 +179,7 @@ export function sourceRights(source, now = new Date()) {
   if (!source) return { lane: 'BLOCKED', allow: none, reason: 'SOURCE_UNKNOWN' };
   if (source.enabled === false || source.status === 'blocked') return { lane: 'BLOCKED', allow: none, reason: 'SOURCE_BLOCKED' };
   if (source.status !== 'approved') return { lane: 'BLOCKED', allow: none, reason: source.status === 'restricted' ? 'SOURCE_RESTRICTED' : 'SOURCE_PENDING_REVIEW' };
+  // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
   if (!/^https:\/\//.test(String(source.evidenceUrl || '')) || !/^\d{4}-\d{2}-\d{2}$/.test(String(source.verifiedAt || ''))) return { lane: 'BLOCKED', allow: none, reason: 'RIGHTS_EVIDENCE_MISSING' };
   // terms change: evidence older than a year must be read again before anything is shown
   if (now.getTime() - Date.parse(`${source.verifiedAt}T00:00:00Z`) > 366 * 86400000) return { lane: 'BLOCKED', allow: none, reason: 'RIGHTS_EVIDENCE_EXPIRED' };

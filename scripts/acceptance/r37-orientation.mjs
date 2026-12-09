@@ -61,6 +61,7 @@ for (const [query, needs, cautions = [], leadPattern = null, sheets = [], questi
     cautions: cautions.every((c) => gotCautions.includes(c)),
     sheets: sheets.every((s) => gotSheets.includes(s)),
     // an aide the words put in doubt is never above one they do not, and it carries its caution
+    // nosemgrep: regex_dos -- constant linear-time regex (no nested unbounded quantifier) on bounded or trusted input
     cautionedAidesLast: !leadPattern || aides.every((a, i) => !leadPattern.test(a.title) || (a.cautions.length > 0 && aides.slice(i + 1).every((b) => b.cautions.length > 0))),
     question: !question || (o?.questions || []).some((q) => q.id === question),
     // a cited sheet that is one of the published R37 sheets links to the local guide page, not only to service-public.fr

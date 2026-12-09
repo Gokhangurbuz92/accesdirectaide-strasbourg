@@ -49,6 +49,7 @@ const { fetchFiness, readFiness, SCOPE, DATASETS } = await import('../api/_servi
 if (!Object.prototype.hasOwnProperty.call(SCOPE, category)) stop(4, 'REFUSED', { reason: 'CATEGORY_NOT_IN_SCOPE', category, detail: 'add it to api/_services/verification/finess-scope.js first (reviewed change)' });
 async function source() {
   if (!has('--offline')) return fetchFiness({ cacheDir });
+  // nosemgrep: node_sha1 -- non-security content fingerprint (dedup or change detection)
   const sha1 = (f) => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex'); const o = {};
   for (const key of Object.keys(DATASETS)) {
     const file = path.join(cacheDir, `finess-${key}.json.gz`);

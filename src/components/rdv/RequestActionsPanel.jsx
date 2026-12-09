@@ -11,6 +11,7 @@ import { CLARIFICATION_CODES, EXTRA_TEXT_MAX, INTERNAL_NOTE_MAX, REFUSAL_CATALOG
 import { actionLabel, allocationCodeLabel, explanationText, questionText, reasonLabel } from '@/lib/rdvRequestText';
 import { socialReferralLabels } from '@/lib/socialReferralLabels';
 
+// nosemgrep: node_insecure_random_generator -- idempotency key scoped server-side to the caller, uniqueness only
 const newKey = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 const field = 'w-full rounded-md border border-ada-line-strong bg-white px-2 py-1 text-sm text-ada-ink';
 

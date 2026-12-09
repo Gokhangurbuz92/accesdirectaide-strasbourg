@@ -57,6 +57,7 @@ export class DreesConnector extends SourceConnector {
     }
 
     getStableId(item) {
+        // nosemgrep: node_md5 -- non-security content fingerprint (dedup or change detection)
         return crypto.createHash('md5').update(item.source_url || '').digest('hex');
     }
 }
