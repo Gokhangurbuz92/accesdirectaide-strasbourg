@@ -31,7 +31,7 @@ export function hasNulCharacter(req) {
 
 /**
  * Route wrapper (same shape as gateRoute / assistGateRoute): refuses a request holding a NUL character before the handler runs.
- * @template {{ handler: () => Promise<any> }} R @param {R} route @returns {R}
+ * @template {{ handler: Function }} R @param {R} route @returns {R}
  */
 export function inputGuardRoute(route) {
   const load = route.handler;

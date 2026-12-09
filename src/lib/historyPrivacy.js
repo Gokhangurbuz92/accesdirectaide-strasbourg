@@ -5,6 +5,7 @@
  * e-mail, phone, NIR-like) is recorded as a plain « Recherche » with no text and no link to the query. Conservative by design: a false positive only
  * loses the re-run shortcut.
  */
+/** @param {unknown} s @returns {string} */
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** short acronyms and words matched as WHOLE words only (accent-free, lower case) */
@@ -25,7 +26,8 @@ export const SENSITIVE_STEMS = Object.freeze([
 /** 9+ digits (phone, NIR, IBAN, card) or an e-mail; a postal code (5 digits) stays */
 const IDENTIFIER = /(\d[\s.-]?){9,}|@/;
 
-/** true when the query may be kept as typed in the history */
+/** true when the query may be kept as typed in the history
+ * @param {unknown} query @returns {boolean} */
 export function searchKeepable(query) {
   if (IDENTIFIER.test(String(query || ''))) return false;
   const q = ` ${norm(query).replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ')} `;
@@ -34,7 +36,8 @@ export function searchKeepable(query) {
 
 export const GENERIC_SEARCH_LABEL = 'Recherche';
 
-/** the history entry for a search: the query only when keepable, otherwise a generic label without any text or link to it */
+/** the history entry for a search: the query only when keepable, otherwise a generic label without any text or link to it
+ * @param {unknown} query @returns {{ kind: 'search', label: string, ref: string } | null} */
 export function searchHistoryEntry(query) {
   const q = String(query || '').trim().slice(0, 120);
   if (!q) return null;
