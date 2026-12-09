@@ -2,9 +2,8 @@
  * PKG-11 / N02 — the rules every SMS of the platform follows (pure, no I/O).
  *  - send window: an SMS is only sent between 08:00 and 20:00, Paris time (every day); outside it nothing is sent;
  *  - every SMS ends with how to stop receiving them; « STOP » is written ONLY when the inbound STOP webhook is routed AND configured
- *    (SMS_INBOUND_URL + the provider auth token): the text never promises a channel that does not work. It is NOT routed yet: a provider post needs an
- *    exemption from the double-submit CSRF check, and api/index.js / api/_utils/csrf.js are byte-pinned by the frozen S1B/S1C scope guards — wiring it is a
- *    deliberate, reviewed router change (see PKG11_S8_EVIDENCE.md), never a side effect;
+ *    (SMS_INBOUND_URL + the provider auth token): the text never promises a channel that does not work. Since R46 the webhook is routed at
+ *    POST /api/monitor/sms-inbound/twilio (CSRF-exempt /monitor/ prefix, signature-checked: INBOUND_STOP_ROUTED below); it still needs its configuration;
  *  - STOP keywords, French number normalization and the provider (Twilio) request signature check used by the inbound webhook.
  */
 import crypto from 'node:crypto';

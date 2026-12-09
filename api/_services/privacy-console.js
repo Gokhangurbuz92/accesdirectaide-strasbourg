@@ -7,7 +7,7 @@
  *   - assisted ownership recovery (the person lost access to their e-mail): one administrator proposes the new address with the identity evidence checked in
  *     person; a DIFFERENT administrator (or the sole one after 24 h, G12) approves or rejects. Approval changes the account address (unverified), makes the old password unusable and removes
  *     pending e-mail tokens; the person then sets a password through "mot de passe oublié" on the new address. No dossier content is shown.
- *     B11-A (design 30/11/2026, gaps G1–G7; procedure and e-mail text are DRAFTS for the owner): one open case per account; the new address must not be a
+ *     B11-A (design 30/11/2026, gaps G1–G7; procedure, e-mail text, 72 h hold and 12-month deletion approved by the owner 01/12/2026, D-2026-12-01-02): one open case per account; the new address must not be a
  *     professional's, an institution's or an administrator's; the evidence method comes from a closed list (knowledge alone is refused); the note is refused
  *     when it carries an identifier (NIR, passport, identity card, IBAN, card, e-mail, phone); the CURRENT address is told at once with a single-use
  *     « Ce n'est pas moi » link (AuthToken type RECOVERY_OBJECTION, stored hashed) and every case waits a hold (ADA_RECOVERY_HOLD_HOURS, default 72 h,
