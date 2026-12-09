@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 3 À VÉRIFIER · 5 INFO
+- Points détectés : 1 BLOQUANT · 2 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple
 
@@ -15,7 +15,7 @@ Cette fiche décrit les conditions publiées pour « APA à domicile (allocation
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| F10009 | https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 | 01/06/2026 | 22/11/2026 | non vérifié |
+| F10009 | https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 | 01/06/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `8208f89e8378` |
 
 ## Conditions
 
@@ -55,15 +55,14 @@ Cette fiche décrit les conditions publiées pour « APA à domicile (allocation
 
 ## Points détectés
 
-### BLOQUANT (0)
+### BLOQUANT (1)
 
-- aucun
+- `SOURCE_REVISEE` — https://www.service-public.gouv.fr/particuliers/vosdroits/F10009 : page révisée — « Vérifié le » 01/12/2026 (relu le 09/12/2026) au lieu de 01/06/2026 dans le registre : relire la règle
 
-### À VÉRIFIER (3)
+### À VÉRIFIER (2)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Montants mensuels maximum de l'APA à domicile selon F10009 (vérifiée le 01/06/2026) : GIR 1 2 080,33 €, GIR 2 1 682,30 €, GIR 3 1 215,99 €, GIR 4 811,52 €, sans date d'effet sur la page ; la page solidarites.gouv.fr de revalorisation au 1er avril 2026 n'en donne pas ; le chiffre divergent (GIR 1 1 914,04 €) n'est pas daté — aucun montant APA n'est utilisé par ADA (information seulement) ; APA en établissement : règles différentes
 - `AMBIGUITE_OUVERTE` — ambiguïté 2 (décision prudente du responsable, pas d'un expert) : Livret de la CeA de janvier 2023 : document historique, jamais une source d'autorité ; procédure 2026 de la Collectivité européenne d'Alsace non lue
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F10009
 
 ### INFO (5)
 

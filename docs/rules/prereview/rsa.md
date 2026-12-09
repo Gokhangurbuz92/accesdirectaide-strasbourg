@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 13 À VÉRIFIER · 7 INFO
+- Points détectés : 0 BLOQUANT · 9 À VÉRIFIER · 7 INFO
 
 ## Résumé en français simple
 
@@ -15,15 +15,15 @@ Cette fiche décrit les conditions publiées pour « RSA (revenu de solidarité 
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | non vérifié |
-| LEGIARTI000021642861 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861 | en vigueur depuis le 01/01/2010 | 22/11/2026 | non vérifié |
-| LEGIARTI000031087746 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746 | en vigueur depuis le 01/01/2016 | 22/11/2026 | non vérifié |
-| LEGIARTI000031087751 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751 | en vigueur depuis le 01/01/2016 | 22/11/2026 | non vérifié |
-| LEGIARTI000033516276 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276 | en vigueur depuis le 01/01/2017 | 22/11/2026 | non vérifié |
-| LEGIARTI000038833721 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721 | en vigueur depuis le 01/09/2019 | 22/11/2026 | non vérifié |
-| F15553 | https://www.service-public.gouv.fr/particuliers/vosdroits/F15553 | 01/04/2026 | 22/11/2026 | non vérifié |
-| F19778 | https://www.service-public.gouv.fr/particuliers/vosdroits/F19778 | 01/04/2026 | 22/11/2026 | non vérifié |
-| F286 | https://www.service-public.gouv.fr/particuliers/vosdroits/F286 | 01/04/2026 | 22/11/2026 | non vérifié |
+| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `1e723b03d747` |
+| LEGIARTI000021642861 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861 | en vigueur depuis le 01/01/2010 | 22/11/2026 | HTTP 403 le 09/12/2026 |
+| LEGIARTI000031087746 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746 | en vigueur depuis le 01/01/2016 | 22/11/2026 | HTTP 403 le 09/12/2026 |
+| LEGIARTI000031087751 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751 | en vigueur depuis le 01/01/2016 | 22/11/2026 | HTTP 403 le 09/12/2026 |
+| LEGIARTI000033516276 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276 | en vigueur depuis le 01/01/2017 | 22/11/2026 | HTTP 403 le 09/12/2026 |
+| LEGIARTI000038833721 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721 | en vigueur depuis le 01/09/2019 | 22/11/2026 | HTTP 403 le 09/12/2026 |
+| F15553 | https://www.service-public.gouv.fr/particuliers/vosdroits/F15553 | 01/04/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/04/2026 · empreinte `97e527242f47` |
+| F19778 | https://www.service-public.gouv.fr/particuliers/vosdroits/F19778 | 01/04/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/04/2026 · empreinte `365ea842d4c5` |
+| F286 | https://www.service-public.gouv.fr/particuliers/vosdroits/F286 | 01/04/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/04/2026 · empreinte `522ce31c624b` |
 
 ## Conditions
 
@@ -80,20 +80,16 @@ Cette fiche décrit les conditions publiées pour « RSA (revenu de solidarité 
 
 - aucun
 
-### À VÉRIFIER (13)
+### À VÉRIFIER (9)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Bornes d'âge du RSA jeune actif : F286 dit « 18 à 25 ans » puis « 16 à 25 ans » (« 16 à 24 ans » pour les étrangers relevant de la MSA), N19775 dit « 18 à 24 ans » ; CASF L262-7-1 (en vigueur depuis le 01/01/2010, relu le 22/11/2026) dit « dix-huit ans au moins et vingt-cinq ans au plus » : le texte du code prévaut-il, et les 16-17 ans ne relèvent-ils que de la voie « charge d'un enfant né ou à naître » (CASF L262-4 1°) ?
 - `AMBIGUITE_OUVERTE` — ambiguïté 2 (décision prudente du responsable, pas d'un expert) : Montant forfaitaire 651,69 € (personne seule) : en vigueur au 1er avril 2026 selon solidarites.gouv.fr (publication du 31/03/2026), revalorisé chaque 1er avril (CASF L262-3) ; F19778 ne le date pas — montant de calcul, jamais un montant dû, jamais utilisé par ADA
 - `AMBIGUITE_OUVERTE` — ambiguïté 3 (décision prudente du responsable, pas d'un expert) : Âge exact de 25 ans : F19778 dit « au moins 25 ans », CASF L262-4 1° dit « plus de vingt-cinq ans » : 25 ans révolus suffisent-ils (lecture actuelle : oui, selon F19778) ?
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F15553
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F19778
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F286
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
 - `SOURCES_CONTRADICTOIRES` — « activity_young » : F286 « Un jeune de 18 à 25 ans » / F286 « âgé de 16 à 25 ans » / N19775 « aux jeunes actifs de 18 à 24 ans »
 
 ### INFO (7)

@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 7 À VÉRIFIER · 3 INFO
+- Points détectés : 0 BLOQUANT · 5 À VÉRIFIER · 3 INFO
 
 ## Résumé en français simple
 
@@ -15,8 +15,8 @@ Cette fiche décrit les conditions publiées pour « FAJ — fonds d'aide aux je
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| strasbourg.eu | https://www.strasbourg.eu/fond-aide-jeunes | aucune | 22/11/2026 | non vérifié |
-| strasbourg.eu | https://www.strasbourg.eu/fr/fond-aide-jeunes | aucune | 21/10/2026 | non vérifié |
+| strasbourg.eu | https://www.strasbourg.eu/fond-aide-jeunes | aucune | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `be6c46088e21` |
+| strasbourg.eu | https://www.strasbourg.eu/fr/fond-aide-jeunes | aucune | 21/10/2026 | HTTP 200 le 09/12/2026 · empreinte `be6c46088e21` |
 
 ## Conditions
 
@@ -49,13 +49,11 @@ Cette fiche décrit les conditions publiées pour « FAJ — fonds d'aide aux je
 
 - aucun
 
-### À VÉRIFIER (7)
+### À VÉRIFIER (5)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Aucun plafond de ressources, règle de nationalité, barème ni article de loi sur la page ; date de mise à jour absente ; règlement du FAJ'EMS (Eurométropole, compétence transférée en 2017, gestion Mission locale) à obtenir avec sa version et sa date
 - `BASE_LEGALE_ABSENTE` — aucune base légale citée (règlement local non lu ?)
 - `SEUIL_SANS_DATE_DE_SOURCE` — condition « age » : seuils / montants (16 ; 25) cités sur une page sans date propre (strasbourg.eu) ; consultée le 22/11/2026
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.strasbourg.eu/fond-aide-jeunes
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.strasbourg.eu/fr/fond-aide-jeunes
 - `SOURCE_SANS_DATE` — la page ne porte pas de date propre (« Vérifié le » / publication) dans le registre : https://www.strasbourg.eu/fond-aide-jeunes (consultée le 22/11/2026)
 - `SOURCE_SANS_DATE` — la page ne porte pas de date propre (« Vérifié le » / publication) dans le registre : https://www.strasbourg.eu/fr/fond-aide-jeunes (consultée le 21/10/2026)
 

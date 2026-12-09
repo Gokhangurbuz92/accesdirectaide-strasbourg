@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 4 À VÉRIFIER · 5 INFO
+- Points détectés : 0 BLOQUANT · 2 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple
 
@@ -15,9 +15,9 @@ Cette fiche décrit les conditions publiées pour « AAH (allocation aux adultes
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | non vérifié |
-| LEGIARTI000047543983 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983 | en vigueur depuis le 01/10/2023 | 22/11/2026 | non vérifié |
-| F12242 | https://www.service-public.gouv.fr/particuliers/vosdroits/F12242 | 14/09/2026 | 22/11/2026 | non vérifié |
+| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `1e723b03d747` |
+| LEGIARTI000047543983 | https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983 | en vigueur depuis le 01/10/2023 | 22/11/2026 | HTTP 403 le 09/12/2026 |
+| F12242 | https://www.service-public.gouv.fr/particuliers/vosdroits/F12242 | 14/09/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 14/09/2026 · empreinte `1869e5c44897` |
 
 ## Conditions
 
@@ -60,12 +60,10 @@ Cette fiche décrit les conditions publiées pour « AAH (allocation aux adultes
 
 - aucun
 
-### À VÉRIFIER (4)
+### À VÉRIFIER (2)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Montant maximal 1 041,59 € en vigueur au 1er avril 2026 (solidarites.gouv.fr, 31/03/2026) ; F12242 (vérifiée le 14/09/2026) ne date ni ce montant ni les plafonds ; plafonds lus dans F12242 et cohérents avec CSS D821-2 (12 fois le montant, majoré de moitié par enfant) : date d'effet et arrondi à confirmer ; au-dessus du plafond, ADA ne conclut jamais (conjugalisation possible)
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F12242
+- `SOURCE_INJOIGNABLE` — https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983 : HTTP 403 le 09/12/2026 (refus du site enregistré, non contourné) — à relire à la main
 
 ### INFO (5)
 

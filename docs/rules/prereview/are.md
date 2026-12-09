@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 3 À VÉRIFIER · 7 INFO
+- Points détectés : 0 BLOQUANT · 1 À VÉRIFIER · 7 INFO
 
 ## Résumé en français simple
 
@@ -15,8 +15,8 @@ Cette fiche décrit les conditions publiées pour « ARE (allocation d'aide au r
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| F38881 | https://www.service-public.gouv.fr/particuliers/vosdroits/F38881 | 23/07/2026 | 22/11/2026 | non vérifié |
-| unedic.org | https://www.unedic.org/publications/impact-de-la-mesure-relative-aux-demandeurs-demploi-primo-entrants | 01/04/2026 | 22/11/2026 | non vérifié |
+| F38881 | https://www.service-public.gouv.fr/particuliers/vosdroits/F38881 | 23/07/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 23/07/2026 · empreinte `d926f954c2a4` |
+| unedic.org | https://www.unedic.org/publications/impact-de-la-mesure-relative-aux-demandeurs-demploi-primo-entrants | 01/04/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `ee6935cedd13` |
 
 ## Conditions
 
@@ -59,11 +59,9 @@ Cette fiche décrit les conditions publiées pour « ARE (allocation d'aide au r
 
 - aucun
 
-### À VÉRIFIER (3)
+### À VÉRIFIER (1)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : unedic.org relu le 22/11/2026 (publication du 01/04/2026) : primo-entrants = 108 jours ou 758 heures, fins de contrat à compter du 1er avril 2026 (règlement général annexé à la convention du 15 novembre 2024, art. 3 § 1er bis ; loi du 24 octobre 2025, art. 9 ; décret n° 2026-214) ; F38881 ne donne que « 5 mois » : textes de la convention et du décret non relus en direct — à confirmer
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F38881
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.unedic.org/publications/impact-de-la-mesure-relative-aux-demandeurs-demploi-primo-entrants
 
 ### INFO (7)
 

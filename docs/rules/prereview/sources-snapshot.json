@@ -1,0 +1,390 @@
+{
+  "pages": {
+    "https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026": {
+      "figuresChecked": [
+        "1041,59",
+        "12499",
+        "18749",
+        "24998",
+        "31248",
+        "37497"
+      ],
+      "figuresFound": [
+        "1041,59"
+      ],
+      "finalUrl": "https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": null,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "1e723b03d747a4107bfcbabeb001cdb20c48105164e49180c6b7e791ac14c25b",
+      "url": "https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026"
+    },
+    "https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-beneficiaires": {
+      "figuresChecked": [
+        "10421",
+        "11599",
+        "14069",
+        "15632",
+        "15659",
+        "17398",
+        "18758",
+        "20878",
+        "21103",
+        "21885",
+        "23488",
+        "24358",
+        "25324",
+        "28185",
+        "29544",
+        "32883",
+        "4169",
+        "4640",
+        "5628",
+        "6263"
+      ],
+      "figuresFound": [
+        "10421",
+        "11599",
+        "14069",
+        "15632",
+        "15659",
+        "17398",
+        "18758",
+        "20878",
+        "21103",
+        "21885",
+        "23488",
+        "24358",
+        "25324",
+        "28185",
+        "29544",
+        "32883",
+        "4169",
+        "4640",
+        "5628",
+        "6263"
+      ],
+      "finalUrl": "https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-beneficiaires",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": null,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "f49a84cfa7c9325565bcd09d724cdca040581922e959ce32a60d0fe443453dc7",
+      "url": "https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-beneficiaires"
+    },
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861": {
+      "finalUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861",
+      "http": 403,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000021642861"
+    },
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746": {
+      "finalUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746",
+      "http": 403,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087746"
+    },
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751": {
+      "finalUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751",
+      "http": 403,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087751"
+    },
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276": {
+      "finalUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276",
+      "http": 403,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516276"
+    },
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721": {
+      "finalUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721",
+      "http": 403,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038833721"
+    },
+    "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983": {
+      "finalUrl": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983",
+      "http": 403,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "url": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047543983"
+    },
+    "https://www.service-public.gouv.fr/particuliers/actualites/A18981": {
+      "figuresChecked": [],
+      "figuresFound": [],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/actualites/A18981",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": null,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "754a70d5b5f217aaf250ca5922dd130d2f13e7cd11a11d01e464825b29bfc89b",
+      "url": "https://www.service-public.gouv.fr/particuliers/actualites/A18981"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009": {
+      "figuresChecked": [
+        "60"
+      ],
+      "figuresFound": [
+        "60"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-12-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "8208f89e8378b26cb2623353113fb6e65938e25c57933ab155c837ba98d3d089",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10009"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027": {
+      "figuresChecked": [
+        "10421",
+        "11599",
+        "14069",
+        "15632",
+        "15659",
+        "17398",
+        "18758",
+        "20878",
+        "21103",
+        "21885",
+        "23488",
+        "24358",
+        "25324",
+        "28185",
+        "29544",
+        "32883",
+        "4169",
+        "4640",
+        "5628",
+        "6263"
+      ],
+      "figuresFound": [
+        "10421",
+        "11599",
+        "14069",
+        "15632",
+        "15659",
+        "17398",
+        "18758",
+        "20878",
+        "21103",
+        "21885",
+        "23488",
+        "24358",
+        "25324",
+        "28185",
+        "29544",
+        "32883",
+        "4169",
+        "4640",
+        "5628",
+        "6263"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-07-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "873c11b56a9e1653d65279de157ca6a746167b52dc389d82ea592d20d9d5d9b1",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F10027"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006": {
+      "figuresChecked": [
+        "30000"
+      ],
+      "figuresFound": [
+        "30000"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-07-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "9c85cd1ca726e76f4e94ace61034fafd0565f4f725f374260d8d942ebeb9da5a",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12006"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242": {
+      "figuresChecked": [
+        "1041,59",
+        "12499",
+        "16",
+        "18749",
+        "20",
+        "24998",
+        "31248",
+        "37497"
+      ],
+      "figuresFound": [
+        "1041,59",
+        "12499",
+        "16",
+        "18749",
+        "20",
+        "24998",
+        "31248",
+        "37497"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-09-14",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "1869e5c44897192a1f80591fe1dc109faf397584bd20ca9e92dd095cd11f86ec",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F12242"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F15553": {
+      "figuresChecked": [
+        "25"
+      ],
+      "figuresFound": [
+        "25"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F15553",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-04-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "97e527242f4719db7b155319f2ed24af1b7b61a157eededc59edc1de1e233a20",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F15553"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778": {
+      "figuresChecked": [
+        "25"
+      ],
+      "figuresFound": [
+        "25"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-04-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "365ea842d4c57a54943becfa9bded79b09d7e3186e91a1b3a3769acf913e63f1",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F19778"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F286": {
+      "figuresChecked": [
+        "25"
+      ],
+      "figuresFound": [
+        "25"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F286",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-04-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "522ce31c624be7c96f53f7eb1bbb5455353ca80625b1b0221130a8e76dff952f",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F286"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882": {
+      "figuresChecked": [
+        "1144,21",
+        "18"
+      ],
+      "figuresFound": [
+        "18"
+      ],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-12-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "d165ce25dde0c78ec756dc0917cb80a9b2d81b1fd98657fa29ede0a7bb77c676",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2882"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375": {
+      "figuresChecked": [
+        "1144,21"
+      ],
+      "figuresFound": [],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-12-01",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "91f4bf039cb5a712efe75c11e94a9ba944c3f4dc420a1e522c28454747c1d55e",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33375"
+    },
+    "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881": {
+      "figuresChecked": [],
+      "figuresFound": [],
+      "finalUrl": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": "2026-07-23",
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "d926f954c2a4dd05e2720c2b82dd1d200bc2766bc04e0bd29ba1ee283d40ac44",
+      "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F38881"
+    },
+    "https://www.strasbourg.eu/fond-aide-jeunes": {
+      "figuresChecked": [
+        "16",
+        "25"
+      ],
+      "figuresFound": [
+        "16",
+        "25"
+      ],
+      "finalUrl": "https://www.strasbourg.eu/fond-aide-jeunes",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": null,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "be6c46088e2140476508234ab9dd67c334b3a8848110586daf40600e9f8a0403",
+      "url": "https://www.strasbourg.eu/fond-aide-jeunes"
+    },
+    "https://www.strasbourg.eu/fr/fond-aide-jeunes": {
+      "figuresChecked": [
+        "16",
+        "25"
+      ],
+      "figuresFound": [
+        "16",
+        "25"
+      ],
+      "finalUrl": "https://www.strasbourg.eu/fr/fond-aide-jeunes",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": null,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "be6c46088e2140476508234ab9dd67c334b3a8848110586daf40600e9f8a0403",
+      "url": "https://www.strasbourg.eu/fr/fond-aide-jeunes"
+    },
+    "https://www.unedic.org/publications/impact-de-la-mesure-relative-aux-demandeurs-demploi-primo-entrants": {
+      "figuresChecked": [],
+      "figuresFound": [],
+      "finalUrl": "https://www.unedic.org/publications/impact-de-la-mesure-relative-aux-demandeurs-demploi-primo-entrants",
+      "http": 200,
+      "inForceSince": null,
+      "pageVerifiedOn": null,
+      "readAt": "2026-12-09",
+      "robots": "allowed",
+      "sha256": "ee6935cedd1303b3958387a84f4da850c526320e8635cb5d5005255a56bce9c5",
+      "url": "https://www.unedic.org/publications/impact-de-la-mesure-relative-aux-demandeurs-demploi-primo-entrants"
+    }
+  },
+  "schema": "ada.d11-prereview-sources.v1",
+  "statement": "Pré-analyse automatique — ne vaut pas validation. Métadonnées de relecture des pages officielles citées (aucun texte de page conservé)."
+}

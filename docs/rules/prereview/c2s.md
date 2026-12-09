@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 3 À VÉRIFIER · 5 INFO
+- Points détectés : 0 BLOQUANT · 1 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple
 
@@ -15,8 +15,8 @@ Cette fiche décrit les conditions publiées pour « C2S (complémentaire santé
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| ameli.fr | https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-beneficiaires | 31/03/2026 | 22/11/2026 | non vérifié |
-| F10027 | https://www.service-public.gouv.fr/particuliers/vosdroits/F10027 | 01/07/2026 | 22/11/2026 | non vérifié |
+| ameli.fr | https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-beneficiaires | 31/03/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `f49a84cfa7c9` |
+| F10027 | https://www.service-public.gouv.fr/particuliers/vosdroits/F10027 | 01/07/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/07/2026 · empreinte `873c11b56a9e` |
 
 ## Conditions
 
@@ -53,11 +53,9 @@ Cette fiche décrit les conditions publiées pour « C2S (complémentaire santé
 
 - aucun
 
-### À VÉRIFIER (3)
+### À VÉRIFIER (1)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Plafonds datés « au 1er avril 2026 » par ameli.fr (page du 31/03/2026) ; F10027 (vérifiée le 01/07/2026) donne les mêmes montants sans date, sauf pour Mayotte (« à compter du 1er avril 2026 ») ; inclusion de la borne haute de la tranche « avec participation » (« compris dans la fourchette ») à confirmer ; régime local d'Alsace-Moselle : participation pouvant être réduite (montant non lu)
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.ameli.fr/assure/droits-demarches/difficultes-acces-droits-soins/complementaire-sante/complementaire-sante-beneficiaires
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F10027
 
 ### INFO (5)
 

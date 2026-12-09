@@ -3,9 +3,9 @@
 > **Pré-analyse automatique — ne vaut pas validation.** Document produit par `scripts/d11-prereview.mjs` (outil automatique, pas une personne). Il prépare la relecture ; il ne décide rien et ne modifie aucun statut. Seule une personne qualifiée nommée peut valider une règle, par le formulaire D11 (`docs/rules/D11_PROCEDURE_VALIDATION_EXPERTE.md`, `node scripts/d11-review.mjs apply <formulaire> --write`). L'organisme compétent décide toujours de la demande.
 
 - Statut dans le registre : **OWNER_VALIDATED** (relu par le responsable du traitement ; pas une validation d'expert)
-- Date de référence de la pré-analyse : 09/12/2026 — sources officielles non relues par la pré-analyse (« non vérifié »)
+- Date de référence de la pré-analyse : 09/12/2026 — sources officielles relues automatiquement le 09/12/2026 (`sources-snapshot.json`)
 - Registre analysé : `data/rules/rights-rules.v1.json` (SHA-256 `c4def1298ff75258…`)
-- Points détectés : 0 BLOQUANT · 6 À VÉRIFIER · 5 INFO
+- Points détectés : 2 BLOQUANT · 4 À VÉRIFIER · 5 INFO
 
 ## Résumé en français simple
 
@@ -15,9 +15,9 @@ Cette fiche décrit les conditions publiées pour « Prime d'activité », telle
 
 | Identifiant | Adresse | Date propre enregistrée | Consultée le (registre) | Dernière relecture automatique |
 |---|---|---|---|---|
-| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | non vérifié |
-| F2882 | https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 | 01/06/2026 | 22/11/2026 | non vérifié |
-| F33375 | https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 | 01/06/2026 | 22/11/2026 | non vérifié |
+| solidarites.gouv.fr | https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026 | 31/03/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · empreinte `1e723b03d747` |
+| F2882 | https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 | 01/06/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `d165ce25dde0` |
+| F33375 | https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 | 01/06/2026 | 22/11/2026 | HTTP 200 le 09/12/2026 · « Vérifié le » 01/12/2026 · empreinte `91f4bf039cb5` |
 
 ## Conditions
 
@@ -62,18 +62,17 @@ Cette fiche décrit les conditions publiées pour « Prime d'activité », telle
 
 ## Points détectés
 
-### BLOQUANT (0)
+### BLOQUANT (2)
 
-- aucun
+- `SOURCE_REVISEE` — https://www.service-public.gouv.fr/particuliers/vosdroits/F2882 : page révisée — « Vérifié le » 01/12/2026 (relu le 09/12/2026) au lieu de 01/06/2026 dans le registre : relire la règle
+- `SOURCE_REVISEE` — https://www.service-public.gouv.fr/particuliers/vosdroits/F33375 : page révisée — « Vérifié le » 01/12/2026 (relu le 09/12/2026) au lieu de 01/06/2026 dans le registre : relire la règle
 
-### À VÉRIFIER (6)
+### À VÉRIFIER (4)
 
 - `AMBIGUITE_OUVERTE` — ambiguïté 1 (décision prudente du responsable, pas d'un expert) : Montant forfaitaire 638,28 € (personne seule) : en vigueur au 1er avril 2026 selon solidarites.gouv.fr (31/03/2026) ; 957,42 € (couple, tableau de F2882) sans date d'effet sur la page — montants de calcul, jamais un montant versé, jamais utilisés par ADA
 - `AMBIGUITE_OUVERTE` — ambiguïté 2 (décision prudente du responsable, pas d'un expert) : Étudiants, apprentis, stagiaires : F2882 n'en parle pas ; F33375 (vérifiée le 01/06/2026) indique un revenu d'activité mensuel supérieur à 1 144,21 €, sans date d'effet ni mois de référence sur la page : seuil à dater avant toute lecture automatique
+- `CHIFFRE_ABSENT_DE_LA_SOURCE` — condition « activity » : 1144,21 introuvable(s) sur la/les page(s) relue(s) (F2882, F33375)
 - `MONTANT_NON_DATE` — condition « activity » : un montant est indiqué « sans date d'effet » sur la page — à dater avant toute lecture automatique
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://solidarites.gouv.fr/revalorisation-annuelle-des-prestations-sociales-au-1er-avril-2026
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F2882
-- `SOURCE_NON_VERIFIEE` — non vérifié : aucune relecture enregistrée par la pré-analyse pour https://www.service-public.gouv.fr/particuliers/vosdroits/F33375
 
 ### INFO (5)
 
