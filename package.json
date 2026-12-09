@@ -58,6 +58,7 @@
     "test:db:dev": "node scripts/test-db-development.cjs",
     "verify:env": "node scripts/verify-env-consistency.cjs",
     "check:legal-publisher": "node scripts/check-legal-publisher.mjs",
+    "d11:prereview": "node scripts/d11-prereview.mjs",
     "security:secrets": "node scripts/security-secrets-scan.mjs",
     "security:scan": "npm run security:secrets",
     "security:scan:git": "gitleaks detect --redact --source .",
