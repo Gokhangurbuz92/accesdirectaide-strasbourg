@@ -301,7 +301,9 @@ describe('G14 — public information (class A)', () => {
   it('the new interface key is appended at the end of the five translation files', () => {
     for (const lang of ['en', 'de', 'tr', 'ar', 'uk']) {
       const keys = Object.keys(JSON.parse(fs.readFileSync(`src/i18n/locales/${lang}/diagnostic.json`, 'utf8')));
-      expect(keys.slice(-3), lang).toEqual(['official.amounts_note', 'official.owner_reviewed', 'item.verify_with_body']);
+      // R13: later keys (local_share.*) are appended after them; the three stay together and in this order
+      const i = keys.indexOf('official.amounts_note');
+      expect(keys.slice(i, i + 3), lang).toEqual(['official.amounts_note', 'official.owner_reviewed', 'item.verify_with_body']);
     }
   });
 });
