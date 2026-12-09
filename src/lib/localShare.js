@@ -104,6 +104,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 function validateDoc(doc, now) {
   if (!isObj(doc) || doc.v !== 1 || typeof doc.createdAt !== 'string' || !isObj(doc.results)) return { ok: false, reason: 'invalid' };
   const created = Date.parse(doc.createdAt);
+  // nosemgrep: regex_dos -- constant anchored linear-time regex on a date string
   if (!/^\d{4}-\d{2}-\d{2}T/.test(doc.createdAt) || !Number.isFinite(created) || created < MIN_CREATED_AT || created > now.getTime() + 24 * 3600 * 1000) return { ok: false, reason: 'invalid' };
   // the same item validation as the server share path (unknown keys such as `situation` are dropped, authoritative states / amounts rejected)
   const clean = sanitizeResultsForStorage(doc.results);
