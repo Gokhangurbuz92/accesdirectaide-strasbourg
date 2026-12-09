@@ -153,6 +153,6 @@ describe('route and screens', () => {
     const down = fs.readFileSync('drizzle/rollback/0072_down.sql', 'utf8');
     expect(down).toMatch(/DROP COLUMN IF EXISTS "requesterKey"/); expect(down).toMatch(/created_at = 1795140000000/);
     const j = JSON.parse(fs.readFileSync('drizzle/meta/_journal.json', 'utf8'));
-    expect(j.entries.at(-1)).toMatchObject({ idx: 72, tag: '0072_r122_support_requester', when: 1795140000000 });
+    expect(j.entries.find((e) => e.tag === '0072_r122_support_requester')).toMatchObject({ idx: 72, when: 1795140000000 });   // A18: 0073 follows it
   });
 });

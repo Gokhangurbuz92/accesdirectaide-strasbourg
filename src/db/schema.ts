@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { relations, sql } from 'drizzle-orm'
-import { boolean, check, date, doublePrecision, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, vector } from 'drizzle-orm/pg-core'
+import { boolean, check, date, doublePrecision, foreignKey, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uniqueIndex, varchar, vector } from 'drizzle-orm/pg-core'
 import { sealedJson } from './sealed-json.js'
 
 // P19 (0051): DISPOSITIF — a database before 0051 lacks it; writers ask api/_utils/schema-features.js contentTypeSchema() first
@@ -1022,6 +1022,21 @@ export const DemandSignalQuarter = pgTable('DemandSignalQuarter', {
 	release: text('release')
 }, (t) => ({
 	'DemandSignalQuarter_quarter_format_check': check('DemandSignalQuarter_quarter_format_check', sql`${t.quarter} ~ '^[0-9]{4}-T[1-4]$'`)
+}));
+
+// A18 (drizzle/0073, owner decision 09/12/2026; docs/adr/ADR-024-first-party-audience-measurement.md) — first-party, cookieless audience measurement:
+// one aggregate counter per (UTC day, route TEMPLATE of the allow-list or 'other', UI language or 'other'). No identifier, no IP address, no user agent,
+// no full address, no time of day: the CHECK constraints refuse any other shape. Only writer / reader: api/_services/audience.js.
+export const AudienceDailyCounter = pgTable('AudienceDailyCounter', {
+	day: date('day').notNull(),
+	path: varchar('path', { length: 120 }).notNull(),
+	lang: varchar('lang', { length: 5 }).notNull(),
+	hits: integer('hits').notNull().default(0)
+}, (t) => ({
+	'AudienceDailyCounter_pkey': primaryKey({ name: 'AudienceDailyCounter_pkey', columns: [t.day, t.path, t.lang] }),
+	'AudienceDailyCounter_path_check': check('AudienceDailyCounter_path_check', sql`${t.path} = 'other' OR ${t.path} ~ '^/[A-Za-z0-9:/_-]{0,118}$'`),
+	'AudienceDailyCounter_lang_check': check('AudienceDailyCounter_lang_check', sql`${t.lang} IN ('fr', 'en', 'tr', 'ar', 'de', 'uk', 'other')`),
+	'AudienceDailyCounter_hits_check': check('AudienceDailyCounter_hits_check', sql`${t.hits} >= 0`)
 }));
 
 export const RdvNotificationLog = pgTable('RdvNotificationLog', {

@@ -662,6 +662,14 @@ export const PURGE_STEPS = [
         count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "PilotageAbsSnapshot" ps WHERE ${absSnapshotSql(ctx)}`))?.rows || [])[0]?.n ?? 0),
         run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "PilotageAbsSnapshot" ps WHERE ${absSnapshotSql(ctx)}`)) },
 
+    // 18m. A18 (décision du responsable 09/12/2026) — the first-party audience counters (anonymous page counts per UTC day, route template, language;
+    //      drizzle/0073), 13 months after their day. No person, no hold to check. Decided, not approved: dry run until its approvedSteps record. On a
+    //      database without 0073 the count fails (no table) and is reported in count_errors.
+    { id: 'audienceCountersDeleted', summaryKey: 'audience_counters_deleted', ecode: 'A18', kind: 'delete', table: 'AudienceDailyCounter', durationKey: 'AUDIENCE_COUNTER_DAYS',
+        tables: ['AudienceDailyCounter'],
+        count: async (db, ctx) => Number(((await db.execute(sql`SELECT count(*)::int AS n FROM "AudienceDailyCounter" WHERE day < ${ctx.cutoff('AUDIENCE_COUNTER_DAYS').toISOString().slice(0, 10)}::date`))?.rows || [])[0]?.n ?? 0),
+        run: async (db, ctx) => affected(await db.execute(sql`DELETE FROM "AudienceDailyCounter" WHERE day < ${ctx.cutoff('AUDIENCE_COUNTER_DAYS').toISOString().slice(0, 10)}::date`)) },
+
     // 18i–18l. R11 opening review — CR-01 C2 / C8 (décision du responsable 01/12/2026): ended memberships / functions (365 days), collective-session meta
     //      minimised (365 days) then removed (3 years). Shared-controller, decided, not approved: dry run until each approvedSteps record.
     ...r11OrgSteps({ heldSql: (...ids) => heldSql(...ids) }),

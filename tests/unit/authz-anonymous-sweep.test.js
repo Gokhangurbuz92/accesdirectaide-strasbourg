@@ -55,6 +55,7 @@ describe('anonymous authorization sweep (all routes)', () => {
       'glossaire', 'health', 'health/live', 'healthz',
       'monitor/cron/actualites', 'monitor/csp-report',
       'notices',   // G14 / DSA art. 16, reviewed 2026-11-22 — GET answers the form's availability, the closed lists of categories and content types only (no data); the handler refuses 503 while no content capability is open
+      'public/hit',   // A18, reviewed 2026-12-09 — POST { p, l } answers 204 with no body (aggregate page count: route template + language; no IP, UA or cookie stored); the router refuses it 503 while public.audience_measurement is closed
       'robots', 'robots.txt',
       'social-referrals/receipt',   // R12.1 D1-§11B-18, reviewed 2026-12-07 — POST { receipt } answers { valid, kind, day } or { valid: false } only (no person, organisation, reason or referral id; no DB; per-IP limit); the router refuses it 503 while pro.referrals_social / citizen.referral_receipts are closed
       'status',   // 'status': P24 overlay v1 — public status, reviewed 2026-10-21 (no internals, no personal data)
@@ -69,6 +70,7 @@ describe('anonymous authorization sweep (all routes)', () => {
     // Auth must come before data access: the only sensitive-prefix routes that touch the DB before rejecting anonymous callers are the monitor/* probes
     // (503 when no monitor secret is configured — to be re-checked with a configured secret in the real-DB suite).
     const dbFirst = [...new Set(rows.filter((r) => r.dbFirst && ['pro/', 'admin/', 'secure-messages', 'messages', 'cron/', 'monitor/', 'rdv/', 'upload', 'share/', 'public/'].some((p) => r.route.startsWith(p))).map((r) => r.route))].sort();
-    expect(dbFirst).toEqual(['monitor/core', 'monitor/cron/actualites', 'monitor/data-quality', 'monitor/ingestion-freshness', 'monitor/pro-rdv']);
+    // A18 (reviewed 2026-12-09): public/hit is an anonymous counter by design (no session exists to check): it writes one aggregate +1, nothing is read back
+    expect(dbFirst).toEqual(['monitor/core', 'monitor/cron/actualites', 'monitor/data-quality', 'monitor/ingestion-freshness', 'monitor/pro-rdv', 'public/hit']);
   }, 120000);
 });

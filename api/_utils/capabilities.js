@@ -237,6 +237,12 @@ export const CAPABILITIES = Object.freeze({
   // leakage and comprehension before any opening: never openable by a switch (Production / Preview stay closed); opening needs an AIPD line and a code change.
   'citizen.change_sharing': { description: 'citizen-selected change sharing (LAB prototype): closed change codes sent by the person to the organisation of ONE of her cases, preview, confirmation, withdrawal',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no health data by construction (closed non-sensitive change codes, no text, no document)', surface: 'accounts', accountsFull: true, openable: false, aipdRef: 'R12.1 §11B-13 (LAB prototype; AIPD line before any opening)' },
+  // A18 (owner decision 09/12/2026, register A18; docs/adr/ADR-024-first-party-audience-measurement.md, superseding ADR-022): the first-party, cookieless,
+  // aggregate audience measurement designed for the CNIL consent exemption — POST public/hit (the browser sends a route template and a UI language only,
+  // never on account / pro / admin / institution / share pages, never with DNT / GPC) and its read side admin/audience (MFA, k ≥ 5). Outside the AIPD
+  // until the owner signs its AIPD extension: closed by default (ADA_CAPABILITIES_OPEN), and during the beta also needs the « audience » surface.
+  'public.audience_measurement': { description: 'first-party cookieless audience measurement: daily counters per route template and UI language (no identifier, no IP, no user agent, no full address), admin read side with k ≥ 5 suppression',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no personal data stored (aggregate page counts per route template and language; the rate limiter keeps an address for one minute, as on every route)', surface: 'audience', aipdRef: 'A18 (AIPD extension to sign; CNIL audience-measurement exemption conditions)' },
   // ── never opened by a switch
   'citizen.minor_accounts': { description: 'independent accounts of minors (closed by the age policy; R42-A07)', aipd: 'out', requiresHds: false, surface: 'accounts', openable: false, aipdRef: 'AIPD § 2.2' },
   // R12 / B12: what a VERIFIED legal guardian of a minor may see (purposes ACCOUNT_STATUS, RDV_READ; never health, vault, messages, security). Checked inside
@@ -347,6 +353,8 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   // G14-PS: both sides of the social referral are refused 503 before their handler while the capability is closed
   'pro/social-referrals': ['pro.referrals_social'], 'citizen/social-referrals': ['pro.referrals_social'],
   'social-referrals/receipt': ['pro.referrals_social', 'citizen.referral_receipts'],
+  // A18: the first-party page count and its administrator read side are refused 503 before their handler while the capability is closed
+  'public/hit': ['public.audience_measurement'], 'admin/audience': ['public.audience_measurement'],
 });
 const ROUTE_PREFIXES = Object.keys(ROUTE_CAPABILITIES).sort((a, b) => b.length - a.length);
 

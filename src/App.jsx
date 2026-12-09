@@ -6,25 +6,17 @@ import { HelmetProvider } from 'react-helmet-async'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from "@/lib/queryClient";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import lazyWithRetry from '@/lib/lazyWithRetry';
 
-// Lazy-load analytics — not critical for first paint
-const Analytics = lazy(() =>
-  import('@vercel/analytics/react').then((mod) => ({ default: mod.Analytics }))
-);
-const SpeedInsights = lazy(() =>
-  import('@vercel/speed-insights/react').then((mod) => ({ default: mod.SpeedInsights }))
-);
 const CookieBanner = lazyWithRetry(() => import('@/components/CookieBanner'));   // R3: mounted on every page, outside the routes
 
 import { MotionConfig } from 'framer-motion';
-import { frontendEnv } from '@/config/env';
-import { dropIfObjected, hasObjectedToAudience } from '@/lib/audienceObjection';   // PKG-11 / C21: self-service objection to audience measurement
 
-// ADR-022 (docs/ADR-022-audience-measurement.md): no audience measurement unless VITE_AUDIENCE_MEASUREMENT=on, and never in the public beta or in
-// mock/offline mode; the cookie and privacy pages follow the same flag
-const ANALYTICS_ENABLED = frontendEnv.flags.audienceMeasurement;
+// A18 (owner decision 09/12/2026, docs/adr/ADR-024-first-party-audience-measurement.md, superseding ADR-022): no third-party measurement script is
+// mounted any more (Vercel Web Analytics / Speed Insights removed). The only audience measurement is the first-party, cookieless page count sent by
+// src/components/navigation/AudienceHit.jsx inside the router — behind the same OFF-by-default flag (frontendEnv.flags.audienceMeasurement), Do Not
+// Track / Global Privacy Control and the person's objection (src/lib/audienceObjection.js); the server side stays closed by capability.
 
 function App(/** @type {Record<string, string | number | boolean | null | undefined>} */ { url }) {
   return (
@@ -33,12 +25,6 @@ function App(/** @type {Record<string, string | number | boolean | null | undefi
         <QueryClientProvider client={queryClient}>
           <HelmetProvider>
             <Pages url={url} />
-            {ANALYTICS_ENABLED && !hasObjectedToAudience() && (
-              <Suspense fallback={null}>
-                <Analytics mode={'production'} beforeSend={dropIfObjected} />
-                <SpeedInsights beforeSend={dropIfObjected} />
-              </Suspense>
-            )}
             <Toaster />
             {/* R8: the messages of the pages that use sonner (team management, content report, feedback) were never shown: no sonner toaster was mounted */}
             <SonnerToaster position="top-center" closeButton />

@@ -22,12 +22,10 @@ describe('A18: audience measurement activation keeps the CSP closed', () => {
     expect(si).toMatch(/if \(props\.dsn\) \{\s*return "https:\/\/va\.vercel-scripts\.com\/v1\/speed-insights\/script\.js"/);
   });
 
-  it('the app mounts both components in production mode, without a DSN, behind the OFF-by-default flag and the objection', () => {
+  it('A18 / ADR-024 (09/12/2026): the app mounts no Vercel component any more; the first-party sender stays behind the OFF-by-default flag', () => {
     const app = read('src/App.jsx');
-    expect(app).toMatch(/<Analytics mode=\{'production'\} beforeSend=\{dropIfObjected\} \/>/);
-    expect(app).toMatch(/<SpeedInsights beforeSend=\{dropIfObjected\} \/>/);
-    expect(app).not.toMatch(/dsn=/);
-    expect(app).toMatch(/ANALYTICS_ENABLED && !hasObjectedToAudience\(\)/);
+    expect(app).not.toMatch(/<Analytics|<SpeedInsights|@vercel\/analytics|@vercel\/speed-insights/);
+    expect(read('src/lib/audienceMeasurement.js')).toMatch(/export const HIT_API = '\/api\/public\/hit';/);   // same origin: connect-src 'self' suffices
     expect(read('src/config/env.js')).toMatch(/audienceMeasurement: import\.meta\.env\.VITE_AUDIENCE_MEASUREMENT === 'on' && import\.meta\.env\.VITE_PUBLIC_BETA !== 'true'/);
   });
 

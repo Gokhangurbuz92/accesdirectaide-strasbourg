@@ -1,6 +1,9 @@
 # ADR 022: Audience measurement — none by default
 
 ## Status
+**Superseded** (A18, owner decision 09/12/2026) by `docs/adr/ADR-024-first-party-audience-measurement.md`: the Vercel Web Analytics option is
+abandoned; the same OFF-by-default flag now drives a first-party, cookieless, aggregate counter. Kept below for the record.
+
 Accepted (R29, 31/10/2026) as the engineering default. Switching measurement on is a separate decision (owner + data-protection review) and needs a new ADR.
 
 ## Context

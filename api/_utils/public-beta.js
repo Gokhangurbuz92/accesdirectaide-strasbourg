@@ -142,6 +142,10 @@ export const SURFACES = {
   // name in ADA_BETA_OPEN_SURFACES AND « pro.referrals_social » in ADA_CAPABILITIES_OPEN (outside the AIPD until its line is signed). Longer prefixes than
   // « pro » / « citizen »: opening pro or accounts does not open them (signing in still needs « pro » / « accounts »).
   social_referrals: ['pro/social-referrals', 'citizen/social-referrals', 'social-referrals/receipt'],
+  // A18 (09/12/2026): the first-party audience measurement — the page count (POST public/hit) and its administrator read side. Opened by NO deployment: it
+  // needs this name in ADA_BETA_OPEN_SURFACES AND « public.audience_measurement » in ADA_CAPABILITIES_OPEN (outside the AIPD until its extension is
+  // signed). A longer prefix than « admin »: opening admin does not open admin/audience. The browser sends nothing in the beta anyway (VITE flag).
+  audience: ['public/hit', 'admin/audience'],
 };
 /** surfaces that ADA_BETA_OPEN_SURFACES never opens (R40 / G2) */
 export const NOT_OPENABLE = Object.freeze(['jobs']);

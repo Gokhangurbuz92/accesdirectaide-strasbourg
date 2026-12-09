@@ -75,7 +75,7 @@ describe('R44 retention policy object', () => {
     // G14: 25 steps DECIDED (durations) — none of them APPROVED for execution (no dry run read, no backup verified yet); X03 steps wait for their AIPD
     // + 2 steps decided on 23/11/2026 (moderation decisions / appeals and sanctions, 1 year after the case is closed) + G14-PS social referrals (proposal)
     // + 11 release-3 steps decided by the owner on 24/11/2026 (none approved: each needs its dry run read and a verified backup)
-    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(51);   // + 4 CR-01 C2 / C8 steps (R11 opening review) + 1 Pilotage step (02/12/2026 § 1: frozen ABS exports, 3 years) + 4 CR-01 steps (01/12/2026) + 3 P8-SEL steps (02/12/2026: inactive, archived, linked 2 years after last contact)
+    expect(Object.keys(RETENTION_POLICY.decidedSteps).length).toBe(52);   // + 1 A18 step (09/12/2026: audienceCountersDeleted, 13 months)   // + 4 CR-01 C2 / C8 steps (R11 opening review) + 1 Pilotage step (02/12/2026 § 1: frozen ABS exports, 3 years) + 4 CR-01 steps (01/12/2026) + 3 P8-SEL steps (02/12/2026: inactive, archived, linked 2 years after last contact)
     for (const [id, d] of Object.entries(RETENTION_POLICY.decidedSteps)) {
       // G14-PS: the social referral step, decided by the owner on 23/11/2026 (12 months after closure); no duration is pending any more
       if (id === 'socialReferralsClosedDeleted') { expect(d).toMatchObject({ decidedOn: '2026-11-23', decision: expect.stringMatching(/^décision du responsable 23\/11\/2026/) }); expect(d.condition).toBeUndefined(); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS).toMatchObject({ days: 365, decidedOn: '2026-11-23' }); expect(RETENTION_POLICY.durations.SOCIAL_REFERRAL_CLOSED_DAYS.pendingApproval).toBeUndefined(); continue; }
@@ -84,6 +84,7 @@ describe('R44 retention policy object', () => {
       if (R11_ORG_DECIDED_STEP_IDS.includes(id)) { expect(d, id).toEqual({ decidedOn: '2026-12-01', decision: R11_ORG_DECISION }); continue; }   // CR-01 C2 / C8 (01/12/2026), keys added by the R11 opening review
       if (D0212_DECIDED_STEP_IDS.includes(id)) { expect(d, id).toEqual({ decidedOn: '2026-12-02', decision: D0212_DECISION }); continue; }   // P8-SEL owner decision 02/12/2026 (D-2026-12-02-01)
       if (D0212_PILOTAGE_DECIDED_STEP_IDS.includes(id)) { expect(d, id).toEqual({ decidedOn: '2026-12-02', decision: D0212_PILOTAGE_DECISION }); continue; }   // Pilotage, same decision § 1 (frozen ABS exports, 3 years)
+      if (id === 'audienceCountersDeleted') { expect(d, id).toEqual({ decidedOn: '2026-12-09', decision: expect.stringMatching(/^décision du responsable 09\/12\/2026, A18/) }); continue; }   // A18 owner decision 09/12/2026 (13 months)
       if (id.startsWith('moderation')) { expect(d.decidedOn, id).toBe('2026-11-23'); expect(d.decision, id).toMatch(/^décision du responsable 23\/11\/2026/); expect(d.condition, id).toBeUndefined(); continue; }
       expect(d.decidedOn, id).toBe('2026-11-22');
       expect(d.decision, id).toMatch(/^décision du responsable 22\/11\/2026, formulaire G14, question \d+$/);

@@ -67,7 +67,7 @@ export const LEGAL_IDENTITY_VARS = ['VITE_LEGAL_PUBLISHER_IDENTITY', 'VITE_LEGAL
 const OPENABLE_SURFACES = Object.keys(SURFACES).filter((s) => !NOT_OPENABLE.includes(s));
 // X04 (19/11/2026): the EXPANSION items (founder authorization for engineering only, separate register CONTROL/master/EXPANSION_REGISTER_15.md) are not
 // part of the 173-feature activation: the final configuration does not open them; each one opens by its own owner decision (AIPD line first)
-export const EXPANSION_SURFACES = Object.freeze(['events', 'testimonials', 'stories', 'employment', 'entraide', 'notices', 'social_referrals']);   // G14-PS: social_referrals (owner decision 23/11/2026, AIPD line first)
+export const EXPANSION_SURFACES = Object.freeze(['events', 'testimonials', 'stories', 'employment', 'entraide', 'notices', 'social_referrals', 'audience']);   // G14-PS: social_referrals (owner decision 23/11/2026, AIPD line first); A18: audience (owner decision 09/12/2026, AIPD extension first)
 // X04, X02, X01, X05, X03 (X03: dedicated AIPD first); G14: notices (DSA art. 16 form)
 const FINAL_SURFACES = OPENABLE_SURFACES.filter((s) => !EXPANSION_SURFACES.includes(s));
 const OUT_OF_AIPD = Object.entries(CAPABILITIES).filter(([, c]) => c.aipd === 'out' && c.openable !== false && !EXPANSION_SURFACES.includes(c.surface)).map(([n]) => n);
@@ -180,6 +180,8 @@ const SURFACE_PROBES = {
   // G14-AI: the citizen assistant's question route (a widget, no screen of its own)
   assistant: { route: 'assistant/chat', method: 'POST', screen: null, features: ['P17', 'D17'] },
   social_referrals: { route: 'pro/social-referrals', method: 'GET', screen: '/pro/orientations-sociales', features: ['R09', 'R10', 'E06'] },
+  // A18: the first-party page count (no screen: the browser flag VITE_AUDIENCE_MEASUREMENT drives the sender)
+  audience: { route: 'public/hit', method: 'POST', screen: null, features: [] },
 };
 const SURFACE_OTHER = {
   accounts: [
@@ -207,6 +209,8 @@ const SURFACE_OTHER = {
   social_referrals: [{ type: 'migration', what: 'drizzle/0061_g14_ps_social_referrals.sql (tables SocialReferral, SocialReferralEvent), journalisée (idx 61) — à exécuter par le propriétaire', ref: 'api/_services/social-referrals.js' },
     { type: 'owner_decision', what: 'ligne AIPD de l’orientation sociale (G14-PS) et notice d’information', ref: 'api/_utils/capabilities.js pro.referrals_social' },
     { type: 'human_review', what: 'liste des types de structures non médico-sociales (NON_ESSMS_KINDS) revue', ref: 'api/lib/social-referral-policy.js' }],
+  audience: [{ type: 'migration', what: 'drizzle/0073_a18_audience_daily_counter.sql (table AudienceDailyCounter), journalisée (idx 73) — à exécuter par le propriétaire', ref: 'api/_services/audience.js' },
+    { type: 'owner_decision', what: 'extension AIPD de la mesure d’audience propriétaire (A18) et textes cookies / confidentialité mis à jour', ref: 'docs/adr/ADR-024-first-party-audience-measurement.md' }],
 };
 const SURFACE_REQUIRES = { accounts: ['provider.mail'], pro: ['provider.mail'], institution: ['capability.institution.portal'], appointments: ['provider.mail'],
   communications: ['provider.mail', 'storage.object'], documents: ['capability.citizen.vault', 'protected_store'], video: ['capability.video'], assistant: ['provider.workers_ai'] };

@@ -44,6 +44,7 @@ const routeTable = [
     { path: 'public/observatoire', match: 'exact', handler: () => import('./_handlers/public/observatoire.js') },   // G14-OBS: demand signals + supply map, JSON / CSV (closed unless ADA_OBSERVATOIRE=open)
     { path: 'public/interop', match: 'exact', handler: () => import('./_handlers/public/interop.js') },   // R12.1: versioned interop exports (data·inclusion, HSDS, CPSV-AP); closed unless ADA_INTEROP_EXPORT=open
     { path: 'public/signal', match: 'exact', handler: () => import('./_handlers/public/signal.js') },   // G14-OBS: opt-in situation counter (closed unless ADA_DEMAND_SIGNALS names « situation »)
+    { path: 'public/hit', match: 'exact', handler: () => import('./_handlers/public/hit.js') },   // A18: first-party cookieless page count (capability public.audience_measurement, closed by default)
     { path: 'sitemap', match: 'exact', handler: () => import('./_handlers/sitemap.js') },
     { path: 'login-pro-guard', match: 'exact', handler: () => import('./_handlers/login-pro-guard.js') },
     { path: 'taxonomy', match: 'exact', handler: () => import('./_handlers/taxonomy.js') },
@@ -303,6 +304,7 @@ const routeTable = [
     { path: 'admin/rag-health', match: 'exact', handler: () => import('./_handlers/admin/rag-health.js') },
     { path: 'admin/conversations', match: 'exact', handler: () => import('./_handlers/admin/conversations.js') },
     { path: 'admin/analytics', match: 'exact', handler: () => import('./_handlers/admin/analytics.js') },
+    { path: 'admin/audience', match: 'exact', handler: () => import('./_handlers/admin/audience.js') },   // A18: audience counters by day / route / language, k ≥ 5 (MFA; public.audience_measurement)
     { path: 'admin/hive-repair', match: 'exact', handler: () => import('./_handlers/admin/hive-repair.js') },
     { path: 'admin/bulk-repair', match: 'exact', handler: () => import('./_handlers/admin/bulk-repair.js') },
     { path: 'admin/mfa-setup', match: 'exact', handler: () => import('./_handlers/admin/mfa-setup.js') },

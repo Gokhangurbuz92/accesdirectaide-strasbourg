@@ -512,6 +512,13 @@
       "when": 1795140000000,
       "tag": "0072_r122_support_requester",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795150000000,
+      "tag": "0073_a18_audience_daily_counter",
+      "breakpoints": true
     }
   ]
 }

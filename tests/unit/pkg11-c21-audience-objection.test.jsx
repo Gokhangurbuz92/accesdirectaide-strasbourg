@@ -52,11 +52,11 @@ describe('PKG-11 / C21 audience-measurement objection', () => {
     expect(screen.getByText(AUDIENCE_OBJECTION_KEY)).toBeInTheDocument();
   });
 
-  it('the measurement components are not mounted after an objection and both filter their events', () => {
+  it('after an objection nothing is measured: no third-party component any more, and the first-party sender checks the objection (A18)', () => {
     const app = fs.readFileSync('src/App.jsx', 'utf8');
-    expect(app).toContain('{ANALYTICS_ENABLED && !hasObjectedToAudience() && (');
-    expect(app).toContain("<Analytics mode={'production'} beforeSend={dropIfObjected} />");
-    expect(app).toContain('<SpeedInsights beforeSend={dropIfObjected} />');
+    expect(app).not.toMatch(/<Analytics|<SpeedInsights/);   // A18 / ADR-024: Vercel Web Analytics / Speed Insights removed
+    expect(fs.readFileSync('src/lib/audienceMeasurement.js', 'utf8')).toMatch(/objected = hasObjectedToAudience\(\)/);
+    expect(fs.readFileSync('src/lib/audienceMeasurement.js', 'utf8')).toMatch(/if \(enabled !== true \|\| objected \|\| privacySignal\(nav, win\)\) return null;/);
     expect(fs.readFileSync('src/lib/audienceObjection.js', 'utf8')).not.toMatch(/fetch\(|sendBeacon|XMLHttpRequest/);   // an objection is never sent anywhere
   });
 

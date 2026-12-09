@@ -4,6 +4,7 @@ import { BrowserRouter, MemoryRouter, Route, Routes, useLocation, Navigate, useP
 import RedirectKeepingQuery from '@/components/routing/RedirectKeepingQuery';   // FA-D1 (D-FA1-2): a moved path keeps its query
 import ScrollToTop from '@/components/navigation/ScrollToTop';
 import RouteFocus from '@/components/navigation/RouteFocus';
+import AudienceHit from '@/components/navigation/AudienceHit';   // A18: first-party cookieless page counts (flag off by default; ADR-024)
 import { m, LazyMotion, domAnimation, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { frontendEnv } from "@/config/env";
 import { isBetaRestrictedPath } from "@/lib/publicBeta";
@@ -808,6 +809,7 @@ export default function Pages(/** @type {{ url: unknown }} */ { url }) {
         <BrowserRouter>
             <ScrollToTop />
             <RouteFocus />
+            <AudienceHit />
             <PagesContent />
         </BrowserRouter>
     );

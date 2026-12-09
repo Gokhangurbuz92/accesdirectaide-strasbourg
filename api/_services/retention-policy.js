@@ -147,6 +147,16 @@ const D0212_PILOTAGE_DECIDED_STEPS = Object.fromEntries(D0212_PILOTAGE_DECIDED_S
 export const R11_ORG_DECISION = 'décision du responsable 01/12/2026, CR-01 C2 / C8 (07 R11-2-P, R11-2-X3), fichier 08 § 3 T44 / T50 (pas une obligation légale)';
 export const R11_ORG_DECIDED_STEP_IDS = Object.freeze(['orgUnitMembershipsEndedDeleted', 'proUserFunctionsEndedDeleted', 'collectiveActionMetaMinimised', 'collectiveActionAggregatesDeleted']);
 const R11_ORG_DECIDED_STEPS = Object.fromEntries(R11_ORG_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: CR01_DECIDED_ON, decision: R11_ORG_DECISION }]));
+/**
+ * A18 (owner decision 09/12/2026, register A18): the first-party audience counters ("AudienceDailyCounter", drizzle/0073: anonymous page counts per day,
+ * route template and language) are deleted 13 months after their day — below the CNIL ceiling of 25 months for audience-measurement data. Same
+ * not-yet-deployed policy version (the deployment re-pins GDPR_PURGE_POLICY_VERSION with the release, as for every decided step). Decided is not
+ * approved: the step needs its approvedSteps record (dry run read, backup verified) and GDPR_PURGE_APPROVED_STEPS — and the table exists only once 0073 runs.
+ */
+export const A18_DECISION = 'décision du responsable 09/12/2026, A18 mesure d’audience propriétaire sans cookie (13 mois, plafond CNIL 25 mois) (pas une obligation légale)';
+export const A18_DECIDED_ON = '2026-12-09';
+export const A18_DECIDED_STEP_IDS = Object.freeze(['audienceCountersDeleted']);
+const A18_DECIDED_STEPS = Object.fromEntries(A18_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: A18_DECIDED_ON, decision: A18_DECISION }]));
 
 /** @type {RetentionPolicy} */
 export const RETENTION_POLICY = deepFreeze({
@@ -271,7 +281,7 @@ export const RETENTION_POLICY = deepFreeze({
   // these steps (engineering never invents them). `decidedSteps` records the decision per step; the controller adds the step to `approvedSteps` after
   // reading its dry run. X03 steps carry a condition: the dedicated X03 AIPD must be signed first (question 27).
   decidedSteps: { ...G14_DECIDED_STEPS, ...G14_DECIDED_STEPS_23, ...R3_DECIDED_STEPS, ...CR01_DECIDED_STEPS, ...D0212_DECIDED_STEPS, ...D0212_PILOTAGE_DECIDED_STEPS,
-    ...R11_ORG_DECIDED_STEPS },
+    ...R11_ORG_DECIDED_STEPS, ...A18_DECIDED_STEPS },
   source: 'R43_DOSSIER_RGPD_ACTIVATION_FR.md § 3.1 — [PROPOSITION — À VALIDER RT]; R44_DECISIONS_RGPD_D1_D6_FR_v2.md annexe A (A7 au choix du responsable); G14_KARAR_FORMU_GENISLETME_TR.md (décision du responsable 22/11/2026, questions 14–28, 32)',
   ownerChoices: {
     A7: { durationKey: 'APPOINTMENT_CONFIRMED_DAYS', options: [365, 730], label: 'rendez-vous confirmés, tenus, absences : 1 an ou 2 ans après startAt (D4 v2, annexe A, ligne A7)' },
@@ -327,6 +337,8 @@ export const RETENTION_POLICY = deepFreeze({
     ORIENTATION_BASKET_LINKED_DAYS: { days: 730, anchor: 'last contact with the accompanied person of the linked case: GREATEST(max ProCaseContact.occurredAt with attendance HELD, ProCase.closedAt, ProCase.openedAt) — default policy; an organisation that declares its own shorter documented duration (30 to 730 days, Structure.settings_json.selectionLinkedRetention, recorded with its Sélections legal basis) has it applied instead (R12 SEL2)', basis: D0212_DECISION, ecode: 'P8-SEL', decidedOn: D0212_DECIDED_ON },
     // R11-2-M (D-2026-12-02-01 § 1): an ABS export frozen on its first delivery (anonymous published lines only), three years after it was frozen
     PILOTAGE_ABS_SNAPSHOT_DAYS: { days: 1095, anchor: 'PilotageAbsSnapshot.frozenAt (the first export of the structure\'s quarter; anonymous published lines only)', basis: D0212_PILOTAGE_DECISION, ecode: 'R11-2-M', decidedOn: D0212_DECIDED_ON },
+    // A18 (09/12/2026): a first-party audience counter (aggregate page count of a day, no person), 13 months (396 days) after its UTC day
+    AUDIENCE_COUNTER_DAYS: { days: 396, anchor: 'AudienceDailyCounter.day (UTC day of the aggregate page counts; no person, no identifier)', basis: A18_DECISION, ecode: 'A18', decidedOn: A18_DECIDED_ON },
     // R11 opening review — CR-01 C2 / C8 (R11_ORG_DECISION, decided 01/12/2026; decided, not approved steps):
     //   ORG_HISTORY_ENDED          an ended unit membership / occupational function, 365 days after its end (the right itself ends at validTo)
     //   COLLECTIVE_ACTION_META     the meta of a collective session (responsible members, creator, recorder, series label), 365 days after the end of the

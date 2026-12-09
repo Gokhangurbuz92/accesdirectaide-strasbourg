@@ -3269,6 +3269,55 @@
         }
       }
     },
+    "/public/hit": {
+      "post": {
+        "tags": [
+          "Public"
+        ],
+        "summary": "Mesure d'audience propriétaire sans cookie (A18, ADR-024) : corps exactement { \"p\": \"<gabarit de route>\", \"l\": \"<langue d'interface>\" } (256 octets au plus) ; le chemin est ramené à un gabarit de la liste autorisée (sinon « other »), la langue à fr/en/tr/ar/de/uk (sinon « other ») ; enregistre +1 pour (jour UTC, gabarit, langue), sans identifiant, adresse IP, navigateur ni adresse complète. 60 par minute et par adresse. Fermé (503 CAPABILITY_NOT_OPEN) tant que public.audience_measurement n'est pas ouverte",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "p": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "l": {
+                    "type": "string",
+                    "maxLength": 5
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Compté"
+          },
+          "400": {
+            "description": "INVALID_BODY ou FIELD_NOT_ALLOWED (noms des champs seulement)"
+          },
+          "405": {
+            "description": "POST seulement"
+          },
+          "413": {
+            "description": "PAYLOAD_TOO_LARGE"
+          },
+          "429": {
+            "description": "Trop de demandes"
+          },
+          "503": {
+            "description": "CAPABILITY_NOT_OPEN"
+          }
+        }
+      }
+    },
     "/contact": {
       "get": {
         "tags": [
@@ -4341,6 +4390,56 @@
         "responses": {
           "200": {
             "description": "Données analytics"
+          }
+        }
+      }
+    },
+    "/admin/audience": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Compteurs d'audience propriétaires (A18) par jour, gabarit de route et langue, sur les N derniers jours (days, 1–400, 30 par défaut) ; JSON ou CSV (format=csv). Toute cellule ou marge inférieure à 5 est masquée (k ≥ 5) ; des pages vues, jamais des personnes. Session administrateur nominative avec MFA ; 503 CAPABILITY_NOT_OPEN tant que public.audience_measurement est fermée",
+        "security": [
+          {
+            "AdminToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 400
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csv"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rapport agrégé (cellules < 5 masquées)"
+          },
+          "401": {
+            "description": "Non authentifié"
+          },
+          "403": {
+            "description": "HUMAN_MFA_SESSION_REQUIRED"
+          },
+          "503": {
+            "description": "CAPABILITY_NOT_OPEN"
           }
         }
       }
