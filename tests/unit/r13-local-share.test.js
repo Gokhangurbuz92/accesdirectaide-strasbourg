@@ -32,8 +32,12 @@ describe('the API keeps the same sanitiser', () => {
   it('api/lib/shareResults re-exports the shared pure module', () => {
     expect(apiSanitize).toBe(sanitizeResultsForStorage);
   });
-  it('localShareOpened needs no build flag', () => {
-    expect(localShareOpened()).toBe(true);
+  it('localShareOpened: open outside the beta, CLOSED in a beta build unless it names « local_share » (audit 09/12/2026)', () => {
+    const sub = { accountsScope: 'booking', proSelfRegistration: false, accountsExtras: [] };
+    expect(localShareOpened(false, [], sub)).toBe(true);
+    expect(localShareOpened(true, [], sub)).toBe(false);
+    expect(localShareOpened(true, ['diagnostic', 'documents', 'accounts'], { ...sub, accountsScope: 'full' })).toBe(false);
+    expect(localShareOpened(true, ['local_share'], sub)).toBe(true);
   });
 });
 

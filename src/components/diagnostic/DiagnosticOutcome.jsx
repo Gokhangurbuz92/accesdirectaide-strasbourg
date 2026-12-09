@@ -31,8 +31,9 @@ export default function DiagnosticOutcome({ results, situation, structureLoader,
     // G14-R4: and the server must really serve it (capabilities open, not an HDS-only route) — GET /api/status features.diagnosticShare
     const buildShare = shareOpened(frontendEnv.flags.publicBeta);
     const canShare = useServerFeature('diagnosticShare', buildShare);
-    // R13 C12: « Partager sans compte » — the summary goes inside the link (src/lib/localShare.js); no account, no request, so it follows the diagnostic
-    const canLocalShare = localShareOpened() && readAssessment(results).usable;
+    // R13 C12: « Partager sans compte » — the summary goes inside the link (src/lib/localShare.js); no account, no request. Closed in a beta build unless
+    // it names the browser-only surface « local_share » (src/lib/publicBeta.js localShareOpened)
+    const canLocalShare = localShareOpened(frontendEnv.flags.publicBeta) && readAssessment(results).usable;
     const { t, i18n } = useT('diagnostic');
     const SHARE_ERRORS = {
         rate: t('diagnostic:outcome.share_error_rate', 'Trop de partages en peu de temps : réessayez dans quelques minutes.'),

@@ -70,6 +70,10 @@ const OPENABLE_SURFACES = Object.keys(SURFACES).filter((s) => !NOT_OPENABLE.incl
 export const EXPANSION_SURFACES = Object.freeze(['events', 'testimonials', 'stories', 'employment', 'entraide', 'notices', 'social_referrals', 'audience']);   // G14-PS: social_referrals (owner decision 23/11/2026, AIPD line first); A18: audience (owner decision 09/12/2026, AIPD extension first)
 // X04, X02, X01, X05, X03 (X03: dedicated AIPD first); G14: notices (DSA art. 16 form)
 const FINAL_SURFACES = OPENABLE_SURFACES.filter((s) => !EXPANSION_SURFACES.includes(s));
+// R13 C12 (audit 09/12/2026): browser-only surfaces — screens named in VITE_PUBLIC_BETA_OPEN_SURFACES with no server route (src/lib/publicBeta.js
+// SCREEN_SURFACES). « local_share » = « Partager sans compte » (/partage and the diagnostic's button); opened by no build until NOTICE_V23 § D is in force.
+export const BROWSER_ONLY_SURFACES = Object.freeze({ local_share: { screen: '/partage', features: ['C12'],
+  other: [{ type: 'legal_approval', what: 'passage « Partager sans compte » de la notice de confidentialité (NOTICE_V23 § D) signé et en vigueur avant l’ouverture', ref: 'src/lib/localShare.js' }] } });
 const OUT_OF_AIPD = Object.entries(CAPABILITIES).filter(([, c]) => c.aipd === 'out' && c.openable !== false && !EXPANSION_SURFACES.includes(c.surface)).map(([n]) => n);
 const EXPANSION_NOTE = 'EXTENSION (hors des 173) : non ouverte par la configuration finale ; ouverture = décision séparée du propriétaire après la ligne AIPD';
 const OPENABLE_JOBS = Object.entries(SCHEDULED_JOBS).filter(([, c]) => c !== 'D').map(([j]) => j);
@@ -98,7 +102,7 @@ export function finalConfig(opts = {}) {
     DATABASE_URL: profile === 'production' ? `postgres://synthetic:${SYNTHETIC}@db.example.test/ada` : '',
     KV_REST_API_URL: profile === 'production' ? 'https://kv.example.test' : '', KV_REST_API_TOKEN: profile === 'production' ? `${SYNTHETIC}-${rnd(12)}` : '',
     // surfaces: server and the build (screens)
-    ADA_BETA_OPEN_SURFACES: FINAL_SURFACES.join(','), VITE_PUBLIC_BETA_OPEN_SURFACES: FINAL_SURFACES.join(','),
+    ADA_BETA_OPEN_SURFACES: FINAL_SURFACES.join(','), VITE_PUBLIC_BETA_OPEN_SURFACES: [...FINAL_SURFACES, ...Object.keys(BROWSER_ONLY_SURFACES)].join(','),
     ADA_BETA_ACCOUNTS_SCOPE: 'full', VITE_PUBLIC_BETA_ACCOUNTS_SCOPE: 'full',
     // capabilities outside the AIPD, HDS
     ADA_CAPABILITIES_OPEN: OUT_OF_AIPD.join(','), ADA_HDS_CERTIFIED_HOSTING: syntheticHdsToken(profile === 'production' ? 'scalingo' : undefined),
@@ -231,6 +235,12 @@ export function buildItems() {
         if (p.screen && screenClosed(env, p.screen)) return no('SCREEN_BETA_NOTICE');
         return ok;
       } });
+  }
+  for (const [s, b] of Object.entries(BROWSER_ONLY_SURFACES)) {
+    items.push({ id: `surface.${s}`, kind: 'surface', label: `Surface « ${s} » (navigateur seulement, aucune route serveur)`, features: b.features,
+      env: [tok('VITE_PUBLIC_BETA_OPEN_SURFACES', s)], requires: [], other: b.other,
+      rollback: `retirer « ${s} » de VITE_PUBLIC_BETA_OPEN_SURFACES (l’écran et le bouton se referment au build suivant)`,
+      probe: (env) => (screenClosed(env, b.screen) ? no('SCREEN_BETA_NOTICE') : ok) });
   }
   items.push({ id: 'surface.accounts_full', kind: 'surface', label: 'Comptes : périmètre complet (foyer, tuteurs, push, parcours, favoris…)', features: ['C03', 'C05', 'C07', 'C08', 'C10', 'C11', 'C23', 'N04'],
     env: [tok('ADA_BETA_OPEN_SURFACES', 'accounts'), eqv('ADA_BETA_ACCOUNTS_SCOPE', 'full'), eqv('VITE_PUBLIC_BETA_ACCOUNTS_SCOPE', 'full')], requires: ['surface.accounts'],

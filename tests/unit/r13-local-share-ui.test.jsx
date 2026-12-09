@@ -35,9 +35,21 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); window.h
 
 describe('DiagnosticOutcome « Partager sans compte »', () => {
   const show = () => render(h(MemoryRouter, null, h(DiagnosticOutcome, { results, situation: SITUATION, structureLoader: async () => [] })));
+  // audit 09/12/2026: a beta build offers it only when it names the browser-only surface « local_share »
+  beforeEach(() => { vi.stubEnv('VITE_PUBLIC_BETA_OPEN_SURFACES', 'local_share'); });
 
-  it('is offered in a beta build that keeps the server sharing closed, and builds the link without any request', async () => {
-    vi.stubEnv('VITE_PUBLIC_BETA_OPEN_SURFACES', 'diagnostic');
+  it('is NOT offered in a beta build that does not name « local_share » (closed by default), whatever else it opens', async () => {
+    for (const open of ['', 'diagnostic', 'diagnostic,documents,accounts']) {
+      vi.stubEnv('VITE_PUBLIC_BETA_OPEN_SURFACES', open);
+      show();
+      await screen.findAllByRole('button', { name: /PDF/ });
+      expect(screen.queryByTestId('local-share-button'), open).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('is offered in a beta build that names « local_share » and keeps the server sharing closed, and builds the link without any request', async () => {
+    vi.stubEnv('VITE_PUBLIC_BETA_OPEN_SURFACES', 'diagnostic,local_share');
     show();
     expect(screen.queryByRole('button', { name: /Partager le dossier/ })).toBeNull();   // server path stays gated
     const before = fetchSpy.mock.calls.filter(([u]) => u !== '/api/status').length;

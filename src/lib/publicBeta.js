@@ -18,7 +18,9 @@ const RESTRICTED = ['/admin', '/pro', '/login', '/auth', '/compte', '/appointmen
   // G14: the account-free notice form (DSA art. 16) and « my moderation decisions » — surface « notices », opened by no build
   '/signaler-un-contenu', '/compte/moderation',
   // G14-PS: the social referral (non-HDS), both sides — surface « social_referrals », opened by no build
-  '/compte/orientations-sociales', '/pro/orientations-sociales'];
+  '/compte/orientations-sociales', '/pro/orientations-sociales',
+  // R13 C12: « Partager sans compte » (reading page) — surface « local_share », opened by no build
+  '/partage'];
 
 /**
  * R35: the screens of a surface the server opened during the beta (ADA_BETA_OPEN_SURFACES, api/_utils/public-beta.js) are shown when the build names the
@@ -41,6 +43,10 @@ export const SCREEN_SURFACES = {
   // G14-AI: the floating assistant widget (no screen of its own: POST /api/assistant/chat, server surface « assistant », capability ai.citizen_assistant)
   assistant: [],
   social_referrals: ['/compte/orientations-sociales', '/pro/orientations-sociales'],
+  // R13 C12 (audit 09/12/2026): « Partager sans compte » — the reading page /partage and the diagnostic's button. A BROWSER-ONLY surface (no server route:
+  // the link carries the summary in its fragment), opened by no build until its notice passage (NOTICE_V23 § D) is in force: it needs « local_share » in
+  // VITE_PUBLIC_BETA_OPEN_SURFACES. Not in the server's ADA_BETA_OPEN_SURFACES vocabulary (api/_utils/public-beta.js), which has nothing to serve for it.
+  local_share: ['/partage'],
 };
 const builtOpen = () => {
   let v = '';
@@ -141,6 +147,8 @@ export function isBetaRestrictedPath(pathname, open = builtOpen(), sub = builtSu
   if (SCREEN_SURFACES.notices.some((x) => under(p, x))) return !open.includes('notices');
   // G14-PS: the social referral screens follow ONLY the « social_referrals » surface (they sit under /compte and /pro, which do not open them)
   if (SCREEN_SURFACES.social_referrals.some((x) => under(p, x))) return !open.includes('social_referrals');
+  // R13 C12: the account-free share page follows ONLY the « local_share » surface (no other opening — diagnostic, documents — opens it)
+  if (SCREEN_SURFACES.local_share.some((x) => under(p, x))) return !open.includes('local_share');
   // R43 (E1): the public structure sign-up stays closed while the pro space is open for invited members
   if (under(p, PRO_SELF_REGISTRATION_SCREEN) && !sub.proSelfRegistration) return true;
   const opened = open.flatMap((name) => (name === 'accounts' && sub.accountsScope !== 'full' ? [] : SCREEN_SURFACES[name] || []));
@@ -195,13 +203,17 @@ export function shareOpened(beta, open = builtOpen(), sub = builtSub()) {
   return !beta || !isBetaRestrictedPath('/share', open, sub);
 }
 
+/** R13 C12 — the reading page of « Partager sans compte » (src/lib/localShare.js LOCAL_SHARE_PATH) */
+export const LOCAL_SHARE_SCREEN = '/partage';
 /**
- * R13 C12 — is « Partager sans compte » (src/lib/localShare.js) offered: always, with no build flag and no server check. The link carries the summary in
- * its fragment, built and read in the browser; ADA receives, stores and processes nothing (no account, no table, no request), so unlike shareOpened()
- * (server path, documents surface, HDS-served) it follows the diagnostic itself (owner decision 09/12/2026).
+ * R13 C12 — is « Partager sans compte » (src/lib/localShare.js) offered in this build: outside the beta, or when the build names « local_share » in
+ * VITE_PUBLIC_BETA_OPEN_SURFACES (closed by default; audit 09/12/2026: its notice passage NOTICE_V23 § D is not in force, and the standing release approval
+ * D-2026-12-01-03 covers only releases whose new functions stay closed). The link carries the summary in its fragment, built and read in the browser; ADA
+ * receives, stores and processes nothing, so there is no server switch: the diagnostic's button and the /partage page follow this build flag only.
+ * @param {boolean} beta @param {string[]} [open] @param {BetaSubSwitches} [sub]
  */
-export function localShareOpened() {
-  return true;
+export function localShareOpened(beta, open = builtOpen(), sub = builtSub()) {
+  return !beta || !isBetaRestrictedPath(LOCAL_SHARE_SCREEN, open, sub);
 }
 
 /**
