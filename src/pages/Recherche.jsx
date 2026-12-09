@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from 'react';
+import { searchHistoryEntry } from '@/lib/historyPrivacy';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, RotateCcw, FileText, Building2, Newspaper, ArrowRight, BookOpen, BookA, Landmark } from 'lucide-react';
 import SEO from '@/components/SEO';
@@ -322,7 +323,8 @@ export default function Recherche() {
 
   // R12 (C11): a finished search goes to the person's opt-in history (signed-in only; the server keeps nothing unless history is on)
   useEffect(() => {
-    if ((status === 'success' || status === 'empty') && queryFromUrl) recordHistory({ kind: 'search', label: queryFromUrl, ref: `/recherche?q=${encodeURIComponent(queryFromUrl)}` });
+    // R13 (AIPD C11, E2): a sensitive or identifying query is recorded as a generic « Recherche » (same filter on the server)
+    if ((status === 'success' || status === 'empty') && queryFromUrl) { const e = searchHistoryEntry(queryFromUrl); if (e) recordHistory(e); }
   }, [status, queryFromUrl, recordHistory]);
 
   const knownError = searchError?.code === 'too-short'

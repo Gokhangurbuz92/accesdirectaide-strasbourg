@@ -6,6 +6,7 @@
  * Coffre bytes and file names are envelope-encrypted before storage, the type is checked from the content, and "not scanned" is said, never hidden.
  */
 import crypto from 'node:crypto';
+import { searchHistoryEntry } from '../../src/lib/historyPrivacy.js';
 import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db as defaultDb } from '../../src/db/index.js';
 import { CitizenDocument, CitizenFavorite, CitizenHistoryEntry, CitizenProfile, Guide, ParcoursEvent, ParcoursItem, ProAppointment, SharedDiagnostic } from '../../src/db/schema.js';
@@ -602,8 +603,10 @@ export async function setHistoryEnabled(userId, enabled, db = defaultDb) {
 
 export async function addHistory(userId, input, db = defaultDb) {
   if (!(await historyEnabled(userId, db))) return { ok: true, status: 202, recorded: false };   // not an error: the person did not opt in, nothing is kept
-  const kind = String(input?.kind || ''); const label = String(input?.label || '').trim().slice(0, 120); const ref = input?.ref == null ? null : String(input.ref).slice(0, 200);
+  const kind = String(input?.kind || ''); let label = String(input?.label || '').trim().slice(0, 120); let ref = input?.ref == null ? null : String(input.ref).slice(0, 200);
   if (!HISTORY_KINDS.includes(kind) || !label) return bad('INVALID_INPUT', 'Entrée d’historique invalide.');
+  // R13 (AIPD C11, condition E2): a sensitive or identifying search is kept as a generic « Recherche », whatever the browser sent
+  if (kind === 'search') { const e = searchHistoryEntry(label); if (e) { label = e.label; ref = e.ref; } }
   await db.insert(CitizenHistoryEntry).values({ userId, kind, label, ref });
   await db.execute(sql`DELETE FROM "CitizenHistoryEntry" WHERE "userId" = ${userId} AND id NOT IN (SELECT id FROM "CitizenHistoryEntry" WHERE "userId" = ${userId} ORDER BY "createdAt" DESC LIMIT ${MAX_HISTORY})`);
   return { ok: true, status: 201, recorded: true };

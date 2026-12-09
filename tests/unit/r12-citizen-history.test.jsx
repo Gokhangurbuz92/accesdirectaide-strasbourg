@@ -29,7 +29,7 @@ describe('citizen history recording', () => {
     expect(S.added).toHaveLength(0);
   });
   it('the search and diagnostic pages record; the diagnostic label is fixed (no situation, no results)', () => {
-    expect(readFileSync('src/pages/Recherche.jsx', 'utf8')).toMatch(/recordHistory\(\{ kind: 'search'/);
+    expect(readFileSync('src/pages/Recherche.jsx', 'utf8')).toMatch(/const e = searchHistoryEntry\(queryFromUrl\); if \(e\) recordHistory\(e\)/);   // R13: through the privacy filter
     expect(readFileSync('src/pages/DiagnosticPage.jsx', 'utf8')).toMatch(/recordHistory\(\{ kind: 'diagnostic', label: 'Simulation de mes droits', ref: '\/diagnostic' \}\)/);
   });
 });
