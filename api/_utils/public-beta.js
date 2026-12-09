@@ -38,6 +38,10 @@ const BETA_MESSAGE_READ_ONLY = 'Bêta publique : cette fonction n’est pas enco
 // V2 (security review D3): once personal accounts are open, the refusal of a still-closed function must not say « no account can be created »
 const BETA_MESSAGE_ACCOUNTS = 'Bêta publique : cette fonction n’est pas encore ouverte. Pendant la bêta, Accès Direct Aide permet de consulter les aides, '
   + 'les démarches et les structures vérifiées et de créer un compte personnel ; les rendez-vous, les messages et les documents ne sont pas encore ouverts.';
+// audit 09/12/2026 (§ 4.9): with « appointments » open too (Production since R12), the refusal must not say that appointments are closed (/api/status says
+// « Les demandes de rendez-vous en ligne sont ouvertes »). French only: the API message is not shown as such — the screens translate by error code.
+const BETA_MESSAGE_ACCOUNTS_APPOINTMENTS = 'Bêta publique : cette fonction n’est pas encore ouverte. Pendant la bêta, Accès Direct Aide permet de consulter les aides, '
+  + 'les démarches et les structures vérifiées, de créer un compte personnel et de demander un rendez-vous en ligne ; les messages et les documents ne sont pas encore ouverts.';
 
 /** R43-MAIL: the provider's delivery-event webhook, when switched on @param {string} method @param {string} path @param {Record<string, string | undefined>} [envVars] */
 export function isMailEventsRequest(method, path, envVars = process.env) {
@@ -368,6 +372,8 @@ export function isAllowedInPublicBeta(method, path, envVars = process.env) {
 
 /** The refusal message of a closed function, for this deployment's open surfaces (the environment is fixed for a deployment). @param {Record<string, string | undefined>} [envVars] */
 export function publicBetaMessage(envVars = process.env) {
-  return openSurfaces(envVars).has('accounts') ? BETA_MESSAGE_ACCOUNTS : BETA_MESSAGE_READ_ONLY;
+  const open = openSurfaces(envVars);
+  if (!open.has('accounts')) return BETA_MESSAGE_READ_ONLY;
+  return open.has('appointments') ? BETA_MESSAGE_ACCOUNTS_APPOINTMENTS : BETA_MESSAGE_ACCOUNTS;
 }
 export const PUBLIC_BETA_MESSAGE = publicBetaMessage();
