@@ -130,7 +130,7 @@ describe.skipIf(!hasDatabase)('PKG-2 batch 2 (real DB)', () => {
       expect(await svc.canNotify(A.id, 'email', 'reminder'), 'e-mail reminders are on by default (service-type, no marketing)').toBe(true);
       const first = await cron.runParcoursReminders();
       const rows = (await db.execute(sql`SELECT "itemId", threshold, channel, status FROM "ParcoursReminder" WHERE "itemId" IN (${soon}, ${far}, ${closed}) ORDER BY channel`)).rows;
-      expect(rows).toEqual([{ itemId: soon, threshold: 'J1', channel: 'email', status: 'TEST_RECORDED' }, { itemId: soon, threshold: 'J1', channel: 'push', status: 'NO_CONSENT' }, { itemId: soon, threshold: 'J1', channel: 'sms', status: 'NO_CONSENT' }]);   // R11 / N04: push is a channel too (no consent here)   // PKG-4: the in-memory test outbox is TEST_RECORDED, never DELIVERED (nothing reached a real mailbox)
+      expect(rows).toEqual([{ itemId: soon, threshold: 'J1', channel: 'email', status: 'TEST_RECORDED' }, { itemId: soon, threshold: 'J1', channel: 'push', status: 'NO_CONSENT' }]);   // R11 / N04: push is a channel too (no consent here); R13 (AIPD E1): no SMS channel for Mon Parcours reminders   // PKG-4: the in-memory test outbox is TEST_RECORDED, never DELIVERED (nothing reached a real mailbox)
       const mails = mailer.__getTestOutbox().filter((m) => m.to === A.email);
       expect(mails.length).toBe(1); expect(mails[0].text).not.toMatch(/RSA|CAF|Déposer/); expect(mails[0].text).toMatch(/Mon Parcours/);
       expect(first.testRecorded).toBeGreaterThanOrEqual(1); expect(first.providerAccepted).toBe(0);

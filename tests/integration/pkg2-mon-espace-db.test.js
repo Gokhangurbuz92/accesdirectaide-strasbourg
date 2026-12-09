@@ -126,7 +126,7 @@ describe.skipIf(!hasDatabase)('PKG-2 Mon Espace (real DB)', () => {
       expect((await call(H.history, { method: 'PUT', as: A, body: { enabled: true } })).body.enabled).toBe(true);
       for (const label of ['rsa', 'apl', 'aah']) expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'search', label } })).body.recorded).toBe(true);
       expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'tracking-pixel', label: 'x' } })).statusCode).toBe(400);
-      expect((await call(H.history, { as: A })).body.entries.map((e) => e.label).sort()).toEqual(['aah', 'apl', 'rsa']);   // newest first; entries written in the same millisecond have no defined order
+      expect((await call(H.history, { as: A })).body.entries.map((e) => e.label).sort()).toEqual(['Recherche', 'apl', 'rsa']);   // newest first; entries written in the same millisecond have no defined order; R13 (AIPD C11 E2): « aah » (disability) is kept only as the generic « Recherche »
       expect((await call(H.history, { as: B })).body.entries).toEqual([]);
       const off = await call(H.history, { method: 'PUT', as: A, body: { enabled: false } }); expect(off.body.erased).toBe(3);
       expect((await db.execute(sql`SELECT count(*)::int n FROM "CitizenHistoryEntry" WHERE "userId" = ${A.id}`)).rows[0].n).toBe(0);
