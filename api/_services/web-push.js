@@ -84,7 +84,7 @@ export function decryptPayload(message, { privateKey, p256dh, auth }) {
   const prk = hmac(salt, ikm);
   const cek = hmac(prk, Buffer.from('Content-Encoding: aes128gcm\0\x01')).subarray(0, 16);
   const nonce = hmac(prk, Buffer.from('Content-Encoding: nonce\0\x01')).subarray(0, 12);
-  const d = crypto.createDecipheriv('aes-128-gcm', cek, nonce); d.setAuthTag(ct.subarray(ct.length - 16));
+  const d = crypto.createDecipheriv('aes-128-gcm', cek, nonce, { authTagLength: 16 }); d.setAuthTag(ct.subarray(ct.length - 16));
   const padded = Buffer.concat([d.update(ct.subarray(0, ct.length - 16)), d.final()]);
   let end = padded.length - 1; while (end >= 0 && padded[end] === 0) end -= 1;
   return padded.subarray(0, end).toString('utf8');

@@ -71,7 +71,7 @@ export function openObject(key, name, body) {
   try {
     const o = JSON.parse(body);
     if (o?.f !== COPY_FORMAT) throw new Error('format');
-    const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(o.iv, 'base64')); d.setAAD(Buffer.from(name, 'utf8')); d.setAuthTag(Buffer.from(o.tag, 'base64'));
+    const d = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(o.iv, 'base64'), { authTagLength: 16 }); d.setAAD(Buffer.from(name, 'utf8')); d.setAuthTag(Buffer.from(o.tag, 'base64'));   // R13-SEC: a truncated tag is refused
     return JSON.parse(Buffer.concat([d.update(Buffer.from(o.ct, 'base64')), d.final()]).toString('utf8'));
   } catch { throw Object.assign(new Error('COPY_OBJECT_TAMPERED'), { code: 'COPY_OBJECT_TAMPERED' }); }
 }

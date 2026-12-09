@@ -160,11 +160,11 @@ export function decryptFileToFile(file, target, key) {
       head = parsed.header;
       if (parsed.v === 1) {
         if (!Buffer.isBuffer(key)) throw new Error('an ADAB1 backup needs BACKUP_ENCRYPTION_KEY');
-        decipher = crypto.createDecipheriv('aes-256-gcm', key, parsed.iv);
+        decipher = crypto.createDecipheriv('aes-256-gcm', key, parsed.iv, { authTagLength: TAG_LEN });
       } else {
         if (Buffer.isBuffer(key)) throw new Error('an ADAB2 backup needs the private key');
         const dataKey = crypto.privateDecrypt({ key, padding: crypto.constants.RSA_PKCS1_OAEP_PADDING, oaepHash: 'sha256' }, parsed.wrapped);
-        decipher = crypto.createDecipheriv('aes-256-gcm', dataKey, parsed.iv);
+        decipher = crypto.createDecipheriv('aes-256-gcm', dataKey, parsed.iv, { authTagLength: TAG_LEN });
         decipher.setAAD(head);
       }
       decipher.setAuthTag(parsed.tag);

@@ -45,7 +45,7 @@ export function seal(key, plaintext, aad) {
 export function open(key, sealed, aad) {
   const b = Buffer.from(sealed);
   if (b.length < 29 || b[0] !== VERSION) throw new Error('SEALED_FORMAT');
-  const d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(1, 13));
+  const d = crypto.createDecipheriv('aes-256-gcm', key, b.subarray(1, 13), { authTagLength: 16 });
   d.setAAD(Buffer.from(aad, 'utf8'));
   d.setAuthTag(b.subarray(13, 29));
   return Buffer.concat([d.update(b.subarray(29)), d.final()]);
