@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import OperatorAvailabilityNotice from '@/components/support/OperatorAvailabilityNotice';
 import ComplaintRecourse from '@/components/support/ComplaintRecourse';
 import { formatDueDate } from '@/components/support/dueDate';
+import { ErrorSummary, FieldError } from '@/components/forms/FieldErrors';
+import { useFormErrors } from '@/components/forms/useFormErrors';
+import { chooseMessage, fieldA11y, minLengthMessage, requiredMessage } from '@/lib/fieldErrors';
 
 import { formatDate, useT } from '@/i18n';
 // the category values sent to the server; their labels are in the interface language (R40, namespace `contact`)
@@ -35,13 +38,22 @@ export default function DemandeAide() {
   const [availability, setAvailability] = useState(null);
   const [duplicate, setDuplicate] = useState(null);
   const fromPro = params.get('from') === 'pro';
+  // R13 sweep (RGAA 11.10 / 11.11): the « Envoyer » button was disabled until the form was valid, with no message — the errors are now said, tied to
+  // their field, in the shared error summary (as every other form of the site)
+  const formErr = useFormErrors();
+  const catLabel = t('contact:request.c_est_a_propos_de', "C’est à propos de"); const msgLabel = t('contact:request.votre_message', "Votre message");
   useEffect(() => {
     let alive = true;
     fetch('/api/support', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.availability) setAvailability(d.availability); }).catch(() => undefined);
     return () => { alive = false; };
   }, []);
   const submit = async (e, confirmNew = false) => {
-    e?.preventDefault?.(); setProblem(''); setBusy(true);
+    e?.preventDefault?.(); setProblem('');
+    const errs = {};
+    if (!cat) errs['sup-cat'] = chooseMessage(t, catLabel);
+    if (!message.trim()) errs['sup-msg'] = requiredMessage(t, msgLabel); else if (message.trim().length < 10) errs['sup-msg'] = minLengthMessage(t, msgLabel, 10);
+    if (!formErr.check(errs)) return;
+    setBusy(true);
     try {
       let proToken = null;
       try { proToken = fromPro ? localStorage.getItem('pro_token') : null; } catch { proToken = null; }
@@ -86,15 +98,18 @@ export default function DemandeAide() {
             </p>
           ) : null}
           {problem ? <p role="alert" data-testid="support-problem" className="text-red-800">{problem}</p> : null}
+          <ErrorSummary ref={formErr.summaryRef} errors={formErr.errors} order={['sup-cat', 'sup-msg']} testid="support-errors" />
           <div className="space-y-1">
-            <label htmlFor="sup-cat" className="block font-medium">{t('contact:request.c_est_a_propos_de', "C’est à propos de")}</label>
-            <select id="sup-cat" required className="w-full rounded border p-2" value={cat} onChange={(e) => setCat(e.target.value)}>
+            <label htmlFor="sup-cat" className="block font-medium">{catLabel}</label>
+            <select id="sup-cat" required className="w-full rounded border p-2" value={cat} {...fieldA11y('sup-cat', formErr.errors)} onChange={(e) => { setCat(e.target.value); formErr.clear('sup-cat'); }}>
               <option value="">{t('contact:request.choisir', "Choisir")}</option>{CATS.map((v) => <option key={v} value={v}>{CAT_LABELS[v]}</option>)}
             </select>
+            <FieldError field="sup-cat" errors={formErr.errors} />
           </div>
           <div className="space-y-1">
-            <label htmlFor="sup-msg" className="block font-medium">{t('contact:request.votre_message', "Votre message")}</label>
-            <textarea id="sup-msg" required rows={6} maxLength={4000} className="w-full rounded border p-2" value={message} onChange={(e) => setMessage(e.target.value)} aria-describedby="sup-msg-help" />
+            <label htmlFor="sup-msg" className="block font-medium">{msgLabel}</label>
+            <textarea id="sup-msg" required rows={6} maxLength={4000} className="w-full rounded border p-2" value={message} {...fieldA11y('sup-msg', formErr.errors, 'sup-msg-help')} onChange={(e) => { setMessage(e.target.value); formErr.clear('sup-msg'); }} />
+            <FieldError field="sup-msg" errors={formErr.errors} />
             <p id="sup-msg-help" className="text-sm text-slate-700">{t('contact:request.entre_10_et_4000_caracteres', "Entre 10 et 4000 caractères.")}</p>
           </div>
           <div className="space-y-1">
@@ -102,7 +117,7 @@ export default function DemandeAide() {
             <input id="sup-contact" className="w-full rounded border p-2" value={contact} onChange={(e) => setContact(e.target.value)} placeholder={t('contact:request.adresse_e_mail_ou_telephone', "adresse e-mail ou téléphone")} />
           </div>
           <div aria-hidden="true" className="hidden"><label htmlFor="sup-website">{t('contact:request.ne_pas_remplir', "Ne pas remplir")}</label><input id="sup-website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></div>
-          <Button type="submit" disabled={busy || !cat || message.trim().length < 10}>{t('contact:request.envoyer', "Envoyer")}</Button>
+          <Button type="submit" disabled={busy}>{t('contact:request.envoyer', "Envoyer")}</Button>
         </form>
         </>
       )}

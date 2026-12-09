@@ -148,19 +148,19 @@ export default function AdminObservability() {
             <CardTitle as="h2">{t('admin:observability.public_api', 'API publique')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.responds', 'Répond')}</span>
               <Badge className={badgeClassForOk(Boolean(healthPublic?.ok))}>{healthPublic?.ok ? t('admin:observability.yes', 'Oui') : t('admin:observability.no', 'Non')}</Badge>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.environment', 'Environnement')}</span>
               <span className="font-mono" data-testid="obs-public-env">{sentry?.environment || '-'}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.version', 'Version')}</span>
               <span className="font-mono" data-testid="obs-public-release">{sentry?.release ? String(sentry.release).slice(0, 8) : '-'}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>RequestId</span>
               <span className="font-mono">{healthPublic?.requestId || '-'}</span>
             </div>
@@ -172,34 +172,34 @@ export default function AdminObservability() {
             <CardTitle as="h2">{t('admin:observability.deep_title', 'Base, cache et stockage')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.overall', 'Ensemble')}</span>
               <Badge className={badgeClassForOk(healthDeep ? Boolean(healthDeep.ok) : undefined)}>{healthDeep ? (healthDeep.ok ? 'OK' : t('admin:observability.failed', 'En échec')) : t('admin:observability.not_read', 'Non lu')}</Badge>
             </div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <span>{t('admin:observability.database', 'Base de données')}</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge className={badgeClassForOk(db?.ok)}>{formatOk(db?.ok, t)}</Badge>
                   <span className="font-mono text-xs text-slate-700">{typeof db?.durationMs === 'number' ? `${db.durationMs}ms` : ''}</span>
                 </div>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <span>{t('admin:observability.kv', 'Cache partagé (KV)')}</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge className={badgeClassForOk(kv?.ok)}>{formatOk(kv?.ok, t)}</Badge>
                   <span className="font-mono text-xs text-slate-700">{typeof kv?.durationMs === 'number' ? `${kv.durationMs}ms` : ''}</span>
                 </div>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <span>{t('admin:observability.storage', 'Stockage des documents')}</span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge className={badgeClassForOk(storage?.ok)}>{formatOk(storage?.ok, t)}</Badge>
                   <span className="font-mono text-xs text-slate-700">{typeof storage?.durationMs === 'number' ? `${storage.durationMs}ms` : ''}</span>
                 </div>
               </div>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>RequestId</span>
               <span className="font-mono">{healthDeep?.requestId || '-'}</span>
             </div>
@@ -211,19 +211,19 @@ export default function AdminObservability() {
             <CardTitle as="h2">{t('admin:observability.sentry', 'Suivi des erreurs (Sentry)')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.configured', 'Configuré')}</span>
               <Badge className={badgeClassForOk(sentry?.dsnPresent ? true : 'skipped')}>{sentry?.dsnPresent ? t('admin:observability.yes', 'Oui') : t('admin:observability.sentry_off', 'Non : aucune erreur n’est envoyée à un service externe')}</Badge>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.environment', 'Environnement')}</span>
               <span className="font-mono">{sentry?.environment || '-'}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.version', 'Version')}</span>
               <span className="font-mono">{sentry?.release ? String(sentry.release).slice(0, 8) : '-'}</span>
             </div>
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
               <span>{t('admin:observability.gemini_key', 'Clé d’IA cloud (Gemini)')}</span>
               {/* launch-readiness item 57: a cloud AI key is not approved (DPIA / DPA) — present is a problem, not a green light */}
               <Badge className={badgeClassForOk(healthDeep?.deps?.geminiKeyPresent ? false : true)}>
@@ -239,27 +239,27 @@ export default function AdminObservability() {
           <CardTitle as="h2">{t('admin:observability.freshness', 'Fraîcheur des actualités (tâche planifiée)')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.state', 'État')}</span>
             <Badge className={freshnessBadgeClass(cronFreshness?.state)} data-testid="obs-freshness-state">
               {!healthDeep ? notRead : (/** @type {Record<string, string>} */ ({ fresh: t('admin:observability.fresh', 'À jour'), stale: t('admin:observability.stale', 'En retard'), error: t('admin:observability.failed', 'En échec') }))[String(cronFreshness?.state)] || t('admin:observability.no_run_local', 'Aucune exécution enregistrée')}
             </Badge>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.last_success', 'Dernier succès')}</span>
             <span className="font-mono text-xs">{formatDateTime(cronFreshness?.lastSuccessAt)}</span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.last_run', 'Dernière exécution')}</span>
             <span className="font-mono text-xs">{formatDateTime(cronFreshness?.lastRunAt)}</span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.age', 'Ancienneté (minutes)')}</span>
             <span className="font-mono text-xs">
               {typeof cronFreshness?.ageMinutes === 'number' ? cronFreshness.ageMinutes : '-'}
             </span>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.thresholds', 'Seuils retard / échec (minutes)')}</span>
             <span className="font-mono text-xs">
               {typeof cronFreshness?.thresholds?.staleMinutes === 'number'
@@ -274,7 +274,7 @@ export default function AdminObservability() {
       {adminStats && (
         <Card>
           <CardHeader>
-            <CardTitle as="h2" className="flex items-center gap-2">
+            <CardTitle as="h2" className="flex flex-wrap items-center gap-2">
               <Database className="h-4 w-4" />
               {t('admin:observability.inventory', 'Inventaire des données')}
             </CardTitle>
@@ -311,13 +311,13 @@ export default function AdminObservability() {
       {/* ── Email Provider Health ── */}
       <Card>
         <CardHeader>
-          <CardTitle as="h2" className="flex items-center gap-2">
+          <CardTitle as="h2" className="flex flex-wrap items-center gap-2">
             <Mail className="h-4 w-4" />
             {t('admin:observability.emails', 'E-mails')}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.provider', 'Fournisseur')}</span>
             <Badge data-testid="obs-mail-provider" className={!healthDeep ? badgeClassForOk(undefined) : mailerOn
               ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
@@ -326,7 +326,7 @@ export default function AdminObservability() {
               {!healthDeep ? notRead : mailerOn ? mailer.provider : t('admin:observability.no_mailer', 'Aucun : aucun e-mail n’est envoyé')}
             </Badge>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <span>{t('admin:observability.from_address', 'Adresse d’expédition configurée')}</span>
             <Badge data-testid="obs-mail-from" className={badgeClassForOk(healthDeep ? Boolean(mailer?.fromPresent) : undefined)}>
               {!healthDeep ? notRead : mailer?.fromPresent ? t('admin:observability.yes_caps', 'OUI') : t('admin:observability.no_caps', 'NON')}

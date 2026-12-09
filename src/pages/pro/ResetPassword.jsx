@@ -27,6 +27,7 @@ export default function ResetPassword() {
     if (!token) {
         return (
             <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-4">
+                <SEO title={`${t('pro:reset.nouveau_mot_passe', 'Nouveau mot de passe')} — ${t('pro:layout.accesdirect_pro', 'AccesDirect Pro')}`} noindex={true} />{/* R13 sweep (RGAA 8.6): this state kept the generic title */}
                 <h1 className="text-xl font-bold text-slate-900">{t('pro:reset.nouveau_mot_passe', 'Nouveau mot de passe')}</h1>
                 <Alert variant="destructive" className="max-w-md">
                     <AlertCircle className="h-4 w-4" />
@@ -76,7 +77,7 @@ export default function ResetPassword() {
 
     return (
         <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-            <SEO title={t('pro:reset.nouveau_mot_passe', 'Nouveau mot de passe')} noindex={true} />
+            <SEO title={`${t('pro:reset.nouveau_mot_passe', 'Nouveau mot de passe')} — ${t('pro:layout.accesdirect_pro', 'AccesDirect Pro')}`} noindex={true} />
             <Card className="w-full max-w-md">
                 <CardHeader>
                     <CardTitle as="h1">{t('pro:reset.nouveau_mot_passe', 'Nouveau mot de passe')}</CardTitle>

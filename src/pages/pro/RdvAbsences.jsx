@@ -135,7 +135,7 @@ export default function ProRdvAbsences() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{editingId ? t('pro:rdv_absences.edit_title', 'Modifier une absence') : t('pro:rdv_absences.add_title', 'Ajouter une absence')}</CardTitle>
+          <CardTitle as="h2">{editingId ? t('pro:rdv_absences.edit_title', 'Modifier une absence') : t('pro:rdv_absences.add_title', 'Ajouter une absence')}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="mb-4 text-sm text-slate-600" data-testid="pro-timeoff-scope-help">
@@ -206,7 +206,7 @@ export default function ProRdvAbsences() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('pro:rdv_absences.list_title', 'Absences configurées')}</CardTitle>
+          <CardTitle as="h2">{t('pro:rdv_absences.list_title', 'Absences configurées')}</CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (

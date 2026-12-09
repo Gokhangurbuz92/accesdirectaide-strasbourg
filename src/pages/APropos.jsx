@@ -115,17 +115,17 @@ export default function APropos() {
                 <div className="relative border-s border-slate-200 ms-3 ps-6 mt-6 space-y-8">
                   <div className="relative">
                     <div className="absolute -start-[31px] bg-blue-600 text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">1</div>
-                    <h4 className="font-bold text-slate-900">{t('about:apropos.deployment.pilot.title', 'Phase pilote (Strasbourg)')}</h4>
+                    <h3 className="font-bold text-slate-900">{t('about:apropos.deployment.pilot.title', 'Phase pilote (Strasbourg)')}</h3>
                     <p className="text-sm text-slate-600 mt-1">{t('about:apropos.deployment.pilot.text', "Lancement à Strasbourg et dans l'Eurométropole (Bas-Rhin) pour éprouver la précision des données associatives locales pour une utilité immédiate pour les travailleurs sociaux alsaciens.")}</p>
                   </div>
                   <div className="relative">
                     <div className="absolute -start-[31px] bg-slate-200 text-slate-600 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">2</div>
-                    <h4 className="font-bold text-slate-900">{t('about:apropos.deployment.region.title', 'Étape Grand-Est')}</h4>
+                    <h3 className="font-bold text-slate-900">{t('about:apropos.deployment.region.title', 'Étape Grand-Est')}</h3>
                     <p className="text-sm text-slate-600 mt-1">{t('about:apropos.deployment.region.text', "Projet : étendre le service à la région Grand-Est. Aucun partenariat n'est conclu à ce jour.")}</p>
                   </div>
                   <div className="relative">
                     <div className="absolute -start-[31px] bg-slate-200 text-slate-600 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ring-4 ring-white">3</div>
-                    <h4 className="font-bold text-slate-900">{t('about:apropos.deployment.national.title', 'France Entière')}</h4>
+                    <h3 className="font-bold text-slate-900">{t('about:apropos.deployment.national.title', 'France Entière')}</h3>
                     <p className="text-sm text-slate-600 mt-1">{t('about:apropos.deployment.national.text', "Objectif long terme : une cartographie sociale exhaustive et ouverte sur tout l'hexagone.")}</p>
                   </div>
                 </div>

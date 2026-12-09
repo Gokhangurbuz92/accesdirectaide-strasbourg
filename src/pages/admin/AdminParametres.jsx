@@ -46,7 +46,7 @@ function ProfilTab({ user }) {
 
     return (
         <div className="space-y-6">
-            <h3 className="text-lg font-semibold">{t('admin:parametres.profile_title', 'Profil administrateur')}</h3>
+            <h2 className="text-lg font-semibold">{t('admin:parametres.profile_title', 'Profil administrateur')}</h2>
             <div className="space-y-3">
                 <div className="flex items-start gap-4 p-4 rounded-lg border bg-white">
                     <Mail className="h-5 w-5 text-blue-500 mt-0.5 flex-shrink-0" />
@@ -87,7 +87,7 @@ function NotificationsTab() {
     const { t } = useT('admin');
     return (
         <div className="space-y-6" data-testid="admin-notifications-routing">
-            <h3 className="text-lg font-semibold">{t('admin:parametres.alerts_title', 'Où arrivent les alertes')}</h3>
+            <h2 className="text-lg font-semibold">{t('admin:parametres.alerts_title', 'Où arrivent les alertes')}</h2>
             <ul className="list-disc space-y-2 ps-5 text-sm text-slate-800">
                 <li><Trans i18n={i18n} i18nKey="admin:parametres.alerts_outages" defaults="<0>Pannes et erreurs critiques</0> : envoyées au webhook d’alerte configuré sur le serveur (ALERT_WEBHOOK_URL) et au suivi des erreurs ; visibles dans « Observabilité »." components={[<strong key="s" />]} /></li>
                 <li><Trans i18n={i18n} i18nKey="admin:parametres.alerts_content" defaults="<0>Contenu à traiter</0> (signalements, demandes, décisions en attente) : la page « À traiter » du tableau de bord." components={[<strong key="s" />]} /></li>
@@ -107,7 +107,7 @@ function SecurityTab() {
     const { t } = useT('admin');
     return (
         <div className="space-y-6">
-            <h3 className="text-lg font-semibold">{t('admin:parametres.security_title', 'Sécurité du compte admin')}</h3>
+            <h2 className="text-lg font-semibold">{t('admin:parametres.security_title', 'Sécurité du compte admin')}</h2>
             <div className="space-y-4">
                 <div className="flex items-center justify-between p-4 rounded-lg border bg-white">
                     <div className="flex items-start gap-4">
@@ -225,7 +225,7 @@ function SessionsTab() {
     };
     return (
         <div className="space-y-6" data-testid="admin-sessions">
-            <h3 className="text-lg font-semibold">{t('admin:parametres.sessions_title', 'Sessions administrateur')}</h3>
+            <h2 className="text-lg font-semibold">{t('admin:parametres.sessions_title', 'Sessions administrateur')}</h2>
             <p className="text-sm text-slate-700">{t('admin:parametres.sessions_intro', "Chaque session est vérifiée à chaque requête : un compte désactivé ou une session terminée n'ouvre plus rien.")}</p>
             <Button variant="outline" onClick={() => adminClient.auth.logout()} data-testid="admin-logout-all">{t('admin:parametres.logout_all', 'Terminer toutes mes sessions')}</Button>
             {msg && <p id="admin-sessions-message" role={refused ? 'alert' : 'status'} className={refused ? 'text-sm font-medium text-red-700' : 'text-sm text-slate-800'}>{msg}</p>}

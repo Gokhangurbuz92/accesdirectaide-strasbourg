@@ -151,14 +151,14 @@ export default function SourcesMethode() {
                 <div className="flex gap-3">
                   <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-semibold text-slate-900">{t('about:sources.charter.updates.title', 'Mises à jour régulières')}</h4>
+                    <h3 className="font-semibold text-slate-900">{t('about:sources.charter.updates.title', 'Mises à jour régulières')}</h3>
                     <p className="text-sm text-slate-600">{t('about:sources.charter.updates.text', 'Notre connecteur se synchronise aux bases gouvernementales pour assurer la fraîcheur des dispositifs. Les fiches obsolètes sont passées en "Archivé".')}</p>
                   </div>
                 </div>
                 <div className="flex gap-3">
                   <CheckCircle2 className="w-5 h-5 text-green-500 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-semibold text-slate-900">{t('about:sources.charter.trace.title', 'Traçabilité complète')}</h4>
+                    <h3 className="font-semibold text-slate-900">{t('about:sources.charter.trace.title', 'Traçabilité complète')}</h3>
                     <p className="text-sm text-slate-600">{t('about:sources.charter.trace.text', 'Chaque fiche vérifiée indique sa source officielle et la date de la dernière vérification, avec un lien « Consulter la source » vers le site officiel.')}</p>
                   </div>
                 </div>

@@ -37,6 +37,7 @@ export default function ToolDetail() {
     if (state === 'failed') return <div className="max-w-4xl mx-auto px-4 py-8"><h1 className="sr-only">{t('tools:detail.heading', 'Outil')}</h1><LoadError what={t('tools:detail.error-what', 'cet outil')} onRetry={() => setAttempt((n) => n + 1)} testId="tool-error" /></div>;
     if (!tool) return (
         <div className="max-w-4xl mx-auto px-4 py-8 text-center" data-testid="tool-missing">
+            <SEO title={t('tools:detail.missing.title', 'Outil introuvable')} noindex />{/* R13 sweep (RGAA 8.6): this state kept the generic site title */}
             <h1 className="text-2xl font-bold text-slate-900 mb-2">{t('tools:detail.missing.title', 'Outil introuvable')}</h1>
             <p className="text-slate-700 mb-4">{t('tools:detail.missing.text', 'Cet outil n\'existe pas ou n\'est pas publié.')}</p>
             <Link to="/outils" className="text-blue-700 underline underline-offset-2">{t('tools:detail.missing.link', 'Voir les outils publiés')}</Link>

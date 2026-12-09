@@ -65,12 +65,12 @@ export default function BookingConfigPanel({ canEdit }) {
       </label>
 
       {view.services.length ? (
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2">{/* R13 sweep (RGAA 10.12): a fieldset is min-content wide by default; it may now shrink at 320 px */}
           <legend className="text-sm font-medium text-slate-800">{t('pro:booking_config.per_service', 'Par service (facultatif)')}</legend>
           {view.services.map((s) => (
             <label key={s.id} className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
               <span className="min-w-40" {...fr}>{s.name}</span>
-              <select className="h-11 rounded-md border border-slate-300 bg-white px-3 text-sm" disabled={!canEdit || state === 'saving'} value={view.serviceConfirmation[s.id] || ''}
+              <select className="h-11 min-w-0 max-w-full rounded-md border border-slate-300 bg-white px-3 text-sm" disabled={!canEdit || state === 'saving'} value={view.serviceConfirmation[s.id] || ''}
                 onChange={(e) => save({ serviceConfirmation: { [s.id]: e.target.value === 'APPROVAL' ? 'APPROVAL' : e.target.value === 'DIRECT' ? 'DIRECT' : null } })}>
                 <option value="">{t('pro:booking_config.as_structure', 'Comme la structure')}</option>
                 <option value="DIRECT">{t('pro:booking_config.short_direct', 'Confirmation directe')}</option>

@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';   // R13: the closed screen sets the document title (SEO / Helmet)
 import { isAllowedInPublicBeta, isPublicBetaRestricted, PUBLIC_BETA_MESSAGE, surfaceOf, openSurfaces } from '../../api/_utils/public-beta.js';
 import { evaluateReleasePreflight } from '../../scripts/release-preflight.mjs';
 import { isBetaRestrictedPath, openLinks } from '../../src/lib/publicBeta.js';
@@ -183,7 +184,7 @@ describe('browser side', () => {
       expect(isBetaRestrictedPath(p), p).toBe(false);
   });
   it('shows the French beta notice and the unavailable page', () => {
-    render(createElement(MemoryRouter, null, createElement(PublicBetaBanner), createElement(PublicBetaUnavailable)));
+    render(createElement(HelmetProvider, null, createElement(MemoryRouter, null, createElement(PublicBetaBanner), createElement(PublicBetaUnavailable))));
     expect(screen.getByTestId('public-beta-banner').textContent).toContain('Bêta publique');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Cette fonction n’est pas encore ouverte');
     expect(screen.getByRole('link', { name: 'Rechercher une aide' }).getAttribute('href')).toBe('/aides');
@@ -191,13 +192,13 @@ describe('browser side', () => {
   });
   it('6B regression (18/11): with accounts open, a closed screen no longer says that creating an account will open later', async () => {
     const closedText = () => screen.getByTestId('public-beta-later').textContent;
-    render(createElement(MemoryRouter, null, createElement(PublicBetaUnavailable)));
+    render(createElement(HelmetProvider, null, createElement(MemoryRouter, null, createElement(PublicBetaUnavailable))));
     expect(closedText()).toContain('La création de compte');
     cleanup();
     vi.stubEnv('VITE_PUBLIC_BETA_OPEN_SURFACES', 'admin,accounts');
     vi.resetModules();
     const { PublicBetaUnavailable: Unavailable } = await import('../../src/components/beta/PublicBeta.jsx');
-    render(createElement(MemoryRouter, { initialEntries: ['/compte/messages'] }, createElement(Unavailable)));
+    render(createElement(HelmetProvider, null, createElement(MemoryRouter, { initialEntries: ['/compte/messages'] }, createElement(Unavailable))));
     expect(closedText()).toContain('Vous pouvez déjà créer un compte personnel');
     expect(closedText()).not.toContain('La création de compte');
     expect(closedText()).not.toContain('Rien ne vous est demandé');
@@ -218,7 +219,7 @@ describe('browser side', () => {
     vi.stubEnv('VITE_LEGAL_DATA_PROTECTION_CONTACT', 'Association test — contact@exemple.test');
     vi.resetModules();
     const { PublicBetaUnavailable: Unavailable } = await import('../../src/components/beta/PublicBeta.jsx');
-    render(createElement(MemoryRouter, { initialEntries: ['/contact?sujet=signalement_erreur'] }, createElement(Unavailable)));
+    render(createElement(HelmetProvider, null, createElement(MemoryRouter, { initialEntries: ['/contact?sujet=signalement_erreur'] }, createElement(Unavailable))));
     const link = screen.getByRole('link', { name: 'contact@exemple.test' });
     expect(link.getAttribute('href')).toBe('mailto:contact@exemple.test');
     vi.unstubAllEnvs(); vi.stubEnv('KV_REST_API_URL', 'http://localhost'); vi.stubEnv('KV_REST_API_TOKEN', 'mock-token');

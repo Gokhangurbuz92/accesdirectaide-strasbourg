@@ -225,7 +225,7 @@ export default function ImpactReports() {
                         {/* Daily Activity Chart */}
                         <Card>
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-sm font-bold flex items-center gap-2">
+                                <CardTitle as="h2" className="text-sm font-bold flex items-center gap-2">
                                     <Calendar size={14} className="text-indigo-500" />
                                     {t('pro:impact.daily_activity', 'Activité quotidienne')}
                                 </CardTitle>
@@ -282,7 +282,7 @@ export default function ImpactReports() {
                         {/* Themes Pie Chart */}
                         <Card>
                             <CardHeader className="pb-2">
-                                <CardTitle className="text-sm font-bold flex items-center gap-2">
+                                <CardTitle as="h2" className="text-sm font-bold flex items-center gap-2">
                                     <TrendingUp size={14} className="text-indigo-500" />
                                     {t('pro:impact.by_service', 'Répartition par service')}
                                 </CardTitle>
@@ -351,7 +351,7 @@ export default function ImpactReports() {
                     {/* Status breakdown */}
                     <Card>
                         <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-bold">{t('pro:impact.by_status', 'Répartition par statut')}</CardTitle>
+                            <CardTitle as="h2" className="text-sm font-bold">{t('pro:impact.by_status', 'Répartition par statut')}</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="flex flex-wrap gap-3">
@@ -394,7 +394,7 @@ function KpiCard({ label, value, icon, sub }) {
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-xs font-medium text-slate-700">{label}</CardTitle>
+                <CardTitle as="h2" className="text-xs font-medium text-slate-700">{label}</CardTitle>
                 {icon}
             </CardHeader>
             <CardContent>

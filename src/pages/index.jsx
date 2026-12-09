@@ -492,7 +492,7 @@ function PagesContent() {
                                     <Route path="parametres" element={<AdminParametres />} />
                                 </Route>
                                 {/* R37: an unknown /admin page was blank (no catch-all in this block); the friendly 404, outside the guarded layout */}
-                                <Route path="*" element={<ServiceError code={404} />} />
+                                <Route path="*" element={<ServiceError code={404} standalone />} />
                             </Routes>
                             </Suspense>
                         </m.div>
@@ -582,7 +582,7 @@ function PagesContent() {
                                     <Route path="accompagnement" element={<ProGuard><ProAccompagnement /></ProGuard>} />
                                 </Route>
                                 {/* R37: an unknown /pro page was blank (no catch-all in this block) */}
-                                <Route path="*" element={<ServiceError code={404} />} />
+                                <Route path="*" element={<ServiceError code={404} standalone />} />
                             </Routes>
                             </Suspense>
                         </m.div>

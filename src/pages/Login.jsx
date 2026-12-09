@@ -47,7 +47,7 @@ export default function Login() {
                                 <User className="w-6 h-6" aria-hidden="true" />
                             </div>
                             <div className="ms-4 text-start">
-                                <h3 className="font-semibold text-lg text-gray-900">{t('account:login.citizen', 'Particulier')}</h3>
+                                <h2 className="font-semibold text-lg text-gray-900">{t('account:login.citizen', 'Particulier')}</h2>
                                 <p className="text-sm text-gray-500">{t('account:login.citizen_hint', 'Gérer mes aides et mes rendez-vous')}</p>
                             </div>
                         </div>
@@ -59,7 +59,7 @@ export default function Login() {
                                 <Briefcase className="w-6 h-6" aria-hidden="true" />
                             </div>
                             <div className="ms-4 text-start">
-                                <h3 className="font-semibold text-lg text-gray-900">{t('account:login.pro', 'Professionnel')}</h3>
+                                <h2 className="font-semibold text-lg text-gray-900">{t('account:login.pro', 'Professionnel')}</h2>
                                 <p className="text-sm text-gray-500">{t('account:login.pro_hint', 'Accéder à mon espace structure')}</p>
                             </div>
                         </div>

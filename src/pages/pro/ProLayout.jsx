@@ -179,10 +179,13 @@ export default function ProLayout() {
                     <p className="font-bold text-lg text-ada-ink"><span className="ada-wordmark">{t('pro:layout.accesdirect_pro', 'AccesDirect Pro')}</span></p>{/* Q10: the brand is not the page heading — each page has its own h1 */}
                     {user && <NotificationCenter proId={user.id} />}
                 </div>
-                <nav className="flex-1 p-3 space-y-0.5" aria-label={t('pro:layout.navigation_espace_pro', 'Navigation de l\'espace pro')}>
+                {/* R13 sweep (WCAG 2.5.8 / 2.4.11): the account footer was « sticky » over the scrolling menu and covered its last links (axe target-size, a
+                    focused link could sit under it). The menu now scrolls in its own area above the footer; on a very short window (menu under 8 rem) the
+                    whole sidebar still scrolls, as decided on 24/11/2026 */}
+                <nav className="flex-1 min-h-32 overflow-y-auto p-3 space-y-0.5" aria-label={t('pro:layout.navigation_espace_pro', 'Navigation de l\'espace pro')}>
                     <ProNavItems role={user?.role} unreadMessages={unreadMessages} modules={modules} composed={workspace?.navigation || null} />
                 </nav>
-                <div className="sticky bottom-0 border-t border-ada-line bg-ada-surface p-3">
+                <div className="border-t border-ada-line bg-ada-surface p-3">
                     <div className="flex items-center gap-2">
                         <div className="min-w-0 flex-1">
                             <p className="font-medium text-sm text-ada-ink truncate">{user?.email}</p>

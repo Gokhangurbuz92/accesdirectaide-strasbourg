@@ -125,7 +125,7 @@ export default function Resources() {
             </ul>
           )}
           {pages > 1 && (
-            <nav className="flex items-center gap-3" aria-label={t('proresources:common.pagination', 'Pages')}>
+            <nav className="flex flex-wrap items-center gap-3" aria-label={t('proresources:common.pagination', 'Pages')}>
               <Button type="button" variant="outline" className="min-h-11" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('proresources:common.previous', 'Précédent')}</Button>
               <span>{t('proresources:common.page', 'Page {{page}} sur {{pages}}', { page, pages })}</span>
               <Button type="button" variant="outline" className="min-h-11" disabled={page >= pages} onClick={() => setPage(page + 1)}>{t('proresources:common.next', 'Suivant')}</Button>

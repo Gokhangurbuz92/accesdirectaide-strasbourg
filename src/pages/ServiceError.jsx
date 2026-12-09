@@ -20,14 +20,18 @@ import ContactLink from '@/components/ContactLink';
  * Design follows French gov standards.
  * Provides back/home actions, security badge, help link.
  */
-export default function ServiceError({ code = 404 }) {
+/** @param {{ code?: number, standalone?: boolean }} props  standalone: rendered outside a layout (the /pro and /admin catch-alls), so it is its own <main> */
+export default function ServiceError({ code = 404, standalone = false }) {
     const { t } = useT('layout');
     const is404 = code === 404;
+    // R13 sweep (RGAA 12.6): outside a layout this page had no main landmark; inside the public layout it already sits in <main>
+    const Region = standalone ? 'main' : 'section';
+    const regionProps = standalone ? { id: 'main-content', tabIndex: -1 } : {};
 
     return (
         <div className="min-h-screen bg-white flex flex-col" data-testid={is404 ? 'page-not-found' : 'page-error'}>
             <SEO
-                title={`${code} — ${brand.name}`}
+                title={`${is404 ? t('layout:notFound.title', 'Page introuvable') : t('layout:error.temporary', 'Erreur technique temporaire')} (${code})`}
                 description={is404 ? t('layout:notFound.title', 'Page introuvable') : t('layout:error.server', 'Erreur serveur')}
                 noindex
             />
@@ -49,7 +53,7 @@ export default function ServiceError({ code = 404 }) {
                 </div>
             )}
 
-            <section className="flex-1 flex flex-col items-center justify-center p-6 text-center" aria-labelledby="service-error-title">
+            <Region {...regionProps} className="flex-1 flex flex-col items-center justify-center p-6 text-center outline-none" aria-labelledby="service-error-title">
                 {/* Icon */}
                 <div
                     className={`w-24 h-24 rounded-2xl flex items-center justify-center mb-6 shadow-xl transition-transform hover:scale-105 ${is404
@@ -100,7 +104,7 @@ export default function ServiceError({ code = 404 }) {
                 </div>
                 {/* VIS: an unknown address also shows a person to ask */}
                 {is404 && <HumanHelpBlock headingLevel={3} className="w-full" />}
-            </section>
+            </Region>
         </div>
     );
 }

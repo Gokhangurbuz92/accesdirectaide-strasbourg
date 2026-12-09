@@ -48,6 +48,7 @@ export default function GuideDetail() {
     if (failed) return <div className="max-w-4xl mx-auto px-4 py-8"><LoadError what={t('guides:detail.load_what', 'ce guide')} onRetry={() => setAttempt((n) => n + 1)} testId="guide-error" headingLevel={1} /></div>;
     if (!guide) return (
         <div className="max-w-4xl mx-auto px-4 py-8">
+            <SEO title={t('guides:detail.not_found.title', 'Guide introuvable')} noindex />{/* R13 sweep (RGAA 8.6): this state kept the generic site title */}
             <EmptyState
                 headingLevel={1}
                 title={t('guides:detail.not_found.title', 'Guide introuvable')}

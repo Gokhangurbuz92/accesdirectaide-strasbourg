@@ -41,7 +41,7 @@ export default function CompteHistorique() {
       {state.error ? <div role="alert" data-testid="historique-error" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900"><p>{state.error}</p><Button type="button" size="sm" variant="outline" className="mt-2" onClick={load}>{t('compte:history.reessayer', 'Réessayer')}</Button></div> : null}
       <div aria-live="polite" role="status" data-testid="historique-status">{message ? <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">{message}</p> : null}</div>
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('compte:history.garder_mon_historique', 'Garder mon historique')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:history.garder_mon_historique', 'Garder mon historique')}</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm text-slate-800">
           <p>{t('compte:history.facultatif_est_utilise_que', 'Facultatif. Il n’est utilisé que pour vous permettre de retrouver vos recherches ; il n’est jamais utilisé pour des statistiques.')}</p>
           <label className="flex items-center gap-2"><input type="checkbox" data-testid="historique-toggle" checked={pending ?? state.enabled} aria-busy={pending !== null || undefined} disabled={Boolean(state.failed || state.loading)} onChange={toggle} /> {t('compte:history.garder_historique_mes_recherches', 'Garder l’historique de mes recherches et des fiches consultées')}</label>
@@ -49,7 +49,7 @@ export default function CompteHistorique() {
       </Card>
       {state.enabled ? (
         <Card>
-          <CardHeader><CardTitle className="text-lg">{t('compte:history.entrees', 'Entrées')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:history.entrees', 'Entrées')}</CardTitle></CardHeader>
           <CardContent>
             {state.entries.length ? (
               <>

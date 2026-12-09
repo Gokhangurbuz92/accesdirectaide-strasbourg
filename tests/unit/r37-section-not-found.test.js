@@ -11,6 +11,7 @@ describe('unknown pages in the admin and pro sections', () => {
     const blocks = src.split(/<Routes[^>]*>/).slice(1).map((b) => b.split('</Routes>')[0]);
     const big = blocks.filter((b) => (b.match(/<Route /g) || []).length > 5);
     expect(big.length).toBeGreaterThanOrEqual(3);
-    for (const b of big) expect(b.trimEnd()).toMatch(/<Route path="\*" element=\{<ServiceError code=\{404\} \/>\} \/>$/);
+    // R13: the /admin and /pro catch-alls sit outside their layout and pass « standalone » (the 404 is then its own <main> landmark)
+    for (const b of big) expect(b.trimEnd()).toMatch(/<Route path="\*" element=\{<ServiceError code=\{404\}( standalone)? \/>\} \/>$/);
   });
 });

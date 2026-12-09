@@ -100,7 +100,7 @@ export default function CompteDelegations() {
 
       {invitation && !state.error ? (
         <Card data-testid="delegation-invitation">
-          <CardHeader><CardTitle className="text-lg">{t('compte:delegations.une_personne_vous_propose', 'Une personne vous propose de l’aider')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:delegations.une_personne_vous_propose', 'Une personne vous propose de l’aider')}</CardTitle></CardHeader>
           <CardContent className="space-y-3 text-sm text-slate-800">
             <p>{t('compte:delegations.acceptant_vous_pourrez_consulter', 'En acceptant, vous pourrez consulter, en lecture seule, ce que cette personne a choisi de partager. Elle verra ce que vous consultez et pourra arrêter à tout moment.')}</p>
             <div className="flex gap-2">
@@ -115,7 +115,7 @@ export default function CompteDelegations() {
       {state.unauth ? null : (<>
       {state.actions?.open ? (
         <Card id="demandes" data-testid="delegation-requests">
-          <CardHeader><CardTitle className="text-lg">{t('compte:delegations.requests_title', 'Demandes à confirmer')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:delegations.requests_title', 'Demandes à confirmer')}</CardTitle></CardHeader>
           <CardContent>
             {state.requests.length ? (
               <ul className="space-y-2">
@@ -135,7 +135,7 @@ export default function CompteDelegations() {
         </Card>
       ) : null}
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('compte:delegations.donner_acces', 'Donner un accès')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:delegations.donner_acces', 'Donner un accès')}</CardTitle></CardHeader>
         <CardContent>
           <form className="space-y-3" onSubmit={invite} data-testid="delegation-form">
             <div><label htmlFor="dlg-email" className="block text-sm text-slate-800">{t('compte:delegations.adresse_mail_personne', 'Adresse e-mail de la personne')}</label>
@@ -162,7 +162,7 @@ export default function CompteDelegations() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('compte:delegations.acces_que_donnes', 'Accès que j’ai donnés')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:delegations.acces_que_donnes', 'Accès que j’ai donnés')}</CardTitle></CardHeader>
         <CardContent>
           {state.granted.length ? (
             <ul className="space-y-2" data-testid="delegation-granted">
@@ -201,7 +201,7 @@ export default function CompteDelegations() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('compte:delegations.acces_donnes', 'Accès qu’on m’a donnés')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:delegations.acces_donnes', 'Accès qu’on m’a donnés')}</CardTitle></CardHeader>
         <CardContent>
           {state.received.length ? (
             <ul className="space-y-2" data-testid="delegation-received">

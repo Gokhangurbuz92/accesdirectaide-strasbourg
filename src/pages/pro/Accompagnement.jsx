@@ -33,7 +33,7 @@ export default function ProAccompagnement() {
       <SEO title={t('pro:assist.title', 'Accompagner une personne')} noindex />
       <h1 className="text-2xl font-bold text-slate-900">{t('pro:assist.title', 'Accompagner une personne')}</h1>
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('pro:assist.how_title', 'Comment ça marche')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('pro:assist.how_title', 'Comment ça marche')}</CardTitle></CardHeader>
         <CardContent className="space-y-2 text-sm text-slate-800">
           <ol className="list-inside list-decimal space-y-1">
             <li>{t('pro:assist.step1', 'La personne se connecte elle-même à son compte, sur son téléphone ou sur un ordinateur.')}</li>
@@ -44,7 +44,7 @@ export default function ProAccompagnement() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('pro:assist.code_title', 'Mon code d’accompagnement')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('pro:assist.code_title', 'Mon code d’accompagnement')}</CardTitle></CardHeader>
         <CardContent className="space-y-3 text-sm text-slate-800">
           <Button type="button" onClick={getCode} disabled={state.loading} data-testid="pro-assist-get-code">{t('pro:assist.get_code', 'Afficher un code')}</Button>
           {state.error ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900" data-testid="pro-assist-error">{state.error}</p> : null}

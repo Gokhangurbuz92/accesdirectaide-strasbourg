@@ -84,7 +84,7 @@ export default function CompteProtectionJuridique() {
 
       {d && d.installed !== false ? (<>
         <Card data-testid="lp-as-person">
-          <CardHeader><CardTitle className="text-lg">{t('legalprotection:person.title', 'Les personnes qui me protègent')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('legalprotection:person.title', 'Les personnes qui me protègent')}</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm text-slate-800">
             {asPerson.length ? asPerson.map((m) => (
               <div key={m.id} className="space-y-2 rounded-md border border-slate-200 p-3" data-testid="lp-person-item" data-state={m.state}>
@@ -118,7 +118,7 @@ export default function CompteProtectionJuridique() {
 
         {requests.length ? (
           <Card data-testid="lp-requests">
-            <CardHeader><CardTitle className="text-lg">{t('legalprotection:requests.title', 'Demandes à confirmer')}</CardTitle></CardHeader>
+            <CardHeader><CardTitle as="h2" className="text-lg">{t('legalprotection:requests.title', 'Demandes à confirmer')}</CardTitle></CardHeader>
             <CardContent className="space-y-3 text-sm text-slate-800">
               {requests.map((r) => (
                 <div key={r.id} className="space-y-2 rounded-md border border-slate-200 p-3">
@@ -134,7 +134,7 @@ export default function CompteProtectionJuridique() {
         ) : null}
 
         <Card data-testid="lp-as-representative">
-          <CardHeader><CardTitle className="text-lg">{t('legalprotection:rep.title', 'Je protège une personne')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('legalprotection:rep.title', 'Je protège une personne')}</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm text-slate-800">
             <p>{t('legalprotection:rep.intro', 'Vous êtes tuteur, curateur, personne habilitée ou mandataire spécial, désigné par un juge. Vous agissez depuis VOTRE compte : vous ne vous connectez jamais au compte de la personne. Elle voit tout ce que vous regardez et faites.')}</p>
             {asRep.map((m) => (
@@ -187,7 +187,7 @@ export default function CompteProtectionJuridique() {
             ))}
 
             <form onSubmit={declare} className="space-y-3 rounded-md border border-slate-200 p-3" data-testid="lp-declare" aria-labelledby={ids('declare')}>
-              <h2 id={ids('declare')} className="text-base font-semibold">{t('legalprotection:declare.title', 'Déclarer une décision du juge')}</h2>
+              <h3 id={ids('declare')} className="text-base font-semibold">{t('legalprotection:declare.title', 'Déclarer une décision du juge')}</h3>
               <p>{t('legalprotection:declare.no_file', 'N’envoyez pas la décision ici. L’administrateur vous contactera pour l’examiner. Seules les informations ci-dessous sont gardées.')}</p>
               <Field id={ids('email')} label={t('legalprotection:declare.email', 'Adresse e-mail du compte de la personne protégée')}><input id={ids('email')} type="email" required autoComplete="off" value={form.personEmail} onChange={(e) => set('personEmail', e.target.value)} className="min-h-11 w-full rounded-md border border-slate-300 px-3" /></Field>
               <fieldset className="space-y-1"><legend className="font-medium">{t('legalprotection:declare.kind', 'Vous êtes')}</legend>

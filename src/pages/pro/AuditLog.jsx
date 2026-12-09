@@ -125,7 +125,7 @@ export default function ProAuditLog() {
                         {t('pro:audit_log.subtitle', 'Traçabilité des accès — Conformité RGPD')}
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                     <Select value={actionFilter} onValueChange={(v) => { setActionFilter(v); setCurrentPage(1); }}>
                         <SelectTrigger className="w-[180px]" aria-label={t('pro:audit_log.filter_label', 'Filtrer le journal par action')}>
                             <SelectValue placeholder={t('pro:audit_log.filter_placeholder', 'Filtrer par action')} />

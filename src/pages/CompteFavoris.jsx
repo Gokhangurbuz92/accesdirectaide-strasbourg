@@ -33,7 +33,7 @@ export default function CompteFavoris() {
       {state.error ? <div role="alert" data-testid="favoris-error" className="rounded-md border border-red-200 bg-red-50 p-3 text-red-900"><p>{state.error}</p><Button type="button" size="sm" variant="outline" className="mt-2" onClick={load}>{t('compte:favorites.reessayer', 'Réessayer')}</Button></div> : null}
       <div aria-live="polite" role="status">{message ? <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">{message}</p> : null}</div>
       <Card>
-        <CardHeader><CardTitle className="text-lg">{t('compte:favorites.fiches_gardees', 'Fiches gardées')}</CardTitle></CardHeader>
+        <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:favorites.fiches_gardees', 'Fiches gardées')}</CardTitle></CardHeader>
         <CardContent>
           {state.favorites.length ? (
             <ul className="space-y-2" data-testid="favoris-list">

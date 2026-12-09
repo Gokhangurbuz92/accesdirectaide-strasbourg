@@ -83,9 +83,9 @@ export default function CatalogueList({ kind, title, published, newPath, editPat
       {verifiable && (items?.length || show !== 'all') ? (
         <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="admin-catalogue-summary">
           <span>{t('admin:catalogue_list.summary', '{{n}} fiches : {{detail}}', { n: allCount, detail: filters.slice(1).map(([k, l]) => `${countOf(k)} ${l.toLowerCase()}`).join(' · ') })}</span>
-          <span className="flex flex-wrap items-center gap-2 sm:ms-auto">
+          <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2 sm:ms-auto">{/* R13 sweep (RGAA 10.12): a flex item never wider than the row, so the select shrinks at 320 px with text spacing */}
             <label htmlFor={`admin-catalogue-show-${kind}`}>{t('admin:catalogue_list.show', 'Afficher')}</label>
-            <select id={`admin-catalogue-show-${kind}`} className="min-h-11 rounded border border-slate-300 px-2" value={show} onChange={(e) => setShow(e.target.value)}>
+            <select id={`admin-catalogue-show-${kind}`} className="min-h-11 min-w-0 max-w-full rounded border border-slate-300 px-2" value={show} onChange={(e) => setShow(e.target.value)}>
               {filters.map(([k, l]) => <option key={k} value={k}>{`${l} (${k === 'all' ? allCount : countOf(k)})`}</option>)}
             </select>
           </span>
@@ -94,11 +94,11 @@ export default function CatalogueList({ kind, title, published, newPath, editPat
       {items?.length ? (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label htmlFor={`admin-catalogue-sort-${kind}`}>{t('admin:catalogue_list.sort', 'Trier')}</label>
-          <select id={`admin-catalogue-sort-${kind}`} className="min-h-11 rounded border border-slate-300 px-2" value={sort} onChange={(e) => setSort(e.target.value)} data-testid="admin-catalogue-sort">
+          <select id={`admin-catalogue-sort-${kind}`} className="min-h-11 min-w-0 max-w-full rounded border border-slate-300 px-2" value={sort} onChange={(e) => setSort(e.target.value)} data-testid="admin-catalogue-sort">
             <option value="recent">{t('admin:catalogue_list.sort_recent', 'Modifiées récemment')}</option>
             <option value="name">{t('admin:catalogue_list.sort_name', 'Par nom (A → Z)')}</option>
           </select>
-          <span className="text-slate-700" data-testid="admin-catalogue-count">{t('admin:catalogue_list.shown', '{{count}} fiche(s) affichée(s)', { count: shown.length })}</span>
+          <span className="text-slate-700" role="status" data-testid="admin-catalogue-count">{/* R13 sweep (RGAA 7.5): the count changes with the filters and the sort; it is announced */}{t('admin:catalogue_list.shown', '{{count}} fiche(s) affichée(s)', { count: shown.length })}</span>
         </div>
       ) : null}
       {meta?.total > (items?.length || 0) ? <p className="rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950" data-testid="admin-catalogue-truncated">{t('admin:catalogue_list.truncated', 'Seules les {{shown}} fiches les plus récemment modifiées sur {{total}} sont affichées : recherchez par nom ou filtrez par état pour atteindre les autres.', { shown: items?.length || 0, total: meta.total })}</p> : null}

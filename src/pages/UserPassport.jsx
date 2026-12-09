@@ -110,6 +110,8 @@ export default function UserPassport() {
     if (error) {
         return (
             <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+                {/* R13 sweep (RGAA 8.6): the error state names the page too */}
+                <SEO title={t('compte:passport.dossier_inaccessible', 'Dossier inaccessible')} noindex />
                 <Card className="max-w-sm w-full text-center">
                     <CardContent className="p-8">
                         <AlertTriangle className="text-amber-500 mx-auto mb-4" size={28} />

@@ -92,7 +92,7 @@ export default function AdminConversations() {
             {/* Header */}
             <div className="bg-white border-b border-slate-200 py-6">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6">
-                    <div className="flex justify-between items-center">
+                    <div className="flex flex-wrap justify-between items-center gap-3">{/* R13 sweep (RGAA 10.11): wraps at 320 px */}
                         <div>
                             <h1 className="text-2xl font-bold text-slate-900 mb-1 flex items-center gap-2">
                                 <MessageSquare className="h-6 w-6 text-indigo-500" />
@@ -102,7 +102,7 @@ export default function AdminConversations() {
                                 {t('admin:conversations.subtitle', 'Performance RAG et analyse des requêtes usagers')}
                             </p>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             <Button variant="outline" size="sm" onClick={handleExportCSV} className="gap-1.5" data-testid="admin-conversations-export">
                                 <Download className="h-3.5 w-3.5" />
                                 {t('admin:conversations.export_csv', 'Export CSV')}
@@ -152,10 +152,10 @@ export default function AdminConversations() {
                     {/* Top Intents */}
                     <Card className="lg:col-span-2">
                         <CardContent className="p-4">
-                            <h3 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                            <h2 className="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
                                 <BarChart3 className="h-4 w-4 text-indigo-500" />
                                 {t('admin:conversations.top_intents', 'Top Intentions Détectées')}
-                            </h3>
+                            </h2>
                             {topIntents.length > 0 ? (
                                 <div className="space-y-2">
                                     {topIntents.map((item, /** @type {string} */ idx) => (
@@ -183,7 +183,7 @@ export default function AdminConversations() {
                     {/* Filter Toolbar */}
                     <Card>
                         <CardContent className="p-4">
-                            <h3 className="font-bold text-slate-800 text-sm mb-3">{t('admin:conversations.filter_mode', 'Filtrer par mode')}</h3>
+                            <h2 className="font-bold text-slate-800 text-sm mb-3">{t('admin:conversations.filter_mode', 'Filtrer par mode')}</h2>
                             <div className="flex flex-col gap-2">
                                 {['all', 'rag', 'lexical', 'static'].map(mode => (
                                     <Button

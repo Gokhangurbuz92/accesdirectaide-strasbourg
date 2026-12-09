@@ -95,9 +95,9 @@ export default function NationalDashboard() {
                     <div className="lg:col-span-2">
                         <Card>
                             <CardContent className="p-6">
-                                <h3 className="font-bold text-slate-800 mb-4">
+                                <h2 className="font-bold text-slate-800 mb-4">
                                     {t('admin:national.hive_title', 'File de modération (Ruche IA)')}
-                                </h3>
+                                </h2>
                                 {hive.length === 0 ? (
                                     <p className="text-sm text-slate-600">{t('admin:national.hive_empty', 'Aucun élément dans la file de modération')}</p>
                                 ) : (
@@ -133,9 +133,9 @@ export default function NationalDashboard() {
                     {/* Territorial Breakdown */}
                     <Card className="bg-slate-900 text-white border-0">
                         <CardContent className="p-6">
-                            <h3 className="font-bold text-teal-400 text-xs uppercase tracking-wider mb-6">
+                            <h2 className="font-bold text-teal-400 text-xs uppercase tracking-wider mb-6">
                                 {t('admin:national.territorial', 'Maillage Territorial')}
-                            </h3>
+                            </h2>
                             {territorial.length === 0 ? (
                                 <p className="text-sm text-slate-300">{t('admin:national.territorial_empty', 'Aucune donnée territoriale')}</p>
                             ) : (

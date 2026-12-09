@@ -206,7 +206,7 @@ export default function RegionalDashboard() {
                     {/* Trend chart */}
                     <Card>
                         <CardHeader className="pb-1">
-                            <CardTitle className="text-xs font-bold flex items-center gap-2">
+                            <CardTitle as="h2" className="text-xs font-bold flex items-center gap-2">
                                 <Activity size={12} className="text-indigo-500" />
                                 {t('pro:regional.trend_title_quarters', 'Rendez-vous des 4 derniers trimestres complets (valeurs inférieures à 5 masquées)')}
                             </CardTitle>

@@ -127,7 +127,7 @@ export default function CompteAccompagnement() {
 
       {state.error ? null : state.current ? (
         <Card data-testid="assist-current">
-          <CardHeader><CardTitle className="text-lg">{t('compte:assist.current_title', 'Le mode accompagnant est en cours')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:assist.current_title', 'Le mode accompagnant est en cours')}</CardTitle></CardHeader>
           <CardContent className="space-y-4 text-sm text-slate-800">
             <p>{t('compte:assist.current_who', '{{name}} vous aide jusqu’à {{time}}.', { name: state.current.helper.name, time: formatDate(state.current.until, { timeStyle: 'short' }) })}</p>
             <p>{t('compte:assist.current_areas', 'Ce qui est ouvert :')} {state.current.areas.map((a) => L.areaShort[a] || a).join(', ')}</p>
@@ -142,7 +142,7 @@ export default function CompteAccompagnement() {
         </Card>
       ) : (
         <Card>
-          <CardHeader><CardTitle className="text-lg">{t('compte:assist.start_title', 'Commencer avec une personne qui m’aide')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:assist.start_title', 'Commencer avec une personne qui m’aide')}</CardTitle></CardHeader>
           <CardContent>
             <form className="space-y-4" onSubmit={start} data-testid="assist-form">
               <div><label htmlFor="assist-name" className="block text-sm text-slate-800">{t('compte:assist.helper_name', 'Nom de la personne qui vous aide')}</label>
@@ -208,7 +208,7 @@ export default function CompteAccompagnement() {
 
       {state.error ? null : (
         <Card>
-          <CardHeader><CardTitle className="text-lg">{t('compte:assist.history_title', 'Historique de l’aide reçue')}</CardTitle></CardHeader>
+          <CardHeader><CardTitle as="h2" className="text-lg">{t('compte:assist.history_title', 'Historique de l’aide reçue')}</CardTitle></CardHeader>
           <CardContent>
             {state.sessions.length ? (
               <ul className="space-y-3" data-testid="assist-history">

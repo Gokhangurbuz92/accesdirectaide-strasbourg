@@ -431,7 +431,7 @@ export default function CaseReview() {
         <h1 className="text-2xl font-bold text-ada-ink">{t('casereview:title', 'Réunions et supervision')}</h1>
         <p className="max-w-3xl text-ada-ink-2">{t('casereview:intro', 'Préparez une réunion de synthèse ou demandez l’avis d’un ou d’une collègue en partageant uniquement les éléments nécessaires, choisis un par un. Personne ne reçoit le dossier entier.')}</p>
       </header>
-      <div role="tablist" aria-label={t('casereview:title', 'Réunions et supervision')} className="flex gap-2">
+      <div role="tablist" aria-label={t('casereview:title', 'Réunions et supervision')} className="flex flex-wrap gap-2">
         {tabs.map(([k, label]) => (
           <button key={k} id={`${idp}-tab-${k}`} type="button" role="tab" aria-selected={tab === k} aria-controls={`${idp}-panel-${k}`} tabIndex={tab === k ? 0 : -1} onKeyDown={onKey}
             className={`min-h-11 rounded-lg border px-4 ${tab === k ? 'border-ada-action bg-ada-action-soft font-semibold text-ada-ink' : 'border-ada-line text-ada-ink-2'}`} onClick={() => setTab(k)}>{label}</button>

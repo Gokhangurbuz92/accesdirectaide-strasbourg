@@ -99,10 +99,10 @@ export default function AdminFeatures() {
                             <div
                                 key={flag.id}
                                 data-testid="admin-feature-flag" data-flag={flag.id} data-enabled={flag.enabled ? 'true' : 'false'}
-                                className="p-5 flex items-center justify-between hover:bg-slate-50 transition"
+                                className="p-5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 transition"
                             >
-                                <div className="space-y-1">
-                                    <div className="flex items-center gap-2">
+                                <div className="min-w-0 space-y-1">{/* R13 sweep (RGAA 10.11): rows wrap at 320 px instead of scrolling sideways */}
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <span className="font-bold text-slate-800">{flagLabels(t)[flag.id] || flag.label}</span>
                                         <code className="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">
                                             {flag.id}
@@ -141,8 +141,8 @@ export default function AdminFeatures() {
                 {/* Env var reference */}
                 <Card>
                     <CardContent className="p-4">
-                        <h3 className="font-bold text-slate-800 mb-3">{t('admin:features.env_vars', 'Variables d\'environnement')}</h3>
-                        <div className="bg-slate-900 rounded-lg p-4 text-sm font-mono text-slate-300 space-y-1">
+                        <h2 className="font-bold text-slate-800 mb-3">{t('admin:features.env_vars', 'Variables d\'environnement')}</h2>
+                        <div className="bg-slate-900 rounded-lg p-4 text-sm font-mono text-slate-300 space-y-1 break-all">
                             {flags.map((/** @type {{ enabled: string | number, id: string | number, label: string | number }} */ flag) => (
                                 <div key={flag.id}>
                                     <span className="text-slate-400"># {flagLabels(t)[flag.id] || flag.label}</span>

@@ -124,7 +124,7 @@ export default function AdminAudit() {
                             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-500">
                                 <ThumbsUp className="h-8 w-8" />
                             </div>
-                            <h3 className="mb-1 text-xl font-bold text-emerald-800">{t('admin:audit.optimal', 'Qualité Optimale !')}</h3>
+                            <h2 className="mb-1 text-xl font-bold text-emerald-800">{t('admin:audit.optimal', 'Qualité Optimale !')}</h2>
                             <p className="text-sm text-emerald-700">
                                 {t('admin:audit.no_negative', 'Aucun retour négatif récent. Le RAG fonctionne bien.')}
                             </p>
@@ -132,9 +132,9 @@ export default function AdminAudit() {
                     </Card>
                 ) : (
                     <div className="space-y-4">
-                        <h3 className="px-1 text-sm font-semibold text-red-600">
+                        <h2 className="px-1 text-sm font-semibold text-red-600">
                             {t('admin:audit.to_improve', { count: logs.length, n: logs.length, defaultValue_one: '⚠️ {{n}} réponse à améliorer', defaultValue_other: '⚠️ {{n}} réponses à améliorer' })}
-                        </h3>
+                        </h2>
                         {logs.map((/** @type {{ createdAt: string | number, id: string | number, message: string | number, searchMode: string | number, userComment: string | number }} */ log) => (
                             <Card key={log.id} className="group transition-all hover:border-red-200 hover:shadow-md">
                                 <CardContent className="p-5">

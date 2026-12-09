@@ -172,7 +172,7 @@ export default function Glossaire() {
                         to={item.lien}
                         className="flex items-center gap-1 text-blue-600 hover:text-blue-800 text-sm font-medium shrink"
                       >
-                        {t('glossary:see', 'Voir')} <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {t('glossary:see', 'Voir')}<span className="sr-only" {...fr}> : {item.terme}</span> <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{/* R13 sweep (RGAA 6.1): ten « Voir » links led to ten places; each now names its term */}
                       </Link>
                     )}
                   </div>

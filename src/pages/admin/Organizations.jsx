@@ -160,9 +160,9 @@ export default function AdminOrganizations() {
     <div className="space-y-4 p-4" data-testid="admin-organizations">
       <h1 className="text-2xl font-bold">{t('admin:organizations.title', 'Organisations')}</h1>
       <p className="text-sm text-slate-700">{t('admin:organizations.intro', 'Trois contrôles distincts : l’identité (vérifiée par une personne d’ADA avec MFA, à partir d’une source officielle), l’activité (active ou suspendue) et la publication D-5 (calculée). Une organisation ne peut recevoir un NOUVEL accès à un dossier ou de NOUVEAUX rendez-vous que si elle est active, vérifiée et a des membres actifs. Rien de ce qui existe n’est supprimé ni annulé automatiquement.')}</p>
-      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); load(q); }}>
+      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); load(q); }}>{/* R13 sweep (RGAA 10.11): the button wraps under the field at 320 px */}
         <label htmlFor="org-q" className="sr-only">{t('admin:organizations.search', 'Rechercher')}</label>
-        <input id="org-q" className="rounded border p-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin:organizations.search_placeholder', 'Nom ou ville')} />
+        <input id="org-q" className="min-w-0 flex-1 rounded border p-2" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('admin:organizations.search_placeholder', 'Nom ou ville')} />
         <Button type="submit" variant="outline">{t('admin:organizations.search', 'Rechercher')}</Button>
       </form>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -176,7 +176,8 @@ export default function AdminOrganizations() {
           <option value="verified">{t('admin:organizations.decision.verified', 'Vérifiées')}</option>
           <option value="pro_pending">{t('admin:organizations.decision.pro_pending', 'Inscriptions ADA Pro à vérifier')}</option>
         </select>
-        {!state.loading && !state.error ? <span className="text-slate-700" data-testid="admin-org-count">{t('admin:organizations.count', '{{shown}} affichée(s) sur {{total}}', { shown: state.items.length, total: state.total })}</span> : null}
+        {/* R13 sweep (RGAA 7.5): one persistent live region, filled once the list is read, so a new filter's count is announced */}
+        <span className="text-slate-700" role="status">{!state.loading && !state.error ? <span data-testid="admin-org-count">{t('admin:organizations.count', '{{shown}} affichée(s) sur {{total}}', { shown: state.items.length, total: state.total })}</span> : null}</span>
       </div>
       {!state.loading && state.total > state.items.length ? <p className="rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950" data-testid="admin-org-truncated">{t('admin:organizations.truncated', 'La liste s’arrête aux {{shown}} premières par ordre alphabétique : recherchez par nom ou ville, ou choisissez une décision.', { shown: state.items.length })}</p> : null}
       {state.error ? <p role="alert" className="text-red-800">{state.error}</p> : null}

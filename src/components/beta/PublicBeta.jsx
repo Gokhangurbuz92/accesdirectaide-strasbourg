@@ -3,6 +3,7 @@ import { Trans } from 'react-i18next';
 import { publicContactEmail } from '@/lib/contactEmail';
 import i18n, { useT } from '@/i18n';
 import { Clock } from 'lucide-react';
+import SEO from '@/components/SEO';
 import { accountsOpened, personalSurfacesOpened } from '@/lib/publicBeta';
 
 const BETA_ACTION = 'inline-flex min-h-11 items-center rounded-xl border border-ada-line-strong bg-ada-surface px-4 py-2 text-sm font-semibold text-ada-ink hover:bg-ada-sunken focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bt-accent focus-visible:ring-offset-2';
@@ -37,6 +38,8 @@ export function PublicBetaUnavailable() {
   return (
     <section data-testid="public-beta-unavailable" aria-labelledby="beta-unavailable-title" className="mx-auto w-full max-w-3xl px-[var(--ada-gutter)] py-12 sm:py-16">
       {/* UI modernisation: one calm card (icon, title, explanation, three ways forward) instead of bare text on the page background */}
+      {/* R13 sweep (RGAA 8.6): the closed screen replaces the page, so it gives the document its own title (it kept the generic site title) */}
+      <SEO title={t('layout:beta.closed.title', 'Cette fonction n’est pas encore ouverte')} noindex />
       <div className="rounded-2xl border border-ada-line bg-ada-surface p-6 text-ada-ink-2 shadow-sm sm:p-10">
       <span className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-800" aria-hidden="true"><Clock className="h-6 w-6" /></span>
       <h1 id="beta-unavailable-title" className="text-2xl font-bold tracking-tight text-ada-ink sm:text-3xl mb-4">{t('layout:beta.closed.title', 'Cette fonction n’est pas encore ouverte')}</h1>

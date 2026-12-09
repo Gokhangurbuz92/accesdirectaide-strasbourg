@@ -73,6 +73,10 @@
    is « compressible » (CSS Sizing 3): it no longer forces its flex / inline parent wider either. */
 @layer base {
   select { max-width: 100%; }
+  /* R13 sweep (WCAG 1.4.10 / 1.4.12, RGAA 10.11 / 10.12): in a flex row a select (and the label or field group around it) kept its longest option as
+     minimum width — in German, Turkish or Ukrainian, or with text spacing, the row went past 320 px. They may now shrink with the row. */
+  :where(select) { min-width: 0; }
+  :where(.flex, .inline-flex) > :where(label, div):has(> select) { min-width: 0; max-width: 100%; }
 }
 
 /* Base Styles */

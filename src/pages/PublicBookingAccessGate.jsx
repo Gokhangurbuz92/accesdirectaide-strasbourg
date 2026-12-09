@@ -8,6 +8,7 @@ import {
   citizenBookingLoginUrl,
 } from '@/lib/rdvBookingAccess';
 import { useT } from '@/i18n';
+import SEO from '@/components/SEO';
 
 export default function PublicBookingAccessGate() {
   const location = useLocation();
@@ -64,8 +65,14 @@ export default function PublicBookingAccessGate() {
   const status = result.key === key ? result.status : 'checking';
   if (status === 'allowed') return <PublicBooking />;
 
+  // R13 sweep (RGAA 8.6): each state of the gate names the page (the document kept the generic site title)
+  const pageTitle = status === 'checking' ? t('booking:gate.checking', 'Vérification de votre session...')
+    : status === 'not-found' ? t('booking:gate.not_found_title', 'Lieu introuvable')
+      : status === 'verify-email' ? t('booking:gate.verify_email_title', 'Adresse e-mail à vérifier')
+        : t('booking:gate.unavailable_title', 'Réservation temporairement indisponible');
   return (
     <section className="mx-auto max-w-xl px-6 py-16 text-center" aria-live="polite">
+      <SEO title={pageTitle} noindex />
       {status === 'checking' ? (
         <p role="status">{t('booking:gate.checking', 'Vérification de votre session...')}</p>
       ) : status === 'not-found' ? (

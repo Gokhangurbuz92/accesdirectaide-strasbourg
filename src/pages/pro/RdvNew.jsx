@@ -191,7 +191,7 @@ export default function ProRdvNew() {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>{t('pro:rdv_new.title', 'Nouveau rendez-vous')}</CardTitle>
+          <CardTitle as="h2">{t('pro:rdv_new.title', 'Nouveau rendez-vous')}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 md:grid-cols-2">
           <label className="space-y-1">
@@ -240,7 +240,7 @@ export default function ProRdvNew() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('pro:rdv_new.available_slots', 'Créneaux disponibles')}</CardTitle>
+          <CardTitle as="h2">{t('pro:rdv_new.available_slots', 'Créneaux disponibles')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {loadingSlots ? (
@@ -271,7 +271,7 @@ export default function ProRdvNew() {
 
       <Card>
         <CardHeader>
-          <CardTitle>{t('pro:rdv_new.beneficiary_info', 'Informations bénéficiaire')}</CardTitle>
+          <CardTitle as="h2">{t('pro:rdv_new.beneficiary_info', 'Informations bénéficiaire')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">

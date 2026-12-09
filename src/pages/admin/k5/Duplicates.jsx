@@ -301,7 +301,7 @@ export default function AdminDuplicates() {
 
       {data.loading ? <p role="status">{t('admin:k5.duplicates.loading', 'Chargement…')}</p> : (
         <>
-          <p className="text-sm" data-testid="dup-counts">{t('admin:k5.duplicates.counts', '{{shown}} paire(s) affichée(s) sur {{total}} à examiner.', { shown: visible.length, total: data.pairs.length })}</p>
+          <p className="text-sm" role="status" data-testid="dup-counts">{t('admin:k5.duplicates.counts', '{{shown}} paire(s) affichée(s) sur {{total}} à examiner.', { shown: visible.length, total: data.pairs.length })}</p>
           <ul className="space-y-2" aria-label={t('admin:k5.duplicates.list', 'Paires proposées')} data-testid="dup-list">
             {paged.items.map((p) => {
               const s = p.assessment || {}; const d = drafts[p.key]; const o = outcomes[p.key]; const probs = d ? draftProblems(p, d) : [];

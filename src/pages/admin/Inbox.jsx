@@ -94,7 +94,7 @@ export default function AdminInbox() {
 
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle>{t('admin:inbox.list_title', 'Actualités ({{n}})', { n: items.length })}</CardTitle>
+                    <CardTitle as="h2">{t('admin:inbox.list_title', 'Actualités ({{n}})', { n: items.length })}</CardTitle>
                     <div className="space-x-2 rtl:space-x-reverse">
                         <Button size="sm" variant="secondary" onClick={fetchInbox}><RefreshCw className="h-4 w-4 me-2" />{t('admin:inbox.refresh', 'Actualiser')}</Button>
                         {selectedIds.length > 0 && (

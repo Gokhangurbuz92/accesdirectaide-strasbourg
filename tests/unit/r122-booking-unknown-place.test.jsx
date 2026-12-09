@@ -5,6 +5,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';   // R13: each gate state sets the document title (SEO / Helmet)
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Gate from '../../src/pages/PublicBookingAccessGate.jsx';
 
@@ -15,7 +16,7 @@ function mount(slug, placeStatus) {
     ? new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 })
     : new Response('{}', { status: placeStatus })));
   Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, replace, search: '', hash: '' } });
-  render(h(MemoryRouter, { initialEntries: [`/rdv/${slug}/booking`] }, h(Routes, null, h(Route, { path: '/rdv/:structureSlug/booking', element: h(Gate) }))));
+  render(h(HelmetProvider, null, h(MemoryRouter, { initialEntries: [`/rdv/${slug}/booking`] }, h(Routes, null, h(Route, { path: '/rdv/:structureSlug/booking', element: h(Gate) })))));
 }
 describe('booking gate — unknown place', () => {
   it('shows « Lieu introuvable » and no sign-in redirect for an unknown slug', async () => {
