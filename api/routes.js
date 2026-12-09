@@ -12,6 +12,7 @@
 
 import { gateRoute } from './_utils/capabilities.js';
 import { assistGateRoute } from './_utils/assist-gate.js';
+import { inputGuardRoute } from './_utils/input-guard.js';
 
 /** @type {Route[]} */
 const routeTable = [
@@ -339,4 +340,5 @@ const routeTable = [
  * @type {Route[]}
  */
 // G14-AID: then the assisted-session gate (api/_utils/assist-gate.js): a session in « mode accompagnant » reaches only the areas the person opened to the helper
-export const routes = routeTable.map((r) => gateRoute(assistGateRoute(r)));
+// R13 security test (finding P2): then the input guard (api/_utils/input-guard.js) — a NUL character is refused 400 before the handler, never sent to PostgreSQL
+export const routes = routeTable.map((r) => gateRoute(assistGateRoute(inputGuardRoute(r))));

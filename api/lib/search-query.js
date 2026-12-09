@@ -123,7 +123,8 @@ export function searchWords(q) {
 export function wordTerms(w) {
   if (w.includes(' ')) return [w];   // R40: an expression (« fin de vie ») is matched as written: the synonyms of its words are other meanings
   const base = w.length > 4 ? w.replace(/[sx]$/, '') : w;
-  return [...new Set([base, ...expandQueryWithSynonyms(w).map(foldAccents)].map((t) => t.trim()).filter((t) => t.length >= 2))].slice(0, 12);
+  // R13 security test: the same length rule as searchWords (a lone digit is a word) — a word with no term built an empty SQL group « () » (500)
+  return [...new Set([base, ...expandQueryWithSynonyms(w).map(foldAccents)].map((t) => t.trim()).filter((t) => t.length >= 2 || /\d/.test(t)))].slice(0, 12);
 }
 
 /**
