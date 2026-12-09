@@ -31,7 +31,7 @@ async function testDevelopmentDB() {
   
   const client = new Client({
     connectionString: DEV_URL,
-    ssl: { rejectUnauthorized: false }
+    ssl: { rejectUnauthorized: true }   // R13-SEC: the server certificate is verified (Neon serves a publicly trusted one)
   });
 
   try {

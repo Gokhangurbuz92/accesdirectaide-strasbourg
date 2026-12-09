@@ -68,7 +68,7 @@ async function main() {
   const isLocal = dbUrl.includes('localhost') || dbUrl.includes('127.0.0.1');
   const pool = new Pool({
     connectionString: dbUrl,
-    ssl: isLocal ? false : { rejectUnauthorized: false },
+    ssl: isLocal ? false : { rejectUnauthorized: true },   // R13-SEC: the server certificate is verified (Neon serves a publicly trusted one)
   });
 
   try {
