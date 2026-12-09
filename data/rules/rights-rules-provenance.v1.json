@@ -178,11 +178,11 @@
   {
    "id": "prime-activite",
    "label": "Prime d'activité",
-   "ruleVersion": "sha256:d8168ac97ed9c4a3",
+   "ruleVersion": "sha256:c254ba3fc8736b5e",
    "status": "OWNER_VALIDATED",
    "review": {
     "kind": "OWNER",
-    "date": "2026-11-22",
+    "date": "2026-12-09",
     "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
    },
    "expertValidated": false,
@@ -588,11 +588,11 @@
   {
    "id": "apa",
    "label": "APA à domicile (allocation personnalisée d'autonomie)",
-   "ruleVersion": "sha256:8f3029e719aa4da0",
+   "ruleVersion": "sha256:d938922f715be801",
    "status": "OWNER_VALIDATED",
    "review": {
     "kind": "OWNER",
-    "date": "2026-11-22",
+    "date": "2026-12-09",
     "basis": "relu et approuvé par le responsable du traitement, sur la base d'une analyse documentaire assistée par IA ; pas une validation d'expert indépendant"
    },
    "expertValidated": false,
