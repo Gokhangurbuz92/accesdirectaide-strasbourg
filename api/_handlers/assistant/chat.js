@@ -15,6 +15,8 @@ import { claimsEntitlement } from '../../lib/entitlementWording.js';
 import { stripIdentifiers } from '../../_utils/redact.js';
 // R11-E2: the guards live in api/lib/assistant-guards.js (shared with the professional functions, which must never import this handler)
 import { containsSensitiveData, isPromptInjectionAttempt, isLegalAdviceRequest, normalizeForGuard, claimsEligibility, ELIGIBILITY_CLAIMS, answerUsesOnlyRetrievedUrls, inventedFigures, mentionsWebAddress, withoutInstructions } from '../../lib/assistant-guards.js';
+// D17 (owner 09/12/2026, AIPD-EXT-D17-PLAN): the opt-in « utiliser mon plan » — codes and states only, re-validated here, never read from Mon Parcours by the server
+import { PLAN_CONTEXT_NOT_OPEN, PLAN_SYSTEM_INSTRUCTION, planContextOpen, sanitizePlanContext } from '../../lib/assistant-plan-context.js';
 export { ELIGIBILITY_CLAIMS, claimsEligibility };
 
 
@@ -61,10 +63,19 @@ export const ASSISTANT_SYSTEM_INSTRUCTION = [
  * PKG-6 / N14 (R3): the ONLY prompt the local model receives, shared by the handler and scripts/ai-eval.mjs. Records are given without their sourceUrl (the server
  * adds the link of each cited record to `citations`); any URL in the model's text is therefore invented and the answer is refused (answerUsesOnlyRetrievedUrls).
  */
-export function buildModelPrompt({ query, territory, verifiedRecords, assessment }) {
+export function buildModelPrompt({ query, territory, verifiedRecords, assessment, plan }) {
   // R11-E2: a record's sentences addressed to the model are dropped (the record is data, never an instruction)
   const records = (verifiedRecords || []).map((/** @type {Record<string, unknown>} */ r) => { const { sourceUrl, ficheUrl, ...rest } = r; void sourceUrl; void ficheUrl; return { ...rest, ...(typeof rest.summary === 'string' ? { summary: withoutInstructions(rest.summary) } : {}) }; });
-  return JSON.stringify({ query, territory, verifiedRecords: records, ...(Array.isArray(assessment) ? { assessmentReadOnly: assessment } : {}) });
+  // D17: the person's own Mon Parcours tracking (sanitised by api/lib/assistant-plan-context.js), only when a valid, non-empty plan was attached
+  return JSON.stringify({ query, territory, verifiedRecords: records, ...(Array.isArray(assessment) ? { assessmentReadOnly: assessment } : {}),
+    ...(Array.isArray(plan) && plan.length ? { planPersonnelReadOnly: plan.map((p) => ({ code: p.code, label: p.label, status: p.status })) } : {}) });
+}
+
+/** D17: the system instruction — the plan rules are inserted (before the final abstention reminder) only when a plan is attached @param {{ withPlan?: boolean }} [o] */
+export function assistantSystemInstruction({ withPlan = false } = {}) {
+  if (!withPlan) return ASSISTANT_SYSTEM_INSTRUCTION;
+  const lines = ASSISTANT_SYSTEM_INSTRUCTION.split('\n');
+  return [...lines.slice(0, -1), PLAN_SYSTEM_INSTRUCTION, lines[lines.length - 1]].join('\n');
 }
 
 /** G14-AI: the JSON contract said in words (Workers AI also receives it as guided_json); the answer is still parsed and validated with zod */
@@ -295,6 +306,17 @@ export default async function handler(req, res) {
   const ctxError = validateContext(context);
   if (ctxError) return res.status(400).json({ ok: false, requestId, error: 'invalid_context', message: ctxError });
 
+  // D17: a plan is refused while its capability (or Mon Parcours, or the assistant) is closed — nothing is read or forwarded; never logged
+  let plan = null;
+  if (context?.plan !== undefined && context?.plan !== null) {
+    if (!planContextOpen()) {
+      return res.status(400).json({ ok: false, requestId, error: PLAN_CONTEXT_NOT_OPEN, code: PLAN_CONTEXT_NOT_OPEN, message: "L'option « Utiliser mon plan » n'est pas ouverte." });
+    }
+    const checked = sanitizePlanContext(context.plan);
+    if (!checked.ok) return res.status(400).json({ ok: false, requestId, error: 'invalid_context', message: 'context.plan must be a list of at most 20 { code, status }' });
+    plan = checked.plan.length ? checked.plan : null;
+  }
+
   // G14-AI: an emergency is answered with the emergency numbers first, before anything else is read or sent
   if (isEmergency(trimmedMessage)) {
     const out = abstentionPayload(requestId, 'emergency_redirect');
@@ -389,11 +411,11 @@ export default async function handler(req, res) {
     }
 
     const modelStartedAt = Date.now();
-    const prompt = buildModelPrompt({ query: questionText, territory: cloud ? { id: resolvedTerritory.id, officialCode: resolvedTerritory.officialCode, label: resolvedTerritory.label } : resolvedTerritory, verifiedRecords, assessment: Array.isArray(context?.assessment) ? context.assessment.map((a) => ({ rightId: a.rightId, state: a.state })) : undefined });   // R14: the server keeps the promise « code and state only » (extra keys used to reach the model)
+    const prompt = buildModelPrompt({ query: questionText, territory: cloud ? { id: resolvedTerritory.id, officialCode: resolvedTerritory.officialCode, label: resolvedTerritory.label } : resolvedTerritory, verifiedRecords, assessment: Array.isArray(context?.assessment) ? context.assessment.map((a) => ({ rightId: a.rightId, state: a.state })) : undefined, plan });   // R14: the server keeps the promise « code and state only » (extra keys used to reach the model)
     const result = cloud
       ? await generateCitizenWorkersStructuredContent({
         prompt,
-        systemInstruction: `${ASSISTANT_SYSTEM_INSTRUCTION}\n${WORKERS_JSON_INSTRUCTION}`,
+        systemInstruction: `${assistantSystemInstruction({ withPlan: Boolean(plan) })}\n${WORKERS_JSON_INSTRUCTION}`,
         zodSchema: GroundedResponseSchema,
         jsonSchema: GROUNDED_JSON_SCHEMA,
         maxTokens: 600,
@@ -401,7 +423,7 @@ export default async function handler(req, res) {
       })
       : await generateCitizenLocalStructuredContent({
         prompt,
-        systemInstruction: ASSISTANT_SYSTEM_INSTRUCTION,
+        systemInstruction: assistantSystemInstruction({ withPlan: Boolean(plan) }),
         zodSchema: GroundedResponseSchema,
         tools: [],
         timeoutMs: 30000,

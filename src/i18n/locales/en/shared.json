@@ -305,5 +305,9 @@
  "feedback.reason_outdated": "Some information is out of date",
  "feedback.reason_link": "A link does not work",
  "feedback.reason_hours": "Wrong opening hours or address",
- "feedback.reason_other": "Other"
+ "feedback.reason_other": "Other",
+ "chat.plan_toggle": "Use my plan (Mon Parcours)",
+ "chat.plan_help_cloud": "Optional, for this conversation only. If you tick it, each question also sends the type and status of your current Mon Parcours steps. Never your notes, dates, names, places or documents. The answer is computed by Cloudflare, an American company. AccesDirectAide keeps nothing. According to Cloudflare, nothing is used to train its models. Your plan is your own tracking, not a decision: only the organisation decides.",
+ "chat.plan_help_local": "Optional, for this conversation only. If you tick it, each question also sends the type and status of your current Mon Parcours steps. Never your notes, dates, names, places or documents. The answer is computed by AccesDirectAide’s own model, with no external service. Nothing is kept. Your plan is your own tracking, not a decision: only the organisation decides.",
+ "chat.plan_not_sent": "No current step of your plan could be attached: the question was asked without it."
 }

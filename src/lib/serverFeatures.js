@@ -6,7 +6,8 @@ import { useEffect, useState } from 'react';
  * dossier sharing depends on its capabilities (citizen.shared_dossier, citizen.saved_diagnostic, the HDS-only routes). With « documents » open and the
  * capability closed, /diagnostic offered « Partager le dossier » and the server answered 503. The browser now asks GET /api/status once (no personal data,
  * the server caches it 30 s) and offers sharing only when the server says it serves it. Unknown (loading, error, old server) = not offered (fail closed).
- * @typedef {'sharedDossiers' | 'diagnosticShare' | 'hdsGateway'} ServerFeature
+ * D17: assistantPlanContext — the assistant accepts the opt-in « utiliser mon plan » (src/lib/assistantPlan.js).
+ * @typedef {'sharedDossiers' | 'diagnosticShare' | 'hdsGateway' | 'assistantPlanContext'} ServerFeature
  */
 
 /** @param {unknown} body @param {ServerFeature} name @returns {boolean} */

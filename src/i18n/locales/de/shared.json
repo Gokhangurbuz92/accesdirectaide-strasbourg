@@ -305,5 +305,9 @@
  "feedback.reason_outdated": "Eine Angabe ist nicht mehr aktuell",
  "feedback.reason_link": "Ein Link funktioniert nicht",
  "feedback.reason_hours": "Öffnungszeiten oder Adresse falsch",
- "feedback.reason_other": "Sonstiges"
+ "feedback.reason_other": "Sonstiges",
+ "chat.plan_toggle": "Meinen Plan verwenden (Mon Parcours)",
+ "chat.plan_help_cloud": "Freiwillig, nur für dieses Gespräch. Wenn Sie es ankreuzen, sendet jede Frage auch Art und Stand Ihrer laufenden Schritte in Mon Parcours. Niemals Ihre Notizen, Daten, Namen, Orte oder Dokumente. Die Antwort wird von Cloudflare berechnet, einem US-amerikanischen Unternehmen. AccesDirectAide speichert nichts. Laut Cloudflare wird nichts zum Training seiner Modelle verwendet. Ihr Plan ist Ihre eigene Übersicht, keine Entscheidung: Nur die zuständige Stelle entscheidet.",
+ "chat.plan_help_local": "Freiwillig, nur für dieses Gespräch. Wenn Sie es ankreuzen, sendet jede Frage auch Art und Stand Ihrer laufenden Schritte in Mon Parcours. Niemals Ihre Notizen, Daten, Namen, Orte oder Dokumente. Die Antwort wird vom eigenen Modell von AccesDirectAide berechnet, ohne externen Dienst. Nichts wird gespeichert. Ihr Plan ist Ihre eigene Übersicht, keine Entscheidung: Nur die zuständige Stelle entscheidet.",
+ "chat.plan_not_sent": "Kein laufender Schritt Ihres Plans konnte angehängt werden: Die Frage wurde ohne ihn gestellt."
 }

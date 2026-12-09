@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useId, useRef, useState, useCallback } from 'react';
 import { Compass, Send, X, Loader2, RefreshCw, ExternalLink, MapPin, Sparkles, ShieldCheck } from 'lucide-react';
 import FeedbackButtons from '@/components/assistant/FeedbackButtons';
 import { ensureCsrfHeaders } from '@/lib/csrf';
@@ -7,6 +7,7 @@ import { ASSISTANT_OPEN_EVENT } from '@/lib/assistantBridge';
 import i18n, { useLanguage, useT } from '@/i18n';
 import { Trans } from 'react-i18next';
 import { assistantMessage, assistantUsesCloud, chatFailure } from '@/lib/chatOutcome';
+import { fetchPlanForAssistant, usePlanOptionAvailable } from '@/lib/assistantPlan';
 
 /** French text inside any interface language: the assistant answers, cites and is asked in French (context.lang = 'fr') */
 const FR = { lang: 'fr', dir: 'ltr' };
@@ -63,6 +64,12 @@ export default function ChatAssistant({ embedded = false }) {
   const [pendingQuestion, setPendingQuestion] = useState(/** @type {{ text: string, fr?: boolean } | null} */(null));
   // R13 (D17): the pistes of the result page, attached on the person's request (read-only on the server, removable here, never stored)
   const [assessment, setAssessment] = useState(/** @type {Array<{ rightId: string, state: string }> | null} */(null));
+  // D17 (owner 09/12/2026): « Utiliser mon plan » — off by default, this conversation only (never stored), offered only when the server opens it to a signed-in person
+  const planOffered = usePlanOptionAvailable(isOpen);
+  const [usePlan, setUsePlan] = useState(false);
+  const [planRefused, setPlanRefused] = useState(false);
+  const [planNotice, setPlanNotice] = useState('');
+  const planActive = planOffered && !planRefused && usePlan;
   const [rgpdDismissed, setRgpdDismissed] = useState(() => typeof window !== 'undefined' && !!localStorage.getItem('ada_chatbot_rgpd_dismissed'));
   const endOfMessagesRef = useRef(null);
   const inputRef = useRef(null);
@@ -113,6 +120,22 @@ export default function ChatAssistant({ embedded = false }) {
     setMessages((prev) => [...prev, message]);
   }, []);
 
+  /** D17: the context of one question; the plan is read at the moment of the question, only while the box is ticked */
+  const contextFor = useCallback(async (/** @type {string | null} */ territoryForServer) => {
+    const ctx = { lang: 'fr', ...(territoryForServer ? { territory: territoryForServer } : {}), ...(assessment ? { assessment } : {}) };
+    if (!planActive) { setPlanNotice(''); return ctx; }
+    const plan = await fetchPlanForAssistant();
+    if (!plan || !plan.length) { setPlanNotice(t('shared:chat.plan_not_sent', 'Aucune étape en cours de votre plan n’a pu être jointe : la question a été posée sans lui.')); return ctx; }
+    setPlanNotice('');
+    return { ...ctx, plan };
+  }, [assessment, planActive, t]);
+
+  /** D17: the server closed the option meanwhile — the box disappears */
+  const failed = useCallback((/** @type {number} */ status, /** @type {any} */ data) => {
+    if (data?.error === 'PLAN_CONTEXT_NOT_OPEN') { setPlanRefused(true); setUsePlan(false); }
+    setError(chatFailure(status, data, t));
+  }, [t]);
+
   /** Send a message to the local grounded assistant endpoint */
   const handleSubmit = useCallback(
     async (/** @type {{ preventDefault: () => void; }} */ event) => {
@@ -144,7 +167,7 @@ export default function ChatAssistant({ embedded = false }) {
           headers: { 'Content-Type': 'application/json', ...(await csrfHeaders()) },
           body: JSON.stringify({
             message: questionForServer,
-            context: { lang: 'fr', ...(territoryForServer ? { territory: territoryForServer } : {}), ...(assessment ? { assessment } : {}) },
+            context: await contextFor(territoryForServer),
           }),
           signal: controller.signal,
         });
@@ -152,7 +175,7 @@ export default function ChatAssistant({ embedded = false }) {
         const data = await res.json().catch(() => null);
 
         if (!res.ok || !data) {
-          setError(chatFailure(res.status, data, t));
+          failed(res.status, data);
           return;
         }
         await receive(data, questionForServer, territoryForServer);
@@ -163,7 +186,7 @@ export default function ChatAssistant({ embedded = false }) {
         setIsLoading(false);
       }
     },
-    [inputValue, isLoading, territory, pendingQuestion, assessment, t, receive],
+    [inputValue, isLoading, territory, pendingQuestion, t, receive, contextFor, failed],
   );
 
   /** Send a pre-defined prompt */
@@ -183,19 +206,19 @@ export default function ChatAssistant({ embedded = false }) {
 
       const questionForServer = pendingQuestion && !territory ? pendingQuestion : prompt;
       const territoryForServer = pendingQuestion && !territory ? prompt : territory;
-      csrfHeaders()
-        .then((csrf) => fetch('/api/assistant/chat', {
+      Promise.all([csrfHeaders(), contextFor(territoryForServer)])
+        .then(([csrf, context]) => fetch('/api/assistant/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...csrf },
           body: JSON.stringify({
             message: questionForServer,
-            context: { lang: 'fr', ...(territoryForServer ? { territory: territoryForServer } : {}), ...(assessment ? { assessment } : {}) },
+            context,
           }),
           signal: controller.signal,
         }))
         .then(async (res) => {
           const data = await res.json().catch(() => null);
-          if (!res.ok || !data) { setError(chatFailure(res.status, data, t)); return; }
+          if (!res.ok || !data) { failed(res.status, data); return; }
           await receive(data, questionForServer, territoryForServer);
         })
         .catch((err) => {
@@ -204,7 +227,7 @@ export default function ChatAssistant({ embedded = false }) {
         })
         .finally(() => setIsLoading(false));
     },
-    [isLoading, territory, pendingQuestion, assessment, t, receive],
+    [isLoading, territory, pendingQuestion, t, receive, contextFor, failed],
   );
 
   const handleRetry = useCallback(() => {
@@ -280,6 +303,7 @@ export default function ChatAssistant({ embedded = false }) {
           onDismissRgpd={() => { localStorage.setItem('ada_chatbot_rgpd_dismissed', new Date().toISOString()); setRgpdDismissed(true); }}
         />
         <AssessmentAttached count={assessment?.length || 0} onRemove={removeAssessment} notice={removedNotice} />
+        {planOffered && !planRefused ? <PlanToggle checked={usePlan} onChange={setUsePlan} notice={planNotice} /> : null}
         <CompassInput
           inputValue={inputValue}
           setInputValue={setInputValue}
@@ -329,6 +353,7 @@ export default function ChatAssistant({ embedded = false }) {
             onDismissRgpd={() => { localStorage.setItem('ada_chatbot_rgpd_dismissed', new Date().toISOString()); setRgpdDismissed(true); }}
           />
           <AssessmentAttached count={assessment?.length || 0} onRemove={removeAssessment} notice={removedNotice} />
+          {planOffered && !planRefused ? <PlanToggle checked={usePlan} onChange={setUsePlan} notice={planNotice} /> : null}
           <CompassInput
             inputValue={inputValue}
             setInputValue={setInputValue}
@@ -646,6 +671,33 @@ function AssessmentAttached({ count, onRemove, notice = '' }) {
         className="min-h-8 rounded border border-teal-300 bg-white px-2 font-semibold text-teal-900 hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600">
         {t('shared:chat.assessment_remove', 'Retirer')}
       </button>
+    </div>
+  );
+}
+
+/**
+ * D17: the opt-in « Utiliser mon plan (Mon Parcours) » — a native checkbox (keyboard: Tab, Space) with its label and, through aria-describedby, the plain
+ * explanation of what leaves the page and where it goes. Unticked when the conversation starts; nothing is remembered.
+ * @param {{ checked: boolean, onChange: (v: boolean) => void, notice?: string }} props
+ */
+function PlanToggle({ checked, onChange, notice = '' }) {
+  const { t } = useT('shared');
+  const id = useId();
+  const cloud = assistantUsesCloud();
+  return (
+    <div data-testid="assistant-plan-option" className="border-t border-slate-200 bg-slate-50 px-4 py-2 text-xs text-slate-800">
+      <div className="flex items-start gap-2">
+        <input id={`${id}-plan`} type="checkbox" data-testid="assistant-plan-toggle" checked={checked} onChange={(e) => onChange(e.target.checked)}
+          aria-describedby={`${id}-plan-help`}
+          className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-400 text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600" />
+        <label htmlFor={`${id}-plan`} className="font-semibold">{t('shared:chat.plan_toggle', 'Utiliser mon plan (Mon Parcours)')}</label>
+      </div>
+      <p id={`${id}-plan-help`} className="mt-1 ps-6 text-slate-700">
+        {cloud
+          ? t('shared:chat.plan_help_cloud', 'Facultatif, pour cette conversation seulement. Si vous cochez, chaque question envoie aussi le type et l’état de vos étapes en cours de Mon Parcours. Jamais vos notes, dates, noms, lieux ou documents. La réponse est calculée par Cloudflare, une entreprise américaine. AccesDirectAide ne garde rien. Selon Cloudflare, rien ne sert à entraîner ses modèles. Votre plan est votre suivi, pas une décision : seul l’organisme décide.')
+          : t('shared:chat.plan_help_local', 'Facultatif, pour cette conversation seulement. Si vous cochez, chaque question envoie aussi le type et l’état de vos étapes en cours de Mon Parcours. Jamais vos notes, dates, noms, lieux ou documents. La réponse est calculée par le modèle d’AccesDirectAide, sans service externe. Rien n’est gardé. Votre plan est votre suivi, pas une décision : seul l’organisme décide.')}
+      </p>
+      {notice ? <p role="status" data-testid="assistant-plan-notice" className="mt-1 ps-6 text-slate-700">{notice}</p> : null}
     </div>
   );
 }

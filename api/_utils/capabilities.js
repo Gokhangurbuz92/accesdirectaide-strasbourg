@@ -101,6 +101,12 @@ export const CAPABILITIES = Object.freeze({
   // nor the diagnostic. Needs ADA_BETA_OPEN_SURFACES=assistant (during the beta) AND this name in ADA_CAPABILITIES_OPEN (AIPD line « assistant » signed).
   'ai.citizen_assistant': { description: 'citizen assistant (assistant/chat): grounded answers from verified public fiches by the approved AI provider (AI_PROVIDER, api/lib/ai-policy.js); no account, no conversation stored',
     aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no (no dossier, no follow-up; medical questions are refused, art. 9 data are not asked)', surface: 'assistant', aipdRef: 'AIPD § 2.1 « assistant » (Workers AI line to sign)' },
+  // D17 (owner decision 09/12/2026, AIPD-EXT-D17-PLAN): the opt-in « Utiliser mon plan (Mon Parcours) » of the citizen assistant — the browser of a signed-in
+  // person attaches, when she ticks the box, the step-type codes and states of her OPEN Mon Parcours steps (no text, note, date, structure or identifier);
+  // the server never reads Mon Parcours for the assistant. Its own name: it ALSO needs citizen.parcours and ai.citizen_assistant open
+  // (api/lib/assistant-plan-context.js planContextOpen); closed, the toggle is hidden and a plan is refused 400 PLAN_CONTEXT_NOT_OPEN.
+  'ai.citizen_plan_context': { description: 'citizen assistant « utiliser mon plan »: step-type codes and states of the person’s open Mon Parcours steps, sent by her browser on opt-in, per conversation, never stored',
+    aipd: 'out', requiresHds: false, hdsNote: 'not a matrix row: no (codes of the reviewed non-sensitive step list and states only; no free text, no document)', surface: 'assistant', aipdRef: 'AIPD-EXT-D17-PLAN v1.0 (extension to sign; conditions V1–V3)' },
   // R3 (24/11/2026, owner « messaging complete and ready in Production »): the two-way conversation between a person and the structure of ONE of their
   // appointments (RdvConversation*: citizen « Mes messages », ADA Pro « Messages », the appointment's message tab). Outside the AIPD (P6 covers only the
   // optional booking message). HDS: R44 AIPD § 11.5 and R45 matrix row 5 — free text is « probable » HDS in scenario O (ESSMS or health structure) or

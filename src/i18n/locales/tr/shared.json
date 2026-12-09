@@ -305,5 +305,9 @@
  "feedback.reason_outdated": "Bir bilgi güncel değil",
  "feedback.reason_link": "Bir bağlantı çalışmıyor",
  "feedback.reason_hours": "Saatler veya adres yanlış",
- "feedback.reason_other": "Diğer"
+ "feedback.reason_other": "Diğer",
+ "chat.plan_toggle": "Planımı kullan (Mon Parcours)",
+ "chat.plan_help_cloud": "İsteğe bağlıdır, yalnızca bu konuşma için geçerlidir. İşaretlerseniz her soru, Mon Parcours’taki devam eden adımlarınızın türünü ve durumunu da gönderir. Notlarınız, tarihleriniz, adlarınız, yerleriniz veya belgeleriniz asla gönderilmez. Yanıtı bir Amerikan şirketi olan Cloudflare hesaplar. AccesDirectAide hiçbir şey saklamaz. Cloudflare’e göre hiçbir şey modellerini eğitmek için kullanılmaz. Planınız kendi takibinizdir, bir karar değildir: yalnızca ilgili kurum karar verir.",
+ "chat.plan_help_local": "İsteğe bağlıdır, yalnızca bu konuşma için geçerlidir. İşaretlerseniz her soru, Mon Parcours’taki devam eden adımlarınızın türünü ve durumunu da gönderir. Notlarınız, tarihleriniz, adlarınız, yerleriniz veya belgeleriniz asla gönderilmez. Yanıtı, dış hizmet olmadan AccesDirectAide’in kendi modeli hesaplar. Hiçbir şey saklanmaz. Planınız kendi takibinizdir, bir karar değildir: yalnızca ilgili kurum karar verir.",
+ "chat.plan_not_sent": "Planınızdan devam eden hiçbir adım eklenemedi: soru plan olmadan soruldu."
 }

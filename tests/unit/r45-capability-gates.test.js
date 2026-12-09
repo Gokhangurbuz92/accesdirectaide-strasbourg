@@ -408,8 +408,9 @@ describe('closed is not removed: every out-of-AIPD handler stays routed', () => 
     // R12 AIPD review: pro.selections_protected (context C, checked by the selections service and the link_case / share step of pro/selections) and
     // pro.outcome_measurement_export (checked by the pilotage handler and service for format=abs) are dedicated switches inside routes of their parent
     // R12.1 D1-§11B-13: citizen.change_sharing (LAB prototype) is checked inside the citizen/accompaniments handler (actions share_change / withdraw_change)
+    // D17: ai.citizen_plan_context is checked inside the assistant/chat handler (context.plan; api/lib/assistant-plan-context.js)
     const REGISTRY_ONLY = ['citizen.minor_accounts', 'citizen.guardian_access', 'messaging.attachments', 'support.tickets', 'citizen.action_plan',
-      'pro.selections_protected', 'pro.outcome_measurement_export', 'citizen.change_sharing'];
+      'pro.selections_protected', 'pro.outcome_measurement_export', 'citizen.change_sharing', 'ai.citizen_plan_context'];
     for (const n of OUT_OF_AIPD) {
       if (REGISTRY_ONLY.includes(n)) continue;
       const routed = routes.some((r) => capabilitiesOfRoute(r.path.replace(/\/$/, '')).includes(n) || (n === 'video' && r.path === 'rdv'));

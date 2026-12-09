@@ -1,7 +1,7 @@
 // @ts-nocheck
 /**
  * PKG-10 / P24 — public status: what a person can rely on right now, in plain French, WITHOUT internals (no host, version, count, threshold, error text).
- *   GET /api/status → { checkedAt, features: { sharedDossiers, diagnosticShare, hdsGateway }, monitoring: fresh | stale | unknown, components: [{ id, label, state, text }] }   state ∈ operational | degraded | unavailable | info
+ *   GET /api/status → { checkedAt, features: { sharedDossiers, diagnosticShare, hdsGateway, assistantPlanContext }, monitoring: fresh | stale | unknown, components: [{ id, label, state, text }] }   state ∈ operational | degraded | unavailable | info
  *   features (G14-R4): two booleans the browser uses to offer sharing only when the server serves it (api/_utils/capabilities.js sharingAvailability)
  * Components are real dependencies, each checked here with a short time limit:
  *   - comptes : the database answers (SELECT 1)                      → accounts, appointments, dossier sharing
@@ -19,10 +19,13 @@ import { AIProviderPolicy, LOCALITY } from '../lib/ai-policy.js';
 import { isPublicBetaRestricted, openSurfaces } from '../_utils/public-beta.js';
 import { capabilityOpen, sharingAvailability } from '../_utils/capabilities.js';
 import { hdsGatewayState } from '../_utils/hds-gateway.js';
+import { planContextOpen } from '../lib/assistant-plan-context.js';
 
 /** features + hdsGateway (G14-R4, QA v81 DTA-B33): whether this server can issue HDS tickets — a boolean, no origin or reason. The browser skips the
  * ticket request (and its expected 503 HDS_GATEWAY_NOT_CONFIGURED) only when this is explicitly false. */
-const statusFeatures = () => ({ ...sharingAvailability(), hdsGateway: hdsGatewayState().ready });
+// D17: assistantPlanContext — whether the assistant accepts the opt-in « utiliser mon plan » (ai.citizen_plan_context + citizen.parcours + assistant open);
+// closed, the browser hides the toggle
+const statusFeatures = () => ({ ...sharingAvailability(), hdsGateway: hdsGatewayState().ready, assistantPlanContext: planContextOpen() });
 
 const TTL_MS = 30000;
 let cache = null;
