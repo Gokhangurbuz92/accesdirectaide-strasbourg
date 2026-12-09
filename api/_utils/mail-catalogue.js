@@ -17,7 +17,7 @@ export const MAIL_KINDS = Object.freeze([
   'appointment_video', 'appointment_message',
   // A-15 remainder: the account e-mails that had no entry (Mon Parcours reminder, delegation invitation, e-mail change, restriction lift, recovery)
   'parcours_reminder', 'delegation_invitation', 'email_change_confirm', 'email_change_notice', 'restriction_lift', 'account_recovery', 'account_recovery_notice',
-  // B11-A: the notice to the CURRENT address of an account under assisted recovery, with the « Ce n'est pas moi » button (draft text, owner approval pending)
+  // B11-A: the notice to the CURRENT address of an account under assisted recovery, with the « Ce n'est pas moi » button (text approved by the owner 01/12/2026, D-2026-12-01-02)
   'account_recovery_pending',
   // R11-H (AUD-218): the v2 request notices that are not a refusal — a question, a proposal (other time / other professional), an orientation proposal,
   // a waiting-list offer — each have their own neutral kind (no structure, service, date or reason in a subject)
