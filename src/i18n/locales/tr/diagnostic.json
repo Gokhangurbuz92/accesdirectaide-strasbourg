@@ -331,5 +331,13 @@
   "local_share.created": "Bu özet {{date}} tarihinde kişinin cihazında oluşturuldu. ADA onu kaydetmedi. Haklar konusunda yalnızca ilgili kurum karar verir.",
   "local_share.no_answers": "Kişinin yanıtları bu bağlantıda yok: kendi cihazında kaldı.",
   "local_share.reference_date": "Referans tarihi: {{date}}",
-  "local_share.engine": "Motor sürümü: {{version}}"
+  "local_share.engine": "Motor sürümü: {{version}}",
+  "save_leads.button": "Bu yolları alanıma kaydet",
+  "save_leads.hint": "Önerilen yardımlar favorilerinize eklenir. Yanıtlarınız kaydedilmez.",
+  "save_leads.full": "Zaten 200 favoriniz var: başkalarını eklemeden önce bazılarını kaldırın.",
+  "save_leads.done": "Tamam. Bu yardımları favorilerinizde bulabilirsiniz.",
+  "save_leads.open": "Favorilerimi gör",
+  "save_leads.login": "Bu yolları kaydetmek için giriş yapın.",
+  "save_leads.login_link": "Giriş yap",
+  "save_leads.error": "Kayıt yapılamadı. Lütfen daha sonra tekrar deneyin."
 }

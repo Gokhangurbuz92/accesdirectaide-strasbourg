@@ -331,5 +331,13 @@
   "local_share.created": "Diese Zusammenfassung wurde am {{date}} auf dem Gerät der Person erstellt. ADA hat sie nicht gespeichert. Nur die zuständige Stelle entscheidet über Ansprüche.",
   "local_share.no_answers": "Die Antworten der Person sind nicht in diesem Link: Sie sind auf ihrem Gerät geblieben.",
   "local_share.reference_date": "Stichtag: {{date}}",
-  "local_share.engine": "Version der Berechnung: {{version}}"
+  "local_share.engine": "Version der Berechnung: {{version}}",
+  "save_leads.button": "Diese Hinweise in meinem Bereich speichern",
+  "save_leads.hint": "Die vorgeschlagenen Hilfen werden zu Ihren Favoriten hinzugefügt. Ihre Antworten werden nicht gespeichert.",
+  "save_leads.full": "Sie haben bereits 200 Favoriten: Entfernen Sie einige, bevor Sie weitere hinzufügen.",
+  "save_leads.done": "Erledigt. Sie finden diese Hilfen in Ihren Favoriten.",
+  "save_leads.open": "Meine Favoriten ansehen",
+  "save_leads.login": "Melden Sie sich an, um diese Hinweise zu speichern.",
+  "save_leads.login_link": "Anmelden",
+  "save_leads.error": "Das Speichern ist fehlgeschlagen. Bitte versuchen Sie es später erneut."
 }

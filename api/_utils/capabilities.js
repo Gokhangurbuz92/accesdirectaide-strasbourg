@@ -277,6 +277,7 @@ export const ROUTE_CAPABILITIES = Object.freeze({
   'citizen/restriction': ['citizen.account'], 'citizen/espace': ['citizen.account'], 'citizen/notifications': ['citizen.account'],
   'citizen/push': ['citizen.push'], 'citizen/telegram': ['citizen.telegram'], 'citizen/household': ['citizen.household'], 'citizen/guardians': ['citizen.guardians'],
   'citizen/parcours': ['citizen.parcours'], 'citizen/favorites': ['citizen.favorites'], 'citizen/history': ['citizen.history'],
+  'citizen/saved-results': ['citizen.saved_diagnostic', 'citizen.favorites'],   // R13 A12: references to published aides only, in the favourites store
   // G14: my moderation decisions and appeals — the account capability; the handler also answers 503 unless a content capability is open
   'citizen/moderation': ['citizen.account'],
   'citizen/delegations': ['citizen.delegations'], 'citizen/referrals': ['citizen.orientation_records'], 'citizen/shares': ['citizen.shared_dossier'],
@@ -490,6 +491,11 @@ export function sharingAvailability(envVars = process.env) {
     sharedDossiers: capabilityOpen('citizen.shared_dossier', envVars),
     diagnosticShare: closedCapabilityOfRoute(route, envVars) === null && !hdsServiceRoute(capabilitiesOfRoute(route), envVars),
   };
+}
+
+/** R13 A12: whether « Enregistrer ces pistes dans mon espace » is served here (every capability of the route open) @param {Record<string, string | undefined>} [envVars] */
+export function savedResultsAvailable(envVars = process.env) {
+  return closedCapabilityOfRoute('citizen/saved-results', envVars) === null;
 }
 
 /** the refusal body (no data) @param {string} capability */

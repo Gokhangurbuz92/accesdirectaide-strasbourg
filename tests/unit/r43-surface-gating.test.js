@@ -66,7 +66,7 @@ describe('E2 — « accounts » opens the booking scope unless ADA_BETA_ACCOUNTS
   const BOOKING = ['auth/signup', 'auth/login', 'auth/logout', 'auth/verify-email', 'auth/resend-verification', 'auth/forgot-password', 'auth/reset-password',
     'auth/delete-account', 'auth/export-data', 'citizen/profile', 'citizen/age-declaration', 'citizen/email-change', 'citizen/email-change-confirm', 'citizen/phone',
     'citizen/preferences', 'citizen/restriction', 'citizen/espace'];
-  const REST = ['citizen/household', 'citizen/guardians', 'citizen/push', 'citizen/shares', 'citizen/parcours', 'citizen/favorites', 'citizen/history',
+  const REST = ['citizen/household', 'citizen/guardians', 'citizen/push', 'citizen/shares', 'citizen/parcours', 'citizen/favorites', 'citizen/history', 'citizen/saved-results',
     'citizen/delegations', 'citizen/referrals', 'citizen/assist', 'citizen/legal-protection', 'citizen/telegram', 'citizen/accompaniments', 'citizen/case-documents', 'citizen/relations', 'citizen/reception-code'];   // R11-X (obsolete expectation updated): « Mes proches et mes représentants » and the walk-in code stay outside the narrow scope (new closed processings)   // R11 phase C: the documents of my accompaniments, outside the narrow scope like accompaniments   // R11 phase B: « Mes accompagnements » (pro.case_management) is outside the narrow scope   // G14-AID: the assisted mode is outside the narrow scope (ADA_BETA_ACCOUNTS_EXTRA=assist adds it); G14-R3G: legal_protection
   it('serves what booking and the rights need, refuses the rest of the citizen space', () => {
     for (const p of BOOKING) expect(isAllowedInPublicBeta('POST', p, open), p).toBe(true);

@@ -563,6 +563,28 @@ export async function addFavorite(userId, input, db = defaultDb) {
   return { ok: true, status: 200 };
 }
 
+/**
+ * R13 A12 (C12, account-held part, programme A1): « Enregistrer ces pistes dans mon espace » — the aides suggested by the questionnaire are kept as the
+ * person's FAVOURITES (the existing account store, no migration). Only the published aide references are stored: never the answers, a state, an amount,
+ * an estimate or a date of the questionnaire. Closed by default (citizen.saved_diagnostic AND citizen.favorites, api/_utils/capabilities.js).
+ * Input { codes: string[] } (the item codes of the result = aide slugs, at most 20). The 200-favourite cap applies (C10).
+ */
+export const MAX_SAVED_RESULT_CODES = 20;
+export async function saveResultsAsFavorites(userId, input, db = defaultDb) {
+  const raw = input?.codes;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_SAVED_RESULT_CODES || raw.some((c) => typeof c !== 'string' || !c.trim() || c.length > 120))
+    return bad('INVALID_RESULTS', 'Aucune piste à enregistrer.');
+  const codes = [...new Set(raw.map((c) => c.trim()))];
+  let saved = 0; let skipped = 0; let full = false;
+  for (const code of codes) {
+    const r = await addFavorite(userId, { entityType: 'aide', entityId: code }, db);
+    if (r.ok) saved += 1;
+    else if (r.code === 'FAVORITES_FULL') { full = true; skipped += 1; }
+    else skipped += 1;   // not a published aide: nothing kept, no existence oracle beyond the count
+  }
+  return { ok: true, status: 200, saved, skipped, full };
+}
+
 export async function removeFavorite(userId, input, db = defaultDb) {
   const type = String(input?.entityType || ''); const id = String(input?.entityId || '');
   await db.delete(CitizenFavorite).where(and(eq(CitizenFavorite.userId, userId), eq(CitizenFavorite.entityType, type), eq(CitizenFavorite.entityId, id)));

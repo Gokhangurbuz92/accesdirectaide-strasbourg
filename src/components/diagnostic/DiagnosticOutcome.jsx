@@ -10,6 +10,7 @@ import { readAssessment, shareableResults } from '@/lib/assessmentLabels';
 import { openAssistantWithAssessment } from '@/lib/assistantBridge';
 import AssessmentView from '@/components/diagnostic/AssessmentView';
 import ActionPlan from '@/components/diagnostic/ActionPlan';
+import SaveLeadsToAccount from '@/components/diagnostic/SaveLeadsToAccount';
 import { formatNumber, useT } from '@/i18n';
 import { frontendEnv } from '@/config/env';
 import { localShareOpened, shareOpened } from '@/lib/publicBeta';
@@ -114,6 +115,9 @@ export default function DiagnosticOutcome({ results, situation, structureLoader,
             <AssessmentView results={results} linkAides />
 
             <ActionPlan results={results} structureLoader={structureLoader} hideShareStep={!canShare} />
+
+            {/* R13 A12: closed by default (GET /api/status features.savedResults); a browser-only (local) result stays in the browser */}
+            <SaveLeadsToAccount results={results} enabled={!local && readAssessment(results).usable} />
 
             {!local && readAssessment(results).usable && (
                 <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">

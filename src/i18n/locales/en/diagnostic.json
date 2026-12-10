@@ -331,5 +331,13 @@
   "local_share.created": "This summary was created on {{date}} on the person’s device. ADA did not save it. Only the relevant body decides on any rights.",
   "local_share.no_answers": "The person’s answers are not in this link: they stayed on their device.",
   "local_share.reference_date": "Reference date: {{date}}",
-  "local_share.engine": "Engine version: {{version}}"
+  "local_share.engine": "Engine version: {{version}}",
+  "save_leads.button": "Save these leads in my space",
+  "save_leads.hint": "The suggested aids are added to your favourites. Your answers are not saved.",
+  "save_leads.full": "You already have 200 favourites: remove some before adding others.",
+  "save_leads.done": "Done. You will find these aids in your favourites.",
+  "save_leads.open": "See my favourites",
+  "save_leads.login": "Sign in to save these leads.",
+  "save_leads.login_link": "Sign in",
+  "save_leads.error": "The leads could not be saved. Please try again later."
 }

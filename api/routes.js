@@ -277,6 +277,7 @@ const routeTable = [
     { path: 'citizen/shares', match: 'exact', handler: () => import('./_handlers/citizen/shares.js') },
     { path: 'citizen/parcours', match: 'exact', handler: () => import('./_handlers/citizen/parcours.js') },
     { path: 'citizen/favorites', match: 'exact', handler: () => import('./_handlers/citizen/favorites.js') },
+    { path: 'citizen/saved-results', match: 'exact', handler: () => import('./_handlers/citizen/saved-results.js') },   // R13 A12: diagnostic leads -> favourites (closed: citizen.saved_diagnostic)
     { path: 'citizen/history', match: 'exact', handler: () => import('./_handlers/citizen/history.js') },
     { path: 'citizen/coffre', match: 'exact', handler: () => import('./_handlers/citizen/coffre.js') },
     { path: 'citizen/hds-ticket', match: 'exact', handler: () => import('./_handlers/citizen/hds-ticket.js') },   // G14-R3: single-use ticket for the HDS service

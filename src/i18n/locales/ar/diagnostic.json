@@ -343,5 +343,13 @@
   "local_share.created": "أُنشئ هذا الملخص في {{date}} على جهاز الشخص. لم تحفظه ADA. الجهة المعنية وحدها هي التي تقرر بشأن الحقوق.",
   "local_share.no_answers": "إجابات الشخص ليست في هذا الرابط: لقد بقيت على جهازه.",
   "local_share.reference_date": "التاريخ المرجعي: {{date}}",
-  "local_share.engine": "إصدار المحرك: {{version}}"
+  "local_share.engine": "إصدار المحرك: {{version}}",
+  "save_leads.button": "احفظ هذه المسارات في مساحتي",
+  "save_leads.hint": "تُضاف المساعدات المقترحة إلى مفضلتك. لا تُحفظ إجاباتك.",
+  "save_leads.full": "لديك بالفعل 200 عنصر في المفضلة: احذف بعضها قبل إضافة غيرها.",
+  "save_leads.done": "تم. ستجد هذه المساعدات في مفضلتك.",
+  "save_leads.open": "عرض مفضلتي",
+  "save_leads.login": "سجّل الدخول لحفظ هذه المسارات.",
+  "save_leads.login_link": "تسجيل الدخول",
+  "save_leads.error": "تعذّر الحفظ. يُرجى المحاولة لاحقًا."
 }

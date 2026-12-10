@@ -118,6 +118,8 @@ export const citizenApi = {
   moderationAppeal: (/** @type {string} */ decisionId, /** @type {string} */ body) => call('/api/citizen/moderation', { method: 'POST', body: { action: 'appeal', decisionId, body } }),
   addFavorite: (/** @type {string} */ entityType, /** @type {string} */ entityId) => call('/api/citizen/favorites', { method: 'POST', body: { entityType, entityId } }),
   removeFavorite: (/** @type {string} */ entityType, /** @type {string} */ entityId) => call('/api/citizen/favorites', { method: 'DELETE', body: { entityType, entityId } }),
+  // R13 A12 (C12 account-held part): the aides suggested by the questionnaire become favourites — references only (closed: citizen.saved_diagnostic)
+  saveResults: (/** @type {string[]} */ codes) => call('/api/citizen/saved-results', { method: 'POST', body: { codes } }),
   getHistory: () => call('/api/citizen/history'),
   setHistoryEnabled: (/** @type {boolean} */ enabled) => call('/api/citizen/history', { method: 'PUT', body: { enabled } }),
   addHistory: (/** @type {Record<string, unknown>} */ entry) => call('/api/citizen/history', { method: 'POST', body: entry }),
