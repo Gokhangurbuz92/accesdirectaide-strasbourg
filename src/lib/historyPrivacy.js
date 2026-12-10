@@ -1,9 +1,10 @@
 /**
  * R13 (AIPD extension C11, condition E2, 09/12/2026) — what a search may leave in the person's opt-in history (PURE, shared by the browser and the server).
- * The history keeps the search text only when it reveals nothing sensitive: a query that names a special-category subject (RGPD art. 9: health,
+ * The history keeps a search only when it reveals nothing sensitive: a query that names a special-category subject (RGPD art. 9: health,
  * disability, sexual life, religion, origin / migration status; art. 10: offences and convictions; violence) or carries an identifier (long number,
- * e-mail, phone, NIR-like) is recorded as a plain « Recherche » with no text and no link to the query. Conservative by design: a false positive only
- * loses the re-run shortcut.
+ * e-mail, phone, NIR-like) is NOT RECORDED AT ALL. R13 closure (owner retention proposal 10/12/2026, « sensitive or identifying searches never
+ * retained »): before, such a search left a generic « Recherche » entry with its date — no text, but the entry itself (and its time) showed that a
+ * sensitive search had been made, since an ordinary search keeps its words. Conservative by design: a false positive only loses the re-run shortcut.
  */
 /** @param {unknown} s @returns {string} */
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -34,13 +35,10 @@ export function searchKeepable(query) {
   return !SENSITIVE_WORDS.some((w) => q.includes(` ${w} `)) && !SENSITIVE_STEMS.some((st) => q.includes(` ${st}`));
 }
 
-export const GENERIC_SEARCH_LABEL = 'Recherche';
-
-/** the history entry for a search: the query only when keepable, otherwise a generic label without any text or link to it
+/** the history entry for a search, or null when nothing may be kept (empty, sensitive or identifying query: no entry at all, not even a generic one)
  * @param {unknown} query @returns {{ kind: 'search', label: string, ref: string } | null} */
 export function searchHistoryEntry(query) {
   const q = String(query || '').trim().slice(0, 120);
-  if (!q) return null;
-  if (!searchKeepable(q)) return { kind: 'search', label: GENERIC_SEARCH_LABEL, ref: '/recherche' };
+  if (!q || !searchKeepable(q)) return null;
   return { kind: 'search', label: q, ref: `/recherche?q=${encodeURIComponent(q)}` };
 }

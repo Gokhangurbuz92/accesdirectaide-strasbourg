@@ -605,8 +605,9 @@ export async function addHistory(userId, input, db = defaultDb) {
   if (!(await historyEnabled(userId, db))) return { ok: true, status: 202, recorded: false };   // not an error: the person did not opt in, nothing is kept
   const kind = String(input?.kind || ''); let label = String(input?.label || '').trim().slice(0, 120); let ref = input?.ref == null ? null : String(input.ref).slice(0, 200);
   if (!HISTORY_KINDS.includes(kind) || !label) return bad('INVALID_INPUT', 'Entrée d’historique invalide.');
-  // R13 (AIPD C11, condition E2): a sensitive or identifying search is kept as a generic « Recherche », whatever the browser sent
-  if (kind === 'search') { const e = searchHistoryEntry(label); if (e) { label = e.label; ref = e.ref; } }
+  // R13 (AIPD C11, condition E2; owner retention proposal 10/12/2026): a sensitive or identifying search is NOT RECORDED, whatever the browser sent —
+  // not even as a generic entry (its date alone would show that a sensitive search was made). Not an error: nothing is kept.
+  if (kind === 'search') { const e = searchHistoryEntry(label); if (!e) return { ok: true, status: 202, recorded: false, reason: 'NOT_KEPT' }; label = e.label; ref = e.ref; }
   await db.insert(CitizenHistoryEntry).values({ userId, kind, label, ref });
   await db.execute(sql`DELETE FROM "CitizenHistoryEntry" WHERE "userId" = ${userId} AND id NOT IN (SELECT id FROM "CitizenHistoryEntry" WHERE "userId" = ${userId} ORDER BY "createdAt" DESC LIMIT ${MAX_HISTORY})`);
   return { ok: true, status: 201, recorded: true };

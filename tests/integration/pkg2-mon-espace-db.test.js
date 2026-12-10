@@ -124,11 +124,13 @@ describe.skipIf(!hasDatabase)('PKG-2 Mon Espace (real DB)', () => {
       expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'search', label: 'rsa' } })).body.recorded).toBe(false);
       expect((await db.execute(sql`SELECT count(*)::int n FROM "CitizenHistoryEntry" WHERE "userId" = ${A.id}`)).rows[0].n).toBe(0);
       expect((await call(H.history, { method: 'PUT', as: A, body: { enabled: true } })).body.enabled).toBe(true);
-      for (const label of ['rsa', 'apl', 'aah']) expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'search', label } })).body.recorded).toBe(true);
+      for (const label of ['rsa', 'apl']) expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'search', label } })).body.recorded).toBe(true);
+      // R13 (AIPD C11 E2; owner retention proposal 10/12/2026): « aah » (disability) is not recorded at all — no generic entry either
+      expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'search', label: 'aah' } })).body).toMatchObject({ recorded: false, reason: 'NOT_KEPT' });
       expect((await call(H.history, { method: 'POST', as: A, body: { kind: 'tracking-pixel', label: 'x' } })).statusCode).toBe(400);
-      expect((await call(H.history, { as: A })).body.entries.map((e) => e.label).sort()).toEqual(['Recherche', 'apl', 'rsa']);   // newest first; entries written in the same millisecond have no defined order; R13 (AIPD C11 E2): « aah » (disability) is kept only as the generic « Recherche »
+      expect((await call(H.history, { as: A })).body.entries.map((e) => e.label).sort()).toEqual(['apl', 'rsa']);   // newest first; entries written in the same millisecond have no defined order
       expect((await call(H.history, { as: B })).body.entries).toEqual([]);
-      const off = await call(H.history, { method: 'PUT', as: A, body: { enabled: false } }); expect(off.body.erased).toBe(3);
+      const off = await call(H.history, { method: 'PUT', as: A, body: { enabled: false } }); expect(off.body.erased).toBe(2);
       expect((await db.execute(sql`SELECT count(*)::int n FROM "CitizenHistoryEntry" WHERE "userId" = ${A.id}`)).rows[0].n).toBe(0);
     });
   });
