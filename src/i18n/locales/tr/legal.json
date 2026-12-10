@@ -49,10 +49,6 @@
  "mentions.content.title": "3. İçerikler, kaynaklar ve fikri mülkiyet",
  "mentions.content.rights": "Aksi belirtilmedikçe, AccesDirectAide'in özgün metinleri, sayfa düzeni ve görsel kimliği şu hak sahibine aittir: <0/>.",
  "mentions.content.sources": "Yardımlarla ilgili bilgiler kamuya açık kaynaklardan (örneğin Licence Ouverte 2.0 (Açık Lisans) kapsamında yeniden kullanılan Service-Public.gouv.fr / DILA bilgi sayfaları) ve AccesDirectAide tarafından yazılan içeriklerden gelir. Her yeniden kullanımda kaynak, güncelleme tarihi ve bir bağlantı belirtilir. Bu yeniden kullanım, kamu yönetiminin herhangi bir onayı anlamına gelmez.",
- "mentions.content.thirdParty": "Siteyle birlikte dağıtılan üçüncü taraf yazılım bileşenleri kendi lisanslarına tabidir:",
- "mentions.content.thirdPartyLink": "Üçüncü taraf bileşenler ve lisansları",
- "mentions.content.dataSourcesHint": "Yeniden kullanılan veri kaynakları ve lisansları şu sayfada yer alır:",
- "mentions.content.dataSourcesLink": "Kaynaklarımız",
  "mentions.content.falc": "Sadeleştirilmiş metinler (FALC — kolay okunur ve anlaşılır), AccesDirectAide tarafından çalıştırılan bir model tarafından resmî kaynaktan otomatik olarak yazılabilir. Bu metinler ancak bu kaynakla tutarlılıkları otomatik olarak kontrol edildikten sonra yayımlanır; bir metin ayrıca bir kişi tarafından gözden geçirildiyse sayfada belirtilir. Her biri kendi resmî kaynağına bağlantı verir.",
  "mentions.liability.title": "4. Sorumluluk ve sınırlar",
  "mentions.liability.indicative": "Yardımlar, tutarlar, koşullar ve süreler hakkındaki bilgiler yalnızca bilgilendirme amaçlıdır. Değişebilirler. AccesDirectAide üzerindeki bir hesaplama veya yönlendirme <strong>bir karar değildir</strong>: bir yardımın verilip verilmeyeceğine yalnızca yetkili kurum (CAF, MSA, CPAM, France Travail, Collectivité européenne d'Alsace, CCAS vb.) karar verir.",
@@ -427,5 +423,9 @@
  "cookies.store.shell.purpose": "Sitenin dosyaları ve «çevrimdışı» sayfası, hiçbir kişisel veri olmadan",
  "cookies.store.shell.duration": "Sitenin her yeni sürümünde yenilenir",
  "cookies.store.offlineShell.purpose": "Sürecim'i internetsiz açmak için gereken site dosyaları, hiçbir kişisel veri olmadan, yalnızca istediyseniz",
- "privacy.measurement.mapTiles": "Rehberin «Harita» görünümünü seçerseniz tarayıcınız OpenStreetMap Vakfı'nın (Birleşik Krallık) sunucularından harita döşemeleri de yükler ve bu sunucular IP adresinizi alır; «Liste» görünümü hiçbirini yüklemez."
+ "privacy.measurement.mapTiles": "Rehberin «Harita» görünümünü seçerseniz tarayıcınız OpenStreetMap Vakfı'nın (Birleşik Krallık) sunucularından harita döşemeleri de yükler ve bu sunucular IP adresinizi alır; «Liste» görünümü hiçbirini yüklemez.",
+ "mentions.content.thirdParty": "Siteyle birlikte dağıtılan üçüncü taraf yazılım bileşenleri kendi lisanslarına tabidir:",
+ "mentions.content.thirdPartyLink": "Üçüncü taraf bileşenler ve lisansları",
+ "mentions.content.dataSourcesHint": "Yeniden kullanılan veri kaynakları ve lisansları şu sayfada yer alır:",
+ "mentions.content.dataSourcesLink": "Kaynaklarımız"
 }

@@ -49,10 +49,6 @@
  "mentions.content.title": "3. Content, sources and intellectual property",
  "mentions.content.rights": "The original texts, the layout and the visual identity of AccesDirectAide belong to <0/>, unless stated otherwise.",
  "mentions.content.sources": "The information on benefits comes from public sources (for example the information sheets of Service-Public.gouv.fr / DILA, reused under the Licence Ouverte 2.0 (Open Licence)) and from content written by AccesDirectAide. Each reuse states its source, its update date and a link. This reuse does not mean any endorsement by the public administration.",
- "mentions.content.thirdParty": "The third-party software components shipped with the site remain under their own licences:",
- "mentions.content.thirdPartyLink": "Third-party components and licences",
- "mentions.content.dataSourcesHint": "The reused data sources and their licences are listed on the page",
- "mentions.content.dataSourcesLink": "Our sources",
  "mentions.content.falc": "The simplified texts (FALC — easy to read and understand) may be written automatically, by a model run by AccesDirectAide, from the official source. They are published only after an automatic check of their consistency with that source; the page states when a text has also been reviewed by a person. Each of them links to its official source.",
  "mentions.liability.title": "4. Liability and limits",
  "mentions.liability.indicative": "The information on benefits, amounts, conditions and deadlines is given for guidance only. It may change. A simulation or guidance on AccesDirectAide <strong>is not a decision</strong>: only the competent body (CAF, MSA, CPAM, France Travail, Collectivité européenne d'Alsace, CCAS, etc.) decides whether a benefit is granted.",
@@ -427,5 +423,9 @@
  "cookies.store.shell.purpose": "The website's files and the “offline” page, without any personal data",
  "cookies.store.shell.duration": "Replaced with each new version of the website",
  "cookies.store.offlineShell.purpose": "The website's files needed to open My Journey without the Internet, without any personal data, only if you asked for it",
- "privacy.measurement.mapTiles": "If you choose the \"Map\" view of the directory, your browser also loads map tiles from the servers of the OpenStreetMap Foundation (United Kingdom), which receive your IP address; the \"List\" view loads none."
+ "privacy.measurement.mapTiles": "If you choose the \"Map\" view of the directory, your browser also loads map tiles from the servers of the OpenStreetMap Foundation (United Kingdom), which receive your IP address; the \"List\" view loads none.",
+ "mentions.content.thirdParty": "The third-party software components shipped with the site remain under their own licences:",
+ "mentions.content.thirdPartyLink": "Third-party components and licences",
+ "mentions.content.dataSourcesHint": "The reused data sources and their licences are listed on the page",
+ "mentions.content.dataSourcesLink": "Our sources"
 }
