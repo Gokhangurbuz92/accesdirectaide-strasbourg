@@ -49,6 +49,7 @@
  "api_error.invalid_title": "Adımı 3 ile 200 karakter arasında tanımlayın.",
  "api_error.deadline_source": "Bir son tarih resmî kaynağını belirtmelidir (tanınmış bir kamu sitesinin https adresi).",
  "api_error.parcours_full": "Sürecim en fazla adım sayısına ulaştı.",
+ "api_error.favorites_full": "Zaten 200 favoriniz var: yenisini eklemeden önce birini kaldırın.",
  "api_error.no_plan": "Bu dosyada henüz izlenecek bir eylem planı yok.",
  "api_error.no_active_grant": "Bu kuruluşun bu dosyaya erişimi yok (veya artık yok).",
  "api_error.processing_restricted": "Veri işlemenin kısıtlanması yürürlükte: bu işlem kısıtlama sürdükçe askıdadır.",

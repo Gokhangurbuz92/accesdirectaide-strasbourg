@@ -6,7 +6,7 @@ import {
     AuthToken, AiMetric, ConsentLog, UserConsent, Invitation, EmailChangeRequest,
     ProOutlookToken, ProAuditLog, ProAppointment,
     AppointmentNotice, ProNotification, PushSubscription, RdvConversation, RdvMessageAttachment,
-    LegalHold, SupportRequest, DSRRequest, CitizenUser, ProUser, ParcoursItem, CitizenDelegation, GuardianRelationship,
+    LegalHold, SupportRequest, DSRRequest, CitizenUser, ProUser, ParcoursItem, CitizenDelegation, GuardianRelationship, CitizenHistoryEntry,
     ContentReport, PartnershipRequest, InstitutionAccount, PartnerAgreement, OwnershipRecoveryCase
 } from '../../../src/db/schema.js';
 import { lt, and, or, ne, isNotNull, isNull, eq, sql, inArray } from 'drizzle-orm';
@@ -23,6 +23,7 @@ import { restrictedDossierSql, restrictedSubjectSql } from '../../_services/proc
 import { appointmentGuestSchema } from '../../_utils/schema-features.js';
 import { GUEST_DECOY_NAME } from '../../_utils/rdv-guest-decoy.js';
 import { expansionSteps } from '../../_services/gdpr-purge-expansion-steps.js';
+import { countNoticeDue, countRemovable, deleteRemovable, sendFavoritesNotices } from '../../_services/favorites-retention.js';   // R13 closure: C10
 import { r11OrgSteps } from '../../_services/gdpr-purge-r11-steps.js';   // R11 opening review: CR-01 C2 / C8 (organisation history, collective sessions)
 import { RETENTION_POLICY, executionGate, ownerChoiceOf, policyDays, policySummary, stepApprovalProblem } from '../../_services/retention-policy.js';
 import { LINKED_RETENTION_KEY, LINKED_RETENTION_MIN_DAYS } from '../../../src/config/legalBasis.js';
@@ -393,6 +394,9 @@ const receptionOldDaysSql = (ctx) => sql`SELECT s.id, count(*)::int AS n FROM "S
     CROSS JOIN LATERAL jsonb_object_keys(CASE WHEN jsonb_typeof(s.settings_json->'receptionCounts') = 'object' THEN s.settings_json->'receptionCounts' ELSE '{}'::jsonb END) AS k(day)
     WHERE k.day ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND k.day < ${receptionCutoffDay(ctx)} AND NOT ${heldSql(sql`s.id`)} GROUP BY s.id`;
 
+/** the safeguards handed to services that build their own SQL */
+const purgeSql = { heldSql: (...ids) => heldSql(...ids), personProtectedSql: (s) => personProtectedSql(s) };
+
 const deleteStep = (table, where) => ({
     count: (db, ctx) => countWhere(db, table, where(ctx)),
     run: async (db, ctx) => affected(await db.delete(table).where(where(ctx))),
@@ -691,6 +695,24 @@ export const PURGE_STEPS = [
         tables: ['ParcoursItem', 'ParcoursEvent', 'LegalHold', 'DSRRequest'],
         ...deleteStep(ParcoursItem, (ctx) => parcoursClosedStepsWhere(ctx.cutoff('PARCOURS_CLOSED_STEP_DAYS'))) },
 
+    // 20b'. R13 closure — C10 / C11 (owner PROPOSAL 10/12/2026, pendingApproval: dry-run counts only, never executable until the owner validates and
+    //      approves the step). Favourites: removed after 12 months without a sign-in, only once an advance e-mail notice was accepted by the provider at
+    //      least 30 days before (the notices are sent by the `before` hook of the EXECUTING step only — api/_services/favorites-retention.js); the report
+    //      step counts the accounts that would be told. History: an entry 12 months after its own date. Hold, restriction or open request: kept.
+    { id: 'favoritesInactivityNoticesDue', summaryKey: 'favorites_inactivity_notices_due', ecode: 'C10', kind: 'report', table: 'CitizenFavorite', durationKey: 'FAVORITE_NOTICE_LEAD_DAYS',
+        tables: ['CitizenUser', 'CitizenFavorite', 'AuditLog', 'LegalHold', 'DSRRequest'],
+        count: (db, ctx) => countNoticeDue(db, ctx, purgeSql) },
+    { id: 'favoritesInactiveDeleted', summaryKey: 'favorites_inactive_deleted', ecode: 'C10', kind: 'delete', table: 'CitizenFavorite', durationKey: 'FAVORITE_INACTIVE_DAYS',
+        tables: ['CitizenFavorite', 'CitizenUser', 'AuditLog', 'LegalHold', 'DSRRequest'],
+        extraKeys: ['favorites_inactivity_notices_sent', 'favorites_inactivity_notices_failed'],
+        before: async (db, ctx) => sendFavoritesNotices(db, ctx, purgeSql),
+        count: (db, ctx) => countRemovable(db, ctx, purgeSql),
+        run: async (db, ctx, notices) => ({ count: await deleteRemovable(db, ctx, purgeSql), extra: { favorites_inactivity_notices_sent: Number(notices?.accepted ?? 0), favorites_inactivity_notices_failed: Number(notices?.failed ?? 0) } }) },
+    { id: 'historyEntriesExpiredDeleted', summaryKey: 'history_entries_expired_deleted', ecode: 'C11', kind: 'delete', table: 'CitizenHistoryEntry', durationKey: 'HISTORY_ENTRY_DAYS',
+        tables: ['CitizenHistoryEntry', 'LegalHold', 'DSRRequest'],
+        ...deleteStep(CitizenHistoryEntry, (ctx) => and(lt(CitizenHistoryEntry.createdAt, ctx.cutoff('HISTORY_ENTRY_DAYS')),
+            sql`NOT ${heldSql(CitizenHistoryEntry.userId)}`, sql`NOT ${personProtectedSql(CitizenHistoryEntry.userId)}`)) },
+
     // 20c–20e. G14-R3 — trusted persons and guardian links (durations decided 24/11/2026; each step executes only once approved)
     { id: 'delegationInvitationsExpiredDeleted', summaryKey: 'delegation_invitations_expired_deleted', ecode: 'C23', kind: 'delete', table: 'CitizenDelegation',
         durationKey: 'DELEGATION_INVITATION_EXPIRED_DAYS', tables: ['CitizenDelegation', 'LegalHold', 'DSRRequest'],
@@ -820,7 +842,8 @@ export async function runGdprPurge(opts = {}) {
         try { guestSchema = await appointmentGuestSchema(database); } catch (stepErr) { detectionFailed(stepErr); }
         /** @type {Set<string>} */ let tables = new Set();
         try { tables = await existingTables(database); } catch (stepErr) { detectionFailed(stepErr); }   // fail-closed: no table known => every step skipped
-        const ctx = { now, policy, guestSchema, cutoff: (/** @type {string} */ key) => new Date(now.getTime() - policyDays(policy, key) * 86_400_000) };
+        const ctx = { now, policy, guestSchema, cutoff: (/** @type {string} */ key) => new Date(now.getTime() - policyDays(policy, key) * 86_400_000),
+            ...(typeof opts.sendMail === 'function' ? { sendMail: opts.sendMail } : {}) };   // R13 closure: tests inject the mailer of the C10 notices
 
         /** @type {Record<string, number>} */ const counters = {};
         const report = [];

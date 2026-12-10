@@ -158,6 +158,16 @@ export const A18_DECIDED_ON = '2026-12-09';
 export const A18_DECIDED_STEP_IDS = Object.freeze(['audienceCountersDeleted']);
 const A18_DECIDED_STEPS = Object.fromEntries(A18_DECIDED_STEP_IDS.map((id) => [id, { decidedOn: A18_DECIDED_ON, decision: A18_DECISION }]));
 
+/**
+ * R13 closure (10/12/2026): the owner PROPOSED the retention of the C10 favourites and the C11 opt-in history (AIPD extension C08/C10/C11, decisions D2 / D3;
+ * notice v23 § B2 / C2). Proposed is not decided: every duration below carries `pendingApproval`, so its purge step can never execute
+ * (stepApprovalProblem → DURATION_PENDING_APPROVAL) — dry-run counts only — until a reviewed commit records the owner's signed validation (removes the
+ * mark, adds a decidedSteps entry and a new policy version) AND the step gets its own approvedSteps record. The caps (200 favourites, 200 history
+ * entries) and the non-recording of sensitive or identifying searches are not durations: they apply at once in api/_services/mon-espace.js.
+ */
+export const R13_RETENTION_PROPOSAL = 'proposition du responsable 10/12/2026 (AIPD C08/C10/C11 D2 / D3), en attente de validation — pas une obligation légale';
+export const R13_PENDING = 'PROPOSÉ — EN ATTENTE DE VALIDATION DU RESPONSABLE (signature de l’AIPD C08/C10/C11)';
+
 /** @type {RetentionPolicy} */
 export const RETENTION_POLICY = deepFreeze({
   id: 'ada-retention-policy',
@@ -338,6 +348,13 @@ export const RETENTION_POLICY = deepFreeze({
     // R11-2-M (D-2026-12-02-01 § 1): an ABS export frozen on its first delivery (anonymous published lines only), three years after it was frozen
     PILOTAGE_ABS_SNAPSHOT_DAYS: { days: 1095, anchor: 'PilotageAbsSnapshot.frozenAt (the first export of the structure\'s quarter; anonymous published lines only)', basis: D0212_PILOTAGE_DECISION, ecode: 'R11-2-M', decidedOn: D0212_DECIDED_ON },
     // A18 (09/12/2026): a first-party audience counter (aggregate page count of a day, no person), 13 months (396 days) after its UTC day
+    // R13 closure — C10 / C11 (R13_RETENTION_PROPOSAL, pending: never executable while pendingApproval is set):
+    //   FAVORITE_INACTIVE      the favourites of an account without any sign-in for 12 months, ONLY after an advance e-mail notice accepted by the provider
+    //                          FAVORITE_NOTICE_LEAD days before (api/_services/favorites-retention.js); signing in keeps them
+    //   HISTORY_ENTRY          one opt-in history entry, 12 months after its own date (the search or the consultation)
+    FAVORITE_INACTIVE_DAYS: { days: 365, anchor: 'COALESCE(CitizenUser.lastSeenAt, createdAt) of the account holding the favourites (last sign-in), AND an advance notice (AuditLog FAVORITES_INACTIVITY_NOTICE, provider-accepted) sent after it and at least FAVORITE_NOTICE_LEAD_DAYS before', basis: R13_RETENTION_PROPOSAL, ecode: 'C10', pendingApproval: R13_PENDING },
+    FAVORITE_NOTICE_LEAD_DAYS: { days: 30, anchor: 'timestamp of the accepted advance notice e-mail (sent once the account is inactive FAVORITE_INACTIVE_DAYS − 30 days)', basis: R13_RETENTION_PROPOSAL, ecode: 'C10', pendingApproval: R13_PENDING },
+    HISTORY_ENTRY_DAYS: { days: 365, anchor: 'CitizenHistoryEntry.createdAt (each entry on its own: 12 months after the search or the consultation)', basis: R13_RETENTION_PROPOSAL, ecode: 'C11', pendingApproval: R13_PENDING },
     AUDIENCE_COUNTER_DAYS: { days: 396, anchor: 'AudienceDailyCounter.day (UTC day of the aggregate page counts; no person, no identifier)', basis: A18_DECISION, ecode: 'A18', decidedOn: A18_DECIDED_ON },
     // R11 opening review — CR-01 C2 / C8 (R11_ORG_DECISION, decided 01/12/2026; decided, not approved steps):
     //   ORG_HISTORY_ENDED          an ended unit membership / occupational function, 365 days after its end (the right itself ends at validTo)

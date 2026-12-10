@@ -49,6 +49,7 @@
  "api_error.invalid_title": "Describe the step in 3 to 200 characters.",
  "api_error.deadline_source": "A deadline must cite its official source (https address of a recognised public site).",
  "api_error.parcours_full": "My Journey has reached the maximum number of steps.",
+ "api_error.favorites_full": "You already have 200 favourites: remove one before adding another.",
  "api_error.no_plan": "This file does not contain an action plan to follow yet.",
  "api_error.no_active_grant": "This organisation does not have access to this file (or no longer has it).",
  "api_error.processing_restricted": "The restriction of data processing is in place: this action is suspended while it lasts.",

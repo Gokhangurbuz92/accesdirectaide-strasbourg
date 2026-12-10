@@ -39,6 +39,7 @@ const byCode = () => ({
   INVALID_TITLE: i18n.t('common:api_error.invalid_title', 'Décrivez l’étape en 3 à 200 caractères.'),
   DEADLINE_SOURCE_REQUIRED: i18n.t('common:api_error.deadline_source', 'Une échéance doit citer sa source officielle (adresse https d’un site public reconnu).'),
   PARCOURS_FULL: i18n.t('common:api_error.parcours_full', 'Mon Parcours a atteint le nombre maximal d’étapes.'),
+  FAVORITES_FULL: i18n.t('common:api_error.favorites_full', 'Vous avez déjà 200 favoris : retirez-en un avant d’en ajouter un autre.'),
   // G8: a sensitive step / note (api/lib/parcours-sensitivity.js) — refused by default; in « consent » mode, kept only with the person's explicit consent
   SENSITIVE_STEP_EXCLUDED: i18n.t('common:api_error.sensitive_step_excluded', 'Mon Parcours n’enregistre pas, pour le moment, ce qui concerne la santé, le handicap, une addiction, le droit au séjour, la justice, une mesure de protection, la vie sexuelle ou des violences subies. Rien n’a été enregistré : décrivez l’étape sans cette information.'),
   NOTES_CLOSED: i18n.t('common:api_error.notes_closed', 'Les notes personnelles ne sont plus proposées sur ce service. Vous pouvez effacer une note existante.'),

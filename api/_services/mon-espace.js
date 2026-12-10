@@ -539,6 +539,8 @@ export async function itemHistory(userId, id, db = defaultDb) {
 
 // ───────────── favourites (published records only)
 export const FAVORITE_TYPES = ['aide', 'demarche', 'structure'];
+/** R13 closure (owner retention proposal 10/12/2026, C10): 200 favourites at most per account — a 201st is refused (nothing old is dropped silently) */
+export const MAX_FAVORITES = 200;
 const titleOf = (type, r) => (type === 'structure' ? r.nom : r.titre) || null;
 
 async function loadEntity(type, idOrSlug, db) {
@@ -553,6 +555,10 @@ export async function addFavorite(userId, input, db = defaultDb) {
   if (!FAVORITE_TYPES.includes(type)) return bad('INVALID_TYPE', 'Type inconnu.');
   const r = await loadEntity(type, input?.entityId, db);
   if (!r || !decide(r, type).visible) return bad('NOT_FOUND', 'Cette fiche n’est pas publiée.', 404);   // D-5: nothing hidden can be bookmarked (no existence oracle either)
+  const [cap] = (await db.execute(sql`SELECT count(*)::int AS n, coalesce(bool_or("entityType" = ${type} AND "entityId" = ${r.id}), false) AS has
+    FROM "CitizenFavorite" WHERE "userId" = ${userId}`)).rows || [];
+  if (cap && !(cap.has === true || cap.has === 't') && Number(cap.n) >= MAX_FAVORITES)
+    return bad('FAVORITES_FULL', `Vous avez déjà ${MAX_FAVORITES} favoris : retirez-en un avant d’en ajouter un autre.`, 409);
   await db.insert(CitizenFavorite).values({ userId, entityType: type, entityId: r.id }).onConflictDoNothing();
   return { ok: true, status: 200 };
 }

@@ -21,7 +21,8 @@ import { approvedTestPolicy, approvalEnv, executableStepIds, TEST_POLICY_VERSION
 const ALL_TABLES = ['EntityVersion', 'UpdateLog', 'AuditLog', 'ConversationLog', 'SharedDiagnostic', 'AuthToken', 'EmailChangeRequest', 'AiMetric', 'ConsentLog', 'UserConsent',
   'Invitation', 'ProOutlookToken', 'ProAuditLog', 'ProAppointment', 'AppointmentNotice', 'RdvConversation', 'RdvMessageAttachment', 'ProNotification', 'PushSubscription',
   'LegalHold', 'SupportRequest', 'DSRRequest', 'CitizenUser', 'ProUser', 'ProCase', 'Referral', 'SharedDossierThread', 'ParcoursItem', 'ParcoursEvent',
-  'CitizenDelegation', 'DelegationAccessEvent', 'GuardianRelationship', 'ContentReport', 'PartnershipRequest', 'InstitutionAccount', 'PartnerAgreement', 'OwnershipRecoveryCase'];   // R45: SharedDossierThread (E11 follow-up) exists on 0042; G14: Mon Parcours (0016); G14-R3: delegations and guardian links (on 0042)
+  'CitizenDelegation', 'DelegationAccessEvent', 'GuardianRelationship', 'ContentReport', 'PartnershipRequest', 'InstitutionAccount', 'PartnerAgreement', 'OwnershipRecoveryCase',
+  'CitizenFavorite', 'CitizenHistoryEntry'];   // R13 closure: C10 / C11 tables (PKG-2, on 0042). R45: SharedDossierThread (E11 follow-up) exists on 0042; G14: Mon Parcours (0016); G14-R3: delegations and guardian links (on 0042)
 // G14-R3 follow-up: the communications forms (0000) and the institution tables (0026) exist on 0042; B11-A: OwnershipRecoveryCase (0026) too
 // G14: the expansion steps need the 0053–0059 tables, absent from this 0042-like mock: they are skipped (skipped_steps) and tested on a real DB
 // (the release-3 decided steps of 24/11/2026 read tables that exist on 0042 — or LegalProtectionMandate, LP_IDS below — so they are not counted here)
@@ -156,7 +157,8 @@ describe('R44 / E16 execution gate', () => {
   it('step ids are unique; report steps are E7 / D4-V2 (suppression review) / E9b; every step names its duration in the policy (or an expiry)', () => {
     const ids = PURGE_STEPS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(PURGE_STEPS.filter((s) => s.kind === 'report').map((s) => [s.id, s.ecode])).toEqual([['inactiveAccountsReport', 'E7'], ['mailSuppressionsReview', 'D4-V2'], ['disabledProUsersReport', 'E9b'],
+    expect(PURGE_STEPS.filter((s) => s.kind === 'report').map((s) => [s.id, s.ecode])).toEqual([['favoritesInactivityNoticesDue', 'C10'],   // R13 closure: accounts that would be told (proposal, pending)
+      ['inactiveAccountsReport', 'E7'], ['mailSuppressionsReview', 'D4-V2'], ['disabledProUsersReport', 'E9b'],
       ['suspendedInstitutionAccountsReport', 'R3-INST'], ['endedPartnerAgreementsReport', 'R3-INST'],   // G14-R3 follow-up: proposals « à approuver », counted only
       ['testimonialsReconfirmationReport', 'X02'], ['storiesReconfirmationReport', 'X01'], ['entraideSuspensionsReview', 'X03']]);   // G14 (q18, q27): reports, never deletions
     // G14: every expansion step is a decided step, and every decided step exists

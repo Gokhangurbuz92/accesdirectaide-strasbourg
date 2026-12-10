@@ -26,6 +26,8 @@ export const MAIL_KINDS = Object.freeze([
   'request_extension',
   // R12 T4 (GDPR art. 28(3)(g)): the closure notice to a structure's administrators — closure opened, earliest erasure date, how to export
   'organization_closure_notice',
+  // R13 closure (C10, owner retention proposal 10/12/2026): the advance notice before the favourites of an inactive account are removed (date in the French body)
+  'favorites_inactivity_notice',
 ]);
 
 /** @typedef {{ subject: string, heading: string, intro: string, cta: string }} MailText */
@@ -61,6 +63,7 @@ const CATALOGUE = Object.freeze({
     request_extension: { subject: 'Prolongation du délai de réponse à votre demande - Accès Direct Aide', heading: 'Délai de réponse prolongé', intro: 'AccesDirectAide prolonge le délai de réponse à une demande que vous avez faite. La nouvelle date et la raison sont indiquées ci-dessous. Vous pouvez à tout moment adresser une réclamation à la CNIL.', cta: 'Ouvrir mon espace' },
     // R12 T4 (art. 28(3)(g)): the notice to the administrators of a structure whose space is being closed (dates and export steps in the French body)
     organization_closure_notice: { subject: 'Fermeture de l’espace de votre structure - Accès Direct Aide', heading: 'Fermeture de l’espace de la structure', intro: 'Une demande de fermeture de l’espace de votre structure a été ouverte. Avant l’effacement, vous pouvez exporter les données de la structure. Les dates et la marche à suivre sont indiquées ci-dessous.', cta: 'Ouvrir Ma structure' },
+    favorites_inactivity_notice: { subject: 'Vos favoris seront bientôt effacés - Accès Direct Aide', heading: 'Vos favoris seront effacés', intro: 'Vous ne vous êtes pas connecté à votre compte depuis longtemps. Vos favoris seront effacés à la date indiquée ci-dessous. Pour les garder, il suffit de vous connecter avant cette date.', cta: 'Me connecter' },
   },
   en: {
     account_verification: { subject: 'Welcome to Accès Direct Aide — Verify your email', heading: 'Verify your email address', intro: 'To activate your account, confirm your email address with the link below.', cta: 'Verify my email address' },
@@ -89,6 +92,7 @@ const CATALOGUE = Object.freeze({
     waitlist_offer: { subject: 'A time slot is offered to you - Accès Direct Aide', heading: 'A time slot is offered to you', intro: 'A time slot is offered to you from a waiting list. It is held for you for a limited time: sign in to your account to accept or decline it.', cta: 'Open my account' },
     request_extension: { subject: 'Extension of the time to answer your request - Accès Direct Aide', heading: 'Time to answer extended', intro: 'AccesDirectAide is extending the time it has to answer a request you made. The new date and the reason are given below (in French). You can complain to the CNIL (the French data protection authority) at any time.', cta: 'Open my account' },
     organization_closure_notice: { subject: 'Closure of your organisation’s space - Accès Direct Aide', heading: 'Closure of the organisation’s space', intro: 'A request to close your organisation’s space has been opened. Before the erasure, you can export the organisation’s data. The dates and the steps to follow are given below (in French).', cta: 'Open My organisation' },
+    favorites_inactivity_notice: { subject: 'Your favourites will soon be deleted - Accès Direct Aide', heading: 'Your favourites will be deleted', intro: 'You have not signed in to your account for a long time. Your favourites will be deleted on the date given below (in French). To keep them, just sign in before that date.', cta: 'Sign in' },
   },
   tr: {
     account_verification: { subject: 'Accès Direct Aide’a hoş geldiniz — E-postanızı doğrulayın', heading: 'E-posta adresinizi doğrulayın', intro: 'Hesabınızı etkinleştirmek için aşağıdaki bağlantıyla e-posta adresinizi onaylayın.', cta: 'E-posta adresimi doğrula' },
@@ -117,6 +121,7 @@ const CATALOGUE = Object.freeze({
     waitlist_offer: { subject: 'Size bir randevu saati öneriliyor - Accès Direct Aide', heading: 'Size bir randevu saati öneriliyor', intro: 'Bir bekleme listesinden size bir randevu saati öneriliyor. Sınırlı bir süre için size ayrıldı: kabul etmek veya reddetmek için hesabınıza giriş yapın.', cta: 'Hesabımı aç' },
     request_extension: { subject: 'Talebinize yanıt süresinin uzatılması - Accès Direct Aide', heading: 'Yanıt süresi uzatıldı', intro: 'AccesDirectAide, yaptığınız bir talebe yanıt verme süresini uzatıyor. Yeni tarih ve gerekçe aşağıda (Fransızca) yer alıyor. İstediğiniz zaman CNIL’e (Fransız veri koruma kurumu) şikâyette bulunabilirsiniz.', cta: 'Hesabımı aç' },
     organization_closure_notice: { subject: 'Kurumunuzun alanının kapatılması - Accès Direct Aide', heading: 'Kurum alanının kapatılması', intro: 'Kurumunuzun alanını kapatma talebi açıldı. Silinmeden önce kurumun verilerini dışa aktarabilirsiniz. Tarihler ve izlenecek adımlar aşağıda (Fransızca) belirtilmiştir.', cta: 'Kurumumu aç' },
+    favorites_inactivity_notice: { subject: 'Favorileriniz yakında silinecek - Accès Direct Aide', heading: 'Favorileriniz silinecek', intro: 'Uzun süredir hesabınıza giriş yapmadınız. Favorileriniz aşağıda (Fransızca) belirtilen tarihte silinecek. Onları saklamak için bu tarihten önce giriş yapmanız yeterli.', cta: 'Giriş yap' },
   },
   ar: {
     account_verification: { subject: 'مرحبًا بك في Accès Direct Aide — تحقق من بريدك الإلكتروني', heading: 'تحقق من عنوان بريدك الإلكتروني', intro: 'لتفعيل حسابك، أكّد عنوان بريدك الإلكتروني عبر الرابط أدناه.', cta: 'تحقق من بريدي الإلكتروني' },
@@ -145,6 +150,7 @@ const CATALOGUE = Object.freeze({
     waitlist_offer: { subject: 'موعد مقترح لك - Accès Direct Aide', heading: 'موعد مقترح لك', intro: 'يُقترح عليك موعد من قائمة انتظار. وهو محجوز لك لمدة محدودة: سجّل الدخول إلى حسابك لقبوله أو رفضه.', cta: 'فتح حسابي' },
     request_extension: { subject: 'تمديد مهلة الرد على طلبك - Accès Direct Aide', heading: 'تم تمديد مهلة الرد', intro: 'يمدّد AccesDirectAide المهلة المتاحة له للرد على طلب قدّمته. التاريخ الجديد والسبب مذكوران أدناه (بالفرنسية). يمكنك في أي وقت تقديم شكوى إلى CNIL (الهيئة الفرنسية لحماية البيانات).', cta: 'فتح حسابي' },
     organization_closure_notice: { subject: 'إغلاق مساحة جهتكم - Accès Direct Aide', heading: 'إغلاق مساحة الجهة', intro: 'تم فتح طلب لإغلاق مساحة جهتكم. قبل المحو، يمكنكم تصدير بيانات الجهة. التواريخ والخطوات المطلوبة مذكورة أدناه (بالفرنسية).', cta: 'فتح صفحة جهتي' },
+    favorites_inactivity_notice: { subject: 'سيتم حذف مفضلاتك قريبًا - Accès Direct Aide', heading: 'سيتم حذف مفضلاتك', intro: 'لم تسجّل الدخول إلى حسابك منذ مدة طويلة. سيتم حذف مفضلاتك في التاريخ المذكور أدناه (بالفرنسية). للاحتفاظ بها، يكفي أن تسجّل الدخول قبل هذا التاريخ.', cta: 'تسجيل الدخول' },
   },
   de: {
     account_verification: { subject: 'Willkommen bei Accès Direct Aide — Bestätigen Sie Ihre E-Mail', heading: 'Bestätigen Sie Ihre E-Mail-Adresse', intro: 'Um Ihr Konto zu aktivieren, bestätigen Sie Ihre E-Mail-Adresse über den Link unten.', cta: 'Meine E-Mail-Adresse bestätigen' },
@@ -173,6 +179,7 @@ const CATALOGUE = Object.freeze({
     waitlist_offer: { subject: 'Ihnen wird ein Termin angeboten - Accès Direct Aide', heading: 'Ihnen wird ein Termin angeboten', intro: 'Ihnen wird ein Termin aus einer Warteliste angeboten. Er ist für begrenzte Zeit für Sie reserviert: Melden Sie sich in Ihrem Konto an, um ihn anzunehmen oder abzulehnen.', cta: 'Mein Konto öffnen' },
     request_extension: { subject: 'Verlängerung der Antwortfrist für Ihre Anfrage - Accès Direct Aide', heading: 'Antwortfrist verlängert', intro: 'AccesDirectAide verlängert die Frist, um auf eine Anfrage von Ihnen zu antworten. Das neue Datum und der Grund stehen unten (auf Französisch). Sie können sich jederzeit bei der CNIL (französische Datenschutzbehörde) beschweren.', cta: 'Mein Konto öffnen' },
     organization_closure_notice: { subject: 'Schließung des Bereichs Ihrer Einrichtung - Accès Direct Aide', heading: 'Schließung des Bereichs der Einrichtung', intro: 'Ein Antrag auf Schließung des Bereichs Ihrer Einrichtung wurde eröffnet. Vor der Löschung können Sie die Daten der Einrichtung exportieren. Die Termine und die nächsten Schritte stehen unten (auf Französisch).', cta: 'Meine Einrichtung öffnen' },
+    favorites_inactivity_notice: { subject: 'Ihre Favoriten werden bald gelöscht - Accès Direct Aide', heading: 'Ihre Favoriten werden gelöscht', intro: 'Sie haben sich seit langer Zeit nicht in Ihrem Konto angemeldet. Ihre Favoriten werden an dem unten (auf Französisch) genannten Datum gelöscht. Um sie zu behalten, melden Sie sich einfach vor diesem Datum an.', cta: 'Anmelden' },
   },
   uk: {
     account_verification: { subject: 'Ласкаво просимо до Accès Direct Aide — Підтвердьте електронну пошту', heading: 'Підтвердьте адресу електронної пошти', intro: 'Щоб активувати обліковий запис, підтвердьте адресу електронної пошти за посиланням нижче.', cta: 'Підтвердити мою електронну пошту' },
@@ -201,6 +208,7 @@ const CATALOGUE = Object.freeze({
     waitlist_offer: { subject: 'Вам пропонують час зустрічі - Accès Direct Aide', heading: 'Вам пропонують час зустрічі', intro: 'Вам пропонують час зустрічі зі списку очікування. Його зарезервовано для вас на обмежений час: увійдіть до свого облікового запису, щоб прийняти або відхилити його.', cta: 'Відкрити мій обліковий запис' },
     request_extension: { subject: 'Продовження строку відповіді на ваш запит - Accès Direct Aide', heading: 'Строк відповіді продовжено', intro: 'AccesDirectAide продовжує строк відповіді на ваш запит. Нову дату й причину наведено нижче (французькою). Ви будь-коли можете подати скаргу до CNIL (французького органу захисту даних).', cta: 'Відкрити мій обліковий запис' },
     organization_closure_notice: { subject: 'Закриття простору вашої організації - Accès Direct Aide', heading: 'Закриття простору організації', intro: 'Відкрито запит на закриття простору вашої організації. До видалення ви можете експортувати дані організації. Дати й подальші кроки наведено нижче (французькою).', cta: 'Відкрити сторінку організації' },
+    favorites_inactivity_notice: { subject: 'Ваші вибрані скоро буде видалено - Accès Direct Aide', heading: 'Ваші вибрані буде видалено', intro: 'Ви давно не входили до свого облікового запису. Ваші вибрані буде видалено в дату, зазначену нижче (французькою). Щоб їх зберегти, просто увійдіть до цієї дати.', cta: 'Увійти' },
   },
 });
 

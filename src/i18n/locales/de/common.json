@@ -49,6 +49,7 @@
  "api_error.invalid_title": "Beschreiben Sie den Schritt mit 3 bis 200 Zeichen.",
  "api_error.deadline_source": "Eine Frist muss ihre offizielle Quelle nennen (https-Adresse einer anerkannten öffentlichen Website).",
  "api_error.parcours_full": "„Mein Weg“ hat die Höchstzahl an Schritten erreicht.",
+ "api_error.favorites_full": "Sie haben bereits 200 Favoriten: Entfernen Sie einen, bevor Sie einen weiteren hinzufügen.",
  "api_error.no_plan": "Diese Akte enthält noch keinen Aktionsplan.",
  "api_error.no_active_grant": "Diese Einrichtung hat keinen Zugriff (mehr) auf diese Akte.",
  "api_error.processing_restricted": "Die Einschränkung der Datenverarbeitung ist aktiv: Diese Aktion ist ausgesetzt, solange sie besteht.",

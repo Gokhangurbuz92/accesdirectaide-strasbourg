@@ -101,7 +101,8 @@ describe('R3 owner approval — retention', () => {
     // B11-A (30/11/2026): the only duration still « à approuver » is the proposed 12 months of the decided recovery cases (its step never executes meanwhile)
     // R11 (0066 / 0067, 01/12/2026): three lines without any figure (days null) wait for the owner too — waiting list, allocation records, support threads
     // CR-01 (owner 01/12/2026, 08 § 3): those four lines are decided — no duration of the policy is « à approuver » any more
-    expect(Object.entries(D).filter(([, d]) => /** @type {any} */ (d).pendingApproval).map(([k]) => k)).toEqual([]);
+    // R13 closure (10/12/2026): the owner's C10 / C11 retention PROPOSAL is the only pending set (AIPD C08/C10/C11 D2 / D3 not signed)
+    expect(Object.entries(D).filter(([, d]) => /** @type {any} */ (d).pendingApproval).map(([k]) => k)).toEqual(['FAVORITE_INACTIVE_DAYS', 'FAVORITE_NOTICE_LEAD_DAYS', 'HISTORY_ENTRY_DAYS']);
     expect(['OWNERSHIP_RECOVERY_DECIDED_DAYS', 'WAITLIST_ENTRY_ENDED_DAYS', 'APPOINTMENT_ALLOCATION_RECORD_DAYS', 'SUPPORT_TICKET_THREAD_DAYS'].map((k) => [D[k].days, D[k].decidedOn])).toEqual([[365, '2026-12-01'], [90, '2026-12-01'], [365, '2026-12-01'], [365, '2026-12-01']]);
     expect(R3_DECISION).toMatch(/^décision du responsable 24\/11\/2026/);
   });
