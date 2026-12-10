@@ -5,7 +5,7 @@ The product's own code and texts: see [`COPYRIGHT.md`](COPYRIGHT.md) (all rights
 **Third-party software shipped with the site** keeps its own licence. The full list — name, version, licence and the licence text of every package of
 the production dependency tree — is [`public/licences-tiers.txt`](public/licences-tiers.txt), served at `/licences-tiers.txt`
 (regenerate: `node scripts/licence-inventory.mjs --notices`). Dual-licensed packages are used under: `jszip` MIT, `dompurify` Apache-2.0, `rgbcolor` MIT.
-`@vercel/analytics` is MPL-2.0, used unmodified; its source: https://github.com/vercel/analytics.
+`@vercel/analytics` (MPL-2.0) and `@vercel/speed-insights` are no longer dependencies (R13, ADR-024); `public/licences-tiers.txt` still lists them until its next regeneration on a clean install.
 
 **Fonts.** Inter 4.001 — © 2016 The Inter Project Authors, SIL Open Font License 1.1 ([`public/fonts/LICENSE.txt`](public/fonts/LICENSE.txt)).
 

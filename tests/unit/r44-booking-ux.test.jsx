@@ -21,7 +21,6 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import fs from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@vercel/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/lib/csrf', () => ({ csrfFetch: vi.fn(), ensureCsrfHeaders: async () => ({}), getCsrfHeaders: () => ({}) }));
 const pro = vi.hoisted(() => ({ decide: vi.fn(), list: vi.fn(), services: vi.fn() }));

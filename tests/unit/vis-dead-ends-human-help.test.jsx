@@ -21,7 +21,6 @@ vi.mock('@/lib/searchClient', async (orig) => ({ ...(await orig()), searchAides:
 vi.mock('@/hooks/useCitizenHistory', () => ({ default: () => () => {} }));
 vi.mock('../../src/lib/hooks/useAidesListing.ts', () => ({ useAidesListing: () => ({ status: 'success', items: [], pagination: { total: 0, page: 1, totalPages: 0 }, facets: {}, errorMessage: null, refetch: vi.fn() }) }));
 vi.mock('../../src/api/client', () => ({ client: { taxonomy: { get: async () => ({}) }, entities: { Structure: { filter: (...a) => S.structureFilter(...a) } } } }));
-vi.mock('@vercel/analytics', () => ({ track: vi.fn() }));
 
 import { setLanguage } from '../../src/i18n/index.js';
 import HumanHelpBlock, { HUMAN_HELP_URLS, HUMAN_HELP_DIRECTORY } from '../../src/components/HumanHelpBlock.jsx';

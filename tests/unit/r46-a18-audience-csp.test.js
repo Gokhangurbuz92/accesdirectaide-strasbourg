@@ -12,16 +12,8 @@ const root = path.resolve(import.meta.dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
 
 describe('A18: audience measurement activation keeps the CSP closed', () => {
-  it('the installed components choose a same-origin script in production without a DSN', () => {
-    const va = read('node_modules/@vercel/analytics/dist/react/index.mjs');
-    const si = read('node_modules/@vercel/speed-insights/dist/react/index.mjs');
-    expect(va).toMatch(/return "\/_vercel\/insights\/script\.js"/);
-    expect(si).toMatch(/return "\/_vercel\/speed-insights\/script\.js"/);
-    // the third-party host is reached only in development or with a DSN
-    expect(va).toMatch(/if \(isDevelopment\(\)\) \{\s*return "https:\/\/va\.vercel-scripts\.com\/v1\/script\.debug\.js"/);
-    expect(si).toMatch(/if \(props\.dsn\) \{\s*return "https:\/\/va\.vercel-scripts\.com\/v1\/speed-insights\/script\.js"/);
-  });
-
+  // R13 closure (10/12/2026): @vercel/analytics and @vercel/speed-insights are no longer dependencies (nothing imports them since ADR-024), so the
+  // check of their installed script choice is gone; the CSP checks below stay.
   it('A18 / ADR-024 (09/12/2026): the app mounts no Vercel component any more; the first-party sender stays behind the OFF-by-default flag', () => {
     const app = read('src/App.jsx');
     expect(app).not.toMatch(/<Analytics|<SpeedInsights|@vercel\/analytics|@vercel\/speed-insights/);

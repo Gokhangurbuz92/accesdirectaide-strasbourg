@@ -14,7 +14,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/lib/hooks/useAidesListing.ts', () => ({ useAidesListing: () => ({ status: 'success', items: [], pagination: { total: 0, page: 1, totalPages: 0 }, facets: {}, errorMessage: null, refetch: vi.fn() }) }));
 vi.mock('../../src/api/client', () => ({ client: { taxonomy: { get: async () => ({}) } } }));
-vi.mock('@vercel/analytics', () => ({ track: vi.fn() }));
 
 import Aides from '../../src/pages/Aides.jsx';
 

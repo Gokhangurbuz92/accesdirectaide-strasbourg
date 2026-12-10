@@ -14,7 +14,6 @@ import { createElement as h } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@vercel/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/lib/csrf', () => ({ csrfFetch: vi.fn(), ensureCsrfHeaders: async () => ({}), getCsrfHeaders: () => ({}) }));
 const api = vi.hoisted(() => ({ myAppointments: vi.fn(), withdrawAppointmentMessage: vi.fn() }));

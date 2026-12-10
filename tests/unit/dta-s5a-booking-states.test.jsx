@@ -10,7 +10,6 @@ import { createElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@vercel/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 import PublicBooking from '../../src/pages/PublicBooking.jsx';
 

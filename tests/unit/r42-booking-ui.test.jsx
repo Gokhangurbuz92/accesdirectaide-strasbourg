@@ -13,7 +13,6 @@ import { createElement as h } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@vercel/analytics', () => ({ track: vi.fn() }));
 vi.mock('@/components/SEO', () => ({ default: () => null }));
 vi.mock('@/lib/csrf', () => ({ csrfFetch: vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ adult: true }) })), ensureCsrfHeaders: async () => ({}), getCsrfHeaders: () => ({}) }));
 import BookingMessageField from '../../src/components/rdv/BookingMessageField.jsx';

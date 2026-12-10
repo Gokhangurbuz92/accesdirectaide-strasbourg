@@ -4,7 +4,6 @@ import HumanHelpBlock from '@/components/HumanHelpBlock';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { track } from '@vercel/analytics';
 import { Search, RotateCcw } from 'lucide-react';
 import SEO from '@/components/SEO';
 import { client } from '@/api/client';
@@ -163,7 +162,6 @@ export default function Aides() {
   }, [isLoading, isError, filteredItems.length, pagination?.total, t]);
 
   const handleParamChange = (/** @type {string} */ key, /** @type {string} */ value) => {
-    track('filter_aides', { filter_key: key, filter_value: value || 'all' });
     const params = new URLSearchParams(searchParams);
     if (value) {
       params.set(key, value);
@@ -177,11 +175,6 @@ export default function Aides() {
   const handleSearchSubmit = (/** @type {{ preventDefault: () => void; }} */ event) => {
     event.preventDefault();
     const cleanQuery = queryInput.trim();
-    if (cleanQuery) {
-      // Privacy (LEGAL_FR 03_COOKIES_TRACEURS.md C3): never send the free-text query to analytics — it may contain
-      // personal or health information. Only a coarse length bucket is sent.
-      track('search_aides', { length: cleanQuery.length <= 10 ? 'short' : cleanQuery.length <= 30 ? 'medium' : 'long' });
-    }
     handleParamChange('q', cleanQuery);
   };
 

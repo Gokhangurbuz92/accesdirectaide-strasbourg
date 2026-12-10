@@ -16,7 +16,6 @@ import {
     Loader2,
     AlertCircle,
 } from 'lucide-react';
-import { track } from '@vercel/analytics';
 import SEO from '@/components/SEO';
 
 import { csrfFetch, ensureCsrfHeaders, getCsrfHeaders } from '@/lib/csrf';
@@ -154,8 +153,6 @@ export default function PublicBooking() {
             setServices(data.items || []);
             setTeamChoice(data.teamChoice === true);
             setServicesPayload({ structure: data.structure || null, video: data.video || null });
-            // Tracker le début du flow si on a réussi à charger la page structure
-            track('start_booking_flow', { structure: structureSlug });
         } catch (err) {
             setError(err.message);
         } finally {
@@ -287,8 +284,6 @@ export default function PublicBooking() {
 
             const data = await res.json().catch(() => { throw uncertain(); });
             settleAttempt(attempt);
-            // R45: no structure in analytics for a service treated as sensitive (unknown included)
-            track('booking_confirm_success', selectedService.protectedPrivacy === true ? { mode: bookingMode } : { structure: structureSlug, mode: bookingMode });
             setConfirmation(data);
             setStep(4);
         } catch (err) {
@@ -357,7 +352,6 @@ export default function PublicBooking() {
         if (service.onlineBooking === 'CONTACT_STRUCTURE') { setContactOnly(service.id); return; }
         setContactOnly(null);
         setSensitiveConsent(false); setSensitiveConsentError(false);
-        track('booking_select_service', service.protectedPrivacy === true ? {} : { structure: structureSlug });
         setSelectedService(service);
         if (teamChoice) {
             // R42: the professional choice of this service (signed-in only); « same person » preselects the previous professional when this account has one

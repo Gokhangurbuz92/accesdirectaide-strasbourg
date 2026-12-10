@@ -1,7 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { track } from '@vercel/analytics';
 import { createPageUrl } from '@/utils';
 import { client } from '@/api/client';
 import { useQuery } from '@tanstack/react-query';
@@ -81,13 +80,6 @@ export default function AideDetail() {
       navigate(`/aides/${aide.slug}`, { replace: true });
     }
   }, [aide, slug, navigate]);
-
-  // Vercel Analytics Tracking: View Aide Detail
-  useEffect(() => {
-    if (aide?.slug && status === 'success') {
-      track('view_aide_detail', { slug: aide.slug, categorie: aide.categorie });
-    }
-  }, [aide?.slug, aide?.categorie, status]);
 
   // Structures sidebar (keep react-query — it's not aide data)
   const { data: structuresData } = useQuery({
@@ -351,7 +343,6 @@ export default function AideDetail() {
               type="button"
               disabled={isGeneratingFalc}
               onClick={async () => {
-                track('generate_falc', { slug: aide.slug });
                 setIsGeneratingFalc(true);
                 setFalcError('');
                 try {
@@ -507,7 +498,7 @@ export default function AideDetail() {
                         <h2 id="heading-ou-demander" className="text-lg font-bold text-slate-900 mb-3">{t('aides:detail.where', 'Où faire la demande ?')}</h2>
                         {tr.value('ou_demander') && <p className="text-slate-700 mb-4" {...tr.attrs('ou_demander')}>{tr.value('ou_demander')}</p>}
                         {aide.lien_demande && (
-                          <Button asChild onClick={() => track('click_request_aide', { slug: aide.slug, location: 'body' })}>
+                          <Button asChild>
                             <a href={aide.lien_demande} target="_blank" rel="noopener noreferrer">
                               {t('aides:detail.apply', 'Faire ma demande')}
                               <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
@@ -552,7 +543,7 @@ export default function AideDetail() {
             <Card>
               <CardContent className="p-6 space-y-3">
                 {aide.lien_demande && (
-                  <Button className="w-full" asChild onClick={() => track('click_request_aide', { slug: aide.slug, location: 'sidebar' })}>
+                  <Button className="w-full" asChild>
                     <a href={aide.lien_demande} target="_blank" rel="noopener noreferrer">
                       {t('aides:detail.apply', 'Faire ma demande')}
                       <ExternalLink className="ms-2 h-4 w-4" aria-hidden="true" />
@@ -564,7 +555,6 @@ export default function AideDetail() {
                     variant="outline"
                     className="w-full"
                     onClick={() => {
-                      track('download_aide_pdf', { slug: aide.slug });
                       // R29: the PDF service is closed in the public beta — the browser's own print (« Enregistrer en PDF ») makes the same document
                       window.open(pdfDownloadUrl, '_blank', 'noopener,noreferrer');   // R36: the verified PDF is public in the beta too (api/_utils/public-beta.js)
                     }}
