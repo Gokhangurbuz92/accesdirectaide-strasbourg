@@ -43,6 +43,17 @@ export function useServerFeature(name, enabled) {
 }
 
 /**
+ * R13.2 (A18): whether audience measurement REALLY runs in this browser — the build flag (VITE_AUDIENCE_MEASUREMENT) AND the server (GET /api/status
+ * features.audienceMeasurement: capability public.audience_measurement + the « audience » surface during the beta). That is exactly the condition under
+ * which src/components/navigation/AudienceHit.jsx sends a hit, so the privacy and cookie pages say « active » only when hits are sent. false while unknown,
+ * on an error or an old server (the pages then say « not active », which is what happens: nothing is sent without the server's answer).
+ * @param {boolean} buildFlag @returns {boolean}
+ */
+export function useAudienceMeasurementActive(buildFlag) {
+  return useServerFeature('audienceMeasurement', buildFlag);
+}
+
+/**
  * tri-state read: true / false only when the server said so explicitly; null when unknown (error, old server, field absent).
  * @param {ServerFeature} name @param {typeof fetch} [fetchImpl] @returns {Promise<boolean | null>}
  */

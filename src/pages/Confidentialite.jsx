@@ -14,6 +14,7 @@ import { accountsOpened, assistantOpened, bookingOpened } from '@/lib/publicBeta
 import { orientationBrowserOnly } from '@/lib/orientationBrowserOnly';
 import { approvedVersionOf, currentDraftContext, draftFor, draftTextKeys } from '@/config/legal-drafts';
 import i18n, { useLanguage, useT } from '@/i18n';
+import { useAudienceMeasurementActive } from '@/lib/serverFeatures';
 
 // Draft text aligned on STRASBOURG_FULL_PRODUCT_PLAN/LEGAL_FR/02_POLITIQUE_CONFIDENTIALITE.md and FAITS_TECHNIQUES.md
 // (status: LEGAL_DOCS_VERSION.status). Only describe what the code really does; "[À COMPLÉTER : …]" placeholders are intentional.
@@ -98,6 +99,8 @@ const PROCESSOR_ITEM = /^processors\.(i\d+|microsoft|provider|cloudflare|scalewa
 
 export default function Confidentialite() {
   const { t } = useT('legal');
+  // R13.2 (A18): the real state (build flag AND server), not the build flag alone; « not active » while unknown or on error
+  const measured = useAudienceMeasurementActive(frontendEnv.flags.audienceMeasurement);
   const { isSource } = useLanguage();
   const fr = isSource ? {} : { lang: 'fr', dir: 'ltr' };
   const noticeVersion = approvedVersionOf('notice-confidentialite', currentDraftContext().approved);
@@ -180,9 +183,9 @@ export default function Confidentialite() {
               <div className="space-y-5 text-slate-700 leading-relaxed px-2">
                 <Item title={t('legal:privacy.data.reading.title', '1. Lire le site sans compte')}>
                   {t('legal:privacy.data.reading.noAccount', 'Vous pouvez lire les fiches sans compte.')}{' '}
-                  {frontendEnv.flags.publicBeta
+                  {frontendEnv.flags.publicBeta && !measured
                     ? t('legal:privacy.data.reading.beta', "Pendant la bêta publique, nous ne mesurons pas l'audience et n'enregistrons pas les erreurs chez un prestataire ; l'hébergeur garde ses journaux techniques (dont l'adresse IP) un jour, et la limitation de débit garde un compteur par adresse IP pendant quelques minutes.")
-                    : !frontendEnv.flags.audienceMeasurement
+                    : !measured
                       ? <Trans i18n={i18n} i18nKey="legal:privacy.data.reading.noAudience" defaults="Nous ne mesurons pas l&apos;audience ; nous enregistrons les erreurs techniques." />
                       : t('legal:privacy.data.reading.audience', "Nous mesurons l'audience pour notre seul usage (pages vues, actions principales) et enregistrons les erreurs techniques.")}{' '}
                   {securityLogs
@@ -240,7 +243,7 @@ export default function Confidentialite() {
               <div className="space-y-3 text-slate-700 leading-relaxed px-2 text-sm">
                 <p>
                   <Trans i18n={i18n} i18nKey="legal:privacy.measurement.vercel" defaults="<strong>Vercel Web Analytics et Vercel Speed Insights</strong> (Vercel Inc., société américaine) : pages vues, actions principales et vitesse d'affichage, pour notre seul compte. Nous n'envoyons pas le texte de vos recherches. Base : intérêt légitime ; vous pouvez vous y opposer en nous écrivant." />
-                  {!frontendEnv.flags.audienceMeasurement && <>{' '}<Trans i18n={i18n} i18nKey="legal:privacy.measurement.vercelOff" defaults="<strong>Cette mesure n'est pas activée</strong> : aucune donnée n'est envoyée à Vercel Web Analytics ni à Speed Insights." /></>}
+                  {!measured && <>{' '}<Trans i18n={i18n} i18nKey="legal:privacy.measurement.vercelOff" defaults="<strong>Cette mesure n'est pas activée</strong> : aucune donnée n'est envoyée à Vercel Web Analytics ni à Speed Insights." /></>}
                 </p>
                 {errorTrackingActive()
                   ? <p data-testid="sentry-active"><Trans i18n={i18n} i18nKey="legal:privacy.measurement.sentryActive" defaults="<strong>Suivi des erreurs techniques : Sentry, actif.</strong> Prestataire : Functional Software, Inc. (Sentry), société américaine. Les données sont stockées dans l'Union européenne (Francfort, Allemagne, région « EU » de Sentry). Un accès depuis les États-Unis ne peut pas être exclu : il est encadré par l'accord de traitement des données de Sentry, qui intègre les clauses contractuelles types de la Commission européenne, et Sentry déclare adhérer au Data Privacy Framework UE–États-Unis (pages du prestataire lues le 24/11/2026). Quand une erreur se produit sur le site (dans votre navigateur) ou sur nos serveurs, nous envoyons seulement : la description de l'erreur, le type de navigateur et de système, et le chemin de la page sans ses paramètres. Avant l'envoi, nous retirons votre e-mail, votre adresse IP, les paramètres et fragments d'adresse, les cookies et les en-têtes de connexion, les identifiants et jetons présents dans l'adresse (liens de partage, passeport, mot de passe, rendez-vous) et tout ce que vous tapez dans les formulaires. Aucune trace de performance n'est envoyée, ni par le site ni par les serveurs. <strong>L'enregistrement des sessions (Session Replay) est désactivé par défaut et n'est pas utilisé.</strong> Durée de conservation chez Sentry : 30 jours (offre gratuite du prestataire). Base : intérêt légitime (faire fonctionner le service et corriger ses erreurs). Ces données ne permettent pas, en principe, de vous identifier ; vous pouvez néanmoins vous opposer à ce traitement ou exercer vos autres droits en nous écrivant (voir « Vos droits »), et vous plaindre à la CNIL." /></p>
@@ -256,13 +259,13 @@ export default function Confidentialite() {
                     {transfers && <p>{t(transfers[0], transfers[1])}</p>}
                     <p>{t('legal:privacy.measurement.mapTiles', "Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun.")}</p>
                   </div>
-                ) : frontendEnv.flags.publicBeta && accountsOpened() ? (
+                ) : frontendEnv.flags.publicBeta && !measured && accountsOpened() ? (
                   <p data-testid="beta-processors-accounts">{errorTrackingActive()
                     ? <Trans i18n={i18n} i18nKey="legal:privacy.measurement.betaProcessorsAccountsErrors" defaults="Pendant la bêta publique, la mesure d'audience n'est <strong>pas activée</strong> ; le suivi des erreurs (Sentry, données stockées dans l'Union européenne) est actif, comme décrit ci-dessus. Les autres prestataires sont : Vercel Inc. (hébergement : fonctions exécutées à Francfort, pages publiques distribuées par son réseau mondial) ; Neon, LLC (groupe Databricks, base de données hébergée à Francfort) ; Upstash, Inc. (limitation de débit, données à Francfort) ; pour les comptes personnels, Mailjet (groupe Sinch : envoi des e-mails du compte, données dans l'Union européenne). Chacun agit selon un accord de traitement des données intégré à ses conditions. Un accès depuis les États-Unis ne peut pas être exclu : il est encadré par les clauses contractuelles types de la Commission européenne et, selon le prestataire, par le Data Privacy Framework UE–États-Unis ; le détail figure dans la <0>notice des comptes</0>. Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun. Copies de sauvegarde chiffrées : Scaleway SAS (tâche de sauvegarde, à Paris) et Cloudflare, Inc. (stockage dans l'Union européenne, sans pouvoir les lire)."
                       components={[<Link key="notice" to="/confidentialite/notice" className="underline underline-offset-2" />]} />
                     : <Trans i18n={i18n} i18nKey="legal:privacy.measurement.betaProcessorsAccounts" defaults="Pendant la bêta publique, la mesure d'audience et Sentry ne sont <strong>pas activés</strong>. Les prestataires sont : Vercel Inc. (hébergement : fonctions exécutées à Francfort, pages publiques distribuées par son réseau mondial) ; Neon, LLC (groupe Databricks, base de données hébergée à Francfort) ; Upstash, Inc. (limitation de débit, données à Francfort) ; pour les comptes personnels, Mailjet (groupe Sinch : envoi des e-mails du compte, données dans l'Union européenne). Chacun agit selon un accord de traitement des données intégré à ses conditions. Un accès depuis les États-Unis ne peut pas être exclu : il est encadré par les clauses contractuelles types de la Commission européenne et, selon le prestataire, par le Data Privacy Framework UE–États-Unis ; le détail figure dans la <0>notice des comptes</0>. Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun. Copies de sauvegarde chiffrées : Scaleway SAS (tâche de sauvegarde, à Paris) et Cloudflare, Inc. (stockage dans l'Union européenne, sans pouvoir les lire)."
                       components={[<Link key="notice" to="/confidentialite/notice" className="underline underline-offset-2" />]} />}</p>
-                ) : frontendEnv.flags.publicBeta ? (
+                ) : frontendEnv.flags.publicBeta && !measured ? (
                   <p data-testid="beta-processors">{errorTrackingActive()
                     ? <Trans i18n={i18n} i18nKey="legal:privacy.measurement.betaProcessorsErrors" defaults="Pendant la bêta publique, la mesure d'audience n'est <strong>pas activée</strong> ; le suivi des erreurs (Sentry, données stockées dans l'Union européenne) est actif, comme décrit ci-dessus. Les autres prestataires sont : Vercel Inc. (hébergement : fonctions exécutées à Francfort, pages publiques distribuées par son réseau mondial) ; Neon, LLC (groupe Databricks, base de données hébergée à Francfort) ; Upstash, Inc. (limitation de débit, données à Francfort). Ce sont des sociétés américaines : un accès depuis les États-Unis ne peut pas être exclu. Leurs garanties de transfert (Data Privacy Framework UE–États-Unis ou clauses contractuelles types) et leurs accords de traitement des données sont en cours de vérification. Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun." />
                     : <Trans i18n={i18n} i18nKey="legal:privacy.measurement.betaProcessors" defaults="Pendant la bêta publique, la mesure d'audience et Sentry ne sont <strong>pas activés</strong>. Les seuls prestataires sont : Vercel Inc. (hébergement : fonctions exécutées à Francfort, pages publiques distribuées par son réseau mondial) ; Neon, LLC (groupe Databricks, base de données hébergée à Francfort) ; Upstash, Inc. (limitation de débit, données à Francfort). Ce sont des sociétés américaines : un accès depuis les États-Unis ne peut pas être exclu. Leurs garanties de transfert (Data Privacy Framework UE–États-Unis ou clauses contractuelles types) et leurs accords de traitement des données sont en cours de vérification. Si vous choisissez la vue « Carte » de l'annuaire, votre navigateur charge aussi des fonds de carte depuis les serveurs de la fondation OpenStreetMap (Royaume-Uni), qui reçoivent votre adresse IP ; la vue « Liste » n'en charge aucun." />}</p>
@@ -308,9 +311,9 @@ export default function Confidentialite() {
               <div className="space-y-3 text-slate-700 leading-relaxed px-2 text-sm">
                 <p>
                   {t('legal:privacy.cookies.noAds', 'Pas de publicité ni de réseaux sociaux.')}{' '}
-                  {frontendEnv.flags.publicBeta
+                  {frontendEnv.flags.publicBeta && !measured
                     ? <Trans i18n={i18n} i18nKey="legal:privacy.cookies.beta" defaults="Pendant la bêta publique, ni mesure d&apos;audience ni journal d&apos;erreurs chez un prestataire : détails et choix sur la page <0>Cookies</0>." components={[cookiesLink]} />
-                    : frontendEnv.flags.audienceMeasurement
+                    : measured
                       ? <Trans i18n={i18n} i18nKey="legal:privacy.cookies.measured" defaults="Nous utilisons une mesure d'audience et un journal d'erreurs : détails et choix sur la page <0>Cookies</0>." components={[cookiesLink]} />
                       : <Trans i18n={i18n} i18nKey="legal:privacy.cookies.notMeasured" defaults="Pas de mesure d'audience ; un journal d'erreurs technique : détails et choix sur la page <0>Cookies</0>." components={[cookiesLink]} />}
                 </p>

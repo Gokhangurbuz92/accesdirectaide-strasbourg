@@ -12,6 +12,7 @@ import { LEGAL_DOCS_VERSION, LEGAL_DOCS_LABEL } from '@/config/legal-documents';
 import { orientationBrowserOnly } from '@/lib/orientationBrowserOnly';
 import { errorTrackingActive, frontendEnv } from "@/config/env";
 import i18n, { useLanguage, useT } from '@/i18n';
+import { useAudienceMeasurementActive } from '@/lib/serverFeatures';
 
 // Draft text aligned on STRASBOURG_FULL_PRODUCT_PLAN/LEGAL_FR/03_COOKIES_TRACEURS.md, option A (Session Replay disabled,
 // information banner). Any new cookie or storage key must be added here before publication.
@@ -54,7 +55,8 @@ const localStorageRows = (t) => [
 ];
 
 /** PKG-11 / C21 · C22: self-service objection to audience measurement, kept on this device; the measurement stops at once and is not loaded afterwards. */
-function AudienceObjection() {
+/** @param {{ measured: boolean }} props measured: audience measurement really runs (R13.2: build flag AND server) */
+function AudienceObjection({ measured }) {
   const { t } = useT('legal');
   const [objected, setObjected] = useState(() => hasObjectedToAudience());
   // what happened is kept as a code and worded at render, so the announcement follows a change of interface language
@@ -63,7 +65,7 @@ function AudienceObjection() {
     const next = !objected;
     if (setAudienceObjection(next)) {
       setObjected(next);
-      setMessage(next ? (frontendEnv.flags.audienceMeasurement ? 'stopped' : 'notActivated') : 'withdrawn');
+      setMessage(next ? (measured ? 'stopped' : 'notActivated') : 'withdrawn');
     } else {
       setMessage('failed');
     }
@@ -80,7 +82,7 @@ function AudienceObjection() {
       <p id="audience-objection-state" className="font-medium text-slate-900">
         {objected
           ? t('legal:cookies.objection.stateObjected', 'Vous vous êtes opposé(e) à la mesure d\'audience sur cet appareil.')
-          : frontendEnv.flags.audienceMeasurement
+          : measured
             ? t('legal:cookies.objection.stateActive', 'La mesure d\'audience est active sur cet appareil.')
             : t('legal:cookies.objection.stateOff', 'La mesure d\'audience n\'est pas activée sur ce site. Vous pouvez tout de même enregistrer votre opposition sur cet appareil, pour l\'avenir.')}
       </p>
@@ -145,6 +147,8 @@ const TrackerTable = ({ caption, rows }) => {
 
 export default function Cookies() {
   const { t } = useT('legal');
+  // R13.2 (A18): the real state (build flag AND server, GET /api/status), not the build flag alone; « not active » while unknown or on error
+  const measured = useAudienceMeasurementActive(frontendEnv.flags.audienceMeasurement);
   const { isSource } = useLanguage();
   const fr = isSource ? {} : { lang: 'fr', dir: 'ltr' };
   const intro = t('legal:cookies.intro', 'Nous utilisons peu de traceurs. Voici lesquels, et comment faire vos choix.');
@@ -176,9 +180,9 @@ export default function Cookies() {
                 <h2 className="text-xl font-bold text-green-900 mb-2">{t('legal:cookies.summary.title', 'En bref')}</h2>
                 <p className="text-green-800 leading-relaxed mb-4">
                   {t('legal:cookies.summary.text', 'La plupart de nos traceurs servent à vous garder connecté(e), à sécuriser le site et à garder vos réglages. Ils ne demandent pas votre accord.')}{' '}
-                  {frontendEnv.flags.publicBeta
+                  {frontendEnv.flags.publicBeta && !measured
                     ? t('legal:cookies.summary.beta', 'Pendant la bêta publique, nous ne mesurons pas l’audience.')
-                    : !frontendEnv.flags.audienceMeasurement
+                    : !measured
                       ? t('legal:cookies.summary.notMeasured', 'Nous ne mesurons pas l’audience.')
                       : t('legal:cookies.summary.measured', 'Nous mesurons aussi l\'audience pour savoir quelles pages sont utiles : vous pouvez vous y opposer.')}
                 </p>
@@ -241,9 +245,9 @@ export default function Cookies() {
                 <ul className="list-disc ps-5 mt-2 space-y-1">
                   <li>{t('legal:cookies.audience.noCookie', 'Selon son éditeur, cette solution ne dépose pas de cookie.')}</li>
                   <li>{t('legal:cookies.audience.noSearch', "Nous n'envoyons pas le texte de vos recherches.")}</li>
-                  {frontendEnv.flags.publicBeta
+                  {frontendEnv.flags.publicBeta && !measured
                     ? <li data-testid="beta-no-analytics"><Trans i18n={i18n} i18nKey="legal:cookies.audience.beta" defaults="<strong>Pendant la bêta publique, cette mesure n'est pas activée</strong> : aucune donnée n'est envoyée à Vercel Web Analytics ni à Speed Insights." /></li>
-                    : !frontendEnv.flags.audienceMeasurement
+                    : !measured
                       ? <li data-testid="no-analytics"><Trans i18n={i18n} i18nKey="legal:cookies.audience.off" defaults="<strong>Cette mesure n'est pas activée</strong> : aucune donnée n'est envoyée à Vercel Web Analytics ni à Speed Insights. Si elle l'était un jour, cette page serait mise à jour avant." /></li>
                       : <li><Trans i18n={i18n} i18nKey="legal:cookies.audience.retention" defaults="Durée de conservation chez Vercel : <0>[À COMPLÉTER : durée de conservation chez Vercel]</0>." components={[<em key="todo" />]} /></li>}
                   <li>
@@ -251,7 +255,7 @@ export default function Cookies() {
                       components={[<a key="privacy" href="/politique-confidentialite" className="text-blue-600 underline underline-offset-2 hover:text-blue-800">politique de confidentialité</a>]} />
                   </li>
                 </ul>
-                <AudienceObjection />
+                <AudienceObjection measured={measured} />
               </div>
             </section>
 
