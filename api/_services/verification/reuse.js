@@ -35,10 +35,29 @@ export const REUSE_BY_HOST = Object.freeze({
   'www.alsace.eu': { status: 'authorisation-required', publisher: 'Collectivité européenne d’Alsace', evidenceUrl: 'https://www.alsace.eu/mentions-legales/', checkedAt: '2026-11-03' },
 });
 
-/** the reuse terms of an address's host, or null when the host is not registered @param {string} url @returns {ReuseTerms | null} */
-export function reuseOf(url) {
+/**
+ * R13 A04 (D06, programme A11) — the strasbourg.eu connector, CLOSED until the Ville et Eurométropole de Strasbourg grants a written reuse authorisation
+ * (register C08) and a named reviewer of the FSL pages exists (DEC-R42-04). Three environment values, all required (fail closed):
+ *   ADA_STRASBOURG_CONNECTOR=on
+ *   ADA_STRASBOURG_REUSE_AUTHORISATION=<reference of the written authorisation>|<YYYY-MM-DD of the authorisation>
+ *   ADA_STRASBOURG_FSL_REVIEWER_SET=true   (the reviewer is named in the owner's register, never here)
+ * Until then strasbourg.eu stays « authorisation-required »: its pages are read to verify facts (hash and date only), their words are never republished.
+ * @param {Record<string, string | undefined>} [envVars] @returns {ReuseTerms | null} the « open » terms granted by the authorisation, or null
+ */
+export function strasbourgAuthorisedTerms(envVars = process.env) {
+  if (String(envVars.ADA_STRASBOURG_CONNECTOR || '').trim() !== 'on') return null;
+  if (String(envVars.ADA_STRASBOURG_FSL_REVIEWER_SET || '').trim() !== 'true') return null;
+  const m = /^([A-Za-z0-9][A-Za-z0-9 ._/-]{2,79})\|(\d{4}-\d{2}-\d{2})$/.exec(String(envVars.ADA_STRASBOURG_REUSE_AUTHORISATION || '').trim());
+  if (!m || Number.isNaN(Date.parse(`${m[2]}T00:00:00Z`))) return null;
+  return { status: 'open', publisher: 'Ville et Eurométropole de Strasbourg', licence: `Autorisation écrite de réutilisation ${m[1].trim()} du ${m[2]}`,
+    evidenceUrl: REUSE_BY_HOST['www.strasbourg.eu'].evidenceUrl, checkedAt: m[2], profile: 'generic' };
+}
+
+/** the reuse terms of an address's host, or null when the host is not registered @param {string} url @param {Record<string, string | undefined>} [envVars] @returns {ReuseTerms | null} */
+export function reuseOf(url, envVars = process.env) {
   let host = '';
   try { host = new URL(String(url)).hostname; } catch { return null; }
+  if (host === 'www.strasbourg.eu') { const granted = strasbourgAuthorisedTerms(envVars); if (granted) return granted; }   // A04: closed by default
   return Object.prototype.hasOwnProperty.call(REUSE_BY_HOST, host) ? REUSE_BY_HOST[host] : null;
 }
 
