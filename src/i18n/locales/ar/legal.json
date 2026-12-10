@@ -282,6 +282,7 @@
  "security.technical.title": "الجانب التقني",
  "security.technical.hosting": "<strong>الاستضافة</strong>: Vercel، وظائف تعمل في فرانكفورت (الاتحاد الأوروبي)؛ وVercel Inc. شركة أمريكية (انظر <0>سياسة الخصوصية</0>).",
  "security.technical.database": "<strong>قاعدة البيانات</strong>: Neon Postgres (فرانكفورت، ألمانيا — الاتحاد الأوروبي).",
+ "security.technical.documentsHds": "<strong>المستندات</strong> (خزنتي والملفات المشتركة ومرفقات المحادثات، عندما تكون هذه الوظائف مفتوحة): Scalingo SAS، مستضيف معتمد للبيانات الصحية (فرنسا، المنطقة osc-fr1). AccesDirectAide نفسها ليست معتمدة HDS.",
  "security.technical.atRest": "<strong>التشفير أثناء التخزين</strong>: AES-256-GCM للبيانات الحساسة.",
  "security.technical.inTransit": "<strong>التشفير أثناء النقل</strong>: HTTPS (TLS) لجميع المراسلات.",
  "security.updated": "آخر تحديث: {{date}}",

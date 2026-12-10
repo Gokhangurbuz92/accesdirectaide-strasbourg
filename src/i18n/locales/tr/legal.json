@@ -282,6 +282,7 @@
  "security.technical.title": "Teknik bilgiler",
  "security.technical.hosting": "<strong>Barındırma</strong>: Vercel, işlevler Frankfurt'ta (AB) çalışır; Vercel Inc. bir Amerikan şirketidir (<0>gizlilik politikasına</0> bakın).",
  "security.technical.database": "<strong>Veritabanı</strong>: Neon Postgres (Frankfurt, Almanya — AB).",
+ "security.technical.documentsHds": "<strong>Belgeler</strong> (bu işlevler açık olduğunda Kasam, paylaşılan dosyalar, konuşma ekleri): Scalingo SAS, sertifikalı sağlık verisi barındırıcısı (Fransa, osc-fr1 bölgesi). AccesDirectAide’in kendisi HDS sertifikalı değildir.",
  "security.technical.atRest": "<strong>Depolamada şifreleme</strong>: hassas veriler için AES-256-GCM.",
  "security.technical.inTransit": "<strong>Aktarımda şifreleme</strong>: tüm alışverişler için HTTPS (TLS).",
  "security.updated": "Son güncelleme: {{date}}",

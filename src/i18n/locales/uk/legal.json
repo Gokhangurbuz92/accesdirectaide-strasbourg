@@ -282,6 +282,7 @@
  "security.technical.title": "Технічні відомості",
  "security.technical.hosting": "<strong>Хостинг</strong>: Vercel, функції виконуються у Франкфурті (ЄС); Vercel Inc. — американська компанія (див. <0>політику конфіденційності</0>).",
  "security.technical.database": "<strong>База даних</strong>: Neon Postgres (Франкфурт, Німеччина — ЄС).",
+ "security.technical.documentsHds": "<strong>Документи</strong> («Мій сейф», спільні справи, вкладення розмов, коли ці функції відкриті): Scalingo SAS, сертифікований хостер медичних даних (Франція, регіон osc-fr1). Сам AccesDirectAide не має сертифікації HDS.",
  "security.technical.atRest": "<strong>Шифрування під час зберігання</strong>: AES-256-GCM для чутливих даних.",
  "security.technical.inTransit": "<strong>Шифрування під час передавання</strong>: HTTPS (TLS) для всього обміну даними.",
  "security.updated": "Останнє оновлення: {{date}}",

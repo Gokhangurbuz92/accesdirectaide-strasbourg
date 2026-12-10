@@ -282,6 +282,7 @@
  "security.technical.title": "Technik",
  "security.technical.hosting": "<strong>Hosting</strong>: Vercel, Funktionen laufen in Frankfurt (EU); Vercel Inc. ist ein US-amerikanisches Unternehmen (siehe die <0>Datenschutzerklärung</0>).",
  "security.technical.database": "<strong>Datenbank</strong>: Neon Postgres (Frankfurt, Deutschland — EU).",
+ "security.technical.documentsHds": "<strong>Dokumente</strong> (Mein Tresor, geteilte Akten, Anhänge von Unterhaltungen, sobald diese Funktionen geöffnet sind): Scalingo SAS, zertifizierter Hoster von Gesundheitsdaten (Frankreich, Region osc-fr1). AccesDirectAide selbst ist nicht HDS-zertifiziert.",
  "security.technical.atRest": "<strong>Verschlüsselung im Ruhezustand</strong>: AES-256-GCM für sensible Daten.",
  "security.technical.inTransit": "<strong>Verschlüsselung bei der Übertragung</strong>: HTTPS (TLS) für den gesamten Austausch.",
  "security.updated": "Letzte Aktualisierung: {{date}}",

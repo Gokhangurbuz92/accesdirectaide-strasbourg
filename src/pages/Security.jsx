@@ -164,6 +164,7 @@ export default function Security() {
                                 <ul className="list-disc ps-5 space-y-2 text-sm">
                                     <li><Trans i18n={i18n} i18nKey="legal:security.technical.hosting" defaults="<strong>Hébergement</strong> : Vercel, fonctions exécutées à Francfort (UE) ; Vercel Inc. est une société américaine (voir la <0>politique de confidentialité</0>)." components={[privacyLink('underline')]} /></li>
                                     <li><Trans i18n={i18n} i18nKey="legal:security.technical.database" defaults="<strong>Base de Données</strong> : Neon Postgres (Francfort, Allemagne — UE)." /></li>
+                                    <li data-testid="security-documents-hds"><Trans i18n={i18n} i18nKey="legal:security.technical.documentsHds" defaults="<strong>Documents</strong> (Mon Coffre, dossiers partagés, pièces jointes des conversations, lorsque ces fonctions sont ouvertes) : Scalingo SAS, hébergeur certifié de données de santé (France, région osc-fr1). AccesDirectAide lui-même n’est pas certifié HDS." /></li>
                                     <li><Trans i18n={i18n} i18nKey="legal:security.technical.atRest" defaults="<strong>Chiffrement au repos</strong> : AES-256-GCM pour les données sensibles." /></li>
                                     <li><Trans i18n={i18n} i18nKey="legal:security.technical.inTransit" defaults="<strong>Chiffrement en transit</strong> : HTTPS (TLS) pour tous les échanges." /></li>
                                 </ul>
