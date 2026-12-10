@@ -48,10 +48,16 @@ describe('R45 build guard (scripts/check-legal-publisher.mjs)', () => {
     expect(fails(checkLegalPublisher({ ...base, VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED: A_I_APPROVAL_TOKEN }, clean))).toEqual([]);
     expect(fails(checkLegalPublisher({ VITE_LEGAL_PUBLISHER_MODE: 'A_I', VITE_LEGAL_HOST_PHONE: '+1 000', VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED: A_I_APPROVAL_TOKEN }, clean))).toContain('legal.a_i_identification_complete');
   });
-  it('the host telephone is not verified (Vercel publishes none): A_I and A_II fail until VITE_LEGAL_HOST_PHONE is set; A_II without contact is a warning', () => {
+  it('the host telephone is not verified (Vercel publishes none): A_I fails until VITE_LEGAL_HOST_PHONE is set; A_II does not need it (art. 1-1 II: host name and address only — R13.2, Q15); A_II without contact is a warning', () => {
+    const approvedA1 = { VITE_LEGAL_PUBLISHER_MODE: 'A_I', VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED: A_I_APPROVAL_TOKEN, LEGAL_A_I_PUBLISHER_DOMICILE: FAKE_ADDRESS, LEGAL_A_I_PUBLISHER_PHONE: FAKE_PHONE };
+    expect(fails(checkLegalPublisher(approvedA1, clean))).toEqual(['legal.host_phone_verified']);
+    expect(fails(checkLegalPublisher({ ...approvedA1, VITE_LEGAL_HOST_PHONE: '+1 000' }, clean))).toEqual([]);
     const r = checkLegalPublisher({ VITE_LEGAL_PUBLISHER_MODE: 'A_II' }, clean);
-    expect(fails(r)).toEqual(['legal.host_phone_verified']);
+    expect(fails(r)).toEqual([]);
+    expect(r.find((x) => x.id === 'legal.host_phone_verified')?.status).toBe('PASS');
+    expect(r.find((x) => x.id === 'legal.host_phone_verified')?.detail).toMatch(/art\. 1-1 II/);
     expect(r.find((x) => x.id === 'legal.publication_contact')?.status).toBe('WARN');
+    expect(fails(checkLegalPublisher({ VITE_LEGAL_PUBLISHER_MODE: 'A_II', VITE_LEGAL_PUBLICATION_CONTACT_EMAIL: 'publication@example.test' }, clean))).toEqual([]);
     expect(fails(checkLegalPublisher({ VITE_LEGAL_PUBLISHER_MODE: 'A_II', VITE_LEGAL_HOST_PHONE: '+1 000', VITE_LEGAL_PUBLICATION_CONTACT_EMAIL: 'publication@example.test' }, clean))).toEqual([]);
   });
   it('a VITE_LEGAL_* variable that carries an address or a telephone fails (it could reach the public bundle)', () => {
@@ -99,14 +105,18 @@ describe('R45 publisher resolution (src/config/legal-publisher.js)', () => {
     // in a Vite build only the injection counts: a null injection publishes nothing even if the variables are present
     expect(resolvePublisherConfig({ ...base, VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED: A_I_APPROVAL_TOKEN }, { injected: null }).identification).toBeNull();
   });
-  it('A_II never carries an identification; publication contact « en cours de désignation » and readiness false until F5 and the host telephone exist', () => {
+  it('A_II never carries an identification; publication contact « en cours de désignation » and readiness false until F5 exists — the host telephone is not required (R13.2, Q15)', () => {
     const r = resolvePublisherConfig({ VITE_LEGAL_PUBLISHER_MODE: 'A_II', LEGAL_A_I_PUBLISHER_DOMICILE: FAKE_ADDRESS, LEGAL_A_I_PUBLISHER_PHONE: FAKE_PHONE });
     expect(r.mode).toBe('A_II'); expect(r.identification).toBeNull();
     expect(r.publicationContactLabel).toBe('en cours de désignation'); expect(r.ready).toBe(false);
-    expect(r.missing).toEqual(['host_phone', 'publication_contact']);
-    expect(r.host.phone).toMatch(/^\[À COMPLÉTER : téléphone de l'hébergeur/);
-    const ok = resolvePublisherConfig({ VITE_LEGAL_PUBLISHER_MODE: 'A_II', VITE_LEGAL_HOST_PHONE: '+1 000', VITE_LEGAL_PUBLICATION_CONTACT_EMAIL: 'publication@example.test' });
-    expect(ok.ready).toBe(true); expect(ok.publicationContact).toBe('publication@example.test');
+    expect(r.missing).toEqual(['publication_contact']);
+    expect(r.host.phoneVerified).toBe(false);
+    const ok = resolvePublisherConfig({ VITE_LEGAL_PUBLISHER_MODE: 'A_II', VITE_LEGAL_PUBLICATION_CONTACT_EMAIL: 'publication@example.test' });
+    expect(ok.ready).toBe(true); expect(ok.publicationContact).toBe('publication@example.test'); expect(ok.missing).toEqual([]);
+    const withPhone = resolvePublisherConfig({ VITE_LEGAL_PUBLISHER_MODE: 'A_II', VITE_LEGAL_HOST_PHONE: '+1 000', VITE_LEGAL_PUBLICATION_CONTACT_EMAIL: 'publication@example.test' });
+    expect(withPhone.ready).toBe(true); expect(withPhone.host.phone).toBe('+1 000');
+    // A_I still needs it (art. 1-1 I 4°)
+    expect(resolvePublisherConfig({ VITE_LEGAL_PUBLISHER_MODE: 'A_I', VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED: A_I_APPROVAL_TOKEN, LEGAL_A_I_PUBLISHER_DOMICILE: FAKE_ADDRESS, LEGAL_A_I_PUBLISHER_PHONE: FAKE_PHONE }).missing).toEqual(['host_phone']);
   });
   it('the host is Vercel Inc. at the address its privacy policy publishes (source and read date recorded)', () => {
     expect(HOST).toMatchObject({ name: 'Vercel Inc.', address: '440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis', source: 'https://vercel.com/legal/privacy-policy', sourceRead: '2026-11-05' });
@@ -211,7 +221,7 @@ describe('R45 legal notice rendering (MentionsLegales.jsx)', () => {
     expect((container.textContent.match(/personne physique/g) || []).length).toBeGreaterThanOrEqual(3);
     expect(container.textContent).not.toMatch(/Droit de réponse/);
   });
-  it('A_II (LAB preview): non-professional publisher, host name / address / telephone placeholder, contact « en cours de désignation », right of reply, banner; no domicile even if present in the environment', async () => {
+  it('A_II (LAB preview): non-professional publisher, host name and address (no telephone placeholder), contact « en cours de désignation », right of reply, banner; no domicile even if present in the environment', async () => {
     vi.stubEnv('VITE_LEGAL_PUBLISHER_MODE', 'A_II'); vi.stubEnv('VITE_LEGAL_DRAFT_PREVIEW', '1');
     vi.stubEnv('VITE_LEGAL_PUBLISHER_IDENTITY', 'Personne Test');
     vi.stubEnv('LEGAL_A_I_PUBLISHER_DOMICILE', FAKE_ADDRESS); vi.stubEnv('LEGAL_A_I_PUBLISHER_PHONE', FAKE_PHONE);
@@ -220,8 +230,13 @@ describe('R45 legal notice rendering (MentionsLegales.jsx)', () => {
     expect(v.getAttribute('data-publisher-mode')).toBe('A_II');
     expect(screen.getByTestId('legal-draft-banner')).toHaveTextContent('Projet — non approuvé');
     expect(screen.getByTestId('legal-a2-anonymity')).toHaveTextContent("article 1-1, II de la loi n° 2004-575");
+    // R13.2 (Q15): only the domicile and the telephone are kept private (the name is published elsewhere); the identification was given to the host
+    expect(screen.getByTestId('legal-a2-anonymity')).toHaveTextContent('ne rend pas publics son domicile ni son numéro de téléphone');
+    expect(screen.getByTestId('legal-a2-anonymity')).toHaveTextContent("Il a communiqué l'ensemble de ses éléments d'identification à l'hébergeur");
+    expect(screen.getByTestId('legal-a2-anonymity')).not.toHaveTextContent('éléments d\'identification personnelle');
     expect(screen.getByTestId('legal-host-lcen')).toHaveTextContent('Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis');
-    expect(screen.getByTestId('legal-host-lcen')).toHaveTextContent("[À COMPLÉTER : téléphone de l'hébergeur");
+    expect(screen.getByTestId('legal-host-lcen')).not.toHaveTextContent('À COMPLÉTER');
+    expect(screen.getByTestId('legal-host-lcen')).not.toHaveTextContent('téléphone');
     expect(screen.getByTestId('legal-publication-contact')).toHaveTextContent('en cours de désignation');
     expect(screen.getByTestId('legal-right-of-reply')).toHaveTextContent('trois mois');
     expect(v.textContent).not.toContain('Personne Test');   // A-II: the name is not published in the legal notice (it is in the privacy notice)

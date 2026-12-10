@@ -5,8 +5,9 @@
  * (CONTROL/r44/R44_LCEN_ANALYSE_ET_VOIES_FR.md § 9). The switch therefore defaults to the CURRENT rendering:
  *
  *   VITE_LEGAL_PUBLISHER_MODE unset  → the legal notice is rendered exactly as before R45 (Production today)
- *   VITE_LEGAL_PUBLISHER_MODE=A_II   → art. 1-1 II: non-professional natural person; identification kept by the host only; host name, address,
- *                                       telephone; publication contact (VITE_LEGAL_PUBLICATION_CONTACT_EMAIL); right of reply (III)
+ *   VITE_LEGAL_PUBLISHER_MODE=A_II   → art. 1-1 II: non-professional natural person; identification kept by the host only; host name and
+ *                                       address (the II names only these — R13.2, Q15: the host telephone is not required, shown only when
+ *                                       verified); publication contact (VITE_LEGAL_PUBLICATION_CONTACT_EMAIL); right of reply (III)
  *   VITE_LEGAL_PUBLISHER_MODE=A_I    → art. 1-1 I 1°: name, domicile, telephone — rendered ONLY with the separate owner approval switch
  *                                       VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED=yes-owner-approved; otherwise the build check fails
  *                                       (scripts/check-legal-publisher.mjs) and the page falls back to the current rendering
@@ -31,7 +32,8 @@ export const A_I_IDENTIFICATION_VARS = Object.freeze(['LEGAL_A_I_PUBLISHER_DOMIC
  *  - https://vercel.com/legal/terms (« Last Updated October 19, 2026 »): same address (arbitration notices); no telephone number of Vercel;
  *  - https://vercel.com/legal (index): no imprint and no telephone number.
  * The host telephone is therefore NOT verified: it stays a visible placeholder until VITE_LEGAL_HOST_PHONE is set from an answer of Vercel
- * (fact F4 / M4 of R44), and the build check fails in modes A_I and A_II while it is missing.
+ * (fact F4 / M4 of R44), and the build check fails in mode A_I while it is missing (art. 1-1 I 4° names the host's telephone). R13.2 (Q15): in mode
+ * A_II it is NOT required — art. 1-1 II asks only for the host's name and address — and the page shows no placeholder for it.
  */
 export const HOST = Object.freeze({
   name: 'Vercel Inc.',
@@ -103,7 +105,7 @@ export function resolvePublisherConfig(env, opts = {}) {
 
   const missing = [];
   if (requested !== 'UNSET') {
-    if (!hostPhone) missing.push('host_phone');
+    if (requested === 'A_I' && !hostPhone) missing.push('host_phone');   // R13.2: art. 1-1 II (A_II) names only the host's name and address
     if (requested === 'A_II' && !contactValid) missing.push('publication_contact');
     if (requested === 'A_I' && !approved) missing.push('a_i_owner_approval');
     if (requested === 'A_I' && approved && !identification) missing.push('a_i_identification');

@@ -10,7 +10,8 @@
  *    (in A_II, or with no mode, they must not exist in the build environment at all);
  *  - a VITE_LEGAL_* variable carries an address, a domicile or a telephone (a VITE_* value can end up in the public bundle), except the host's;
  *  - A_I is requested without VITE_LEGAL_A_I_ADDRESS_PUBLICATION_APPROVED=yes-owner-approved, or without its domicile and telephone;
- *  - A_I or A_II is requested and the host telephone is not verified (VITE_LEGAL_HOST_PHONE unset: Vercel publishes none);
+ *  - A_I is requested and the host telephone is not verified (VITE_LEGAL_HOST_PHONE unset: Vercel publishes none). R13.2 (Q15): not in A_II —
+ *    LCEN art. 1-1 II asks only for the host's name and address;
  *  - a Production build would show an unapproved draft (A_I / A_II legal notice variant, or VITE_LEGAL_DRAFT_PREVIEW=1);
  *  - a postal-address-like or French-telephone-like pattern appears in the legal configuration defaults or translations (the host's published
  *    business addresses excepted).
@@ -129,9 +130,12 @@ export function checkLegalPublisher(env, opts = {}) {
     if (approved) add('legal.a_i_identification_complete', identSet.length === A_I_IDENTIFICATION_VARS.length ? 'PASS' : 'FAIL', `A_I (LCEN art. 1-1 I 1°) needs ${A_I_IDENTIFICATION_VARS.join(' and ')} (build-only)`);
   }
   if (mode !== 'UNSET') {
-    add('legal.host_phone_verified', get('VITE_LEGAL_HOST_PHONE') ? 'PASS' : 'FAIL', get('VITE_LEGAL_HOST_PHONE')
+    // R13.2 (Q15): art. 1-1 I 4° (A_I) names the host's name, address AND telephone; art. 1-1 II (A_II) only its name and address
+    const hostPhone = Boolean(get('VITE_LEGAL_HOST_PHONE'));
+    add('legal.host_phone_verified', hostPhone || mode === 'A_II' ? 'PASS' : 'FAIL', hostPhone
       ? 'host telephone set'
-      : "host telephone not verified (Vercel publishes none, pages read 05/11/2026): set VITE_LEGAL_HOST_PHONE from Vercel's answer");
+      : mode === 'A_II' ? 'A_II (LCEN art. 1-1 II): the host name and address are required, not its telephone (none shown)'
+        : "host telephone not verified (Vercel publishes none, pages read 05/11/2026): set VITE_LEGAL_HOST_PHONE from Vercel's answer");
     if (mode === 'A_II') {
       const ok = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(get('VITE_LEGAL_PUBLICATION_CONTACT_EMAIL'));
       add('legal.publication_contact', ok ? 'PASS' : 'WARN', ok ? 'publication contact set' : 'VITE_LEGAL_PUBLICATION_CONTACT_EMAIL not set (fact F5): the page shows « en cours de désignation »; readiness false');
