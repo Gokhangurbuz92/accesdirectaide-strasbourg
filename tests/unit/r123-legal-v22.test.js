@@ -22,7 +22,7 @@ const tr = (l) => JSON.parse(readFileSync(`src/i18n/locales/${l}/legaldraft.json
 describe('notice v22: the running deletions', () => {
   it('is the newest notice version and an approvable token', () => {
     expect(L.LEGAL_DRAFTS_V22_NOTICE).toBe('v22-2026-12-08');
-    expect(L.latestDraftVersionOf('notice-confidentialite')).toBe('v22-2026-12-08');
+    expect(L.latestDraftVersionOf('notice-confidentialite')).toBe('v23-2026-12-10');
     expect(L.knownApprovalToken('notice-confidentialite@v22-2026-12-08')).toBe(true);
     expect(L.approvedVersionOf('notice-confidentialite', 'notice-confidentialite@v21-2026-12-03')).toBe('v21-2026-12-03');   // v22 never in force by itself
     expect(L.approvedVersionOf('notice-confidentialite', 'notice-confidentialite@v22-2026-12-08')).toBe('v22-2026-12-08');

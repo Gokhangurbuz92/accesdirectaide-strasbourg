@@ -224,6 +224,16 @@ export const FALC_PAGE_DRAFTS = Object.freeze({
         'Un message vous prévient 1 mois avant.',
         'Avant, vous pouvez garder une copie.',
       ] },
+      // R13 (C08, notice v23 A1): shown only once notice v23 is in force in this build — the consented reminders outside Mon Espace, never by SMS
+      { heading: 'Recevoir un rappel', requiresApproved: 'notice-confidentialite@v23-2026-12-10', lines: [
+        'Vous pouvez recevoir un rappel avant une date.',
+        'Le rappel arrive 7 jours avant, puis 1 jour avant.',
+        'Il arrive par e-mail, dans le navigateur ou sur Telegram.',
+        'Seulement si vous dites oui.',
+        'Le rappel donne la date, pas le nom de la démarche.',
+        'Vous pouvez dire non quand vous voulez, dans « Mon compte ».',
+        'Il n’y a pas de rappel par SMS.',
+      ] },
     ],
   },
   appointmentPrep: {

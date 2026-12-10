@@ -43,9 +43,9 @@ describe('R12 T5 legal texts (reconciliation corrections)', () => {
   it('three new PROPOSED versions after v20 / v15 / v12, the newest drafts; in force only once named', () => {
     expect([N21.version, P16.version, S13.version]).toEqual(['v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03']);
     // R12.3 (08/12/2026): notice v22 follows (tests/unit/r123-legal-v22.test.js)
-    expect(L.LEGAL_DRAFT_VERSIONS.slice(-7)).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03', 'v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03', 'v22-2026-12-08']);
+    expect(L.LEGAL_DRAFT_VERSIONS.slice(-8)).toEqual(['v20-2026-12-03', 'v15-2026-12-03', 'v12-2026-12-03', 'v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03', 'v22-2026-12-08', 'v23-2026-12-10']);
     expect(L.LEGAL_DRAFTS_R12T5_STATUS).toMatch(/^PROPOSED/);
-    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v16-2026-12-03', 'conditions-structures@v13-2026-12-03', 'notice-confidentialite@v22-2026-12-08']);
+    expect(L.LEGAL_DRAFT_DOCUMENTS.map((d) => `${d.id}@${d.version}`)).toEqual(['cgu-citoyen@v14-2026-11-24', 'cgu-professionnel@v16-2026-12-03', 'conditions-structures@v13-2026-12-03', 'notice-confidentialite@v23-2026-12-10']);
     expect([L.approvedVersionOf('notice-confidentialite', T5), L.approvedVersionOf('cgu-professionnel', T5), L.approvedVersionOf('conditions-structures', T5)])
       .toEqual(['v21-2026-12-03', 'v16-2026-12-03', 'v13-2026-12-03']);
     // the signed set alone keeps the signed versions in force
