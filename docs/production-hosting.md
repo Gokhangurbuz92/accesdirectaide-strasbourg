@@ -1,20 +1,30 @@
-# Hébergement de production (bêta publique, relevé du 31/10/2026)
+# Hébergement de production (bêta publique, relevé du 31/10/2026 ; § 1, § 4 et § 7 mis à jour le 10/12/2026)
 
 Relevé fait sur la configuration réelle (API Vercel, base Neon, tests anonymes de `https://www.accesdirectaide.fr/`), sans afficher de secret.
-Il complète `deployment.md` (la porte de mise en production) et `disaster-recovery.md`.
+Il complète `deployment.md` (la porte de mise en production) et `disaster-recovery.md`. Mise à jour du 10/12/2026 (Q12) : le § 1 reprend la liste
+des sous-traitants de la notice de confidentialité en vigueur (v22, section 6) et l'hébergement HDS chez Scalingo (en service depuis le 24/11/2026) ;
+en cas d'écart, la notice fait foi.
 
 ## 1. Composants et lieux de traitement
 
 | Composant | Prestataire, offre | Lieu | Ce qui y est |
 |---|---|---|---|
 | Site et fonctions serveur | Vercel Inc., Pro (projet `accesdirectaide-strasbourg`) | fonctions à Francfort (`fra1`) ; pages et fichiers publics distribués par le réseau mondial de Vercel | code, journaux techniques (adresse IP, 1 jour) |
-| Base de données | Neon (via Vercel), offre Free | Francfort (`aws-eu-central-1`), PostgreSQL 18 | contenus publics vérifiés, journal de la veille |
-| Limitation de débit | Upstash Redis (via Vercel), offre Free | Francfort (`fra1`) | compteurs par adresse IP, quelques minutes |
-| Fichiers (Coffre) | aucun pendant la bêta | — | — |
-| E-mail, SMS, Sentry, mesure d'audience, IA | non activés pendant la bêta | — | — |
+| Base de données | Neon (contrat Databricks, Inc.), offre Launch souscrite par la place de marché Vercel (depuis le 24/11/2026) | Francfort (`aws-eu-central-1`), PostgreSQL 18 | comptes, rendez-vous, contenus publics vérifiés, journaux (hors périmètre HDS) |
+| Limitation de débit, traces d'effacement | Upstash Redis (via Vercel), offre Free | Francfort | compteurs par adresse IP, traces d'effacement, liens de réinitialisation des comptes professionnels (1 heure) |
+| Périmètre HDS (Mon Coffre, dossiers partagés, pièces jointes) | Scalingo SAS (France), application `ada-hds-strasbourg`, option HDS, PostgreSQL Business | région `osc-fr1` (France) ; certificat HDS n° 38436 (BYCYB, HDS 2.0, activités 1 à 6, valable jusqu'au 11/09/2028) ; annexe HDS 2.5.0 acceptée le 22/11/2026 | documents chiffrés dans le navigateur ; ADA n'est pas certifié HDS (seul l'hébergeur l'est) |
+| Sauvegardes de la base | Scaleway SAS (tâches à Paris) et Cloudflare R2 (juridiction UE) | Paris ; UE | copies chiffrées avant envoi, illisibles par Cloudflare ; contrôle de restauration mensuel |
+| E-mails de service | Mailjet (groupe Sinch), offre Free | Google Cloud, Francfort et Saint-Ghislain | adresses et contenu des e-mails de service |
+| Boîte de contact, agenda Outlook (professionnels qui le relient) | Microsoft | selon le compte | messages reçus ; plages occupées/libres seulement (Graph, autorisations déléguées) |
+| Suivi des erreurs | Sentry (Functional Software, Inc.), région UE, offre Developer | Union européenne | erreurs techniques minimisées, 30 jours au plus |
+| Assistant citoyen | Cloudflare, Inc., Workers AI, offre gratuite | lieu de calcul non indiqué par Cloudflare | question et extraits de fiches publiques ; pas de conservation selon Cloudflare |
+| Visioconférence des rendez-vous | 8x8, Inc. (« Jitsi as a Service ») | États-Unis | jeton d'accès et flux de l'appel (non enregistré) |
+| Calcul indicatif OpenFisca | Scaleway SAS | Paris | réponses au questionnaire, non enregistrées |
+| SMS, mesure d'audience | non activés (pas de fournisseur SMS ; mesure d'audience A18 fermée) | — | — |
 
-Un accès depuis les États-Unis ne peut pas être exclu (sociétés américaines). Les accords de traitement (DPA) des trois prestataires restent
-à archiver par l'éditeur.
+Un accès depuis les États-Unis ne peut pas être exclu pour les prestataires appartenant à des groupes américains (notice, section 7). Les accords de
+traitement (DPA) publics des prestataires et les écrans de compte ont été archivés par l'éditeur le 03/12/2026 (hors dépôt, dossier de contrôle
+CR-01 B6).
 
 ## 2. Domaines
 
@@ -33,6 +43,9 @@ Isolation complète, sans coût : retirer l'environnement Preview des deux conne
 Une branche Neon par preview est possible sur l'offre Free, mais n'est utile que le jour où des previews seront réellement utilisées.
 
 ## 4. Coûts mesurés (période du 21/10 au 21/11/2026, au 31/10)
+
+> Relevé historique du 31/10/2026 (Neon et Upstash alors en offre gratuite). Les coûts à jour figurent dans `operating-model-and-costs.md` § 3
+> (Neon Launch depuis le 24/11/2026, Scalingo HDS environ 34,40 € HT par mois).
 
 Abonnement Pro 20 $ par mois, crédit d'usage inclus 20 $ : 0,27 $ utilisés (stockage des déploiements 0,10 $, CPU et mémoire des fonctions
 0,15 $, invocations 0,02 $ ; minutes de build : 288, incluses). Neon et Upstash : offres gratuites. Les builds simultanés à la demande
@@ -75,4 +88,4 @@ transformerait en test de la limite, et il consomme du crédit. Il demande l'acc
 Elle tourne depuis le Mac du LAB (aucun port ouvert vers Internet), avec la connexion directe Neon gardée dans `~/.ada-lab/neon-prod.env`
 (lisible par le seul compte), hors de la fenêtre 02:45–04:30 réservée aux traitements lourds du LAB. Chaque passage est borné
 (`maxMinutes`), verrouillé (une seule veille à la fois, verrou repris après 20 minutes) et reprenable : les fiches les moins récemment
-vérifiées passent en premier. Les crons Vercel existent dans la configuration mais sont refusés pendant la bêta.
+vérifiées passent en premier. Les crons Vercel existent dans la configuration ; pendant la bêta chacun reste refusé tant qu'il n'est pas nommé dans `ADA_BETA_OPEN_JOBS` (et, pour une tâche qui touche des données personnelles, aussi dans `ADA_JOBS_APPROVED`).
