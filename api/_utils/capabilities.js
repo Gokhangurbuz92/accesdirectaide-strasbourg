@@ -18,7 +18,8 @@
  * `requiresHds` follows the HDS feature matrix (CONTROL/r45/R45_HDS_FEATURE_MATRIX_FR.md § 3, [PROPOSITION] [REVUE JURIDIQUE]): HDS applicability depends on
  * where the data come from and on whose behalf they are hosted; the ANS reads « suivi social et médico-social » as the follow-up of an ESSMS (CASF L312-1).
  * Vault = HDS (the ANS example); shared dossiers and referrals probable; ProCase notes yes for an ESSMS (`hdsDependsOnStructure`: HDS is waived only for a
- * structure positively classified NOT_ESSMS — an unknown category fails closed, and no reviewed classification table exists yet, matrix § 5.5 step 1);
+ * structure positively classified NOT_ESSMS — an unknown category fails closed. R13 A01: the FINESS category table is data in api/lib/essms-classification.js
+ * (sources read 2026-12-10); it counts as NOT_ESSMS only after a named reviewer confirms a row, and no row is reviewed yet, matrix § 5.5 step 1);
  * saved diagnostic uncertain, leaning no (it stays closed anyway: outside the AIPD). There is no platform-wide « HDS everything » switch. A token is a
  * statement recorded by the controller that a certificate exists, not a verification of it.
  */
