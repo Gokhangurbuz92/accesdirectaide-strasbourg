@@ -26,7 +26,7 @@ const U = { gone: `${P}gone`, refused: `${P}refused`, back: `${P}back`, young: `
 function validatedPolicy() {
   const base = approvedTestPolicy({ steps: STEPS });
   const durations = { ...base.durations };
-  for (const k of ['FAVORITE_INACTIVE_DAYS', 'FAVORITE_NOTICE_LEAD_DAYS', 'HISTORY_ENTRY_DAYS']) { const { pendingApproval: _p, ...rest } = durations[k]; durations[k] = rest; }
+  for (const k of ['FAVORITE_INACTIVE_DAYS', 'FAVORITE_NOTICE_LEAD_DAYS', 'HISTORY_ENTRY_DAYS']) durations[k] = Object.fromEntries(Object.entries(durations[k]).filter(([f]) => f !== 'pendingApproval'));
   return { ...base, durations };
 }
 
