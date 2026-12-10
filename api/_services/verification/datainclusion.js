@@ -258,9 +258,25 @@ export function publicServices(v) {
  * as the export, plus contacts, de-duplication and a quality score; used only when DATA_INCLUSION_API_TOKEN is set. The contacts it returns are NEVER kept:
  * placeOf / serviceOf keep the same fields as from the export. Returns { ok: false, code: 'NO_TOKEN' } without a token (nothing is requested).
  */
+/**
+ * R13 (D05): the API terms (CGU https://data.inclusion.gouv.fr/conditions-generales-utilisation-api/, read 2026-12-10, no version date shown) the code must
+ * honour before any Production use of a token. Two are enforced here on every API item; the third is not built yet, so the API stays closed where deployed.
+ *   SOLIGUIDE_EXCLUDED     — no Soliguide record from the API (it would otherwise reach the directory, the observatory or the interop export): filtered.
+ *   PRO_ONLY_NOT_PUBLIC    — a service « mobilisable_par » without « usagers » is for professionals only: filtered (ADA Pro shows no API data today).
+ *   DETAIL_ROUTE_ON_CLICK  — a person's click on API-sourced data must call the API's « détailler » route: NOT implemented → the API is refused in
+ *                            Production / Preview (API_TERMS_NOT_MET); a LAB dry-run with the recette token stays possible (D05 step 3).
+ * The link to the producer's own record (lien_source → `link`) is already kept for every place and service.
+ */
+export const API_TERMS = Object.freeze({ SOLIGUIDE_EXCLUDED: 'enforced', PRO_ONLY_NOT_PUBLIC: 'enforced', DETAIL_ROUTE_ON_CLICK: 'not_implemented' });
+export const apiTermsMet = () => Object.values(API_TERMS).every((v) => v === 'enforced');
+const deployedEnv = (env) => ['production', 'preview'].includes(String(env.VERCEL_ENV ?? '').trim().toLowerCase());
+const notSoliguide = (x) => String(x?.source ?? String(x?.id ?? '').split('--')[0]).trim().toLowerCase() !== 'soliguide';
+const forUsagers = (v) => !Array.isArray(v?.mobilisable_par) || v.mobilisable_par.includes('usagers');
+
 async function apiPages(pathname, { env = process.env, departement = '67', fetchImpl = fetch, size = 1000, maxPages = 50, extra = {} } = {}) {
   const token = env.DATA_INCLUSION_API_TOKEN;
   if (!token) return { ok: false, code: 'NO_TOKEN', message: 'API data·inclusion non configurée (DATA_INCLUSION_API_TOKEN absent) : l’export ouvert est utilisé.' };
+  if (deployedEnv(env) && !apiTermsMet()) return { ok: false, code: 'API_TERMS_NOT_MET', message: 'API data·inclusion : toutes les conditions d’utilisation ne sont pas encore mises en œuvre ; l’export ouvert est utilisé.' };
   const items = [];
   for (let page = 1; page <= maxPages; page += 1) {
     const q = new URLSearchParams({ code_departement: departement, page: String(page), size: String(size), ...extra });
@@ -273,5 +289,5 @@ async function apiPages(pathname, { env = process.env, departement = '67', fetch
   }
   return { ok: false, code: 'TOO_MANY_PAGES', message: 'API data·inclusion : plus de pages que prévu, lecture arrêtée.' };
 }
-export async function apiStructures(opts = {}) { const r = await apiPages('/api/v1/structures', { ...opts, extra: { exclure_doublons: 'false' } }); return r.ok ? { ...r, items: r.items.filter((s) => inDept(s, opts.departement || '67')).map(placeOf) } : r; }
-export async function apiServices(opts = {}) { const r = await apiPages('/api/v1/services', opts); return r.ok ? { ...r, items: r.items.map((v) => ({ structureId: String(v.structure_id), service: serviceOf(v) })) } : r; }
+export async function apiStructures(opts = {}) { const r = await apiPages('/api/v1/structures', { ...opts, extra: { exclure_doublons: 'false' } }); return r.ok ? { ...r, items: r.items.filter((s) => notSoliguide(s) && inDept(s, opts.departement || '67')).map(placeOf) } : r; }
+export async function apiServices(opts = {}) { const r = await apiPages('/api/v1/services', opts); return r.ok ? { ...r, items: r.items.filter((v) => notSoliguide(v) && forUsagers(v)).map((v) => ({ structureId: String(v.structure_id), service: serviceOf(v) })) } : r; }
