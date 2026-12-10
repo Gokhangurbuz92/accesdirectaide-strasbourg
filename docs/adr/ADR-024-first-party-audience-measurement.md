@@ -17,7 +17,7 @@ A third-party analytics service needs that assessment per provider; a first-part
    in three pages are no-ops without the script and should be removed in a later clean-up).
 2. **Browser** (`src/components/navigation/AudienceHit.jsx`, `src/lib/audienceMeasurement.js`): on each route change, `POST /api/public/hit` with
    `{ p: <route template>, l: <UI language> }` — e.g. `/aides/:slug`, never an id, slug, query string or fragment. Nothing is sent when the build flag
-   is off (`VITE_AUDIENCE_MEASUREMENT=on`, default off, never in the beta or mock mode), on `/compte`, `/pro`, `/admin`, `/institution`, `/partage`,
+   is off (`VITE_AUDIENCE_MEASUREMENT=on`, default off, never in mock mode; R13 10/12/2026: no longer forced off by the beta flag — the browser also waits for `/api/status` `features.audienceMeasurement`, i.e. capability + `audience` surface), on `/compte`, `/pro`, `/admin`, `/institution`, `/partage`,
    `/share`, `/passport` (and `/passeport-social`, `/r`, `/auth`, `/login`, `/appointments` token links), with Do Not Track or Global Privacy Control,
    or after the person's objection (`src/lib/audienceObjection.js`, kept on the device). `fetch(keepalive)` is used instead of `navigator.sendBeacon`:
    the API's CSRF double-submit check (byte-pinned `api/_utils/csrf.js`) needs a header that `sendBeacon` cannot set. The `__csrf` cookie is the

@@ -1,7 +1,7 @@
 /**
  * A18 (owner decision 09/12/2026; docs/adr/ADR-024-first-party-audience-measurement.md) — the browser side of the first-party, cookieless audience
  * measurement. On each route change it sends { p: <route template>, l: <UI language> } to POST /api/public/hit, and NOTHING when:
- *   - the build flag is off (frontendEnv.flags.audienceMeasurement: VITE_AUDIENCE_MEASUREMENT=on, never in the public beta or mock mode) — the default;
+ *   - the build flag is off (frontendEnv.flags.audienceMeasurement: VITE_AUDIENCE_MEASUREMENT=on, never in mock mode; R13: no longer tied to the beta flag — the server's capability + surface decide, /api/status) — the default;
  *   - the page is in a section that is never measured (src/lib/audienceRoutes.js EXCLUDED_PREFIXES: /compte, /pro, /admin, /institution, /partage, …);
  *   - the browser says Do Not Track or Global Privacy Control, or the person objected on this device (src/lib/audienceObjection.js).
  * No cookie, no localStorage identifier, no fingerprint: the body holds a template of the public allow-list (never an id, a slug or a query string) and

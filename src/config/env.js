@@ -38,7 +38,9 @@ export const frontendEnv = {
     /** restricted public beta (owner directive 29/10/2026): banner + notice on account, booking and upload screens */
     publicBeta: import.meta.env.VITE_PUBLIC_BETA === 'true',
     /** A18 / ADR-024 (superseding ADR-022): the first-party cookieless page count (AudienceHit) — OFF by default; only when explicitly switched on, never in the beta or in mock mode */
-    audienceMeasurement: import.meta.env.VITE_AUDIENCE_MEASUREMENT === 'on' && import.meta.env.VITE_PUBLIC_BETA !== 'true' && import.meta.env.VITE_USE_MOCKS !== 'true',
+    // R13 (A18 defect): governed by its OWN build flag, no longer forced off by VITE_PUBLIC_BETA; the browser also sends only while the server serves the
+    // route (GET /api/status features.audienceMeasurement: capability public.audience_measurement + the « audience » surface). Off by default.
+    audienceMeasurement: import.meta.env.VITE_AUDIENCE_MEASUREMENT === 'on' && import.meta.env.VITE_USE_MOCKS !== 'true',
     /** R5-S1: browser error tracking (Sentry EU, errors only) runs in this build — see errorTrackingActive() */
     get errorTracking() { return errorTrackingActive(); },
   },

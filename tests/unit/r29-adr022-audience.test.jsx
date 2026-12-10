@@ -8,10 +8,10 @@ import fs from 'node:fs';
 const read = (p) => fs.readFileSync(p, 'utf8');
 
 describe('ADR-022 audience measurement', () => {
-  it('the flag is off unless explicitly on, and never on in the beta or in mock mode', () => {
-    expect(read('src/config/env.js')).toMatch(/audienceMeasurement: import\.meta\.env\.VITE_AUDIENCE_MEASUREMENT === 'on' && import\.meta\.env\.VITE_PUBLIC_BETA !== 'true' && import\.meta\.env\.VITE_USE_MOCKS !== 'true'/);
+  it('the flag is off unless explicitly on, and never on in mock mode (R13: in the beta the server capability + surface decide)', () => {
+    expect(read('src/config/env.js')).toMatch(/audienceMeasurement: import\.meta\.env\.VITE_AUDIENCE_MEASUREMENT === 'on' && import\.meta\.env\.VITE_USE_MOCKS !== 'true'/);
     // A18 / ADR-024: the same flag now drives the first-party page count only (no third-party script in App.jsx)
-    expect(read('src/components/navigation/AudienceHit.jsx')).toMatch(/if \(!frontendEnv\.flags\.audienceMeasurement\) return;/);
+    expect(read('src/components/navigation/AudienceHit.jsx')).toMatch(/useServerFeature\('audienceMeasurement', frontendEnv\.flags\.audienceMeasurement\)/);
   });
   it('banner, cookie page and privacy page have a « not measured » wording outside the beta', () => {
     expect(read('src/components/CookieBanner.jsx')).toMatch(/!frontendEnv\.flags\.audienceMeasurement \? \(/);

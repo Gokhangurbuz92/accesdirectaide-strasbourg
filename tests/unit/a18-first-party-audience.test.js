@@ -93,7 +93,8 @@ describe('A18 X the browser sends nothing when it must not', () => {
     expect(app).not.toMatch(/@vercel\/analytics|@vercel\/speed-insights|<Analytics|<SpeedInsights/);
     expect(fs.readFileSync('src/pages/index.jsx', 'utf8')).toMatch(/<RouteFocus \/>\n\s*<AudienceHit \/>/);
     const comp = fs.readFileSync('src/components/navigation/AudienceHit.jsx', 'utf8');
-    expect(comp).toMatch(/if \(!frontendEnv\.flags\.audienceMeasurement\) return;/);
+    expect(comp).toMatch(/useServerFeature\('audienceMeasurement', frontendEnv\.flags\.audienceMeasurement\)/);   // R13: flag AND server
+    expect(comp).toMatch(/if \(!served\) return;/);
     expect(comp).not.toMatch(/localStorage|document\.cookie|sendBeacon\(/);
     expect(fs.readFileSync('src/lib/audienceMeasurement.js', 'utf8')).not.toMatch(/localStorage\.setItem|document\.cookie/);
   });

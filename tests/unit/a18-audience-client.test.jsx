@@ -13,6 +13,8 @@ const csrfFetch = vi.hoisted(() => vi.fn(async () => ({ ok: true })));
 vi.mock('@/config/env', () => ({ frontendEnv: { flags } }));
 vi.mock('@/lib/csrf', () => ({ csrfFetch }));
 vi.mock('@/i18n', () => ({ default: { language: 'tr' } }));
+// R13: the hit also waits for the server (GET /api/status features.audienceMeasurement); here the server serves it while the flag is on
+vi.mock('@/lib/serverFeatures', () => ({ useServerFeature: (_name, enabled) => Boolean(enabled) }));
 
 const { default: AudienceHit } = await import('../../src/components/navigation/AudienceHit.jsx');
 

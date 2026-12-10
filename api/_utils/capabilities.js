@@ -23,7 +23,7 @@
  * saved diagnostic uncertain, leaning no (it stays closed anyway: outside the AIPD). There is no platform-wide « HDS everything » switch. A token is a
  * statement recorded by the controller that a certificate exists, not a verification of it.
  */
-import { accountsExtraCapabilities, accountsScope, isPublicBetaRestricted, openSurfaces } from './public-beta.js';
+import { accountsExtraCapabilities, accountsScope, isAllowedInPublicBeta, isPublicBetaRestricted, openSurfaces } from './public-beta.js';
 import { hdsGatedCapability, hdsGatewayState, hdsModuleReady, hdsServiceRoute, isDeployed, sendHdsServiceRefusal } from './hds-gateway.js';
 
 export const CAPABILITY_NOT_OPEN = 'CAPABILITY_NOT_OPEN';
@@ -497,6 +497,16 @@ export function sharingAvailability(envVars = process.env) {
 /** R13 A12: whether « Enregistrer ces pistes dans mon espace » is served here (every capability of the route open) @param {Record<string, string | undefined>} [envVars] */
 export function savedResultsAvailable(envVars = process.env) {
   return closedCapabilityOfRoute('citizen/saved-results', envVars) === null;
+}
+
+/**
+ * R13 (A18 defect fix): whether POST /api/public/hit is served — its capability (public.audience_measurement, closed by default) AND, during the restricted
+ * beta, its « audience » surface. Given to the browser as /api/status features.audienceMeasurement; the browser also needs its own build flag.
+ * @param {Record<string, string | undefined>} [envVars]
+ */
+export function audienceMeasurementAvailable(envVars = process.env) {
+  if (closedCapabilityOfRoute('public/hit', envVars) !== null) return false;
+  return !isPublicBetaRestricted(envVars) || isAllowedInPublicBeta('POST', 'public/hit', envVars);
 }
 
 /** the refusal body (no data) @param {string} capability */

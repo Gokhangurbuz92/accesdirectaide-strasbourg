@@ -18,7 +18,8 @@ describe('A18: audience measurement activation keeps the CSP closed', () => {
     const app = read('src/App.jsx');
     expect(app).not.toMatch(/<Analytics|<SpeedInsights|@vercel\/analytics|@vercel\/speed-insights/);
     expect(read('src/lib/audienceMeasurement.js')).toMatch(/export const HIT_API = '\/api\/public\/hit';/);   // same origin: connect-src 'self' suffices
-    expect(read('src/config/env.js')).toMatch(/audienceMeasurement: import\.meta\.env\.VITE_AUDIENCE_MEASUREMENT === 'on' && import\.meta\.env\.VITE_PUBLIC_BETA !== 'true'/);
+    expect(read('src/config/env.js')).toMatch(/audienceMeasurement: import\.meta\.env\.VITE_AUDIENCE_MEASUREMENT === 'on' && import\.meta\.env\.VITE_USE_MOCKS !== 'true',/);
+    expect(read('src/config/env.js')).not.toMatch(/audienceMeasurement:[^\n]*VITE_PUBLIC_BETA/);   // R13: the beta flag no longer forces it off
   });
 
   it('the shipped CSP needs no change: script-src and connect-src stay self-only, the third-party host is not allowed', () => {
