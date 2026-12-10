@@ -87,7 +87,7 @@ describe.skipIf(!hasDatabase)('G1: an institution reads its authorised territory
 
   afterAll(async () => {
     if (!db) return;
-    delete process.env.OPEN_DATA_EXPORT_ENABLED;
+    delete process.env.OPEN_DATA_EXPORT_ENABLED; delete process.env.OPEN_DATA_EXPORT_LICENCE;
     await db.execute(sql`DELETE FROM "Referral" WHERE "sharedDiagnosticId" = ${DOSSIER}`);
     await db.execute(sql`DELETE FROM "SharedDiagnostic" WHERE id = ${DOSSIER}`);
     await db.execute(sql`DELETE FROM "ProAppointment" WHERE "serviceId" = ${SVC}`);
@@ -223,7 +223,7 @@ describe.skipIf(!hasDatabase)('G1: an institution reads its authorised territory
   });
 
   it('B2 a missing or unclear territory reads NOTHING: 403 TERRITORY_SCOPE_UNDEFINED on the observatoire and the export, never « every commune »', async () => {
-    process.env.OPEN_DATA_EXPORT_ENABLED = 'true';
+    process.env.OPEN_DATA_EXPORT_ENABLED = 'true'; process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';   // R13 A03
     for (const key of ['empty', 'legacy', 'everything', 'star', 'ambiguous', 'wrongcode']) {
       for (const path of ['observatoire', 'export']) {
         const r = await call(key, path, path === 'export' ? { period: 'quarter' } : {});
@@ -261,7 +261,7 @@ describe.skipIf(!hasDatabase)('G1: an institution reads its authorised territory
   });
 
   it('B4 the CSV export is scoped the same way, and matches the observatoire of the same session', async () => {
-    process.env.OPEN_DATA_EXPORT_ENABLED = 'true';
+    process.env.OPEN_DATA_EXPORT_ENABLED = 'true'; process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';   // R13 A03
     const rows = (r) => String(r.body).replace(/^\uFEFF/, '').trim().split('\r\n').map((l) => l.split(','));
     const epci = await call('epci', 'export', { period: 'quarter' }); const other = await call('other', 'export', { period: 'quarter' });
     expect(epci.statusCode).toBe(200); expect(epci.headers['content-type']).toMatch(/text\/csv/);
@@ -284,7 +284,7 @@ describe.skipIf(!hasDatabase)('G1: an institution reads its authorised territory
   });
 
   it('B7 audit A18: an observatoire read leaves ONE row per account and day, every download one row with the file hash; refusals leave none; nothing personal', async () => {
-    process.env.OPEN_DATA_EXPORT_ENABLED = 'true';
+    process.env.OPEN_DATA_EXPORT_ENABLED = 'true'; process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';   // R13 A03
     const rows = async (key, action) => (await db.execute(sql`SELECT actor, actor_id, entity_id, ip, ip_hash, details FROM "AuditLog" WHERE action = ${action} AND entity = 'InstitutionAccount' AND entity_id = ${accounts[key].id} ORDER BY "timestamp"`)).rows;
     await db.execute(sql`DELETE FROM "AuditLog" WHERE entity = 'InstitutionAccount' AND entity_id LIKE ${`g1-ia-%-${TS}`}`);
     for (let i = 0; i < 3; i += 1) expect((await call('epci', 'observatoire')).statusCode).toBe(200);

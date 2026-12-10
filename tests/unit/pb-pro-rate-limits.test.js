@@ -38,7 +38,8 @@ describe('A23 — every authenticated professional route has a rate limit', () =
     expect(bare).toEqual([]);
   });
   it('the costly routes carry the tighter budget', () => {
-    const tight = { 'dossier/export.js': 'PRO_EXPORT', 'interop-siao.js': 'PRO_EXPORT', 'reports.js': 'PRO_EXPORT', 'structure.js': 'PRO_EXPORT', 'ai/assist.js': 'PRO_AI', 'dossier-synthesis.js': 'PRO_AI',
+    const tight = { 'dossier/export.js': 'PRO_EXPORT', 'interop-siao.js': 'PRO_EXPORT', 'reports.js': 'PRO_EXPORT', 'structure.js': 'PRO_EXPORT', 'dossier-synthesis.js': 'PRO_AI',   // ai/assist.js: unrouted, deleted in R13 (CLEANUP_DECISIONS.md)
+     
       'agent-discovery.js': 'PRO_AI', 'agent-scheduler.js': 'PRO_AI', 'dossier/upload-secure.js': 'PRO_UPLOAD' };
     for (const [f, action] of Object.entries(tight)) expect(fs.readFileSync(path.join(PRO_DIR, f), 'utf8'), f).toContain(`'${action}'`);
   });

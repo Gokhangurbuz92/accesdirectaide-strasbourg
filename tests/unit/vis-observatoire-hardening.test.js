@@ -123,6 +123,7 @@ describe('P2 institution handler: the temporary-password gate is on the server',
 
   it('a personal password reads the statistics and the export; no session stays 401 (never 403: nothing says an account exists)', async () => {
     who.current = account(false);
+    process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';   // R13 A03: the export also needs the declared licence
     expect((await call('GET', 'observatoire')).statusCode).toBe(200); expect((await call('GET', 'export')).statusCode).toBe(200);
     expect(who.observatoire).toHaveBeenCalledTimes(1); expect(who.territoryCsv).toHaveBeenCalledTimes(1);
     expect((await call('GET', 'nope')).statusCode).toBe(404);
