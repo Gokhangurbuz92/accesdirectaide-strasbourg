@@ -24,6 +24,6 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install Semgrep (pinned)
-        run: python -m pip install --disable-pip-version-check 'semgrep==1.136.0'
+        run: python -m pip install --disable-pip-version-check 'semgrep==1.136.0' 'setuptools<81'   # semgrep's opentelemetry import needs pkg_resources, removed in setuptools 81 (CI crash 10/12/2026)
       - name: Semgrep (p/javascript p/nodejsscan p/secrets p/react)
         run: sh scripts/semgrep-scan.sh
