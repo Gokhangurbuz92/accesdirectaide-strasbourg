@@ -168,7 +168,7 @@ describe('R27 word search', () => {
   });
   it('the three public searches use the word plan and keep only the records that match the most words', () => {
     const src = read('api/lib/search-query.js');
-    for (const t of ['Aide', 'Demarche', 'Structure']) expect(src).toContain(`if (plan) conditions.push(await bestMatchCondition('${t}', conditions, plan));`);
+    for (const t of ['Aide', 'Demarche', 'Structure']) expect(src).toContain(`const scope = plan ? await bestMatchScope('${t}', conditions, plan) : { cte: sql\`\`, conditions };`);   // R13.2: one pass
     expect(src).toMatch(/\['"nom"', '"description_courte"', '"ville"', '"code_postal"', '"type_structure"'\]/);
   });
 });

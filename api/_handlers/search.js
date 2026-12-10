@@ -8,7 +8,7 @@ import { generateEmbedding, getActiveEmbeddingModel } from '../lib/EmbeddingProv
 import { cachedSearch } from '../lib/search-cache.js';
 import { analyseNeeds, annotateAides, SHEET_TITLES, sheetUrl } from '../lib/multi-need.js';
 import { GLOSSAIRE } from '../lib/glossaire.js';
-import { bestMatchCondition, searchDemarches, searchDispositifs, searchStructures, searchWords, wordPlan } from '../lib/search-query.js';
+import { bestMatchScope, searchDemarches, searchDispositifs, searchStructures, searchWords, wordPlan } from '../lib/search-query.js';
 import { crossLanguageQuery } from '../lib/search-crosslanguage.js';
 import { structureTypeHint } from '../lib/search-structure-type.js';
 import { offTopicIntent } from '../lib/search-off-topic.js';
@@ -244,9 +244,9 @@ export default async function handler(req, res) {
         const plan = wordPlan(payload.query, ['"titre"', '"resume"'], '"titre"', false);
         if (plan) {
           const published = [sql`"statut" = 'publie'`];
-          const best = await bestMatchCondition('Actualite', published, plan);
-          const res = await db.execute(sql`SELECT id, slug, titre, resume, categorie, date_publication, summary_falc, canonical_url, lien_url, fetched_at FROM "Actualite"
-            WHERE ${sql.join([...published, best], sql.raw(' AND '))} ORDER BY ${plan.titleHits} DESC, date_publication DESC NULLS LAST LIMIT 5`);
+          const scope = await bestMatchScope('Actualite', published, plan);   // R13.2: no separate best-match scan
+          const res = await db.execute(sql`${scope.cte}SELECT id, slug, titre, resume, categorie, date_publication, summary_falc, canonical_url, lien_url, fetched_at FROM "Actualite"
+            WHERE ${sql.join(scope.conditions, sql.raw(' AND '))} ORDER BY ${plan.titleHits} DESC, date_publication DESC NULLS LAST LIMIT 5`);
           actualites = res.rows || res;
         }
       } catch (e) {
@@ -260,9 +260,9 @@ export default async function handler(req, res) {
         const plan = wordPlan(payload.query, ['"titre"', `"contenu_json"->>'intro'`, `array_to_string("contexte", ' ')`, `array_to_string("mots_cles", ' ')`], '"titre"', false);
         if (plan) {
           const published = [sql`"statut" = 'publie'`];
-          const best = await bestMatchCondition('Guide', published, plan);
-          const res = await db.execute(sql`SELECT id, slug, titre, categorie, "contenu_json"->>'intro' AS intro, ${plan.titleHits} AS title_hits FROM "Guide"
-            WHERE ${sql.join([...published, best], sql.raw(' AND '))} ORDER BY ${plan.titleHits} DESC, ${plan.matchCount} DESC, titre ASC LIMIT 5`);   // R37: then the words found anywhere, not the alphabet
+          const scope = await bestMatchScope('Guide', published, plan);   // R13.2: no separate best-match scan
+          const res = await db.execute(sql`${scope.cte}SELECT id, slug, titre, categorie, "contenu_json"->>'intro' AS intro, ${plan.titleHits} AS title_hits FROM "Guide"
+            WHERE ${sql.join(scope.conditions, sql.raw(' AND '))} ORDER BY ${plan.titleHits} DESC, ${plan.matchCount} DESC, titre ASC LIMIT 5`);   // R37: then the words found anywhere, not the alphabet
           guides = res.rows || res;
         }
       } catch (e) {

@@ -173,6 +173,37 @@ export async function bestMatchCondition(table, conditions, plan) {
   return sql`${plan.matchCount} >= ${Math.max(1, best)}`;
 }
 
+/** @type {'one-pass' | 'two-pass'} */
+let bestMatchMode = 'one-pass';
+/**
+ * Test seam only (tests/integration/r132-search-one-pass-db.test.js): runs the previous two-pass strategy (bestMatchCondition) as the reference the
+ * one-pass results are compared with. Returns the previous mode. Never called by application code.
+ * @param {'one-pass' | 'two-pass'} mode
+ */
+export function setBestMatchModeForTests(mode) { const previous = bestMatchMode; bestMatchMode = mode === 'two-pass' ? 'two-pass' : 'one-pass'; return previous; }
+
+/**
+ * R13.2 (A9/Q05 R13.1, P2 performance): the same restriction as bestMatchCondition WITHOUT its separate full scan. bestMatchCondition evaluated the
+ * per-row match expression on every row once to learn the best level, then the items query evaluated it again (two CPU-bound scans per search).
+ * - one word: the match count is 0 or 1, so the best level is 0 or 1 and max(1, best) is always 1 → `matchCount >= 1`, no pre-scan (exactly equivalent);
+ * - several words: the match count is computed ONCE per row in a MATERIALIZED CTE (without MATERIALIZED the planner inlines it and evaluates the
+ *   expression twice — measured), and the statement keeps the rows whose count reaches greatest(1, max). The other conditions (visibility included)
+ *   stay on the statement unchanged; the rank is computed only on the rows that pass.
+ * Every statement that uses the returned conditions must start with `cte` (an empty fragment for one word).
+ * @param {string} table a fixed identifier @param {any[]} conditions the other conditions of the search @param {{ words: string[], matchCount: any }} plan
+ * @returns {Promise<{ cte: any, conditions: any[] }>}
+ */
+export async function bestMatchScope(table, conditions, plan) {
+  if (bestMatchMode === 'two-pass') return { cte: sql``, conditions: [...conditions, await bestMatchCondition(table, conditions, plan)] };
+  if (plan.words.length <= 1) return { cte: sql``, conditions: [...conditions, sql`${plan.matchCount} >= 1`] };
+  const t = sql.raw(`"${table}"`);
+  const where = conditions.length ? sql`WHERE ${sql.join(conditions, sql.raw(' AND '))}` : sql``;
+  return {
+    cte: sql`WITH best_match AS MATERIALIZED (SELECT id, ${plan.matchCount} AS mc FROM ${t} ${where}) `,
+    conditions: [...conditions, sql`${t}.id IN (SELECT best_match.id FROM best_match WHERE best_match.mc >= (SELECT greatest(1, coalesce(max(bm.mc), 0)) FROM best_match bm))`],
+  };
+}
+
 /** R26: the topics of the Aides menu and the words that put a record under each (written without accents; matched as whole-word starts) */
 export const THEME_WORDS = {
   logement: ['logement', 'loyer', 'hlm', 'hebergement'],
@@ -289,9 +320,11 @@ export async function searchAides(params) {
     conditions.push(sql`"est_urgent" = true`);
   }
 
-  if (plan) conditions.push(await bestMatchCondition('Aide', conditions, plan));
-  const whereClause = conditions.length > 0
-    ? sql`WHERE ${sql.join(conditions, sql.raw(' AND '))}`
+  // R13.2: the best-match level without a separate scan (bestMatchScope); every statement below starts with `cte`
+  const scope = plan ? await bestMatchScope('Aide', conditions, plan) : { cte: sql``, conditions };
+  const { cte } = scope;
+  const whereClause = scope.conditions.length > 0
+    ? sql`WHERE ${sql.join(scope.conditions, sql.raw(' AND '))}`
     : sql``;
 
   // 3. Sorting - Safe mapping with whitelist
@@ -354,7 +387,7 @@ export async function searchAides(params) {
 
   // 4. Execution
   const itemsQuery = sql`
-    SELECT id ${selectRank}
+    ${cte}SELECT id ${selectRank}
     FROM "Aide"
     ${whereClause}
     ${orderBy}
@@ -362,7 +395,7 @@ export async function searchAides(params) {
   `;
 
   const countQuery = sql`
-    SELECT count(*) as total
+    ${cte}SELECT count(*) as total
     FROM "Aide"
     ${whereClause}
   `;
@@ -377,7 +410,7 @@ export async function searchAides(params) {
   // Note: Aggregating arrays (audiences, territoires) requires UNNEST.
 
   const facetsQuery = sql`
-    SELECT
+    ${cte}SELECT
         (SELECT json_object_agg(t, c) FROM (SELECT "theme" as t, count(*) as c FROM "Aide" ${whereClause} AND "theme" IS NOT NULL GROUP BY "theme") t) as themes,
         (SELECT json_object_agg(p, c) FROM (SELECT "providerName" as p, count(*) as c FROM "Aide" ${whereClause} AND "providerName" IS NOT NULL GROUP BY "providerName") p) as organismes,
         (SELECT json_object_agg(a, c) FROM (SELECT unnest("audiences") as a, count(*) as c FROM "Aide" ${whereClause} GROUP BY a) a) as publics,
@@ -567,9 +600,11 @@ export async function searchDemarches(params) {
     conditions.push(sql`NOT ("titre" ILIKE 'Test%' OR "titre" ILIKE 'Démarche Test%' OR "titre" ILIKE 'Demarche Test%')`);
   }
 
-  if (plan) conditions.push(await bestMatchCondition('Demarche', conditions, plan));
-  const whereClause = conditions.length > 0
-    ? sql`WHERE ${sql.join(conditions, sql.raw(' AND '))}`
+  // R13.2: the best-match level without a separate scan (bestMatchScope); every statement below starts with `cte`
+  const scope = plan ? await bestMatchScope('Demarche', conditions, plan) : { cte: sql``, conditions };
+  const { cte } = scope;
+  const whereClause = scope.conditions.length > 0
+    ? sql`WHERE ${sql.join(scope.conditions, sql.raw(' AND '))}`
     : sql``;
 
   let orderBy;
@@ -628,8 +663,8 @@ export async function searchDemarches(params) {
     orderBy = sql`ORDER BY "quality_score" DESC, published_at DESC, id ASC`;
   }
 
-  const itemsQuery = sql`SELECT id ${selectRank} FROM "Demarche" ${whereClause} ${orderBy} LIMIT ${LIMIT} OFFSET ${OFFSET}`;
-  const countQuery = sql`SELECT count(*) as total FROM "Demarche" ${whereClause}`;
+  const itemsQuery = sql`${cte}SELECT id ${selectRank} FROM "Demarche" ${whereClause} ${orderBy} LIMIT ${LIMIT} OFFSET ${OFFSET}`;
+  const countQuery = sql`${cte}SELECT count(*) as total FROM "Demarche" ${whereClause}`;
 
   const [itemsRes, countRes] = await Promise.all([
     db.execute(itemsQuery),
@@ -717,8 +752,8 @@ export async function searchDispositifs(params) {
   const plan = q ? wordPlan(q, ['"titre"', '"summary_falc"', '"description_falc"'], '"titre"', sv) : null;
   if (!plan) return { items: [] };
   const conditions = [visibleSql('dispositif')];   // D-5: the public list's condition, never widened
-  conditions.push(await bestMatchCondition('Dispositif', conditions, plan));
-  const res = await db.execute(sql`SELECT id, slug, titre, summary_falc, description_falc FROM "Dispositif" WHERE ${sql.join(conditions, sql.raw(' AND '))}
+  const scope = await bestMatchScope('Dispositif', conditions, plan);   // R13.2: no separate best-match scan
+  const res = await db.execute(sql`${scope.cte}SELECT id, slug, titre, summary_falc, description_falc FROM "Dispositif" WHERE ${sql.join(scope.conditions, sql.raw(' AND '))}
     ORDER BY (${plan.exactTitleHits} * 3 + ${plan.titleHits}) DESC, ${plan.matchCount} DESC, (auto_check ? 'official') ASC, titre ASC, id ASC LIMIT ${LIMIT} OFFSET ${OFFSET}`);
   const rows = res.rows || res;
   // a simplified text that asserts a right is withheld from the public (as stripReviewFields does); the word « null » is no text
@@ -834,9 +869,11 @@ export async function searchStructures(params) {
     conditions.push(parts.length ? sql`(${sql.join(parts, sql` OR `)})` : sql`false`);
   }
 
-  if (plan) conditions.push(await bestMatchCondition('Structure', conditions, plan));
-  const whereClause = conditions.length > 0
-    ? sql`WHERE ${sql.join(conditions, sql.raw(' AND '))}`
+  // R13.2 (A9/Q05 R13.1): the best-match level without a separate scan (bestMatchScope); every statement below starts with `cte`
+  const scope = plan ? await bestMatchScope('Structure', conditions, plan) : { cte: sql``, conditions };
+  const { cte } = scope;
+  const whereClause = scope.conditions.length > 0
+    ? sql`WHERE ${sql.join(scope.conditions, sql.raw(' AND '))}`
     : sql``;
 
   let orderBy;
@@ -898,11 +935,11 @@ export async function searchStructures(params) {
   // Q05 / B16 (30/11/2026): the total comes with the page (count(*) OVER ()) — the word search's WHERE (per-row translate / regexp over the services) was
   // evaluated twice per request, once for the page and once for a separate count, and that second scan held a pooled connection as long as the first; the
   // LAB ramp saturated on it (scripts/load-ramp.mjs). A separate count runs only when the page is past the last result (no row carries the total).
-  const itemsQuery = sql`SELECT id ${selectRank}, count(*) OVER () AS total_count FROM "Structure" ${whereClause} ${orderBy} LIMIT ${LIMIT} OFFSET ${OFFSET}`;
+  const itemsQuery = sql`${cte}SELECT id ${selectRank}, count(*) OVER () AS total_count FROM "Structure" ${whereClause} ${orderBy} LIMIT ${LIMIT} OFFSET ${OFFSET}`;
   const itemsRes = await db.execute(itemsQuery);
   const items = itemsRes.rows || itemsRes;
   const countResult = items.length ? [{ total: items[0].total_count }]
-    : OFFSET > 0 ? ((r) => r.rows || r)(await db.execute(sql`SELECT count(*) as total FROM "Structure" ${whereClause}`)) : [{ total: 0 }];
+    : OFFSET > 0 ? ((r) => r.rows || r)(await db.execute(sql`${cte}SELECT count(*) as total FROM "Structure" ${whereClause}`)) : [{ total: 0 }];
 
   const itemIds = items.map((/** @type {{ id: string }} */ i) => i.id);
   let enrichedItems = [];

@@ -44,9 +44,11 @@ describe('SRCH-DISP-1 — searchDispositifs', () => {
     expect(main.sql).toMatch(/"data_origin" NOT IN/);
     expect(main.params).toContain('publie');
     expect(main.params).toEqual(expect.arrayContaining(['%carte%', '%vitale%']));
-    // the best-match level is computed over the visible records only
-    const best = render(calls.find((q) => render(q).sql.includes('AS best')));
-    expect(best.sql.replace(/\$\d+/g, '?')).toContain(visible);
+    // the best-match level is computed over the visible records only — R13.2: inside the statement (MATERIALIZED CTE), no separate scan
+    expect(calls.some((q) => render(q).sql.includes('AS best'))).toBe(false);
+    const cte = main.sql.replace(/\$\d+/g, '?').match(/^WITH best_match AS MATERIALIZED \((.*?)\) SELECT id, slug/s);
+    expect(cte).not.toBeNull();
+    expect(cte[1]).toContain(visible);
     expect(main.params).toContain(5);   // small page
   });
 
@@ -99,6 +101,7 @@ describe('SRCH-DISP-1 — the search handler returns a dispositifs group', () =>
       searchStructures: vi.fn(async () => ({ items: [], total: 0 })),
       searchDispositifs: searchDispositifsMock,
       bestMatchCondition: vi.fn(async () => ({ queryChunks: [] })),
+      bestMatchScope: vi.fn(async (_t, conditions) => ({ cte: { queryChunks: [] }, conditions })),
     }));
     const { default: handler } = await import('../../api/_handlers/search.js');
     const res = { statusCode: 0, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; }, setHeader() {} };
