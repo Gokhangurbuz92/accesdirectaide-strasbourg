@@ -185,7 +185,7 @@
    "file": "src/components/ExternalServices.jsx",
    "text": "data·inclusion",
    "category": "proper-name",
-   "reason": "Name of the national open-data platform (data.inclusion.beta.gouv.fr)."
+   "reason": "Name of the national open-data platform (data.inclusion.gouv.fr)."
   },
   {
    "file": "src/components/FalcSummary.jsx",

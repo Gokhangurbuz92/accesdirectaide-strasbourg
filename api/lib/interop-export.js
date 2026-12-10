@@ -21,7 +21,7 @@ export const INTEROP_SCHEMA = 'ada.interop.v1';
 export const INTEROP_FORMATS = Object.freeze(['data-inclusion', 'hsds', 'cpsv-ap']);
 const FORMAT_VERSION = Object.freeze({ 'data-inclusion': 'data·inclusion schema (API v1 field names)', hsds: '3.0', 'cpsv-ap': '3.2.0' });
 const FORMAT_REFERENCE = Object.freeze({
-  'data-inclusion': 'https://www.data.inclusion.gouv.fr/', hsds: 'https://docs.openreferral.org/', 'cpsv-ap': 'https://semiceu.github.io/CPSV-AP/',
+  'data-inclusion': 'https://data.inclusion.gouv.fr/', hsds: 'https://docs.openreferral.org/', 'cpsv-ap': 'https://semiceu.github.io/CPSV-AP/',
 });
 export const LICENCE = Object.freeze({ id: 'etalab-2.0', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' });
 export const ATTRIBUTION = 'AccesDirectAide — annuaire public (sources officielles citées pour chaque lieu)';
