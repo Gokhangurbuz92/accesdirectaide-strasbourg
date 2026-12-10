@@ -323,7 +323,7 @@ export default function Recherche() {
 
   // R12 (C11): a finished search goes to the person's opt-in history (signed-in only; the server keeps nothing unless history is on)
   useEffect(() => {
-    // R13 (AIPD C11, E2): a sensitive or identifying query is recorded as a generic « Recherche » (same filter on the server)
+    // R13 (AIPD C11, E2; closure 10/12/2026): a sensitive or identifying query is never recorded — searchHistoryEntry returns null (same filter on the server)
     if ((status === 'success' || status === 'empty') && queryFromUrl) { const e = searchHistoryEntry(queryFromUrl); if (e) recordHistory(e); }
   }, [status, queryFromUrl, recordHistory]);
 
