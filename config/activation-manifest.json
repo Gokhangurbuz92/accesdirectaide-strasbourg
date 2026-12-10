@@ -2321,6 +2321,42 @@
       ],
       "format": "^(true)?$",
       "note": "G14-R3: owner approval (Scalingo HDS appendix, HDS contact person, AIPD addendum, art. 9 consent text); without it the HDS-served capabilities stay closed"
+    },
+    "OPEN_DATA_EXPORT_LICENCE": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^(etalab-2\\.0)?$",
+      "note": "R13 A03 (10/12/2026): the licence the controller declares for the institution open-data CSV exports (api/_services/territorial-stats.js declaredExportLicence). Unset = exports refused (503 EXPORT_LICENCE_NOT_DECLARED); « etalab-2.0 » only after the owner declares the Licence Ouverte 2.0 for these exports"
+    },
+    "ADA_STRASBOURG_CONNECTOR": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^(on)?$",
+      "note": "R13 A04 (10/12/2026): the Strasbourg open-data reuse connector (api/_services/verification/reuse.js strasbourgAuthorisedTerms). Unset = closed; « on » only with ADA_STRASBOURG_REUSE_AUTHORISATION and ADA_STRASBOURG_FSL_REVIEWER_SET after the city's written authorisation (D06)"
+    },
+    "ADA_STRASBOURG_REUSE_AUTHORISATION": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^([A-Za-z0-9][A-Za-z0-9 ._/-]{2,79}\\|[0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+      "note": "R13 A04: « <reference>|<YYYY-MM-DD> » of the city's written reuse authorisation (D06). Unset = the connector stays closed"
+    },
+    "ADA_STRASBOURG_FSL_REVIEWER_SET": {
+      "class": "decision",
+      "nature": "config",
+      "scope": [
+        "production"
+      ],
+      "format": "^(true)?$",
+      "note": "R13 A04: « true » once a named reviewer for the FSL-licensed fields is recorded by the owner. Unset = the connector stays closed"
     }
   },
   "platform": [
