@@ -10,16 +10,14 @@ import { describe, expect, it } from 'vitest';
 const KNOWN_ORPHANS = new Set([
   // (RA-11, 2026-11-15: the seven unrouted admin handlers — import, mark-fresh, override-reputation, rollback, source-trigger, sources, versions — were
   // deleted: no route, no frontend caller; R41-K F4 had already deleted admin/export.js)
-  // diagnostics / test endpoints
-  '_handlers/blocked.js', '_handlers/ratelimit-test.js', '_handlers/sentry-test.js', '_handlers/version.js', '_handlers/categories.js',
-  // legacy / superseded
-  '_handlers/cron/ingest-actualites-rss.js', '_handlers/cron/reset-lock.js',   // launch-readiness item 57: the mock OTP handlers (« mock-jwt ») were deleted
-  '_handlers/pro/ai/assist.js', '_handlers/pro/appointments/index.js', '_handlers/pro/messages/conversations.js',
-  // (PKG-4, 2026-10-20: '_handlers/pro/structure.js' rewritten as the Espace Structure proposals endpoint and routed)
-  // A-24: the retired public/appointments/{create,cancel}.js adapters were deleted (unrouted; booking is POST /api/rdv/appointments)
-  '_handlers/public/consent.js', '_handlers/public/messages.js',
-  // retired: answers 410; replaced by the routed pro/appointments/visio.js (owner decision 2026-10-19, PKG-3)
-  '_handlers/pro/appointments/start-visio.js',
+  // R13 closure (10/12/2026, CONTROL/master/completion/R13_CLOSURE_2026-12-10/CLEANUP_DECISIONS.md): deleted — no route, no import outside this test, no
+  // frontend caller reaching them: blocked, ratelimit-test, sentry-test, categories, pro/ai/assist, pro/messages/conversations, public/messages,
+  // pro/appointments/start-visio (410 stub). Kept below: each is imported by a script, a cron wrapper or a test.
+  '_handlers/version.js',   // imported by tests/unit/client-ip.test.js
+  '_handlers/cron/ingest-actualites-rss.js',   // run by scripts/news-ingest.mjs (manual ingestion)
+  '_handlers/cron/reset-lock.js',   // wrapped by api/cron/reset-lock.js
+  '_handlers/pro/appointments/index.js',   // the booking integration suites call it directly
+  '_handlers/public/consent.js',   // tests/unit/consent-lifecycle.test.js
 ]);
 
 function walk(dir) {
