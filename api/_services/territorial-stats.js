@@ -43,6 +43,17 @@ import { metricsOf, NOT_MEASURED_TEXT } from '../lib/observatory-metrics.js';
 // besoins_non_couverts: a referral declined for lack of capacity is not an unmet need — the person may have been referred elsewhere and helped)
 export const SCHEMA_VERSION = 'ada.territory-stats.v3';
 export const LICENCE_STATUS = 'PENDING_OWNER_DECISION';   // I03: the open-data licence is the owner's decision; until then the export is for signed partners only
+/**
+ * R13 A03 (programme A10, I03): the licence the owner's programme names for the territorial export — Etalab Licence Ouverte 2.0 (SPDX etalab-2.0).
+ * It is DECLARED by the environment (OPEN_DATA_EXPORT_LICENCE=etalab-2.0) at the owner's opening, never assumed: without it the CSV keeps
+ * PENDING_OWNER_DECISION and the institutional export stays refused even with OPEN_DATA_EXPORT_ENABLED=true (fail closed).
+ */
+export const OPEN_DATA_LICENCE = Object.freeze({ spdx: 'etalab-2.0', name: 'Licence Ouverte / Open Licence 2.0 (Etalab)', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+  attribution: 'Accès Direct Aide — statistiques territoriales publiées (cellules masquées sous le seuil)' });
+/** @param {Record<string, string | undefined>} [envVars] @returns {string | null} the declared licence (SPDX) or null */
+export function declaredExportLicence(envVars = process.env) {
+  return String(envVars.OPEN_DATA_EXPORT_LICENCE || '').trim() === OPEN_DATA_LICENCE.spdx ? OPEN_DATA_LICENCE.spdx : null;
+}
 const suppress = (n) => (Number(n) >= K_MIN ? Number(n) : null);
 
 /* ------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -429,7 +440,7 @@ async function observatoireOf(db, inScope, now) {
 }
 
 /** The CSV of the communes `inScope` accepts, read from the one base (same columns, same cells as the observatoire of the same scope). */
-async function csvOf(db, inScope, now) {
+async function csvOf(db, inScope, now, licence = LICENCE_STATUS) {
   const w = periodWindow('quarter', now);
   const reader = baseReader(db, inScope, disclosureRules());
   const blocks = await reader.quarter(w);
@@ -439,10 +450,10 @@ async function csvOf(db, inScope, now) {
   const codes = [...referrals.keys()]; const labels = communeLabels(codes, namesOf(blocks));
   const cell = (v) => { const s = v === null || v === undefined ? '' : String(v); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return /[",\n;\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
   const head = ['schema', 'licence', 'periode', 'commune', 'organisations_verifiees', 'rendez_vous', 'orientations_recues', 'orientations_refusees_capacite', 'orientations_hors_perimetre'];
-  const body = codes.map((c) => { const p = referrals.get(c); return [SCHEMA_VERSION, LICENCE_STATUS, w.label, labels.get(c), orgs.get(c), rdv.get(c) ?? null, p.sent ?? null, p.unmet ?? null, p.outOfScope ?? null]; })
+  const body = codes.map((c) => { const p = referrals.get(c); return [SCHEMA_VERSION, licence, w.label, labels.get(c), orgs.get(c), rdv.get(c) ?? null, p.sent ?? null, p.unmet ?? null, p.outOfScope ?? null]; })
     .sort((a, b) => String(a[3]).localeCompare(String(b[3]), 'fr'));
   const tot = (i) => body.reduce((n, r) => n + (r[i] ?? 0), 0);
-  body.push([SCHEMA_VERSION, LICENCE_STATUS, w.label, 'TOTAL (cellules publiées)', tot(4), suppress(tot(5)), suppress(tot(6)), suppress(tot(7)), suppress(tot(8))]);
+  body.push([SCHEMA_VERSION, licence, w.label, 'TOTAL (cellules publiées)', tot(4), suppress(tot(5)), suppress(tot(6)), suppress(tot(7)), suppress(tot(8))]);
   const csv = '\uFEFF' + [head, ...body].map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
   return { ok: true, csv, period: w.label, sha256: crypto.createHash('sha256').update(csv).digest('hex') };
 }
@@ -486,10 +497,10 @@ export async function scopedObservatoire(scope, db = defaultDb, now = new Date()
 }
 
 /** I03, scoped — the CSV of ONE authorised territory: the same columns and schema as territoryCsv, the communes of the territory only. */
-export async function scopedTerritoryCsv(period, scope, db = defaultDb, now = new Date()) {
+export async function scopedTerritoryCsv(period, scope, db = defaultDb, now = new Date(), licence = LICENCE_STATUS) {
   if (!scopeDefined(scope)) return noScope();
   if (periodRefused(period)) return PERIOD_REFUSAL;
-  return csvOf(db, (c) => scope.communes.has(c), now);
+  return csvOf(db, (c) => scope.communes.has(c), now, licence);
 }
 
 export const METHODOLOGY_TERRITORY = 'Seules les communes du territoire autorisé de votre compte sont comptées, d’après l’adresse déclarée des structures (nom de commune et code postal concordants). Le tableau par besoin additionne les valeurs publiées des intercommunalités entièrement situées dans ce territoire ; un territoire plus petit que son intercommunalité n’a pas de tableau par besoin, car la différence entre deux territoires emboîtés donnerait des valeurs masquées.';

@@ -319,15 +319,18 @@ describe.skipIf(!hasDatabase)('PKG-5 batch 2 (K5) through the real API entry (re
     expect(JSON.stringify(obs.body)).not.toMatch(/k5-o\d|@example\.test/);
     expect((await call('GET', '/api/institution/export?period=quarter', { bearer: it_ })).statusCode, 'licence not decided: closed').toBe(503);
     process.env.OPEN_DATA_EXPORT_ENABLED = 'true';
+    // R13 A03: the flag alone is not enough — the licence must be declared (Licence Ouverte 2.0)
+    expect((await call('GET', '/api/institution/export?period=quarter', { bearer: it_ })).body.error, 'licence not declared: closed').toBe('EXPORT_LICENCE_NOT_DECLARED');
+    process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';
     expect((await call('GET', '/api/institution/export?period=month', { bearer: it_ })).statusCode, 'PKG-11 audit pass 2: one granularity only').toBe(400);
     const e1 = await call('GET', '/api/institution/export?period=quarter', { bearer: it_ }); const e2 = await call('GET', '/api/institution/export?period=quarter', { bearer: it_ });
     expect(e1.statusCode).toBe(200); expect(e1.headers['x-content-sha256']).toBe(e2.headers['x-content-sha256']);
     const line = String(e1.body).split('\r\n').find((l) => l.includes(OBS_COMMUNE));
-    expect(line).toMatch(/PENDING_OWNER_DECISION/);
+    expect(line).toMatch(/,etalab-2\.0,/); expect(e1.headers['x-data-licence']).toBe('etalab-2.0'); expect(String(e1.headers.link)).toMatch(/rel="license"/);
     // organisations, rendez-vous, then the observatoire's own cells (referrals, unmet, out of scope)
     expect(line.split(',').slice(-5)).toEqual(['3', '', communeRow.sent === null ? '' : '7', '', '']);
     expect(String(e1.body).split('\r\n')[0]).toMatch(/orientations_refusees_capacite,orientations_hors_perimetre$/);
-    delete process.env.OPEN_DATA_EXPORT_ENABLED;
+    delete process.env.OPEN_DATA_EXPORT_ENABLED; delete process.env.OPEN_DATA_EXPORT_LICENCE;
     expect((await call('POST', '/api/admin/institutions', { bearer: mfa, body: { action: 'agreement_end', id: g.body.id } })).body.accountsSuspended).toBe(1);
     expect((await call('GET', '/api/institution/me', { bearer: it_ })).statusCode).toBe(401);
   });

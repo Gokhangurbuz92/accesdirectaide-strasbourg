@@ -19,6 +19,7 @@ vi.mock('../../api/_utils/rateLimit.js', () => ({ checkRateLimit: vi.fn(async ()
 vi.mock('../../api/_services/institutions.js', () => ({ institutionLogin: vi.fn(), changeInstitutionPassword: vi.fn(), institutionLogout: vi.fn(), requestInstitutionReset: vi.fn(), completeInstitutionReset: vi.fn(), INSTITUTION_RESET_MINUTES: 30,
   recordObservatoireRead: who.read, recordExportDownload: who.download }));
 vi.mock('../../api/_services/feature-flags.js', () => ({ isFeatureOn: vi.fn(async () => true) }));
+process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';   // R13 A03: the export also needs its declared licence
 vi.mock('../../api/_utils/capabilities.js', async (orig) => ({ ...(await orig()), requireCapability: () => true }));
 vi.mock('../../api/_services/territorial-stats.js', async (orig) => ({ ...(await orig()), scopedObservatoire: who.observatoire, scopedTerritoryCsv: who.csv,
   observatoire: async () => { throw new Error('unscoped'); }, territoryCsv: async () => { throw new Error('unscoped'); } }));
@@ -145,7 +146,7 @@ describe('H institution handler: the scope is the account\'s, on the server', ()
     expect((await call('observatoire')).statusCode).toBe(200); expect((await call('export', { period: 'quarter' })).statusCode).toBe(200);
     const scope = who.observatoire.mock.calls[0][0];
     expect(scope).toMatchObject({ ok: true, kind: 'epci', code: '246700488' }); expect(scope.communes.size).toBe(33);
-    expect(who.csv.mock.calls[0]).toEqual(['quarter', scope]);
+    expect(who.csv.mock.calls[0]).toEqual(['quarter', scope, undefined, undefined, 'etalab-2.0']);   // R13 A03: the declared licence goes on the file
     expect(who.read).toHaveBeenCalledTimes(1); expect(who.read.mock.calls[0][1]).toEqual({ kind: 'epci', code: '246700488', period: '2026-T3' });
     expect(who.download).toHaveBeenCalledTimes(1); expect(who.download.mock.calls[0][1]).toEqual({ kind: 'epci', code: '246700488', period: '2026-T3', sha256: 'h' });
     expect((await call('me')).body.territoryScope).toEqual({ defined: true, kind: 'epci', code: '246700488' });
@@ -178,7 +179,7 @@ describe('H institution handler: the scope is the account\'s, on the server', ()
     expect(who.observatoire.mock.calls[0][0]).toMatchObject({ kind: 'departement', code: '68' }); expect(who.observatoire.mock.calls[0]).toHaveLength(1);
     // the handler has no other way to the statistics: it imports the scoped functions only, and reads no territory from the request
     const code = src('api/_handlers/institution.js');
-    expect(code).toMatch(/import \{ scopedObservatoire, scopedTerritoryCsv \} from '\.\.\/_services\/territorial-stats\.js'/);
+    expect(code).toMatch(/import \{ OPEN_DATA_LICENCE, declaredExportLicence, scopedObservatoire, scopedTerritoryCsv \} from '\.\.\/_services\/territorial-stats\.js'/);
     expect(code).toContain('territoryScope(inst.territory)'); expect(code).not.toMatch(/territoryScope\(\s*req|req\.(query|body)\??\.(territory|territoire|commune|scope)/);
   });
 });

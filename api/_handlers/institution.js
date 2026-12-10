@@ -6,7 +6,7 @@ import { institutionLogin, changeInstitutionPassword, institutionLogout, request
 import { sendMail, getMailerStatus } from '../_utils/mailer.js';
 import { templates } from '../lib/email-service.js';
 import { buildAppUrl } from '../_utils/user-auth.js';
-import { scopedObservatoire, scopedTerritoryCsv } from '../_services/territorial-stats.js';
+import { OPEN_DATA_LICENCE, declaredExportLicence, scopedObservatoire, scopedTerritoryCsv } from '../_services/territorial-stats.js';
 import { territoryScope } from '../lib/geography/territoryScope.js';
 import { isFeatureOn } from '../_services/feature-flags.js';
 import { requireCapability } from '../_utils/capabilities.js';
@@ -116,10 +116,14 @@ export default async function handler(req, res) {
     }
     if (path === 'institution/export') {
       if (!(await isFeatureOn('OPEN_DATA_EXPORT'))) return res.status(503).json({ error: 'EXPORT_NOT_OPEN', message: 'Export fermé : la licence et la publication des données restent à décider par ADA.' });
-      const out = await scopedTerritoryCsv(String(req.query?.period || 'quarter'), scope);
+      // R13 A03: the licence must be declared too (OPEN_DATA_EXPORT_LICENCE=etalab-2.0) — no export under an undecided licence
+      const licence = declaredExportLicence();
+      if (!licence) return res.status(503).json({ error: 'EXPORT_LICENCE_NOT_DECLARED', message: 'Export fermé : la licence des données n’est pas encore déclarée par ADA.' });
+      const out = await scopedTerritoryCsv(String(req.query?.period || 'quarter'), scope, undefined, undefined, licence);
       if (!out.ok) return res.status(out.status || 400).json({ error: out.code, message: out.message });
       await recordExportDownload(inst, { kind: scope.kind, code: scope.code, period: out.period, sha256: out.sha256 });   // audit A18
       res.setHeader('Content-Type', 'text/csv; charset=utf-8'); res.setHeader('Content-Disposition', `attachment; filename="territoire-${out.period}.csv"`); res.setHeader('X-Content-SHA256', out.sha256);
+      res.setHeader('Link', `<${OPEN_DATA_LICENCE.url}>; rel="license"`); res.setHeader('X-Data-Licence', OPEN_DATA_LICENCE.spdx);
       return res.status(200).send(out.csv);
     }
     return res.status(404).json({ error: 'Not Found' });

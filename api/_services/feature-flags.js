@@ -14,7 +14,7 @@ import { AuditLog } from '../../src/db/schema.js';
 export const FLAGS = {
   PUBLIC_FEEDBACK: { env: () => process.env.PUBLIC_FEEDBACK_DISABLED !== 'true', label: 'Signalements de contenu et suggestions de structures (public)' },
   SUPPORT_FORM: { env: () => process.env.SUPPORT_FORM_DISABLED !== 'true', label: 'Formulaire d’aide (support)' },
-  OPEN_DATA_EXPORT: { env: () => process.env.OPEN_DATA_EXPORT_ENABLED === 'true', label: 'Export statistique territorial (licence à décider par le propriétaire)' },
+  OPEN_DATA_EXPORT: { env: () => process.env.OPEN_DATA_EXPORT_ENABLED === 'true', label: 'Export statistique territorial (Licence Ouverte 2.0, à déclarer par OPEN_DATA_EXPORT_LICENCE=etalab-2.0)' },
 };
 
 let cache = { at: 0, off: new Set() };

@@ -19,6 +19,7 @@ vi.mock('../../api/_utils/institution-auth.js', () => ({ resolveInstitution: vi.
 vi.mock('../../api/_services/institutions.js', () => ({ institutionLogin: vi.fn(), changeInstitutionPassword: vi.fn(), institutionLogout: vi.fn(), requestInstitutionReset: vi.fn(), completeInstitutionReset: vi.fn(), INSTITUTION_RESET_MINUTES: 30,
   recordObservatoireRead: who.read, recordExportDownload: who.download }));
 vi.mock('../../api/_services/feature-flags.js', () => ({ isFeatureOn: vi.fn(async () => true) }));
+process.env.OPEN_DATA_EXPORT_LICENCE = 'etalab-2.0';   // R13 A03: the export also needs its declared licence
 vi.mock('../../api/_utils/capabilities.js', async (orig) => ({ ...(await orig()), requireCapability: () => true }));
 vi.mock('../../api/_services/territorial-stats.js', async (orig) => ({ ...(await orig()), scopedObservatoire: who.observatoire, scopedTerritoryCsv: who.csv }));
 
