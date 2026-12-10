@@ -1,7 +1,7 @@
 {
   "_avertissement": "Fichier GÉNÉRÉ par scripts/gdpr-suite.mjs — ne pas modifier à la main. Vue synthétique, PROJET non validé par un juriste. Référence : LEGAL_FR/06_REGISTRE_TRAITEMENTS.md.",
   "version": "1.0",
-  "date_mise_a_jour": "2026-12-08",
+  "date_mise_a_jour": "2026-12-10",
   "statut_document": "PROJET — RELECTURE JURIDIQUE REQUISE",
   "sources_code": {
     "retention": "api/_handlers/cron/gdpr-purge.js",
@@ -100,6 +100,24 @@
           "source": null,
           "statut": "appliqué",
           "description": "effacement sur demande approuvée après revue humaine"
+        },
+        {
+          "donnee": "Favoris (C10) — proposition du responsable du 10/12/2026, en attente de validation",
+          "duree_jours": 365,
+          "source": "retention-policy.FAVORITE_INACTIVE_DAYS",
+          "etape_purge": "favoritesInactiveDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — 200 favoris au plus par compte ; retrait par la personne à tout moment ; suppression après 365 jours sans connexion, seulement après un avis par e-mail accepté par le prestataire au moins 30 jours avant (une connexion les garde) ; effacés avec le compte (étape favoritesInactiveDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)",
+          "statut_proposition": "PROPOSÉ — EN ATTENTE DE VALIDATION"
+        },
+        {
+          "donnee": "Historique de consultation facultatif (C11) — proposition du responsable du 10/12/2026, en attente de validation",
+          "duree_jours": 365,
+          "source": "retention-policy.HISTORY_ENTRY_DAYS",
+          "etape_purge": "historyEntriesExpiredDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — désactivé par défaut (consentement) ; 200 entrées au plus ; chaque entrée supprimée 365 jours après sa date ; une recherche sensible ou portant un identifiant n'est jamais enregistrée ; effacement d'une entrée ou de tout l'historique à tout moment ; tout est effacé à la désactivation ou avec le compte (étape historyEntriesExpiredDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)",
+          "statut_proposition": "PROPOSÉ — EN ATTENTE DE VALIDATION"
         }
       ],
       "mesures_securite": "Cookie HttpOnly SameSite=Strict, anti-CSRF double cookie, limitation de débit, verrouillage après échecs, mots de passe hachés (scrypt), jetons stockés en empreinte SHA-256"
@@ -844,34 +862,34 @@
     },
     {
       "id": "T17",
-      "nom": "Mesure d'audience et de performance",
-      "statut": "désactivé par défaut (ADR-022) : chargé seulement si VITE_AUDIENCE_MEASUREMENT=on, jamais pendant la bêta publique ni en mode mock",
-      "finalite": "Mesurer l'audience (Vercel Analytics) et la performance (Vercel Speed Insights)",
-      "base_legale_proposee": "Art. 6.1.f, exemption de consentement si les conditions CNIL sont réunies (non vérifié)",
+      "nom": "Mesure d'audience interne, sans cookie et agrégée (A18)",
+      "statut": "construite et fermée : capacité public.audience_measurement fermée par défaut (hors AIPD jusqu'à la signature de l'extension A18) et surface « audience » ; table AudienceDailyCounter (migration 0073) ; Vercel Web Analytics et Speed Insights ne sont plus chargés (ADR-024 remplace ADR-022)",
+      "finalite": "Savoir combien de pages sont consultées, par jour, par modèle d'adresse et par langue, sans suivre aucune personne",
+      "base_legale_proposee": "Intérêt légitime (art. 6.1.f) ; conçue pour l'exemption de consentement de la CNIL (mesure d'audience) — à confirmer à la signature de l'AIPD A18",
       "categories_donnees": [
-        "Pages vues",
-        "Métriques de performance",
-        "Données techniques du navigateur"
+        "Compteurs agrégés : jour (UTC) × modèle d'adresse de page (sans paramètre ni identifiant) × langue de l'interface → nombre de pages vues (aucun cookie, aucun identifiant, aucune adresse IP, aucun navigateur, aucune heure)"
       ],
       "categories_personnes": [
-        "Visiteurs"
+        "Visiteurs des pages publiques (aucune personne identifiable : compteurs agrégés)"
       ],
       "destinataires": [
-        "Vercel (sous-traitant)"
+        "Administrateurs nommés (MFA) ; toute valeur inférieure à 5 masquée"
       ],
       "sous_traitants": [
-        "Vercel Analytics et Speed Insights"
+        "Vercel (hébergement ; en service pour la bêta publique restreinte)",
+        "Neon (PostgreSQL ; en service pour la bêta publique restreinte)"
       ],
       "conservation": [
         {
-          "donnee": "Données d'audience",
-          "duree_jours": null,
-          "source": null,
-          "statut": "NON VÉRIFIÉ",
-          "description": "durée réglée par Vercel, non vérifiée"
+          "donnee": "Compteurs quotidiens agrégés (AudienceDailyCounter)",
+          "duree_jours": 396,
+          "source": "retention-policy.AUDIENCE_COUNTER_DAYS",
+          "etape_purge": "audienceCountersDeleted",
+          "statut": "non appliqué",
+          "description": "pas encore activée — suppression 396 jours (13 mois) après leur jour ; portée : les seuls compteurs agrégés, aucune donnée individuelle n'existe (étape audienceCountersDeleted de la tâche gdpr-purge : essai à blanc tant qu'elle n'est pas approuvée)"
         }
       ],
-      "mesures_securite": "NON VÉRIFIÉ"
+      "mesures_securite": "Liste fermée de modèles d'adresses ; rien n'est envoyé depuis les espaces compte, pro, administration, institution, partage ni avec Do Not Track / Global Privacy Control ; opposition gardée sur l'appareil ; lecture MFA avec seuil k ≥ 5 et suppression secondaire"
     },
     {
       "id": "T23",
@@ -2056,7 +2074,7 @@
     {
       "nom": "Vercel Analytics + Speed Insights",
       "role": "Audience et performance",
-      "statut": "désactivé par défaut (ADR-022 ; VITE_AUDIENCE_MEASUREMENT)",
+      "statut": "désactivé : non chargé (R13 : ADR-024 remplace ADR-022 ; la mesure d'audience A18 est interne, sans ce service)",
       "localisation": "NON VÉRIFIÉ",
       "entite_contractante": "Vercel Inc. (USA)",
       "mecanisme_transfert": "NON VÉRIFIÉ",
