@@ -92,7 +92,8 @@ test('C08 consented reminders of sourced deadlines: OPEN — a J-1 deadline with
   expect(sent.length).toBe(1);
   expect(sent[0].text).not.toContain('RSA');   // an e-mail can be seen by others: no step, no right named
   const rows = await db(`SELECT threshold, channel, status FROM "ParcoursReminder" WHERE "itemId" = $1 ORDER BY channel`, [item.json.item.id]);
-  expect(rows).toEqual([{ threshold: 'J1', channel: 'email', status: 'TEST_RECORDED' }, { threshold: 'J1', channel: 'push', status: 'NO_CONSENT' }, { threshold: 'J1', channel: 'sms', status: 'NO_CONSENT' }]);
+  // R13 E1 (7c9be416, AIPD C08/C10/C11): the reminder channels are e-mail, Web Push and Telegram — SMS is no longer a channel at all (no row)
+  expect(rows).toEqual([{ threshold: 'J1', channel: 'email', status: 'TEST_RECORDED' }, { threshold: 'J1', channel: 'push', status: 'NO_CONSENT' }]);
   await cron('parcours-reminder');
   expect((await outbox(F[4].email, OPEN)).length, 'exactly once').toBe(1);
   // the person switches e-mail reminders off: a new deadline is not sent

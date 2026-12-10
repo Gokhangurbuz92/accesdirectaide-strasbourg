@@ -180,7 +180,15 @@ test('R22 SIAO interoperability (narrowed): OPEN — the adapter says DISCONNECT
 });
 
 test('R18 orientation basket « Sélections d’orientation »: OPEN — a selection of verified catalogue records is created, filled and read back from the public catalogue; PROD — refused', async ({ browser }) => {
-  const c = await as('pro_x1', 'POST', '/api/pro/selections', { action: 'create', label: 'Sélection FAB logement', needCodes: [] });
+  // R12 (fda3ad13, D-2026-12-02-01): a structure must have declared its legal basis before any use of Sélections (else 403 LEGAL_BASIS_NOT_RECORDED). The
+  // declaration route is refused until conditions-structures v13 are in force (TERMS_NOT_IN_FORCE): the fixture records X's declaration directly, as
+  // its administrator (fa1-pro-xa) would after the opening release. Y declares too, so the cross-tenant read below meets the tenant check (404), not this gate
+  for (const [org, admin] of [[ORG.X, PRO.xa], [ORG.Y, PRO.y1]]) {
+    await db(`INSERT INTO "StructureLegalBasis" (id, "structureId", capability, "legalBasis", "declaredByProUserId", "declaredAt", "textVersion", "conditionsVersion", "annexVersion", "acceptedByProUserId", "acceptedAt")
+      VALUES ($1, $2, 'pro.orientation_selections', 'e', $3, now(), 'declaration-base-juridique-v1-2026-12-02', 'conditions-structures@v13-2026-12-03', 'annexe-2E-art28-v3-2026-12-03', $3, now())
+      ON CONFLICT ("structureId", capability) DO NOTHING`, [crypto.randomUUID(), org.id, admin.id]);
+  }
+  const c = await as('pro_x1', 'POST', '/api/pro/selections', { action: 'create', mode: 'RESOURCE', label: 'Sélection FAB logement', needCodes: [] });
   expect(c.status, c.text).toBeLessThan(300);
   const id = c.json.basket.id;
   expect((await as('pro_x1', 'POST', '/api/pro/selections', { action: 'add', id, kind: 'aide', refId: 'fab-aide-logement' })).status).toBeLessThan(300);
@@ -214,6 +222,10 @@ test('R20 pro notifications: OPEN — the event catalogue reaches the profession
 });
 
 test('R14 pro messaging with citizens: OPEN — the professional writes on an appointment, the person reads it in Mon espace; attachments are not offered; PROD — refused', async ({ browser }) => {
+  // a conversation is open only on an ordinary-reviewed service of a NOT_ESSMS structure (messaging-policy conversationClass, R12): the administrator
+  // reviews the « démarches » service through the real route (also done by P06; repeating it keeps this spec independent of the run order)
+  const rv = await as('admin', 'POST', '/api/admin/service-sensitivity', { action: 'review', structureId: 'lab-cdgg-conseil', serviceId: 'lab-cdgg-svc-demarches', value: 'ordinary', reason: 'Service ordinaire vérifié (LAB, fictif)' });
+  expect(rv.status, rv.text).toBe(200);
   const id = `fab-r14-${crypto.randomUUID().slice(0, 8)}`;
   await db(`INSERT INTO "ProAppointment" (id, "structureId", "serviceId", "startAt", "endAt", status, "beneficiaryName", "citizenUserId", "citizenEmailSnapshot", mode, "createdAt", "updatedAt")
     VALUES ($1, 'lab-cdgg-conseil', 'lab-cdgg-svc-demarches', NOW() + interval '3 days', NOW() + interval '3 days 30 minutes', 'confirmed', 'Personne FAB', $2, $3, 'IN_PERSON', NOW(), NOW())`, [id, F[21].id, F[21].email]);
@@ -237,7 +249,10 @@ test('R14 pro messaging with citizens: OPEN — the professional writes on an ap
 });
 
 test('B08 pro-created appointment for a person: OPEN — refused without the person’s recorded agreement and while the service’s sensitivity is not reviewed; created once both hold; PROD — refused', async () => {
-  const start = new Date(Date.now() + 9 * 86400e3); start.setUTCHours(9, 0, 0, 0);
+  // P1 works Monday–Wednesday only (scripts/lab/seed-cdgg-conseil.mjs rdvMemberHours): a fixed « +9 days » fell on a weekend on some run dates
+  const start = new Date(Date.now() + 9 * 86400e3);
+  while (![1, 2, 3].includes(start.getUTCDay())) start.setUTCDate(start.getUTCDate() + 1);
+  start.setUTCHours(9, 0, 0, 0);
   const body = { serviceId: 'lab-cdgg-svc-projet', startAt: start.toISOString(), beneficiaryName: 'Personne FAB B08', mode: 'IN_PERSON' };
   const noAgreement = await as('cdgg_p1', 'POST', '/api/pro/appointments', body);
   expect(code(noAgreement.json), noAgreement.text).toBe('PERSON_CONSENT_REQUIRED');

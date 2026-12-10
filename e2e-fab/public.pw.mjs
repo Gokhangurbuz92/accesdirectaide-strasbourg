@@ -4,7 +4,7 @@
  * holds »). Every assertion reads a real server answer, a database row or the visible page. LAB_SYNTHETIC records only (e2e-fab/seed.mjs).
  */
 import { test, expect } from '@playwright/test';
-import { OPEN, PROD, CREDS, db, closeDb, visitor, anon, ips, expectClosed, finalResponse, settle, citizenSignIn } from './lib.mjs';
+import { OPEN, PROD, CREDS, db, closeDb, visitor, anon, bearer, ips, expectClosed, finalResponse, settle, citizenSignIn } from './lib.mjs';
 
 const nextIp = ips(10, 59);
 const CAT = CREDS.catalogue;
@@ -71,6 +71,10 @@ test('P04 démarches: list and detail page of a verified démarche', async ({ br
 });
 
 test('P06 structure detail and booking entry: OPEN — the detail page offers booking and the slots answer; PROD — the detail stays public, booking is refused (gate holds)', async ({ browser }) => {
+  // R45 (ENG-LR-2): where the review is enforced (the restricted beta, as here), a service nobody reviewed is never bookable online — the page then says
+  // « contactez la structure ». The administrator reviews the « démarches » service as ordinary, through the real route (« projet » stays unreviewed: B08)
+  const rv = await bearer('admin', 'POST', '/api/admin/service-sensitivity', { action: 'review', structureId: 'lab-cdgg-conseil', serviceId: 'lab-cdgg-svc-demarches', value: 'ordinary', reason: 'Service ordinaire vérifié (LAB, fictif)' }, { ip: nextIp() });
+  expect(rv.status, rv.text).toBe(200);
   const { P, page } = await open(browser, OPEN);
   await citizenSignIn(page, CREDS.citizens.autre, '/compte', OPEN);   // booking is account-bound (R42): a signed-in adult
   await page.goto(`${OPEN}/structures/cdgg-conseil`);

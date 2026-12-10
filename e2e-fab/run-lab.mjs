@@ -95,7 +95,9 @@ const BASE_ENV = {
 /** every surface ADA_BETA_OPEN_SURFACES can open, every out-of-AIPD capability that a switch can open (citizen.minor_accounts can never open) */
 const OPEN_CAPS = ['citizen.household', 'citizen.guardians', 'citizen.parcours', 'citizen.favorites', 'citizen.history', 'citizen.franceconnect', 'citizen.delegations',
   'citizen.orientation_records', 'citizen.vault', 'citizen.shared_dossier', 'citizen.saved_diagnostic', 'diagnostic.questionnaire', 'pro.case_management', 'pro.referrals',
-  'pro.orientation_selections', 'pro.siao_interop', 'ai.processing', 'institution.portal', 'video'];
+  'pro.orientation_selections', 'pro.siao_interop', 'ai.processing', 'institution.portal', 'video',
+  // R13 triage: R14 needs it listed — since G14-R4b (3319e5bd) the HDS attestation never opens it; the per-record waiver (NOT_ESSMS + ordinary) still applies
+  'messaging.conversations'];
 // LAB identity providers: two local mock OpenID Connect issuers (scripts/lab/mock-franceconnect.mjs — NOT FranceConnect / ProConnect, synthetic identities,
 // loopback only): one as FranceConnect for the citizen link / sign-in (C26, N08), one as the ProConnect federation for the LAB pilot operator (R02, N09)
 const { PROS: PILOT_PROS } = await import('../scripts/lab/seed-cdgg-conseil.mjs');

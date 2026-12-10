@@ -86,7 +86,9 @@ test('G3 pro-only: the console says « pas encore ouvert » for every closed mod
   await expect(page.getByTestId('pro-dashboard-agenda-not-open')).toBeVisible();
   await expect(page.locator('main')).not.toContainText(/indisponible/i);
   const nav = page.getByRole('navigation').first();
-  for (const label of ['Dossiers suivis', 'Orientations', 'Agenda RDV', 'Messages']) await expect(nav.getByTestId('pro-nav-closed').filter({ hasText: label })).toContainText('pas encore ouvert');
+  // R13 triage: « Orientations » is also the start of « Orientations sociales » (and hasText is case-insensitive: « Sélections d’orientation ») — match the
+  // closed item whose text STARTS with the label and is not « Orientations sociales »
+  for (const label of ['Dossiers suivis', 'Orientations', 'Agenda RDV', 'Messages']) await expect(nav.getByTestId('pro-nav-closed').filter({ hasText: new RegExp(`^\\s*${label}(?!\\s*sociales)`) })).toContainText('pas encore ouvert');
   await expect(nav.locator('a[href="/pro/team"]')).toBeVisible();
   for (const screen of ['/pro/dossiers', '/pro/orientations', '/pro/rdv/agenda', '/pro/messages', '/pro/selections']) {
     await page.goto(`${PRO}${screen}`);
