@@ -180,6 +180,12 @@ export default function MentionsLegales() {
                 <p>
                   {t('legal:mentions.content.sources', "Les informations sur les aides proviennent de sources publiques (par exemple les fiches de Service-Public.gouv.fr / DILA, réutilisées sous Licence Ouverte 2.0) et de contenus rédigés par AccesDirectAide. Chaque réutilisation indique sa source, sa date de mise à jour et un lien. Cette réutilisation ne signifie aucune caution de l'administration.")}
                 </p>
+                <p data-testid="legal-third-party-notices">
+                  {t('legal:mentions.content.thirdParty', 'Les composants logiciels tiers distribués avec le site restent sous leur propre licence :')}{' '}
+                  <a href="/licences-tiers.txt" className="text-blue-700 underline">{t('legal:mentions.content.thirdPartyLink', 'Composants tiers et licences')}</a>
+                  {'. '}{t('legal:mentions.content.dataSourcesHint', 'Les sources de données réutilisées et leurs licences sont sur la page')}{' '}
+                  <a href="/sources" className="text-blue-700 underline">{t('legal:mentions.content.dataSourcesLink', 'Nos sources')}</a>.
+                </p>
                 <p>
                   {t('legal:mentions.content.falc', "Les textes simplifiés (FALC — Facile à lire et à comprendre) peuvent être rédigés automatiquement, par un modèle exécuté par AccesDirectAide, à partir de la source officielle. Ils ne sont publiés qu'après un contrôle automatique de leur cohérence avec cette source ; la fiche indique quand un texte a aussi été relu par une personne. Chacun renvoie à sa source officielle.")}
                 </p>

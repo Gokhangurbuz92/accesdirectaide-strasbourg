@@ -10,7 +10,8 @@ import { useT } from '@/i18n';
 
 /** Tile provider URL — change here to swap provider globally */
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+// R13.2 (Q09 § 5B-e): the credit the OpenStreetMap licence asks for (ODbL; www.openstreetmap.org/copyright), worded as in NOTICE.md
+export const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
 
 /** Default center: France */
 const FRANCE_CENTER = [46.6, 2.3];

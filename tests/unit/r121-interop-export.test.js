@@ -68,7 +68,7 @@ describe('versioned interop exports (D1-§11B-06)', () => {
       const out = buildInteropExport(format, [STRUCT], { now: NOW });
       expect(out).toMatchObject({ schema: 'ada.interop.v1', apiVersion: '1', format, generatedAt: NOW.toISOString() });
       expect(out.formatVersion).toEqual(expect.any(String));
-      expect(out.licence).toEqual({ id: 'etalab-2.0', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' });
+      expect(out.licence).toEqual({ id: 'etalab-2.0', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0' });
       expect(out.attribution).toContain('AccesDirectAide');
     }
   });

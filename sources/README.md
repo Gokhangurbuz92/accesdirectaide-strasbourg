@@ -1,5 +1,9 @@
 # Data Sources Manifest
 
+> **Legacy file, not read by any code (checked 10/12/2026, R13.2).** The sources the platform really uses, with their verified licences, are in
+> `api/_services/verification/sources.js` (SourceRegistryEntry), `data/news-sources.json` and the public page `/sources`. In `manifest.json` a licence
+> that was never checked against the publisher's own terms reads « non vérifié » (Q09 § 5B-g).
+
 ## Overview
 
 This directory contains the configuration for all external data sources used by the platform.

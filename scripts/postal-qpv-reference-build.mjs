@@ -37,7 +37,7 @@ export const QPV_SOURCE = {
   page: 'https://www.data.gouv.fr/datasets/quartiers-prioritaires-de-la-politique-de-la-ville-qpv',
   url: 'https://static.data.gouv.fr/resources/quartiers-prioritaires-de-la-politique-de-la-ville-qpv/20260721-095036/listeqp2024-cog2025.csv',
   licence: 'Licence Ouverte / Open Licence v1.0 (Etalab)',
-  licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
+  licenceUrl: 'https://www.data.gouv.fr/pages/legal/licences/etalab-1-0',   // R13.2: the v1.0 text (October 2011), not the 2.0 page
   legalBasis: 'Décret n° 2023-1314 du 28 décembre 2023 (France hexagonale, en vigueur au 1er janvier 2024 ; corrections au JO du 14 juillet 2024) ; décret n° 2024-1212 du 27 décembre 2024 modifié (outre-mer, au 1er janvier 2025)',
   legalBasisUrl: 'https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000048707389',
   officialAddressLookup: 'https://sig.ville.gouv.fr',

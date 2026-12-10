@@ -48,7 +48,7 @@ export const LICENCE_STATUS = 'PENDING_OWNER_DECISION';   // I03: the open-data 
  * It is DECLARED by the environment (OPEN_DATA_EXPORT_LICENCE=etalab-2.0) at the owner's opening, never assumed: without it the CSV keeps
  * PENDING_OWNER_DECISION and the institutional export stays refused even with OPEN_DATA_EXPORT_ENABLED=true (fail closed).
  */
-export const OPEN_DATA_LICENCE = Object.freeze({ spdx: 'etalab-2.0', name: 'Licence Ouverte / Open Licence 2.0 (Etalab)', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/',
+export const OPEN_DATA_LICENCE = Object.freeze({ spdx: 'etalab-2.0', name: 'Licence Ouverte / Open Licence 2.0 (Etalab)', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0',
   attribution: 'Accès Direct Aide — statistiques territoriales publiées (cellules masquées sous le seuil)' });
 /** @param {Record<string, string | undefined>} [envVars] @returns {string | null} the declared licence (SPDX) or null */
 export function declaredExportLicence(envVars = process.env) {

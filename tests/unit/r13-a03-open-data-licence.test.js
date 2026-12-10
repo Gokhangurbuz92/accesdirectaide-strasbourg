@@ -5,7 +5,7 @@ import { OPEN_DATA_LICENCE, declaredExportLicence, LICENCE_STATUS } from '../../
 
 describe('A03: the open-data licence of the institutional export', () => {
   it('only the exact SPDX value etalab-2.0 declares it; anything else keeps the export closed', () => {
-    expect(OPEN_DATA_LICENCE).toMatchObject({ spdx: 'etalab-2.0', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' });
+    expect(OPEN_DATA_LICENCE).toMatchObject({ spdx: 'etalab-2.0', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0' });
     expect(declaredExportLicence({ OPEN_DATA_EXPORT_LICENCE: 'etalab-2.0' })).toBe('etalab-2.0');
     for (const v of [undefined, '', 'true', 'CC-BY-4.0', 'ODbL']) expect(declaredExportLicence({ OPEN_DATA_EXPORT_LICENCE: v }), String(v)).toBeNull();
     expect(LICENCE_STATUS).toBe('PENDING_OWNER_DECISION');

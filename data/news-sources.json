@@ -30,7 +30,7 @@
     "updateFrequency": "daily",
     "retention": "none stated (Licence Ouverte 2.0: attribution and date of last update)",
     "licence": "Licence Ouverte 2.0 (Etalab)",
-    "licenceUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    "licenceUrl": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0",
     "note_hosts": "www.service-public.fr: previous address of the same DILA site (now redirects to service-public.gouv.fr); items linked there are the same publisher under the same licence"
   },
   {
@@ -63,7 +63,7 @@
     "updateFrequency": "daily",
     "note_audience": "published items are « Particuliers » only (news-verification.js audience rule)",
     "licence": "Licence Ouverte 2.0 (Etalab)",
-    "licenceUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+    "licenceUrl": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0"
   },
   {
     "id": "grandest_actu",
@@ -299,7 +299,7 @@
     "verifiedAt": "2026-11-11",
     "updateFrequency": "weekly",
     "licence": "Licence Ouverte 2.0 (Etalab)",
-    "licenceUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+    "licenceUrl": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0",
     "note": "flux régional Grand Est (8 éléments, chacun avec le résumé de l’éditeur) ; pages vérifiables (profil « generic », 11/11/2026)"
   },
   {
@@ -331,7 +331,7 @@
     "evidenceUrl": "https://www.vie-publique.fr/mentions-legales",
     "verifiedAt": "2026-11-11",
     "licence": "Licence Ouverte 2.0 (Etalab)",
-    "licenceUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+    "licenceUrl": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0"
   },
   {
     "id": "info_gouv",
@@ -362,7 +362,7 @@
     "evidenceUrl": "https://www.info.gouv.fr/mentions-legales",
     "verifiedAt": "2026-11-11",
     "licence": "Licence Ouverte 2.0 (Etalab)",
-    "licenceUrl": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+    "licenceUrl": "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0"
   },
   {
     "id": "europarl_fr",

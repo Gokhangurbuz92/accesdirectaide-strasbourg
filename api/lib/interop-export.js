@@ -23,7 +23,7 @@ const FORMAT_VERSION = Object.freeze({ 'data-inclusion': 'data·inclusion schema
 const FORMAT_REFERENCE = Object.freeze({
   'data-inclusion': 'https://data.inclusion.gouv.fr/', hsds: 'https://docs.openreferral.org/', 'cpsv-ap': 'https://semiceu.github.io/CPSV-AP/',
 });
-export const LICENCE = Object.freeze({ id: 'etalab-2.0', url: 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/' });
+export const LICENCE = Object.freeze({ id: 'etalab-2.0', url: 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-0' });
 export const ATTRIBUTION = 'AccesDirectAide — annuaire public (sources officielles citées pour chaque lieu)';
 
 /** The jurisdictions this deployment covers. One today: France, Bas-Rhin. Another country is NOT covered (no French record, no French rule served for it). */

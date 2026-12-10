@@ -10,7 +10,7 @@
       "base_url": "https://www.service-public.fr",
       "url_exact": "https://www.service-public.fr/particuliers/vosdroits/N19775",
       "strategy": "scrape",
-      "license": "Open License 2.0",
+      "license": "Licence Ouverte 2.0 (Etalab) — DILA (vérifié : revue des licences Q09, 10/12/2026)",
       "trust_level": "OFFICIAL",
       "enabled": true,
       "notes": "Official French government portal for citizen services"
@@ -23,7 +23,7 @@
       "base_url": "https://www.caf.fr",
       "url_exact": "https://www.caf.fr/allocataires/aides-et-demarches",
       "strategy": "api",
-      "license": "Open License 2.0",
+      "license": "non vérifié",
       "trust_level": "OFFICIAL",
       "enabled": true,
       "notes": "Family allowance fund - official benefits information"
@@ -36,7 +36,7 @@
       "base_url": "https://opendata.strasbourg.eu",
       "url_exact": "https://opendata.strasbourg.eu/api/explore/v2.1/catalog/datasets/mediation_numerique_lieux/records",
       "strategy": "api",
-      "license": "Open License 2.0",
+      "license": "Licence Ouverte v2.0 (Etalab) — métadonnées du jeu de données sur opendata.strasbourg.eu, lues le 10/12/2026",
       "trust_level": "OFFICIAL",
       "enabled": true,
       "notes": "Digital mediation locations in Strasbourg"
@@ -49,7 +49,7 @@
       "base_url": "https://data.mulhouse-alsace.fr",
       "url_exact": "https://data.mulhouse-alsace.fr/api/explore/v2.1/catalog/datasets/structures-aide-sociale/records",
       "strategy": "api",
-      "license": "Open License 2.0",
+      "license": "non vérifié",
       "trust_level": "OFFICIAL",
       "enabled": false,
       "notes": "Social aid structures in Mulhouse - TO BE VERIFIED"
@@ -62,7 +62,7 @@
       "base_url": "https://www.service-public.fr",
       "url_exact": "https://www.service-public.fr/particuliers/vosdroits/N110",
       "strategy": "scrape",
-      "license": "Open License 2.0",
+      "license": "Licence Ouverte 2.0 (Etalab) — DILA (vérifié : revue des licences Q09, 10/12/2026)",
       "trust_level": "OFFICIAL",
       "enabled": true,
       "notes": "Official administrative procedures"
@@ -75,7 +75,7 @@
       "base_url": "https://www.bas-rhin.fr",
       "url_exact": "https://www.bas-rhin.fr/aides-et-services",
       "strategy": "scrape",
-      "license": "Open License 2.0",
+      "license": "non vérifié",
       "trust_level": "OFFICIAL",
       "enabled": false,
       "notes": "Departmental aid programs - TO BE CONFIGURED"
@@ -88,7 +88,7 @@
       "base_url": "https://www.haut-rhin.fr",
       "url_exact": "https://www.haut-rhin.fr/services/aides-et-subventions",
       "strategy": "scrape",
-      "license": "Open License 2.0",
+      "license": "non vérifié",
       "trust_level": "OFFICIAL",
       "enabled": false,
       "notes": "Departmental aid programs - TO BE CONFIGURED"
@@ -101,7 +101,7 @@
       "base_url": "https://www.pole-emploi.fr",
       "url_exact": "https://www.pole-emploi.fr/candidat/mes-aides-financieres.html",
       "strategy": "scrape",
-      "license": "Open License 2.0",
+      "license": "non vérifié",
       "trust_level": "OFFICIAL",
       "enabled": false,
       "notes": "Employment aid programs - TO BE CONFIGURED"
@@ -114,7 +114,7 @@
       "base_url": "https://www.ameli.fr",
       "url_exact": "https://www.ameli.fr/assure/droits-demarches/aides-financieres",
       "strategy": "scrape",
-      "license": "Open License 2.0",
+      "license": "non vérifié",
       "trust_level": "OFFICIAL",
       "enabled": false,
       "notes": "Health insurance aid programs - TO BE CONFIGURED"
@@ -127,7 +127,7 @@
       "base_url": "https://www.actionlogement.fr",
       "url_exact": "https://www.actionlogement.fr/les-aides",
       "strategy": "scrape",
-      "license": "Proprietary",
+      "license": "non vérifié",
       "trust_level": "VERIFIED",
       "enabled": false,
       "notes": "Housing aid programs - TO BE CONFIGURED"
