@@ -55,15 +55,17 @@ describe('R13.2 licences (Q09 § 5B)', () => {
     for (const name of ['FINESS', 'opendata.strasbourg.eu', 'OpenStreetMap', 'ODbL', 'siwis', 'CC BY 4.0', 'Licence Ouverte 2.0']) expect(block).toHaveTextContent(name);
     const hrefs = [...block.querySelectorAll('a')].map((a) => a.getAttribute('href'));
     expect(hrefs).toEqual(expect.arrayContaining([
-      'https://www.data.gouv.fr/datasets/finess-structures-1', 'https://opendata.strasbourg.eu/explore/dataset/mediation_numerique_lieux/',
-      'https://www.openstreetmap.org/copyright', 'https://creativecommons.org/licenses/by/4.0/deed.fr', LO2, '/licences-tiers.txt',
+      'https://www.data.gouv.fr/datasets/finess-structures-1', LO2, 'https://www.accesdirectaide.fr/licences-tiers.txt',
     ]));
-    expect(screen.getByTestId('sources-third-party-notices')).toHaveAttribute('href', '/licences-tiers.txt');
+    // QA DTA-B83: every external link of /sources is an official site (or the service's own address); the AGPL engine source is the one exception
+    const OFFICIAL = /(^|\.)(data\.gouv\.fr|gouv\.fr|accesdirectaide\.fr|service-public\.fr|caf\.fr|ameli\.fr|francetravail\.fr|beta\.gouv\.fr|defenseurdesdroits\.fr|cnil\.fr)$/;
+    for (const h of hrefs.filter((x) => /^https?:/.test(x))) expect(new URL(h).hostname).toMatch(OFFICIAL);
+    expect(screen.getByTestId('sources-third-party-notices')).toHaveAttribute('href', 'https://www.accesdirectaide.fr/licences-tiers.txt');
   });
 
   it('c/f: the new labels exist in the five translations', () => {
     const about = ['sourcespage.licences.title', 'sourcespage.licences.finess', 'sourcespage.licences.dataset', 'sourcespage.licences.strasbourg', 'sourcespage.licences.osm',
-      'sourcespage.licences.osm_link', 'sourcespage.licences.siwis', 'sourcespage.licences.cc_by_link', 'sourcespage.licences.lo_text', 'sourcespage.licences.software', 'sourcespage.licences.software_hint'];
+      'sourcespage.licences.siwis', 'sourcespage.licences.lo_text', 'sourcespage.licences.software', 'sourcespage.licences.software_hint'];
     const legal = ['mentions.content.thirdParty', 'mentions.content.thirdPartyLink', 'mentions.content.dataSourcesHint', 'mentions.content.dataSourcesLink'];
     for (const lang of ['en', 'tr', 'ar', 'de', 'uk']) {
       const a = JSON.parse(readFileSync(`src/i18n/locales/${lang}/about.json`, 'utf8'));

@@ -11,11 +11,11 @@ const LICENCE_OUVERTE = 'https://www.data.gouv.fr/pages/legal/licences/etalab-2-
 /** R13.2 (Q09 § 5B-f): the other reused data and contents, each named with its licence (checked 10/12/2026: FINESS « lov2 » on data.gouv.fr; the
  *  Strasbourg dataset « Licence Ouverte v2.0 (Etalab) » on opendata.strasbourg.eu; OpenStreetMap ODbL; the SIWIS voice CC BY 4.0, src/content/falc/falcAudio.js) */
 const FINESS_DATASET = 'https://www.data.gouv.fr/datasets/finess-structures-1';
-const STRASBOURG_DATASET = 'https://opendata.strasbourg.eu/explore/dataset/mediation_numerique_lieux/';
-const OSM_COPYRIGHT = 'https://www.openstreetmap.org/copyright';
-const CC_BY_4 = 'https://creativecommons.org/licenses/by/4.0/deed.fr';
-/** R13.2 (Q09 § 5B-c): the notices of the third-party software shipped with the site (scripts/licence-inventory.mjs --notices) */
-export const THIRD_PARTY_NOTICES = '/licences-tiers.txt';
+/** QA DTA-B83 (v80): /sources links official sites only, plus the AGPL engine source once. The Strasbourg dataset, OpenStreetMap and CC BY 4.0 are
+ *  therefore named in the text without a link (the map itself keeps its OpenStreetMap copyright link, StructureMap.jsx). */
+/** R13.2 (Q09 § 5B-c): the notices of the third-party software shipped with the site (scripts/licence-inventory.mjs --notices). A static text file, not a
+ *  page of the application: linked by the site's own address so that it is not taken for an in-app route. */
+export const THIRD_PARTY_NOTICES = 'https://www.accesdirectaide.fr/licences-tiers.txt';
 
 // R35: the page was French-only (owner decision update §7: the six-language interface); the names of the official sites stay as they are written
 export default function Sources() {
@@ -91,12 +91,9 @@ export default function Sources() {
                 <ul className="list-disc ps-6 space-y-2">
                     <li>{t('about:sourcespage.licences.finess', "FINESS (fichier national des établissements sanitaires et sociaux), publié par l'Agence du numérique en santé sur data.gouv.fr : sert à vérifier les établissements sociaux et médico-sociaux. Licence Ouverte 2.0.")}{' '}
                         <a href={FINESS_DATASET} target="_blank" rel="noreferrer noopener" className="text-blue-700 underline">{t('about:sourcespage.licences.dataset', 'Le jeu de données')}</a></li>
-                    <li>{t('about:sourcespage.licences.strasbourg', 'Les lieux de la médiation numérique, publiés par la Ville et l’Eurométropole de Strasbourg sur opendata.strasbourg.eu. Licence Ouverte 2.0.')}{' '}
-                        <a href={STRASBOURG_DATASET} target="_blank" rel="noreferrer noopener" className="text-blue-700 underline">{t('about:sourcespage.licences.dataset', 'Le jeu de données')}</a></li>
-                    <li>{t('about:sourcespage.licences.osm', 'Fonds de carte de l’annuaire : © les contributeurs d’OpenStreetMap, données sous licence ODbL (Open Database License).')}{' '}
-                        <a href={OSM_COPYRIGHT} target="_blank" rel="noreferrer noopener" className="text-blue-700 underline">{t('about:sourcespage.licences.osm_link', 'Droits d’auteur et licence d’OpenStreetMap')}</a></li>
-                    <li>{t('about:sourcespage.licences.siwis', 'Version audio des pages simplifiées : voix de synthèse Piper « siwis », créée à partir de la base SIWIS (Université d’Édimbourg), licence CC BY 4.0.')}{' '}
-                        <a href={CC_BY_4} target="_blank" rel="noreferrer noopener" className="text-blue-700 underline">{t('about:sourcespage.licences.cc_by_link', 'Le texte de la licence')}</a></li>
+                    <li>{t('about:sourcespage.licences.strasbourg', 'Les lieux de la médiation numérique, publiés par la Ville et l’Eurométropole de Strasbourg sur opendata.strasbourg.eu. Licence Ouverte 2.0.')}</li>
+                    <li>{t('about:sourcespage.licences.osm', 'Fonds de carte de l’annuaire : © les contributeurs d’OpenStreetMap, données sous licence ODbL (Open Database License).')}</li>
+                    <li>{t('about:sourcespage.licences.siwis', 'Version audio des pages simplifiées : voix de synthèse Piper « siwis », créée à partir de la base SIWIS (Université d’Édimbourg), licence CC BY 4.0.')}</li>
                     <li>{t('about:sourcespage.licences.lo_text', 'La Licence Ouverte 2.0 demande de citer la source et la date de sa dernière mise à jour.')}{' '}
                         <a href={LICENCE_OUVERTE} target="_blank" rel="noreferrer noopener" className="text-blue-700 underline">{t('about:sourcespage.datainclusion.licence_link', 'Le texte de la licence')}</a></li>
                     <li><a href={THIRD_PARTY_NOTICES} className="text-blue-700 underline" data-testid="sources-third-party-notices">{t('about:sourcespage.licences.software', 'Composants logiciels tiers et leurs licences')}</a>{' '}
